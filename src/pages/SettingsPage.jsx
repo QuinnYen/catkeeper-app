@@ -223,8 +223,8 @@ const SettingsPage = () => {
 
         {/* 條款與隱私權：英文版是另一份靜態頁；中文版維持原網址 */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: 16, fontSize: 12 }}>
-          <a href={lang === 'en' ? '/terms.en.html' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
-          <a href={lang === 'en' ? '/privacy.en.html' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
+          <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
+          <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
         </div>
       </div>
 

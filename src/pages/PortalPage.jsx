@@ -52,8 +52,8 @@ const PortalPage = () => {
 
       {/* 條款與隱私權放在頁面最底下（英文版文字直接寫在條款與隱私權頁面下半部） */}
       <footer style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
-        <a href={lang === 'en' ? '/terms.en.html' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
-        <a href={lang === 'en' ? '/privacy.en.html' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
+        <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
+        <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
       </footer>
 
       {notice && (

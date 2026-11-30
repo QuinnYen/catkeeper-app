@@ -112,9 +112,9 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
     {/* 登入即同意條款：連結同底部的條款與隱私權（英文版是另一份靜態頁） */}
     <p style={{ marginTop: 14, maxWidth: 320, fontSize: 12, lineHeight: 1.7, color: 'var(--cs-text-sub)', textAlign: 'center' }}>
       {t('login.consent.pre')}{' '}
-      <a href={lang === 'en' ? '/terms.en.html' : '/terms.html'} style={{ color: 'inherit', textDecoration: 'underline' }}>{t('home.menu.terms')}</a>
+      <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'inherit', textDecoration: 'underline' }}>{t('home.menu.terms')}</a>
       {' '}{t('login.consent.and')}{' '}
-      <a href={lang === 'en' ? '/privacy.en.html' : '/privacy.html'} style={{ color: 'inherit', textDecoration: 'underline' }}>{t('home.menu.privacy')}</a>
+      <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'inherit', textDecoration: 'underline' }}>{t('home.menu.privacy')}</a>
       {t('login.consent.post')}
     </p>
     {guestGroupId && (
