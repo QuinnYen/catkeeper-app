@@ -166,13 +166,13 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
       {/* 頂部藍色條是全站共用的 UserHeader（頭像、招呼語、帳號選單）；下方是目前旅程的連結文字，點了進「管理旅程」 */}
       <UserHeader right={<FxHomeButton />}>
         {onManageTrips && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(4px, 1.4dvh, 12px)' }}>
             <button
               onClick={onManageTrips} aria-label={t('fx.calc.pickTrip')}
-              style={{ display: 'flex', alignItems: 'center', gap: 2, maxWidth: '100%', background: 'none', border: 'none', padding: '4px 2px', color: 'var(--cs-rc-head-text)', fontSize: 20, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 2, maxWidth: '100%', background: 'none', border: 'none', padding: '4px 2px', color: 'var(--cs-rc-head-text)', fontSize: 'clamp(15px, 2.6dvh, 20px)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
             >
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTrip?.name ?? t('fx.calc.pickTrip')}</span>
-              <ChevronRight size={20} style={{ flexShrink: 0 }} />
+              <ChevronRight size="1em" style={{ flexShrink: 0 }} />
             </button>
           </div>
         )}
