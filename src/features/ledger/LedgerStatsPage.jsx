@@ -3,12 +3,13 @@
 // 年：整個年期間的帳目一次性讀取（useYearTransactions），畫 12 個月趨勢與整年分類占比。有預算時顯示進度（budget.js）。
 // 不另外建彙總資料。
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { BarChart3 } from 'lucide-react'
+import { useGoRoot } from '../../hooks/useGoRoot'
 import { useI18n } from '../../i18n/I18nProvider'
 import { CATEGORY_COLORS } from '../../config/chartColors'
 import DonutChart from '../../components/DonutChart'
 import MonthPicker from '../../components/MonthPicker'
+import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
 import BudgetRow from './BudgetRow'
 import { useMonthTransactions, useMonthsOnce, useYearTransactions } from './hooks'
@@ -25,7 +26,7 @@ const navBtn = { background: 'none', border: 'none', color: 'inherit', fontSize:
 const LedgerStatsPage = () => {
   const { uid, ledger, hiddenTrips, selectedDate, setSelectedDate, catName, categories: ledgerCategories } = useLedger()
   const { t, fmt } = useI18n()
-  const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const base = ledger.baseCurrency
   const { monthStartDay, yearStartMonth } = periodSettings(ledger)
   const monthKey = monthKeyOf(selectedDate, monthStartDay)
@@ -65,7 +66,7 @@ const LedgerStatsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '14px 16px 18px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <button onClick={() => navigate(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32 }}>‹</button>
+          <button onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32 }}>‹</button>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} style={navBtn}>‹</button>
             {yearly ? (
@@ -77,7 +78,7 @@ const LedgerStatsPage = () => {
             )}
             <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, 1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.nextYear' : 'month.next')} style={navBtn}>›</button>
           </div>
-          <span style={{ width: 32 }} />
+          <HomeButton />
         </div>
         <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{yearly
           ? (monthStartDay !== 1 || yearStartMonth !== 1) && `${yearBounds(yearKey, monthStartDay, yearStartMonth).start.replace(/-/g, '/')}–${yearLastDay(yearKey, monthStartDay, yearStartMonth).replace(/-/g, '/')} · `

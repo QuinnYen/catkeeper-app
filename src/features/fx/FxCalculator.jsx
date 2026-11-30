@@ -13,7 +13,7 @@ import { shortcutList, payParams, activeSet } from './shortcuts'
 import { useFxRates } from './hooks'
 import FxKeypad from './FxKeypad'
 import FxTabBar, { FX_TABBAR_HEIGHT } from './FxTabBar'
-import FxHomeButton from './FxHomeButton'
+import HomeButton from '../../components/HomeButton'
 
 // 計算機只有換算與鍵盤，不需要全站內容的寬度（720）：寬螢幕上限寬置中（頂部藍色條與底部列是全站共用的，不動）
 const CALC_MAX_WIDTH = 420
@@ -164,7 +164,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
   return (
     <div style={{ height: '100dvh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: 'var(--cs-bg)', paddingBottom: `calc(${FX_TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}>
       {/* 頂部藍色條是全站共用的 UserHeader（頭像、招呼語、帳號選單）；下方是目前旅程的連結文字，點了進「管理旅程」 */}
-      <UserHeader right={<FxHomeButton />}>
+      <UserHeader right={<HomeButton />}>
         {onManageTrips && (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(4px, 1.4dvh, 12px)' }}>
             <button

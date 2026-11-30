@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
-import FxHomeButton from './FxHomeButton'
+import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
 import { liveTrips, tripHome } from './trips'
 import { readCurrentTripId, writeCurrentTripId } from './fxLocalPrefs'
@@ -57,7 +57,7 @@ const TripListPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <UserHeader right={<FxHomeButton />} />
+      <UserHeader right={<HomeButton />} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>

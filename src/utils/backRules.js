@@ -11,6 +11,8 @@ export const backTarget = (pathname) => {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (ROOTS.has(p)) return { type: 'exit' }
   if (p === ROUTES.fxTrips || p === ROUTES.fxSettings || p === ROUTES.fxCurrencies) return { type: 'to', path: ROUTES.fx }
+  if (p === ROUTES.ledgerStats || p === ROUTES.ledgerAccounts || p === ROUTES.ledgerSettings) return { type: 'to', path: ROUTES.ledger }
+  if (/^\/ledger\/settings\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.ledgerSettings }
   if (p === ROUTES.fxTrash || /^\/fx\/trips\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.fxTrips }
   return null
 }

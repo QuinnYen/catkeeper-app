@@ -165,6 +165,7 @@ export default {
   'tab.fx': 'FX',
   'tab.guestLocked': 'Link LINE or Google to use this',
   'ledger.tab.book': 'Ledger',
+  'ledger.tab.stats': 'Stats',
   'ledger.tab.accounts': 'Accounts',
   'ledger.tab.add': 'Add',
   'ledger.tab.settings': 'Settings',

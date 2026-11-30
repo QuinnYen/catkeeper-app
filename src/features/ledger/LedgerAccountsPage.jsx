@@ -8,6 +8,7 @@ import { useLedger } from './LedgerContext'
 import { computeNetWorth, netWorthCurrencies } from './netWorth'
 import { MAX_ACCOUNTS } from './constants'
 import AccountSheet from './AccountSheet'
+import HomeButton from '../../components/HomeButton'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const sectionTitle = { fontSize: 12, color: 'var(--cs-text-sub)', margin: '4px 2px 0' }
@@ -70,9 +71,12 @@ const LedgerAccountsPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '20px 16px 22px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500 }}>{t('ledger.tab.accounts')}</div>
-          <button onClick={add} aria-label={t('ledger.account.newTitle')} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%', width: 32, height: 32, display: 'grid', placeItems: 'center', color: 'var(--cs-rc-head-text)', cursor: 'pointer' }}>
-            <Plus size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button onClick={add} aria-label={t('ledger.account.newTitle')} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%', width: 32, height: 32, display: 'grid', placeItems: 'center', color: 'var(--cs-rc-head-text)', cursor: 'pointer' }}>
+              <Plus size={18} />
+            </button>
+            <HomeButton />
+          </div>
         </div>
       </div>
 

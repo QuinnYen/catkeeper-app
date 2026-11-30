@@ -11,6 +11,11 @@ test('返回規則：匯率子頁回上一層', () => {
   for (const p of ['/fx/trips/abc123', '/fx/trash']) assert.deepEqual(backTarget(p), { type: 'to', path: '/fx/trips' }, p)
 })
 
+test('返回規則：記帳的分頁回帳本，設定的內頁回設定', () => {
+  for (const p of ['/ledger/stats', '/ledger/accounts', '/ledger/settings']) assert.deepEqual(backTarget(p), { type: 'to', path: '/ledger' }, p)
+  assert.deepEqual(backTarget('/ledger/settings/budget'), { type: 'to', path: '/ledger/settings' })
+})
+
 test('返回規則：沒有規則的頁面回 null（用系統預設）', () => {
-  for (const p of ['/', '/group/g1', '/ledger/stats', '/savings/new', '/settings', '/create', '/fx/unknown/x']) assert.equal(backTarget(p), null, p)
+  for (const p of ['/', '/group/g1', '/savings/new', '/settings', '/create', '/fx/unknown/x']) assert.equal(backTarget(p), null, p)
 })

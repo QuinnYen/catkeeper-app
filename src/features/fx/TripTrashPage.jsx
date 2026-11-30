@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
-import FxHomeButton from './FxHomeButton'
+import HomeButton from '../../components/HomeButton'
 import FxPageTitle from './FxPageTitle'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
@@ -62,7 +62,7 @@ const TripTrashPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <UserHeader right={<FxHomeButton />} />
+      <UserHeader right={<HomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <FxPageTitle title={t('fx.trash.title')} to={ROUTES.fxTrips} backLabel={t('fx.trips.title')} />

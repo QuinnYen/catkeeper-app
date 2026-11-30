@@ -6,7 +6,7 @@ import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useState } from 'react'
 import CurrencyEditor from './CurrencyEditor'
-import FxHomeButton from './FxHomeButton'
+import HomeButton from '../../components/HomeButton'
 import FxPageTitle from './FxPageTitle'
 import FxTabBar from './FxTabBar'
 import { useFxMemberNav } from './hooks'
@@ -19,7 +19,7 @@ import { ROUTES } from '../../routes'
 
 const Shell = ({ title, subtitle, tabBar, children }) => (
   <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-    <UserHeader right={<FxHomeButton />} />
+    <UserHeader right={<HomeButton />} />
     <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <FxPageTitle title={title} subtitle={subtitle} to={ROUTES.fx} />
       {children}

@@ -163,6 +163,7 @@ export default {
   'tab.fx': '匯率',
   'tab.guestLocked': '綁定 LINE 或 Google 後即可使用',
   'ledger.tab.book': '帳本',
+  'ledger.tab.stats': '統計',
   'ledger.tab.accounts': '帳戶',
   'ledger.tab.add': '記帳',
   'ledger.tab.settings': '設定',

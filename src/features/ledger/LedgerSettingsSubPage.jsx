@@ -6,6 +6,7 @@ import LedgerRecurringSettings from './LedgerRecurringSettings'
 import LedgerBudgetSettings from './LedgerBudgetSettings'
 import LedgerCategorySettings from './LedgerCategorySettings'
 import { ROUTES } from '../../routes'
+import HomeButton from '../../components/HomeButton'
 
 const SECTIONS = {
   recurring: { title: 'ledger.set.recurring', Body: LedgerRecurringSettings },
@@ -25,7 +26,8 @@ const LedgerSettingsSubPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={() => navigate(ROUTES.ledgerSettings)} aria-label={t('ledger.settings.title')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}>‹</button>
-          <div style={{ fontSize: 16, fontWeight: 500 }}>{t(s.title)}</div>
+          <div style={{ fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t(s.title)}</div>
+          <HomeButton />
         </div>
       </div>
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>

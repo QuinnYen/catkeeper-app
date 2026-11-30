@@ -1,27 +1,20 @@
-// /ledger — 帳本主頁：header（帳本切換、月份、圖表、支出收入結餘）、月曆（有帳目的日期標點）、選取日期的明細。
+// /ledger — 帳本主頁：header（首頁鈕、月份、支出收入結餘）、月曆（有帳目的日期標點）、選取日期的明細。
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Layers, BarChart3 } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import UserHeader from '../../components/UserHeader'
+import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
-import LedgerMenu from './LedgerMenu'
 import { useMonthTransactions } from './hooks'
 import { monthGrid, summarizeEntries, datesWithEntries, entriesOfDate } from './summary'
 import { budgetStatus } from './budget'
 import { useHolidays } from './useHolidays'
 import { entryHeadline } from './entryDraft'
 import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
-import { ROUTES } from '../../routes'
-
-const circleBtn = { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.65)', background: 'none', color: 'var(--cs-rc-head-text)', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }
 
 const LedgerBookPage = () => {
   const { uid, ledger, accounts, hiddenTrips, selectedDate, setSelectedDate, openEntry, catName } = useLedger()
   const { t, fmt } = useI18n()
-  const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
   const { monthStartDay, weekStartDay } = periodSettings(ledger)
@@ -90,13 +83,7 @@ const LedgerBookPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-bg)' }}>
-      <UserHeader right={(
-        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-          <button onClick={() => setMenuOpen(true)} aria-label={t('ledger.switch')} aria-haspopup="dialog" style={circleBtn}><Layers size={18} /></button>
-          <button onClick={() => navigate(ROUTES.ledgerStats)} aria-label={t('ledger.chart')} style={circleBtn}><BarChart3 size={18} /></button>
-        </div>
-      )}
-      >
+      <UserHeader right={<HomeButton />}>
         <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}{ledger.name} · {t('ledger.baseCaption', { currency: base })}</div>
         {monthBudget && (
           <div data-budget-level={monthBudget.level} style={{ marginTop: 10 }}>
@@ -163,7 +150,6 @@ const LedgerBookPage = () => {
         </div>
       </div>
 
-      {menuOpen && <LedgerMenu onClose={() => setMenuOpen(false)} />}
       {pickerOpen && (
         <MonthPicker
           value={monthKey}

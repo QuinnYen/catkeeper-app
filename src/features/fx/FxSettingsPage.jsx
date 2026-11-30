@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
-import FxHomeButton from './FxHomeButton'
+import HomeButton from '../../components/HomeButton'
 import FxPageTitle from './FxPageTitle'
 import FxTabBar from './FxTabBar'
 import UserHeader from '../../components/UserHeader'
@@ -173,7 +173,7 @@ const FxSettingsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <UserHeader right={<FxHomeButton />} />
+      <UserHeader right={<HomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <FxPageTitle title={t('fx.settings.title')} to={ROUTES.fx} />
