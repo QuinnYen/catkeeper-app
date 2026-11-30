@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
+import { ROUTES } from '../../routes'
 
 const LedgerSettingsMenu = () => {
   const { ledger, recurringRules, categories } = useLedger()
@@ -25,7 +26,7 @@ const LedgerSettingsMenu = () => {
       {rows.map((r, i) => (
         <button
           key={r.to}
-          onClick={() => navigate(`/ledger/settings/${r.to}`)}
+          onClick={() => navigate(ROUTES.ledgerSettingsItem(r.to))}
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, background: 'none', border: 'none', borderTop: i === 0 ? 'none' : '0.5px solid var(--cs-border)', textAlign: 'left', cursor: 'pointer', color: 'var(--cs-text)', WebkitTapHighlightColor: 'transparent' }}
         >
           <span style={{ flex: 1, fontSize: 15, fontWeight: 500 }}>{r.label}</span>

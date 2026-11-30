@@ -9,6 +9,7 @@ import { CURRENCIES, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from '../components/CurrencySelect'
 import { deleteSavingsGoal } from '../utils/savingsData'
 import { isValidAmount } from '../utils/savings'
+import { ROUTES } from '../routes'
 
 const input = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)', boxSizing: 'border-box' }
 const label = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
@@ -30,13 +31,13 @@ const SavingsGoalFormPage = () => {
   useEffect(() => {
     if (!editing) return
     getDoc(doc(db, 'users', user.uid, 'savingsGoals', goalId)).then(snap => {
-      if (!snap.exists()) return navigate('/savings', { replace: true })
+      if (!snap.exists()) return navigate(ROUTES.savings, { replace: true })
       const g = snap.data()
       setTitle(g.title); setTarget(String(g.targetAmount)); setCurrency(g.currency); setTargetDate(g.targetDate ?? '')
       setLoaded(true)
     }).catch(err => {
       console.error('Failed to load savings goal', err)
-      navigate('/savings', { replace: true })
+      navigate(ROUTES.savings, { replace: true })
     })
   }, [editing, goalId, user.uid, navigate])
 
@@ -50,10 +51,10 @@ const SavingsGoalFormPage = () => {
     try {
       if (editing) {
         await updateDoc(doc(db, 'users', user.uid, 'savingsGoals', goalId), data)
-        navigate(`/savings/${goalId}`, { replace: true })
+        navigate(ROUTES.savingsGoal(goalId), { replace: true })
       } else {
         const ref = await addDoc(collection(db, 'users', user.uid, 'savingsGoals'), { ...data, currency, createdAt: serverTimestamp() })
-        navigate(`/savings/${ref.id}`, { replace: true })
+        navigate(ROUTES.savingsGoal(ref.id), { replace: true })
       }
     } catch (err) {
       console.error('Failed to save savings goal', err)
@@ -67,7 +68,7 @@ const SavingsGoalFormPage = () => {
     setSaving(true)
     try {
       await deleteSavingsGoal(user.uid, goalId)
-      navigate('/savings', { replace: true })
+      navigate(ROUTES.savings, { replace: true })
     } catch (err) {
       console.error('Failed to delete savings goal', err)
       alert(t('savings.deleteFailed'))

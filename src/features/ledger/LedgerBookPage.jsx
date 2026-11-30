@@ -13,6 +13,7 @@ import { budgetStatus } from './budget'
 import { useHolidays } from './useHolidays'
 import { entryHeadline } from './entryDraft'
 import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
+import { ROUTES } from '../../routes'
 
 const circleBtn = { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.65)', background: 'none', color: 'var(--cs-rc-head-text)', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }
 
@@ -92,7 +93,7 @@ const LedgerBookPage = () => {
       <UserHeader right={(
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           <button onClick={() => setMenuOpen(true)} aria-label={t('ledger.switch')} aria-haspopup="dialog" style={circleBtn}><Layers size={18} /></button>
-          <button onClick={() => navigate('/ledger/stats')} aria-label={t('ledger.chart')} style={circleBtn}><BarChart3 size={18} /></button>
+          <button onClick={() => navigate(ROUTES.ledgerStats)} aria-label={t('ledger.chart')} style={circleBtn}><BarChart3 size={18} /></button>
         </div>
       )}
       >

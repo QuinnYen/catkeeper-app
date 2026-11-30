@@ -6,13 +6,14 @@ import { House, QrCode, Plus, CreditCard, ArrowLeftRight } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
+import { ROUTES } from '../routes'
 
 const TABS = [
-  { id: 'home', Icon: House, label: 'tab.home', to: '/home' },
-  { id: 'receive', Icon: QrCode, label: 'tab.receive', to: '/payment-methods', needsAccount: true },
-  { id: 'create', Icon: Plus, label: 'tab.createGroup', to: '/create', needsAccount: true },
-  { id: 'pay', Icon: CreditCard, label: 'tab.pay', to: '/spend-methods', needsAccount: true },
-  { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', to: '/fx' },
+  { id: 'home', Icon: House, label: 'tab.home', to: ROUTES.home },
+  { id: 'receive', Icon: QrCode, label: 'tab.receive', to: ROUTES.paymentMethods, needsAccount: true },
+  { id: 'create', Icon: Plus, label: 'tab.createGroup', to: ROUTES.create, needsAccount: true },
+  { id: 'pay', Icon: CreditCard, label: 'tab.pay', to: ROUTES.spendMethods, needsAccount: true },
+  { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', to: ROUTES.fx },
 ]
 
 const SplitTabBar = () => {

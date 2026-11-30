@@ -18,6 +18,7 @@ import { computeBudgetStatus } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
+import { ROUTES } from '../routes'
 
 const AddExpensePage = () => {
   const { id } = useParams()
@@ -64,7 +65,7 @@ const AddExpensePage = () => {
       const data = { id: snap.id, ...snap.data() }
       // 非成員（例如點到群組公告的「記一筆」）先去群組頁加入
       if (!data.members?.includes(user?.uid)) {
-        navigate(`/group/${id}`, { replace: true })
+        navigate(ROUTES.group(id), { replace: true })
         return
       }
       setGroup(data)
@@ -185,7 +186,7 @@ const AddExpensePage = () => {
           ...incomeBalanceDelta,
         })
         await incomeBatch.commit()
-        navigate(`/group/${id}`)
+        navigate(ROUTES.group(id))
         return
       }
 
@@ -265,7 +266,7 @@ const AddExpensePage = () => {
         }
       }
 
-      navigate(`/group/${id}`)
+      navigate(ROUTES.group(id))
     } catch (error) {
       console.error('Failed to add', error)
       setLoading(false)
@@ -285,7 +286,7 @@ const AddExpensePage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate(`/group/${id}`)}
+            onClick={() => navigate(ROUTES.group(id))}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >‹</button>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{kind === 'sponsorship' ? t('add.sponsorship') : kind === 'income' ? t('add.income') : t('add.expense')}</div>

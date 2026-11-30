@@ -10,6 +10,7 @@ import UserHeader from '../components/UserHeader'
 import { getCurrency } from '../config/currencies'
 import useSavingsEntries from '../hooks/useSavingsEntries'
 import { sumSaved, progressRatio } from '../utils/savings'
+import { ROUTES } from '../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, cursor: 'pointer', textAlign: 'left', width: '100%' }
 
@@ -26,7 +27,7 @@ const GoalCard = ({ goal, uid }) => {
   const saved = sumSaved(entries ?? [])
   const symbol = getCurrency(goal.currency).symbol
   return (
-    <button onClick={() => navigate(`/savings/${goal.id}`)} style={card}>
+    <button onClick={() => navigate(ROUTES.savingsGoal(goal.id))} style={card}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal.title}</div>
         {saved >= goal.targetAmount && <div style={{ fontSize: 12, color: 'var(--cs-rc-get)', fontWeight: 500, flexShrink: 0 }}>{t('savings.achieved')}</div>}
@@ -63,7 +64,7 @@ const SavingsListPage = () => {
         {goals?.length === 0 && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('savings.empty')}</div>}
         {goals?.map(g => <GoalCard key={g.id} goal={g} uid={user.uid} />)}
       </div>
-      <FeatureTabBar action={{ label: 'tab.addGoal', to: '/savings/new' }} />
+      <FeatureTabBar action={{ label: 'tab.addGoal', to: ROUTES.savingsNew }} />
     </div>
   )
 }

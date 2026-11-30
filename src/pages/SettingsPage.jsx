@@ -14,6 +14,7 @@ import LoginMethodsCard from '../components/LoginMethodsCard'
 import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
+import { ROUTES } from '../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -103,7 +104,7 @@ const SettingsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 80 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('group.settings')}</div>
         </div>
       </div>

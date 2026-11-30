@@ -15,6 +15,7 @@ import { useMonthTransactions, useMonthsOnce, useYearTransactions } from './hook
 import { todayStr, monthKeyOf, yearKeyOf, shiftMonthDate, shiftYearDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay, yearBounds, yearLastDay, yearMonths } from './dates'
 import { summarizeEntries, sumByCategory, lastMonths, trendByMonth, groupByMonth } from './summary'
 import { budgetStatus } from './budget'
+import { ROUTES } from '../../routes'
 
 const TREND_MONTHS = 6
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
@@ -64,7 +65,7 @@ const LedgerStatsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '14px 16px 18px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <button onClick={() => navigate('/ledger')} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32 }}>‹</button>
+          <button onClick={() => navigate(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32 }}>‹</button>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} style={navBtn}>‹</button>
             {yearly ? (

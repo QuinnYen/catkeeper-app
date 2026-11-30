@@ -4,19 +4,20 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { House, BookOpen, Plus, CreditCard, Settings } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useGoRoot } from '../../hooks/useGoRoot'
+import { ROUTES } from '../../routes'
 
 const TABS = [
-  { id: 'home', Icon: House, label: 'tab.home', to: '/home' },
-  { id: 'book', Icon: BookOpen, label: 'ledger.tab.book', to: '/ledger', exact: true },
+  { id: 'home', Icon: House, label: 'tab.home', to: ROUTES.home },
+  { id: 'book', Icon: BookOpen, label: 'ledger.tab.book', to: ROUTES.ledger, exact: true },
   { id: 'add', Icon: Plus, label: 'ledger.tab.add' },
-  { id: 'accounts', Icon: CreditCard, label: 'ledger.tab.accounts', to: '/ledger/accounts' },
-  { id: 'settings', Icon: Settings, label: 'ledger.tab.settings', to: '/ledger/settings' },
+  { id: 'accounts', Icon: CreditCard, label: 'ledger.tab.accounts', to: ROUTES.ledgerAccounts },
+  { id: 'settings', Icon: Settings, label: 'ledger.tab.settings', to: ROUTES.ledgerSettings },
 ]
 
 // 圖表頁是從帳本主頁右上角進去的，導覽列仍標示在「帳本」；設定的內頁（/ledger/settings/…）標示在「設定」
 const isActive = (tab, pathname) => {
-  if (tab.id === 'book') return pathname === '/ledger' || pathname === '/ledger/stats'
-  if (tab.id === 'settings') return pathname === '/ledger/settings' || pathname.startsWith('/ledger/settings/')
+  if (tab.id === 'book') return pathname === ROUTES.ledger || pathname === ROUTES.ledgerStats
+  if (tab.id === 'settings') return pathname === ROUTES.ledgerSettings || pathname.startsWith(`${ROUTES.ledgerSettings}/`)
   return !!tab.to && pathname === tab.to
 }
 

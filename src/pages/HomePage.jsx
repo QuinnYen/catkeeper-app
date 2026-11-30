@@ -12,6 +12,7 @@ import GroupIcon from '../components/GroupIcon'
 import SplitTabBar from '../components/SplitTabBar'
 import { computeBudgetStatus } from '../utils/budget'
 import { getBalanceStatus } from '../utils/balanceStatus'
+import { ROUTES } from '../routes'
 
 const GROUPS_PER_PAGE = 10
 
@@ -92,7 +93,7 @@ const HomePage = () => {
             return (
               <div
                 key={group.id}
-                onClick={() => navigate(`/group/${group.id}`)}
+                onClick={() => navigate(ROUTES.group(group.id))}
                 style={{ background: 'var(--cs-rc-card)', borderRadius: 6, border: '1px solid var(--cs-rc-rule)', padding: '14px 0 14px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', userSelect: 'none', position: 'relative', overflow: 'hidden', isolation: 'isolate' }}
                 onTouchStart={e => e.currentTarget.style.transform = 'scale(0.97)'}
                 onTouchEnd={e => e.currentTarget.style.transform = 'scale(1)'}

@@ -20,6 +20,7 @@ import { normalizeCategory } from '../i18n/codes'
 import { computeBudgetStatus } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH, normalizeSpendType } from '../utils/spendMethods'
+import { ROUTES } from '../routes'
 
 const EditExpensePage = ({ kind = 'expense' }) => {
   const { t } = useI18n()
@@ -29,7 +30,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const isIncome = kind === 'income'
   const col = isIncome ? 'incomes' : 'expenses'
   const payField = isIncome ? 'received' : 'payments'
-  const detailPath = `/group/${id}/${isIncome ? 'income' : 'expense'}/${expenseId}`
+  const detailPath = ROUTES.groupEntry(id, isIncome ? 'income' : 'expense', expenseId)
   const categoryList = isIncome ? EDIT_INCOME_CATEGORIES : EDIT_EXPENSE_CATEGORIES
 
   const [group, setGroup] = useState(null)
@@ -246,7 +247,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       })
 
       await recomputeGroupAggregates(id, group.members)
-      navigate(`/group/${id}`, { state: { restoreList: true } })
+      navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {
       console.error('Failed to save', error)
       setLoading(false)
@@ -260,7 +261,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       await deleteDoc(doc(db, 'groups', id, col, expenseId))
       await deleteFileByPath(existingReceiptPath)
       await recomputeGroupAggregates(id, group.members)
-      navigate(`/group/${id}`, { state: { restoreList: true } })
+      navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {
       console.error('Failed to delete', error)
       setLoading(false)

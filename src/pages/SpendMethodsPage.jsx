@@ -8,6 +8,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { SPEND_TYPES, DEFAULT_LIST_TYPE, normalizeSpendType, spendTypeLabel } from '../utils/spendMethods'
+import { ROUTES } from '../routes'
 
 const NAME_MAX = 20
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
@@ -55,7 +56,7 @@ const SpendMethodsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => goRoot('/split')} aria-label={t('spend.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <button onClick={() => goRoot(ROUTES.split)} aria-label={t('spend.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('spend.title')}</div>
         </div>
       </div>

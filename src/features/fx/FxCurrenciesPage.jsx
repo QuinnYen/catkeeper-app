@@ -15,12 +15,13 @@ import { useFxCalc } from './useFxCalc'
 import { saveCustomRates } from './data'
 import { DEFAULT_ROWS, sanitizeRows } from './fxMath'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
+import { ROUTES } from '../../routes'
 
 const Shell = ({ title, subtitle, tabBar, children }) => (
   <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
     <UserHeader right={<FxHomeButton />} />
     <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <FxPageTitle title={title} subtitle={subtitle} to="/fx" />
+      <FxPageTitle title={title} subtitle={subtitle} to={ROUTES.fx} />
       {children}
     </div>
     {tabBar}
@@ -52,7 +53,7 @@ export const FxCurrenciesGuest = () => {
   const [local, setLocal] = useState(() => readLocalCalc(localStorage, user.uid))
   const rows = sanitizeRows(local.rows) ?? DEFAULT_ROWS
   return (
-    <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" onCurrencies={() => navigate('/fx/currencies', { replace: true })} />}>
+    <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" onCurrencies={() => navigate(ROUTES.fxCurrencies, { replace: true })} />}>
       <CurrencyEditor
         base="TWD" rows={rows} customRates={null} onCustomRatesChange={() => {}}
         onRowsChange={(next) => { writeLocalCalc(localStorage, user.uid, { rows: next }); setLocal((prev) => ({ ...prev, rows: next })) }}

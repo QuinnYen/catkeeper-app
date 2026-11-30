@@ -18,6 +18,7 @@ import HomePage from './pages/HomePage'
 import PortalPage from './pages/PortalPage'
 import GroupPage from './pages/GroupPage'
 import BackGuard from './components/BackGuard'
+import { ROUTES, ROUTE_PATTERNS } from './routes'
 const CreateGroupPage = lazy(() => import('./pages/CreateGroupPage'))
 const AddExpensePage = lazy(() => import('./pages/AddExpensePage'))
 const SettlePage = lazy(() => import('./pages/SettlePage'))
@@ -170,32 +171,32 @@ const ProtectedRoutes = () => {
     {!user.guest && <OfficialAccountPrompt />}
     <BackGuard />
     <Routes>
-      <Route path="/" element={<Navigate to="/home" replace />} />
-      <Route path="/split" element={<HomePage />} />
-      <Route path="/home" element={<PortalPage />} />
-      <Route path="/ledger/*" element={user.guest ? <Navigate to="/split" /> : <LedgerShell />} />
-      <Route path="/fx/*" element={<FxShell />} />
-      <Route path="/create" element={user.guest ? <Navigate to="/split" /> : <CreateGroupPage />} />
-      <Route path="/settings" element={<SettingsPage />} />
-      <Route path="/merge" element={user.guest ? <Navigate to="/split" /> : <MergePage />} />
-      <Route path="/payment-methods" element={user.guest ? <Navigate to="/split" /> : <PaymentMethodsPage />} />
-      <Route path="/spend-methods" element={user.guest ? <Navigate to="/split" /> : <SpendMethodsPage />} />
-      <Route path="/savings" element={user.guest ? <Navigate to="/split" /> : <SavingsListPage />} />
-      <Route path="/savings/new" element={user.guest ? <Navigate to="/split" /> : <SavingsGoalFormPage />} />
-      <Route path="/savings/:goalId/edit" element={user.guest ? <Navigate to="/split" /> : <SavingsGoalFormPage />} />
-      <Route path="/savings/:goalId" element={user.guest ? <Navigate to="/split" /> : <SavingsGoalPage />} />
-      <Route path="/group/:id" element={<GroupPage />} />
-      <Route path="/group/:id/add" element={<AddExpensePage />} />
-      <Route path="/group/:id/settle" element={<SettlePage />} />
-      <Route path="/group/:id/stats" element={<StatsPage />} />
-      <Route path="/group/:id/transfer" element={<TransferPage />} />
-      <Route path="/group/:id/expense/:expenseId" element={<ExpenseDetailPage />} />
-      <Route path="/group/:id/expense/:expenseId/edit" element={<EditExpensePage />} />
-      <Route path="/group/:id/income/:expenseId" element={<ExpenseDetailPage kind="income" />} />
-      <Route path="/group/:id/income/:expenseId/edit" element={<EditExpensePage kind="income" />} />
-      <Route path="/group/:id/edit" element={<EditGroupPage />} />
-      <Route path="/group/:id/members" element={<MembersPage />} />
-      <Route path="*" element={<Navigate to="/home" replace />} />
+      <Route path={ROUTE_PATTERNS.root} element={<Navigate to={ROUTES.home} replace />} />
+      <Route path={ROUTE_PATTERNS.split} element={<HomePage />} />
+      <Route path={ROUTE_PATTERNS.home} element={<PortalPage />} />
+      <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
+      <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
+      <Route path={ROUTE_PATTERNS.create} element={user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />} />
+      <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
+      <Route path={ROUTE_PATTERNS.merge} element={user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />} />
+      <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
+      <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />
+      <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
+      <Route path={ROUTE_PATTERNS.savingsNew} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalFormPage />} />
+      <Route path={ROUTE_PATTERNS.savingsGoalEdit} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalFormPage />} />
+      <Route path={ROUTE_PATTERNS.savingsGoal} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalPage />} />
+      <Route path={ROUTE_PATTERNS.group} element={<GroupPage />} />
+      <Route path={ROUTE_PATTERNS.groupAdd} element={<AddExpensePage />} />
+      <Route path={ROUTE_PATTERNS.groupSettle} element={<SettlePage />} />
+      <Route path={ROUTE_PATTERNS.groupStats} element={<StatsPage />} />
+      <Route path={ROUTE_PATTERNS.groupTransfer} element={<TransferPage />} />
+      <Route path={ROUTE_PATTERNS.expense} element={<ExpenseDetailPage />} />
+      <Route path={ROUTE_PATTERNS.expenseEdit} element={<EditExpensePage />} />
+      <Route path={ROUTE_PATTERNS.income} element={<ExpenseDetailPage kind="income" />} />
+      <Route path={ROUTE_PATTERNS.incomeEdit} element={<EditExpensePage kind="income" />} />
+      <Route path={ROUTE_PATTERNS.groupEdit} element={<EditGroupPage />} />
+      <Route path={ROUTE_PATTERNS.groupMembers} element={<MembersPage />} />
+      <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
     </Routes>
     </>
   )
@@ -204,18 +205,18 @@ const ProtectedRoutes = () => {
 const AppRoutes = () => {
   const location = useLocation()
   // OAuth callback 路徑直接走 callback page，跳過登入檢查
-  if (location.pathname === '/auth/callback') {
+  if (location.pathname === ROUTES.authCallback) {
     return (
       <Routes>
-        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path={ROUTE_PATTERNS.authCallback} element={<AuthCallbackPage />} />
       </Routes>
     )
   }
   // /link：從 LINE 內「用 Google 綁定」帶到外部瀏覽器的一次性連結，頁面自己兌換並登入，不經過登入檢查
-  if (location.pathname === '/link') {
+  if (location.pathname === ROUTES.link) {
     return (
       <Routes>
-        <Route path="/link" element={<LinkPage />} />
+        <Route path={ROUTE_PATTERNS.link} element={<LinkPage />} />
       </Routes>
     )
   }

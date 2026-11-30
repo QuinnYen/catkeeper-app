@@ -18,6 +18,7 @@ import { getBalanceStatus } from '../utils/balanceStatus'
 import { buildPersonBreakdown } from '../utils/settleBreakdown'
 import { useI18n } from '../i18n/I18nProvider'
 import { paymentMethodLabel } from '../i18n/codes'
+import { ROUTES } from '../routes'
 
 // 單筆轉帳建議：幣別與匯率由最上方總覽卡片統一選擇後傳入，金額依即時匯率換算；紀錄會存實際轉的幣別與匯率
 const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateLoading, onGo, onInfo }) => {
@@ -155,7 +156,7 @@ const SettlePage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate(`/group/${id}`)}
+            onClick={() => navigate(ROUTES.group(id))}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >
             ‹
@@ -256,7 +257,7 @@ const SettlePage = () => {
                   currency={currency}
                   exchangeRate={exchangeRate}
                   rateLoading={rateLoading}
-                  onGo={(query) => navigate(`/group/${id}/transfer?from=${s.from}&to=${s.to}&${query}`)}
+                  onGo={(query) => navigate(`${ROUTES.groupTransfer(id)}?from=${s.from}&to=${s.to}&${query}`)}
                   onInfo={() => setBreakdown(s)}
                 />
               ))}

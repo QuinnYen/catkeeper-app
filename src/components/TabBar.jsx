@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { House } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
+import { ROUTES } from '../routes'
 
 /**
  * TabBar - 只剩「首頁」一格的底部列，給不屬於任何群組的頁面（建立群組、設定）。
@@ -11,7 +12,7 @@ const TabBar = () => {
   const goRoot = useGoRoot()
   const { t } = useI18n()
   const location = useLocation()
-  const tabs = [{ id: 'home', path: '/home' }]
+  const tabs = [{ id: 'home', path: ROUTES.home }]
   const TAB_ICONS = { home: { Icon: House, label: 'tab.home' } }
 
   return (

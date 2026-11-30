@@ -8,6 +8,7 @@ import identityApi from '../utils/identityApi'
 import { mergeErrorKey, savePreview } from '../utils/mergeUi'
 import { isLineUserAgent } from '../utils/authSession'
 import GoogleSignInButton from './GoogleSignInButton'
+import { ROUTES } from '../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const labelStyle = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -63,7 +64,7 @@ const LoginMethodsCard = () => {
   const handleBindResult = async (res, provider) => {
     if (res.status === 'merge_required') {
       savePreview(window.localStorage, res, provider)
-      navigate('/merge')
+      navigate(ROUTES.merge)
       return
     }
     await load()

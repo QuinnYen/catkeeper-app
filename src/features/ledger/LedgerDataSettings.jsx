@@ -14,6 +14,7 @@ import { buildBackup, parseBackup, backupFileName, LIMITS } from './backup'
 import { restoreBackup } from './backupData'
 import { repairBalances } from './data'
 import { MAX_LEDGERS, LEDGER_NAME_MAX } from './constants'
+import { ROUTES } from '../../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const heading = { fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }
@@ -123,7 +124,7 @@ const LedgerDataSettings = () => {
       setActiveLedger(id)
       showToast(t('ledger.backup.restored', { name }))
       setPending(null)
-      navigate('/ledger')
+      navigate(ROUTES.ledger)
     } catch (e) {
       console.error('Failed to restore backup', e)
       setError(t('ledger.backup.err.failed'))

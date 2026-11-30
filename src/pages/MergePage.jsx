@@ -8,6 +8,7 @@ import identityApi from '../utils/identityApi'
 import {
   loadPreview, clearPreview, initialChoices, buildResolutionsPayload, conflictLabelKey, conflictValues, summarizePreview, mergeErrorKey,
 } from '../utils/mergeUi'
+import { ROUTES } from '../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const sectionLabel = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -30,7 +31,7 @@ const MergePage = () => {
   const [choices, setChoices] = useState(() => (preview ? initialChoices(preview) : {}))
   const [working, setWorking] = useState(false)
   const [errorKey, setErrorKey] = useState(null)
-  const backToSettings = () => navigate('/settings', { replace: true })
+  const backToSettings = () => navigate(ROUTES.settings, { replace: true })
 
   if (!preview) {
     return (

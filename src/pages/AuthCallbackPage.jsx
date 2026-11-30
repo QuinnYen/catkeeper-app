@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import GroupIcon from '../components/GroupIcon'
 import { mergeErrorKey, savePreview } from '../utils/mergeUi'
+import { ROUTES } from '../routes'
 
 const AuthCallbackPage = () => {
   const [params] = useSearchParams()
@@ -32,7 +33,7 @@ const AuthCallbackPage = () => {
         if (r?.purpose === 'bind') {
           if (r.result.status === 'merge_required') {
             savePreview(window.localStorage, r.result, 'line')
-            navigate('/merge', { replace: true })
+            navigate(ROUTES.merge, { replace: true })
           } else {
             navigate(`/settings?bound=${r.result.status === 'bound' ? '1' : 'already'}`, { replace: true })
           }

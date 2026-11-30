@@ -13,6 +13,7 @@ import { shortDate, toDateStr } from '../ledger/dates'
 import { useTripTxCounts } from './hooks'
 import { restoreTrip, purgeTrip, loadTripTxs } from './data'
 import { TRASH_DAYS, trashedTrips, trashInfo, planTripPurge } from './trash'
+import { ROUTES } from '../../routes'
 
 const btn = { padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', background: 'transparent' }
 
@@ -64,7 +65,7 @@ const TripTrashPage = () => {
       <UserHeader right={<FxHomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <FxPageTitle title={t('fx.trash.title')} to="/fx/trips" backLabel={t('fx.trips.title')} />
+        <FxPageTitle title={t('fx.trash.title')} to={ROUTES.fxTrips} backLabel={t('fx.trips.title')} />
         {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {tripsReady && list.length === 0 && <div style={{ textAlign: 'center', padding: '32px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trash.empty', { days: TRASH_DAYS })}</div>}
         {list.map((trip) => {
@@ -91,7 +92,7 @@ const TripTrashPage = () => {
         })}
         <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('fx.trash.hint', { days: TRASH_DAYS })}</div>
       </div>
-      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') }} />
+      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} />
     </div>
   )
 }

@@ -14,6 +14,7 @@ import CurrencySelect from '../components/CurrencySelect'
 import GroupIcon from '../components/GroupIcon'
 import GroupIconPicker from '../components/GroupIconPicker'
 import { DEFAULT_GROUP_ICON, DEFAULT_GROUP_COLOR } from '../config/groupIcons'
+import { ROUTES } from '../routes'
 
 const CreateGroupPage = () => {
   const { user } = useApp()
@@ -50,7 +51,7 @@ const CreateGroupPage = () => {
         ...(homeCurrency && homeCurrency !== baseCurrency && { homeCurrency }),
       createdAt: serverTimestamp(),
       })
-      navigate(`/group/${docRef.id}`)
+      navigate(ROUTES.group(docRef.id))
     } catch (error) {
       console.error('Failed to create group', error)
       setLoading(false)
@@ -64,7 +65,7 @@ const CreateGroupPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => goRoot('/split')}
+            onClick={() => goRoot(ROUTES.split)}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >
             ‹

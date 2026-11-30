@@ -12,6 +12,7 @@ import UserHeader from '../../components/UserHeader'
 import { useFxSettings, useFxMemberNav } from './hooks'
 import { saveFxSettings, saveCustomShortcuts, resetFxSettings } from './data'
 import { parseSetting, parseShortcut, MAX_SHORTCUTS, SHORTCUT_NAME_MAX } from './fxSettings'
+import { ROUTES } from '../../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const rowStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
@@ -175,7 +176,7 @@ const FxSettingsPage = () => {
       <UserHeader right={<FxHomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <FxPageTitle title={t('fx.settings.title')} to="/fx" />
+        <FxPageTitle title={t('fx.settings.title')} to={ROUTES.fx} />
         {!ready ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (
           <>
             <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>

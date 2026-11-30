@@ -16,6 +16,7 @@ import { computeTransferAmounts } from '../utils/transferAmounts'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
 import { useI18n } from '../i18n/I18nProvider'
 import { PAYMENT_METHOD_CODES, paymentMethodLabel } from '../i18n/codes'
+import { ROUTES } from '../routes'
 
 // 代碼與 paymentProviders 的 id 一致的項目，會自動帶出收款人對應的收款方式
 const PAYMENT_METHODS = PAYMENT_METHOD_CODES
@@ -115,7 +116,7 @@ const TransferPage = () => {
         }
       }
 
-      navigate(`/group/${id}/settle`)
+      navigate(ROUTES.groupSettle(id))
     } catch (error) {
       console.error('Failed to record transfer', error)
       setLoading(false)
@@ -141,7 +142,7 @@ const TransferPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate(`/group/${id}/settle`)}
+            onClick={() => navigate(ROUTES.groupSettle(id))}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >
             ‹

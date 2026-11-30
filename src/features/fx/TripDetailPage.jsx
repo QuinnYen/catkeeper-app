@@ -15,6 +15,7 @@ import { tripHome } from './trips'
 import { tripTotals, groupByDate } from './tripSummary'
 import FxHomeButton from './FxHomeButton'
 import TripSheet from './TripSheet'
+import { ROUTES } from '../../routes'
 
 const TripDetailPage = () => {
   const { tripId } = useParams()
@@ -35,7 +36,7 @@ const TripDetailPage = () => {
   const groups = useMemo(() => (txs ? groupByDate(txs) : []), [txs])
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
 
-  const back = <button onClick={() => navigate('/fx/trips')} aria-label={t('fx.trip.back')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}>‹</button>
+  const back = <button onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}>‹</button>
 
   if (!tripsReady || !trip) {
     return (
@@ -43,7 +44,7 @@ const TripDetailPage = () => {
         <UserHeader right={<FxHomeButton />} />
         <div className="cs-body" style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', gap: 6 }}>{back}<div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div></div>
         <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t(tripsReady ? 'fx.trip.notFound' : 'common.loading')}</div>
-        <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') }} />
+        <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} />
       </div>
     )
   }
@@ -135,8 +136,8 @@ const TripDetailPage = () => {
         ))}
       </div>
 
-      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') }} action={{ label: 'fx.trip.addEntry', onClick: () => openEntry(undefined, { tripId: trip.id, currency: trip.currency, date: todayStr() }) }} end={{ Icon: Pencil, label: 'fx.tab.edit', onClick: () => setEditing(true) }} />
-      {editing && <TripSheet trip={trip} onClose={() => setEditing(false)} onTrashed={() => navigate('/fx/trips', { replace: true })} />}
+      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} action={{ label: 'fx.trip.addEntry', onClick: () => openEntry(undefined, { tripId: trip.id, currency: trip.currency, date: todayStr() }) }} end={{ Icon: Pencil, label: 'fx.tab.edit', onClick: () => setEditing(true) }} />
+      {editing && <TripSheet trip={trip} onClose={() => setEditing(false)} onTrashed={() => navigate(ROUTES.fxTrips, { replace: true })} />}
     </div>
   )
 }

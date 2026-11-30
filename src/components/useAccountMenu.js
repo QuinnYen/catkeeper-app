@@ -5,6 +5,7 @@ import { OFFICIAL_ACCOUNT_URL } from '../config/liff'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import LineIcon from './LineIcon'
+import { ROUTES } from '../routes'
 
 export const useAccountMenu = (close) => {
   const { user, logout } = useApp()
@@ -15,7 +16,7 @@ export const useAccountMenu = (close) => {
     if (confirm(user?.guest ? t('home.logoutConfirmGuest') : t('home.logoutConfirm'))) logout()
   }
   return [
-    { Icon: Settings, label: t('group.settings'), onClick: () => { close(); navigate('/settings') } },
+    { Icon: Settings, label: t('group.settings'), onClick: () => { close(); navigate(ROUTES.settings) } },
     { Icon: LineIcon, label: t('group.menu.official'), href: OFFICIAL_ACCOUNT_URL },
     { Icon: LogOut, label: t('home.menu.logout'), onClick: handleLogout },
   ]

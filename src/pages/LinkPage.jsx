@@ -8,6 +8,7 @@ import identityApi from '../utils/identityApi'
 import { readLinkCode } from '../utils/authSession'
 import { mergeErrorKey } from '../utils/mergeUi'
 import GroupIcon from '../components/GroupIcon'
+import { ROUTES } from '../routes'
 
 const LinkPage = () => {
   const { completeLinkLogin } = useApp()
@@ -23,7 +24,7 @@ const LinkPage = () => {
     if (ranRef.current) return
     ranRef.current = true
     // 立刻把碼從網址與瀏覽紀錄拿掉，之後的請求與上一頁都不會帶著它
-    window.history.replaceState(null, '', '/link')
+    window.history.replaceState(null, '', ROUTES.link)
     if (!code) return
     identityApi.redeemLinkCode(code)
       .then(async (data) => {

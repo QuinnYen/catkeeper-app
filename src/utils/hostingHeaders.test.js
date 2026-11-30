@@ -4,6 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { ROUTE_PATTERNS } from '../routes.js'
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
 const headers = JSON.parse(read('../../firebase.json')).hosting.headers
@@ -14,8 +15,9 @@ const globToRegExp = (glob) =>
   new RegExp('^' + glob.split('**').map((part) => part.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$')
 const rulesFor = (path) => headers.filter((h) => globToRegExp(h.source).test(path))
 
-test('App.jsx 的每個路由都有 no-cache 規則（不會被快取成舊的 index.html）', () => {
-  const routes = [...read('../App.jsx').matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== '*')
+test('每個路由（routes.js 的 ROUTE_PATTERNS）都有 no-cache 規則（不會被快取成舊的 index.html）', () => {
+  // 路由表在 routes.js 的 ROUTE_PATTERNS（App.jsx 只引用）
+  const routes = Object.values(ROUTE_PATTERNS)
   assert.ok(routes.length > 15, '應該讀到所有路由')
   for (const route of routes) {
     const sample = route.replace(/\/\*$/, '/x').replace(/:[A-Za-z]+/g, 'x')

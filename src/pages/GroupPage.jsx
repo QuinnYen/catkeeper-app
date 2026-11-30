@@ -29,6 +29,7 @@ import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { computeBudgetStatus } from '../utils/budget'
 import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
+import { ROUTES } from '../routes'
 
 const EXPORT_CSV_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/exportCsv')
 
@@ -300,7 +301,7 @@ const GroupPage = () => {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)', gap: 16, padding: 24, textAlign: 'center' }}>
         <div>{t('group.notFound')}</div>
         <button
-          onClick={() => goRoot('/split')}
+          onClick={() => goRoot(ROUTES.split)}
           style={{ padding: '10px 24px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}
         >
           {t('group.backHome')}
@@ -420,7 +421,7 @@ const GroupPage = () => {
             {joining ? t('common.processing') : placeholders.length > 0 ? t('group.joinAsNew', { group: group.name }) : t('group.join', { group: group.name })}
           </button>}
           <button
-            onClick={() => goRoot('/split')}
+            onClick={() => goRoot(ROUTES.split)}
             style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}
           >
             {t('common.cancel')}
@@ -446,8 +447,8 @@ const GroupPage = () => {
             background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(255,140,66,0.18)',
           }}>
             {[
-              { label: t('group.menu.edit'), Icon: Pencil, onClick: () => navigate(`/group/${id}/edit`) },
-              { label: t('eg.members'), Icon: Users, onClick: () => navigate(`/group/${id}/members`) },
+              { label: t('group.menu.edit'), Icon: Pencil, onClick: () => navigate(ROUTES.groupEdit(id)) },
+              { label: t('eg.members'), Icon: Users, onClick: () => navigate(ROUTES.groupMembers(id)) },
               { label: t('group.menu.invite'), Icon: UserPlus, onClick: () => { setSettingsPos(null); setInviteOpen(true) } },
               {
                 label: exporting ? t('group.menu.exporting') : t('group.menu.export'), Icon: Download, disabled: !groupHasItems || exporting,
@@ -505,7 +506,7 @@ const GroupPage = () => {
         {/* 返回列 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <button
-            onClick={() => goRoot('/split')}
+            onClick={() => goRoot(ROUTES.split)}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0, flexShrink: 0 }}
           >
             ‹
@@ -554,7 +555,7 @@ const GroupPage = () => {
 
         {/* 總金額卡片 */}
         <div
-          onClick={() => navigate(`/group/${id}/stats`)}
+          onClick={() => navigate(ROUTES.groupStats(id))}
           style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 6, padding: 14, border: '1px solid rgba(255,255,255,0.3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
           onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
           onTouchEnd={e => e.currentTarget.style.opacity = '1'}
@@ -803,7 +804,7 @@ const GroupPage = () => {
                         return (
                           <div
                             key={item.id}
-                            onClick={() => openDetail(`/group/${id}/income/${item.id}`)}
+                            onClick={() => openDetail(ROUTES.groupEntry(id, 'income', item.id))}
                             style={{ background: 'var(--cs-info-bg)', borderRadius: 6, border: foreignBorder(item, 'var(--cs-info-border)'), padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
                             onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
                             onTouchEnd={e => e.currentTarget.style.opacity = '1'}
@@ -843,7 +844,7 @@ const GroupPage = () => {
                       return (
                         <div key={item.id} style={{ position: 'relative' }}>
                           <div
-                            onClick={() => openDetail(`/group/${id}/expense/${item.id}`)}
+                            onClick={() => openDetail(ROUTES.groupEntry(id, 'expense', item.id))}
                             style={{ background: `linear-gradient(90deg, ${spendTypeBg(item.paymentMethod)}, var(--cs-card) 70%)`, borderRadius: 8, border: foreignBorder(item), borderLeft: `4px solid ${spendTypeColor(item.paymentMethod)}`, padding: '12px 14px 12px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
                             onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
                             onTouchEnd={e => e.currentTarget.style.opacity = '1'}
@@ -897,7 +898,7 @@ const GroupPage = () => {
                               />
                               <div style={{ position: 'absolute', ...(menuUp ? { bottom: 'calc(100% + 4px)' } : { top: 'calc(100% + 4px)' }), right: 0, zIndex: 11, background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(0,0,0,0.1)', overflow: 'hidden', minWidth: 120 }}>
                                 <button
-                                  onClick={e => { e.stopPropagation(); setOpenMenuId(null); openDetail(`/group/${id}/expense/${item.id}/edit`) }}
+                                  onClick={e => { e.stopPropagation(); setOpenMenuId(null); openDetail(ROUTES.groupEntryEdit(id, 'expense', item.id)) }}
                                   style={{ width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
                                 >
                                   <Pencil size={14} /> {t('common.edit')}

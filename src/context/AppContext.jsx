@@ -8,6 +8,7 @@ import {
   uidFromLoginResponse, buildSessionUser, canReuseCachedSession, isLineUserAgent, needsNicknameSetup, sessionUserFromProfile,
 } from '../utils/authSession'
 import identityApi from '../utils/identityApi'
+import { ROUTES } from '../routes'
 
 const AppContext = createContext(null)
 
@@ -197,7 +198,7 @@ export const AppProvider = ({ children }) => {
         // 在 /auth/callback 路徑時，交給 callback 頁處理，不在這裡初始化
         // callback 頁會呼叫 completeOAuthCallback 設定 user，再 navigate 到 /
         // /link（LINE 內帶過來的一次性連結）同理，由 LinkPage 兌換後呼叫 completeLinkLogin 設定 user
-        if (window.location.pathname === '/auth/callback' || window.location.pathname === '/link') {
+        if (window.location.pathname === ROUTES.authCallback || window.location.pathname === ROUTES.link) {
           return  // finally 仍會執行，setLoading(false) 正常運作
         }
 

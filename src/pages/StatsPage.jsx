@@ -11,6 +11,7 @@ import { normalizeCategory, categoryLabel } from '../i18n/codes'
 import DonutChart from '../components/DonutChart'
 import { CATEGORY_COLORS } from '../config/chartColors'
 import { sumBySpendMethod, spendTypeLabel } from '../utils/spendMethods'
+import { ROUTES } from '../routes'
 
 const TREND_MONTHS = 12
 
@@ -143,7 +144,7 @@ const StatsPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate(`/group/${id}`)}
+            onClick={() => navigate(ROUTES.group(id))}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >‹</button>
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('stats.title')}</div>

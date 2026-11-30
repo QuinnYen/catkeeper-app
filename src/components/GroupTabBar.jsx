@@ -4,18 +4,18 @@ import { useNavigate } from 'react-router-dom'
 import { House, BookOpen, Plus, Scale, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
+import { ROUTES } from '../routes'
 
 const GroupTabBar = ({ groupId, active = null }) => {
   const navigate = useNavigate()
   const goRoot = useGoRoot()
   const { t } = useI18n()
-  const base = `/group/${groupId}`
   const tabs = [
-    { id: 'home', Icon: House, label: 'tab.home', to: '/home' },
-    { id: 'book', Icon: BookOpen, label: 'tab.groupBook', to: base },
-    { id: 'add', Icon: Plus, label: 'tab.add', to: `${base}/add` },
-    { id: 'settle', Icon: Scale, label: 'tab.settle', to: `${base}/settle` },
-    { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', to: '/fx' },
+    { id: 'home', Icon: House, label: 'tab.home', to: ROUTES.home },
+    { id: 'book', Icon: BookOpen, label: 'tab.groupBook', to: ROUTES.group(groupId) },
+    { id: 'add', Icon: Plus, label: 'tab.add', to: ROUTES.groupAdd(groupId) },
+    { id: 'settle', Icon: Scale, label: 'tab.settle', to: ROUTES.groupSettle(groupId) },
+    { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', to: ROUTES.fx },
   ]
 
   return (

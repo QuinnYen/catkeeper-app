@@ -6,6 +6,7 @@ import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import Avatar from '../components/Avatar'
+import { ROUTES } from '../routes'
 
 const MembersPage = () => {
   const { id } = useParams()
@@ -109,7 +110,7 @@ const MembersPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate(`/group/${id}`)}
+            onClick={() => navigate(ROUTES.group(id))}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >
             ‹
@@ -148,7 +149,7 @@ const MembersPage = () => {
                           <button
                             onClick={() => {
                               if (!confirm(t('eg.switchName'))) return
-                              navigate(`/group/${id}`, { replace: true })
+                              navigate(ROUTES.group(id), { replace: true })
                               forgetGuestName(id)
                             }}
                             style={{ background: 'none', border: 'none', padding: 0, fontSize: 11, color: 'var(--cs-rc-owe)', textDecoration: 'underline', cursor: 'pointer' }}

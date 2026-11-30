@@ -9,6 +9,7 @@ import FxCalculator from './FxCalculator'
 import { DEFAULT_FX_SETTINGS, DEFAULT_ROWS, sanitizeRows } from './fxMath'
 import { useFxCalc } from './useFxCalc'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
+import { ROUTES } from '../../routes'
 
 const FxCalculatorPage = () => {
   const { openEntry } = useLedger()
@@ -23,8 +24,8 @@ const FxCalculatorPage = () => {
     <FxCalculator
       base={calc.base} settings={calc.settings} currentTrip={calc.current} rows={calc.rows}
       onRowsChange={calc.saveRows}
-      onManageTrips={() => navigate('/fx/trips')}
-      onOpenDetail={() => navigate(`/fx/trips/${calc.current.id}`)} onOpenCurrencies={() => navigate('/fx/currencies')} onOpenSettings={() => navigate('/fx/settings')}
+      onManageTrips={() => navigate(ROUTES.fxTrips)}
+      onOpenDetail={() => navigate(ROUTES.fxTrip(calc.current.id))} onOpenCurrencies={() => navigate(ROUTES.fxCurrencies)} onOpenSettings={() => navigate(ROUTES.fxSettings)}
       canRecord onRecord={(preset) => openEntry(undefined, preset)}
     />
   )
@@ -44,7 +45,7 @@ export const FxCalculatorGuest = () => {
     <FxCalculator
       base="TWD" settings={DEFAULT_FX_SETTINGS} currentTrip={null} rows={rows}
       onRowsChange={saveRows}
-      onOpenCurrencies={() => navigate('/fx/currencies')}
+      onOpenCurrencies={() => navigate(ROUTES.fxCurrencies)}
       canRecord={false} onRecord={() => {}}
     />
   )

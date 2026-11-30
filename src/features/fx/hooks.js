@@ -9,6 +9,7 @@ import { fxSettingsPath } from './paths.js'
 import { mergeFxSettings } from './fxSettings.js'
 import { useLedger } from '../ledger/LedgerContext'
 import { readCurrentTripId } from './fxLocalPrefs.js'
+import { ROUTES } from '../../routes'
 
 // 已登入的匯率頁（要在 LedgerProvider 底下）共用的三個出口。目前沒有選旅程時，「明細」改去管理旅程頁挑一個
 export const useFxMemberNav = () => {
@@ -17,9 +18,9 @@ export const useFxMemberNav = () => {
   const currentId = readCurrentTripId(localStorage, uid, ledger.id)
   const current = trips.find((x) => x.id === currentId && !x.deletedAt)
   return {
-    onDetail: () => navigate(current ? `/fx/trips/${current.id}` : '/fx/trips', { replace: true }),
-    onCurrencies: () => navigate('/fx/currencies', { replace: true }),
-    onSettings: () => navigate('/fx/settings', { replace: true }),
+    onDetail: () => navigate(current ? ROUTES.fxTrip(current.id) : ROUTES.fxTrips, { replace: true }),
+    onCurrencies: () => navigate(ROUTES.fxCurrencies, { replace: true }),
+    onSettings: () => navigate(ROUTES.fxSettings, { replace: true }),
   }
 }
 

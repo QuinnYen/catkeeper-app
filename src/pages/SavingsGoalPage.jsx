@@ -13,6 +13,7 @@ import useSavingsEntries from '../hooks/useSavingsEntries'
 import { ProgressBar } from './SavingsListPage'
 import { sumSaved, progressRatio, progressPercent, daysLeft } from '../utils/savings'
 import { todayStr } from '../utils/expenseHelpers'
+import { ROUTES } from '../routes'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
 const iconBtn = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
@@ -30,10 +31,10 @@ const SavingsGoalPage = () => {
   useEffect(() => {
     return onSnapshot(doc(db, 'users', user.uid, 'savingsGoals', goalId), snap => {
       if (snap.exists()) setGoal({ id: snap.id, ...snap.data() })
-      else navigate('/savings', { replace: true })
+      else navigate(ROUTES.savings, { replace: true })
     }, err => {
       console.error('Failed to load savings goal', err)
-      navigate('/savings', { replace: true })
+      navigate(ROUTES.savings, { replace: true })
     })
   }, [user.uid, goalId, navigate])
 
@@ -54,9 +55,9 @@ const SavingsGoalPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/savings')} aria-label={t('savings.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <button onClick={() => navigate(ROUTES.savings)} aria-label={t('savings.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ flex: 1, minWidth: 0, color: '#fff', fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal?.title ?? t('savings.title')}</div>
-          {goal && <button onClick={() => navigate(`/savings/${goalId}/edit`)} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="#fff" /></button>}
+          {goal && <button onClick={() => navigate(ROUTES.savingsGoalEdit(goalId))} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="#fff" /></button>}
         </div>
       </div>
 

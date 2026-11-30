@@ -10,6 +10,7 @@ import FxSettingsPage from './FxSettingsPage'
 import FxCurrenciesPage, { FxCurrenciesGuest } from './FxCurrenciesPage'
 import TripTrashPage from './TripTrashPage'
 import TrashAutoPurge from './TrashAutoPurge'
+import { ROUTES } from '../../routes'
 
 const FxShell = () => {
   const { user } = useApp()
@@ -18,7 +19,7 @@ const FxShell = () => {
       <Routes>
         <Route index element={<FxCalculatorGuest />} />
         <Route path="currencies" element={<FxCurrenciesGuest />} />
-        <Route path="*" element={<Navigate to="/fx" replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.fx} replace />} />
       </Routes>
     )
   }
@@ -32,7 +33,7 @@ const FxShell = () => {
         <Route path="settings" element={<FxSettingsPage />} />
         <Route path="currencies" element={<FxCurrenciesPage />} />
         <Route path="trash" element={<TripTrashPage />} />
-        <Route path="*" element={<Navigate to="/fx" replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.fx} replace />} />
       </Routes>
     </LedgerProvider>
   )

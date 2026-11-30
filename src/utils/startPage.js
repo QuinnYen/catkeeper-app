@@ -1,15 +1,17 @@
 // 「預設開啟頁面」：開 App 時（這個分頁／webview 的第一次進入 /）要導向哪個功能。只存在這台裝置（localStorage）。
 // 值：home 入口頁（預設）、ledger 記帳、split 分帳、goals 目標、fx 匯率。訪客沒有記帳與目標，退回分帳。
 // START_PAGE_ENABLED：暫時關閉自訂（設定頁不顯示，開 App 一律到入口頁）；要恢復改成 true。
+import { ROUTES } from '../routes.js'
+
 const KEY = 'cs-start-page'
 const LAUNCHED_KEY = 'cs-launched'
 
 export const START_PAGES = [
-  { id: 'home', path: '/home', label: 'tab.home' },
-  { id: 'ledger', path: '/ledger', label: 'tab.ledger', needsAccount: true },
-  { id: 'split', path: '/split', label: 'tab.split' },
-  { id: 'goals', path: '/savings', label: 'tab.goals', needsAccount: true },
-  { id: 'fx', path: '/fx', label: 'tab.fx' },
+  { id: 'home', path: ROUTES.home, label: 'tab.home' },
+  { id: 'ledger', path: ROUTES.ledger, label: 'tab.ledger', needsAccount: true },
+  { id: 'split', path: ROUTES.split, label: 'tab.split' },
+  { id: 'goals', path: ROUTES.savings, label: 'tab.goals', needsAccount: true },
+  { id: 'fx', path: ROUTES.fx, label: 'tab.fx' },
 ]
 export const DEFAULT_START_PAGE = 'home'
 export const START_PAGE_ENABLED = false
@@ -33,7 +35,7 @@ export const setStartPage = (id, storage = store('localStorage')) => {
 // 偏好對應的路徑；訪客用不到的功能退回分帳列表
 export const startPath = (id, guest) => {
   const page = START_PAGES.find((p) => p.id === id) ?? START_PAGES.find((p) => p.id === DEFAULT_START_PAGE)
-  return guest && page.needsAccount ? '/split' : page.path
+  return guest && page.needsAccount ? ROUTES.split : page.path
 }
 
 // 這次開啟 App 是否還沒導向過：第一次問回傳 true 並記下，之後回傳 false（同一個分頁重新整理也不再導向）

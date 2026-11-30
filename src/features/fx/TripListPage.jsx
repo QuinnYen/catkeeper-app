@@ -11,6 +11,7 @@ import FxHomeButton from './FxHomeButton'
 import TripSheet from './TripSheet'
 import { liveTrips, tripHome } from './trips'
 import { readCurrentTripId, writeCurrentTripId } from './fxLocalPrefs'
+import { ROUTES } from '../../routes'
 
 const card = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: 14, cursor: 'pointer' }
 const rowBox = (on) => ({ display: 'flex', alignItems: 'stretch', background: 'var(--cs-card)', borderRadius: 6, border: `${on ? 1.5 : 0.5}px solid ${on ? 'var(--cs-rc-stamp)' : 'var(--cs-border)'}` })
@@ -45,12 +46,12 @@ const TripListPage = () => {
   const [sheet, setSheet] = useState(false)
   const list = liveTrips(trips)
   const currentId = readCurrentTripId(localStorage, uid, ledger.id)
-  const detail = (id) => navigate(`/fx/trips/${id}`)
+  const detail = (id) => navigate(ROUTES.fxTrip(id))
   // 設成目前旅程（null＝不選旅程，只換算）後回計算機
   // replace：從新增旅程面板來的時候，用「取代」換頁，蓋掉面板為了手機返回鍵多推的那一筆記錄（見 hooks/useBackClose.js）
   const pick = (id, replace = false) => {
     writeCurrentTripId(localStorage, uid, ledger.id, id)
-    navigate('/fx', { replace })
+    navigate(ROUTES.fx, { replace })
   }
   const noneOn = !list.some((x) => x.id === currentId)
 
@@ -59,7 +60,7 @@ const TripListPage = () => {
       <UserHeader right={<FxHomeButton />} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button onClick={() => navigate('/fx')} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+          <button onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
           <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div>
         </div>
         {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
@@ -77,7 +78,7 @@ const TripListPage = () => {
         )}
         {list.map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
       </div>
-      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') }} action={{ label: 'fx.tab.addTrip', onClick: () => setSheet(true) }} end={{ Icon: Trash2, label: 'fx.tab.trash', onClick: () => navigate('/fx/trash') }} />
+      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} action={{ label: 'fx.tab.addTrip', onClick: () => setSheet(true) }} end={{ Icon: Trash2, label: 'fx.tab.trash', onClick: () => navigate(ROUTES.fxTrash) }} />
       {sheet && <TripSheet onClose={(id) => { setSheet(false); if (id) pick(id, true) }} />}
     </div>
   )

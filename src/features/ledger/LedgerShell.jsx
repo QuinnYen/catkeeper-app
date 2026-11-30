@@ -8,6 +8,7 @@ import LedgerSettingsPage from './LedgerSettingsPage'
 import LedgerSettingsSubPage from './LedgerSettingsSubPage'
 import LedgerAccountsPage from './LedgerAccountsPage'
 import LedgerStatsPage from './LedgerStatsPage'
+import { ROUTES } from '../../routes'
 
 // 要在 Provider 底下才拿得到 openEntry（底部「記帳」鈕）
 const LedgerRoutes = () => {
@@ -20,7 +21,7 @@ const LedgerRoutes = () => {
         <Route path="stats" element={<LedgerStatsPage />} />
         <Route path="settings" element={<LedgerSettingsPage />} />
         <Route path="settings/:section" element={<LedgerSettingsSubPage />} />
-        <Route path="*" element={<Navigate to="/ledger" replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.ledger} replace />} />
       </Routes>
       <LedgerTabBar onAdd={() => openEntry(undefined)} />
     </>

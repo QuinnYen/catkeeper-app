@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import GroupIconPicker from '../components/GroupIconPicker'
 import { deleteGroup } from '../utils/deleteGroup'
 import { detachFromGroups } from '../utils/deleteMyData'
+import { ROUTES } from '../routes'
 
 // 裁圖元件（含 react-easy-crop）選了圖片才需要
 const CropModal = lazy(() => import('../components/CropModal'))
@@ -173,7 +174,7 @@ const EditGroupPage = () => {
     setDeleting(true)
     try {
       await deleteGroup(id)
-      goRoot('/split')
+      goRoot(ROUTES.split)
     } catch (error) {
       console.error('Failed to delete group', error)
       setDeleting(false)
@@ -201,7 +202,7 @@ const EditGroupPage = () => {
     setLeaving(true)
     try {
       await detachFromGroups([id])
-      goRoot('/split')
+      goRoot(ROUTES.split)
     } catch (error) {
       console.error('Failed to leave group', error)
       setLeaving(false)
@@ -225,7 +226,7 @@ const EditGroupPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate(`/group/${id}`)}
+            onClick={() => navigate(ROUTES.group(id))}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >
             ‹

@@ -6,12 +6,13 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
 import { useGoRoot } from '../hooks/useGoRoot'
+import { ROUTES } from '../routes'
 
 const FEATURES = [
-  { id: 'ledger', path: '/ledger', Icon: BookOpen, label: 'tab.ledger', needsAccount: true },
-  { id: 'split', path: '/split', Icon: Users, label: 'tab.split' },
-  { id: 'goals', path: '/savings', Icon: PiggyBank, label: 'tab.goals', needsAccount: true },
-  { id: 'fx', path: '/fx', Icon: ArrowLeftRight, label: 'tab.fx' },
+  { id: 'ledger', path: ROUTES.ledger, Icon: BookOpen, label: 'tab.ledger', needsAccount: true },
+  { id: 'split', path: ROUTES.split, Icon: Users, label: 'tab.split' },
+  { id: 'goals', path: ROUTES.savings, Icon: PiggyBank, label: 'tab.goals', needsAccount: true },
+  { id: 'fx', path: ROUTES.fx, Icon: ArrowLeftRight, label: 'tab.fx' },
 ]
 
 const PortalPage = () => {
