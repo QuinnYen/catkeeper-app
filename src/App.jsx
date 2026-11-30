@@ -17,6 +17,7 @@ import UpdateBanner from './components/UpdateBanner'
 import HomePage from './pages/HomePage'
 import PortalPage from './pages/PortalPage'
 import GroupPage from './pages/GroupPage'
+import BackGuard from './components/BackGuard'
 const CreateGroupPage = lazy(() => import('./pages/CreateGroupPage'))
 const AddExpensePage = lazy(() => import('./pages/AddExpensePage'))
 const SettlePage = lazy(() => import('./pages/SettlePage'))
@@ -167,6 +168,7 @@ const ProtectedRoutes = () => {
     <>
     {!user.guest && <ProfileSync />}
     {!user.guest && <OfficialAccountPrompt />}
+    <BackGuard />
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/home" element={<PortalPage />} />
