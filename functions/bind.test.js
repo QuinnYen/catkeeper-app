@@ -6,7 +6,7 @@ import {
   MERGE_PREVIEW_TTL_MS, MERGE_PREVIEW_RECORD_TTL_MS,
 } from './bind.js'
 
-const ORIGINS = ['https://catsplit-app.web.app', 'http://localhost:5173']
+const ORIGINS = ['https://catsplit-app.web.app', 'https://catkeeper.org', 'http://localhost:5173']
 const LINE = 'U' + 'a'.repeat(32)
 const OTHER_LINE = 'U' + 'b'.repeat(32)
 const G_UID = 'u_00000000000000000001'
@@ -20,6 +20,10 @@ test('parseBindRequest：三種合法形狀', () => {
   assert.deepEqual(
     parseBindRequest({ provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app/auth/callback' }, { allowedOrigins: ORIGINS }),
     { provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app/auth/callback' },
+  )
+  assert.deepEqual(
+    parseBindRequest({ provider: 'line', code: 'c', redirectUri: 'https://catkeeper.org/auth/callback' }, { allowedOrigins: ORIGINS }),
+    { provider: 'line', code: 'c', redirectUri: 'https://catkeeper.org/auth/callback' },
   )
 })
 

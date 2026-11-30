@@ -30,6 +30,7 @@ const LINE_CHANNEL_SECRET = defineSecret('LINE_CHANNEL_SECRET')
 const ALLOWED_ORIGINS = new Set([
   'https://catsplit-app.web.app',
   'https://catsplit-app.firebaseapp.com',
+  'https://catkeeper.org',
   'http://localhost:5173',
 ])
 
