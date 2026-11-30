@@ -593,6 +593,7 @@ export default {
   'backGuard.title': '要離開貓咪分帳嗎？',
   'backGuard.stay': '留下',
   'backGuard.leave': '離開',
+  'backGuard.pressAgain': '再按一次返回即可離開',
   'payer.unknown': '未知',
   'payer.andOthers': '{name} 等 {n} 人',
   'cur.title': '選擇貨幣',

@@ -597,6 +597,7 @@ export default {
   'backGuard.title': 'Leave CatSplit?',
   'backGuard.stay': 'Stay',
   'backGuard.leave': 'Leave',
+  'backGuard.pressAgain': 'Press back again to exit',
   'payer.unknown': 'Unknown',
   'payer.andOthers': '{name} and others ({n})',
   'cur.title': 'Select currency',
