@@ -1,7 +1,8 @@
-// 群組內頁共用底部導覽列：首頁／帳目／新增（中間凸起）／結算／匯率。樣式比照個人記帳的 LedgerTabBar。
+// 群組內頁共用底部導覽列：群組（回分帳根頁 /split）／帳目／新增（中間凸起）／結算／匯率。樣式比照個人記帳的 LedgerTabBar。
+// 首頁不在這裡：從群組回「群組」（分帳根頁），首頁圓鈕在那一頁的右上角。
 // active：目前頁對應的格子（'book' | 'add' | 'settle'），編輯頁等不屬於任何一格時傳 null。
 import { useNavigate } from 'react-router-dom'
-import { House, BookOpen, Plus, Scale, ArrowLeftRight } from 'lucide-react'
+import { Users, BookOpen, Plus, Scale, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { ROUTES } from '../routes'
@@ -11,7 +12,7 @@ const GroupTabBar = ({ groupId, active = null }) => {
   const goRoot = useGoRoot()
   const { t } = useI18n()
   const tabs = [
-    { id: 'home', Icon: House, label: 'tab.home', to: ROUTES.home },
+    { id: 'groups', Icon: Users, label: 'tab.group', to: ROUTES.split },
     { id: 'book', Icon: BookOpen, label: 'tab.groupBook', to: ROUTES.group(groupId) },
     { id: 'add', Icon: Plus, label: 'tab.add', to: ROUTES.groupAdd(groupId) },
     { id: 'settle', Icon: Scale, label: 'tab.settle', to: ROUTES.groupSettle(groupId) },
@@ -28,8 +29,8 @@ const GroupTabBar = ({ groupId, active = null }) => {
     >
       {tabs.map((tab) => {
         const isActive = tab.id === active
-        // 首頁、匯率是別的功能根頁：用 goRoot 換掉整個記錄，返回鍵才不會繞回群組
-        const go = () => !isActive && (tab.id === 'home' || tab.id === 'fx' ? goRoot(tab.to) : navigate(tab.to))
+        // 群組（分帳根頁）、匯率是別的根頁：用 goRoot 換掉整個記錄，返回鍵才不會繞回群組內頁
+        const go = () => !isActive && (tab.id === 'groups' || tab.id === 'fx' ? goRoot(tab.to) : navigate(tab.to))
         if (tab.id === 'add') {
           return (
             <button
