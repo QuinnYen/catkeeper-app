@@ -9,6 +9,8 @@ import { useI18n } from '../i18n/I18nProvider'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { SPEND_TYPES, DEFAULT_LIST_TYPE, normalizeSpendType, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
+import SplitTabBar from '../components/SplitTabBar'
+import HomeButton from '../components/HomeButton'
 
 const NAME_MAX = 20
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
@@ -53,11 +55,12 @@ const SpendMethodsPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={() => goRoot(ROUTES.split)} aria-label={t('spend.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('spend.title')}</div>
+          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('spend.title')}</div>
+          <HomeButton />
         </div>
       </div>
 
@@ -66,7 +69,6 @@ const SpendMethodsPage = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('spend.mine')}</div>
-          <button onClick={() => { setForm({ name: '', type: DEFAULT_LIST_TYPE }); setError('') }} style={{ background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>{t('spend.add')}</button>
         </div>
 
         {methods === null && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
@@ -99,6 +101,7 @@ const SpendMethodsPage = () => {
           </div>
         )}
       </div>
+      <SplitTabBar active="pay" createLabel="tab.createPay" onCreate={() => { setForm({ name: '', type: DEFAULT_LIST_TYPE }); setError('') }} />
     </div>
   )
 }

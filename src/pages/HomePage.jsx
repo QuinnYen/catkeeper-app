@@ -1,4 +1,4 @@
-// / — 分帳首頁：使用者資訊與我的群組列表，頂部是使用者列（頭像點開帳號選單）；右上角是 LINE 官方帳號；底部是 SplitTabBar（首頁／收款／建立群組／付款／匯率）。未登入由 App.jsx 的 LoginScreen 處理。
+// /split — 分帳根頁（群組列表）：使用者資訊與我的群組列表，頂部是使用者列（頭像點開帳號選單）；右上角是首頁圓鈕；底部是 SplitTabBar（分帳／收款／建立群組／付款／匯率）。未登入由 App.jsx 的 LoginScreen 處理。
 import { Fragment, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'
@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import useMyGroups from '../hooks/useMyGroups'
 import Avatar from '../components/Avatar'
 import UserHeader from '../components/UserHeader'
-import OfficialAccountButton from '../components/OfficialAccountButton'
+import HomeButton from '../components/HomeButton'
 import GroupIcon from '../components/GroupIcon'
 import SplitTabBar from '../components/SplitTabBar'
 import { computeBudgetStatus } from '../utils/budget'
@@ -39,7 +39,7 @@ const HomePage = () => {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-rc-bg)' }}>
 
-      <UserHeader right={<OfficialAccountButton />} />
+      <UserHeader right={<HomeButton />} />
 
       {/* 內容 */}
       <div className="cs-body" style={{ padding: '16px', flex: 1, paddingBottom: 'calc(var(--tabbar-h) + 24px)', display: 'flex', flexDirection: 'column' }}>
@@ -51,7 +51,7 @@ const HomePage = () => {
           <div style={{ background: 'var(--cs-rc-card)', border: '1px dashed var(--cs-rc-rule)', borderRadius: 6, padding: 12, marginBottom: 12, fontSize: 12, color: 'var(--cs-rc-sub)', lineHeight: 1.6 }}>
             {t('home.guestNotice', { max: MAX_GUEST_NAMES })}
             <button
-              onClick={() => loginWithLine('/')}
+              onClick={() => loginWithLine(ROUTES.split)}
               style={{ display: 'block', marginTop: 8, padding: '8px 14px', borderRadius: 6, border: 'none', background: '#06C755', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
             >
               {t('home.bindLine')}

@@ -16,6 +16,10 @@ test('返回規則：記帳的分頁回帳本，設定的內頁回設定', () =>
   assert.deepEqual(backTarget('/ledger/settings/budget'), { type: 'to', path: '/ledger/settings' })
 })
 
+test('返回規則：收款與付款方式頁回分帳', () => {
+  for (const p of ['/payment-methods', '/spend-methods']) assert.deepEqual(backTarget(p), { type: 'to', path: '/split' }, p)
+})
+
 test('返回規則：沒有規則的頁面回 null（用系統預設）', () => {
   for (const p of ['/', '/group/g1', '/savings/new', '/settings', '/create', '/fx/unknown/x']) assert.equal(backTarget(p), null, p)
 })
