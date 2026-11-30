@@ -1,6 +1,7 @@
 // 匯率各主頁（計算機、幣別、設定）的底部導覽列：匯率／明細（目前旅程的明細）／分帳／幣別／設定，五個樣式一致（沒有凸起鈕）。
 // active：目前所在頁對應的格子（'fx' | 'detail' | 'currencies' | 'settings'），那一格標示起來、不能點，避免一層一層堆頁；預設 'fx'（計算機）。
 // 訪客沒有旅程與設定：onDetail、onSettings 沒給就不顯示，剩下的平均分欄。
+// 底部列的格子是同層分頁：切換用 replace（取代目前這一筆記錄），不往瀏覽記錄堆，手機返回鍵才不會在各分頁間來回；去「分帳」是離開匯率區，維持一般跳頁。
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight, List, Users, Coins, Settings } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
@@ -14,7 +15,7 @@ const FxTabBar = ({ active = 'fx', onDetail, onCurrencies, onSettings }) => {
   const navigate = useNavigate()
   const { t } = useI18n()
   const items = [
-    { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') },
+    { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx', { replace: true }) },
     onDetail && { id: 'detail', Icon: List, label: 'fx.tab.detail', onClick: onDetail },
     { id: 'split', Icon: Users, label: 'tab.split', onClick: () => navigate('/') },
     { id: 'currencies', Icon: Coins, label: 'fx.tab.currencies', onClick: onCurrencies },

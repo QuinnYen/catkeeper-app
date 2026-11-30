@@ -52,7 +52,7 @@ export const FxCurrenciesGuest = () => {
   const [local, setLocal] = useState(() => readLocalCalc(localStorage, user.uid))
   const rows = sanitizeRows(local.rows) ?? DEFAULT_ROWS
   return (
-    <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" onCurrencies={() => navigate('/fx/currencies')} />}>
+    <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" onCurrencies={() => navigate('/fx/currencies', { replace: true })} />}>
       <CurrencyEditor
         base="TWD" rows={rows} customRates={null} onCustomRatesChange={() => {}}
         onRowsChange={(next) => { writeLocalCalc(localStorage, user.uid, { rows: next }); setLocal((prev) => ({ ...prev, rows: next })) }}

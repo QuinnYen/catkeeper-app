@@ -24,7 +24,7 @@ const FxCalculatorPage = () => {
       base={calc.base} settings={calc.settings} currentTrip={calc.current} rows={calc.rows}
       onRowsChange={calc.saveRows}
       onManageTrips={() => navigate('/fx/trips')}
-      onOpenDetail={() => navigate(`/fx/trips/${calc.current.id}`)} onOpenCurrencies={() => navigate('/fx/currencies')} onOpenSettings={() => navigate('/fx/settings')}
+      onOpenDetail={() => navigate(`/fx/trips/${calc.current.id}`, { replace: true })} onOpenCurrencies={() => navigate('/fx/currencies', { replace: true })} onOpenSettings={() => navigate('/fx/settings', { replace: true })}
       canRecord onRecord={(preset) => openEntry(undefined, preset)}
     />
   )
@@ -44,7 +44,7 @@ export const FxCalculatorGuest = () => {
     <FxCalculator
       base="TWD" settings={DEFAULT_FX_SETTINGS} currentTrip={null} rows={rows}
       onRowsChange={saveRows}
-      onOpenCurrencies={() => navigate('/fx/currencies')}
+      onOpenCurrencies={() => navigate('/fx/currencies', { replace: true })}
       canRecord={false} onRecord={() => {}}
     />
   )

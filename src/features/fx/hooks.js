@@ -17,9 +17,9 @@ export const useFxMemberNav = () => {
   const currentId = readCurrentTripId(localStorage, uid, ledger.id)
   const current = trips.find((x) => x.id === currentId && !x.deletedAt)
   return {
-    onDetail: () => navigate(current ? `/fx/trips/${current.id}` : '/fx/trips'),
-    onCurrencies: () => navigate('/fx/currencies'),
-    onSettings: () => navigate('/fx/settings'),
+    onDetail: () => navigate(current ? `/fx/trips/${current.id}` : '/fx/trips', { replace: true }),
+    onCurrencies: () => navigate('/fx/currencies', { replace: true }),
+    onSettings: () => navigate('/fx/settings', { replace: true }),
   }
 }
 
