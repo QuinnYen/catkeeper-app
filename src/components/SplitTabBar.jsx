@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { House, QrCode, Plus, CreditCard, ArrowLeftRight } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
+import { useGoRoot } from '../hooks/useGoRoot'
 
 const TABS = [
   { id: 'home', Icon: House, label: 'tab.home', to: '/home' },
@@ -16,6 +17,7 @@ const TABS = [
 
 const SplitTabBar = () => {
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const { pathname } = useLocation()
   const { user } = useApp()
   const { t } = useI18n()
@@ -49,7 +51,10 @@ const SplitTabBar = () => {
           const locked = !!user?.guest && !!tab.needsAccount
           const go = () => {
             if (locked) return showNotice()
-            if (!active) navigate(tab.to)
+            if (active) return
+            // 首頁、匯率是別的功能根頁：用 goRoot 換掉整個記錄；收款、付款、建立群組是分帳的子頁
+            if (tab.id === 'home' || tab.id === 'fx') goRoot(tab.to)
+            else navigate(tab.to)
           }
           if (tab.id === 'create') {
             return (

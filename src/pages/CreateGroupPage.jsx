@@ -1,6 +1,7 @@
 // /create — 建立群組：設定名稱、圖示與結算基準貨幣（訪客不能進入）。
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useGoRoot } from '../hooks/useGoRoot'
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
@@ -18,6 +19,7 @@ const CreateGroupPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const [name, setName] = useState('')
   const [baseCurrency, setBaseCurrency] = useState('TWD')
   const [homeCurrency, setHomeCurrency] = useState('')
@@ -62,7 +64,7 @@ const CreateGroupPage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => goRoot('/split')}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >
             ‹

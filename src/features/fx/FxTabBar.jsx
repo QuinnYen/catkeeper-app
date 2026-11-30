@@ -5,6 +5,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight, List, Users, Coins, Settings } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
+import { useGoRoot } from '../../hooks/useGoRoot'
 
 const cell = { background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '2px 0', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }
 
@@ -13,11 +14,12 @@ export const FX_TABBAR_HEIGHT = 55
 
 const FxTabBar = ({ active = 'fx', onDetail, onCurrencies, onSettings }) => {
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const { t } = useI18n()
   const items = [
     { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx', { replace: true }) },
     onDetail && { id: 'detail', Icon: List, label: 'fx.tab.detail', onClick: onDetail },
-    { id: 'split', Icon: Users, label: 'tab.split', onClick: () => navigate('/') },
+    { id: 'split', Icon: Users, label: 'tab.split', onClick: () => goRoot('/split') },
     { id: 'currencies', Icon: Coins, label: 'fx.tab.currencies', onClick: onCurrencies },
     onSettings && { id: 'settings', Icon: Settings, label: 'fx.tab.settings', onClick: onSettings },
   ].filter(Boolean)

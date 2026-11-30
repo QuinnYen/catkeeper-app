@@ -3,9 +3,11 @@
 import { useNavigate } from 'react-router-dom'
 import { House, BookOpen, Plus, Scale, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
+import { useGoRoot } from '../hooks/useGoRoot'
 
 const GroupTabBar = ({ groupId, active = null }) => {
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const { t } = useI18n()
   const base = `/group/${groupId}`
   const tabs = [
@@ -26,7 +28,8 @@ const GroupTabBar = ({ groupId, active = null }) => {
     >
       {tabs.map((tab) => {
         const isActive = tab.id === active
-        const go = () => !isActive && navigate(tab.to)
+        // 首頁、匯率是別的功能根頁：用 goRoot 換掉整個記錄，返回鍵才不會繞回群組
+        const go = () => !isActive && (tab.id === 'home' || tab.id === 'fx' ? goRoot(tab.to) : navigate(tab.to))
         if (tab.id === 'add') {
           return (
             <button

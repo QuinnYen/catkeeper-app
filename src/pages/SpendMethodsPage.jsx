@@ -1,6 +1,6 @@
 // /spend-methods — 我的付款方式清單：新增、修改、刪除記帳時可選的項目，每項歸屬一個固定大類（現金、信用卡…），統計只看大類。
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useGoRoot } from '../hooks/useGoRoot'
 import { collection, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore'
 import { Pencil, Trash2 } from 'lucide-react'
 import { db } from '../config/firebase'
@@ -17,7 +17,7 @@ const iconBtn = { background: 'none', border: 'none', padding: 6, cursor: 'point
 const SpendMethodsPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const methods = useSpendMethods(user.uid)
   const [form, setForm] = useState(null) // null 表示表單收起；{ id?, name }
   const [saving, setSaving] = useState(false)
@@ -55,7 +55,7 @@ const SpendMethodsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/')} aria-label={t('spend.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <button onClick={() => goRoot('/split')} aria-label={t('spend.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('spend.title')}</div>
         </div>
       </div>

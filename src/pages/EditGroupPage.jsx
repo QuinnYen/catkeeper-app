@@ -1,6 +1,7 @@
 // /group/:id/edit — 群組設定：改名稱、圖示與封面、預算，以及退出、封存或刪除群組（成員管理在 MembersPage）。
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore'
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
 import { db, storage } from '../config/firebase'
@@ -20,6 +21,7 @@ const EditGroupPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const [group, setGroup] = useState(null)
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -171,7 +173,7 @@ const EditGroupPage = () => {
     setDeleting(true)
     try {
       await deleteGroup(id)
-      navigate('/')
+      goRoot('/split')
     } catch (error) {
       console.error('Failed to delete group', error)
       setDeleting(false)
@@ -199,7 +201,7 @@ const EditGroupPage = () => {
     setLeaving(true)
     try {
       await detachFromGroups([id])
-      navigate('/')
+      goRoot('/split')
     } catch (error) {
       console.error('Failed to leave group', error)
       setLeaving(false)

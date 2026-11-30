@@ -36,9 +36,11 @@ scripts/storage/            # bucket CORS 與生命週期設定（需手動套�
 
 ## 導覽與預設開啟頁面
 
-- 入口頁 `/home`（`PortalPage`）有四個功能大按鈕：記帳 `/ledger`、分帳 `/`、目標 `/savings`、匯率 `/fx`，沒有底部列。各功能有自己的底部列，「首頁」一律回 `/home`。入口、分帳列表、目標、匯率頂部是 `UserHeader`（頭像 38px＋招呼語＋姓名，點頭像開帳號選單：設定、官方帳號、登出）；記帳主頁也用它，右邊放帳本切換與圖表兩顆圓鈕。群組內頁、帳戶、圖表、設定頁維持自己的標題列（沒有帳號選單，要回首頁）。
-- 設定頁「預設開啟頁面」（首頁／記帳／分帳／目標／匯率，預設記帳）存在這台裝置的 localStorage（`cs-start-page`，`src/utils/startPage.js`）。
-- 導向規則：`main.jsx` 在 React 與登入啟動**之前**呼叫 `launchRedirect`（`src/utils/startPage.js`），這個分頁／webview 第一次載入且網址是 `/` 時，用 `history.replaceState` 先把網址換成偏好頁，所以第一個畫面就是目標頁，不會先閃出分帳列表。用 sessionStorage（`cs-launched`）記下，同分頁重新整理或之後點回 `/` 不會再導向；從群組連結等其他網址進來不導向（但一樣記下已開過），網址帶 `liff.` 參數時略過。那時還不知道是不是訪客，訪客到 `/ledger`、`/savings` 會被路由規則導回 `/`。**不要把這個導向放回 React 元件**：用 `<Navigate>` 會在每次換頁時重新觸發，把人拉回預設頁（曾發生過）。
+- 入口頁 `/home`（`PortalPage`）有四個功能大按鈕：記帳 `/ledger`、分帳 `/split`、目標 `/savings`、匯率 `/fx`，沒有底部列。各功能有自己的底部列，「首頁」一律回 `/home`。入口、分帳列表、目標、匯率頂部是 `UserHeader`（頭像 38px＋招呼語＋姓名，點頭像開帳號選單：設定、官方帳號、登出）；記帳主頁也用它，右邊放帳本切換與圖表兩顆圓鈕。群組內頁、帳戶、圖表、設定頁維持自己的標題列（沒有帳號選單，要回首頁）。
+- `/` 只是轉到 `/home` 的入口（`<Navigate replace>`），分帳列表是 `/split`。
+- 「預設開啟頁面」預設是入口頁 `/home`；自訂功能暫時關閉（`START_PAGE_ENABLED = false`，設定頁不顯示、開 App 一律到入口頁），要恢復改成 `true`。偏好存在這台裝置的 localStorage（`cs-start-page`，`src/utils/startPage.js`）。
+- 返回鍵模型：入口與五個功能根頁（`/home`、`/split`、`/ledger`、`/savings`、`/fx`）是同一層，記錄最底層永遠是目前的功能根頁。切換根頁一律用 `useGoRoot`（`src/hooks/useGoRoot.js`）：記錄裡有往回的記錄就先退回起點再 `replace`，記錄只剩一筆；子頁從根頁用一般跳頁疊上去，返回自然回根頁。根頁再按返回就是系統原生離開（PWA 不做離開提示，網頁無法可靠關閉視窗）。LINE 內建瀏覽器改由 `BackGuard`（`src/components/BackGuard.jsx`，規則表 `src/utils/backRules.js`）接手：子頁返回導向上一層，根頁跳「離開本程式」。新增路由要同步 `firebase.json` 的 no-cache 規則。
+- 導向規則：`main.jsx` 在 React 與登入啟動**之前**呼叫 `launchRedirect`（`src/utils/startPage.js`），這個分頁／webview 第一次載入且網址是 `/` 時，用 `history.replaceState` 先把網址換成偏好頁，所以第一個畫面就是目標頁。用 sessionStorage（`cs-launched`）記下，同分頁重新整理或之後點回 `/` 不會再導向；從群組連結等其他網址進來不導向（但一樣記下已開過），網址帶 `liff.` 參數時略過。那時還不知道是不是訪客，訪客到 `/ledger`、`/savings` 會被路由規則導回 `/`。**不要把這個導向放回 React 元件**：用 `<Navigate>` 會在每次換頁時重新觸發，把人拉回預設頁（曾發生過）。
 
 ## 新版本提示
 

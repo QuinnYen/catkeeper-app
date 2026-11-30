@@ -1,13 +1,14 @@
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { House } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
+import { useGoRoot } from '../hooks/useGoRoot'
 
 /**
  * TabBar - 只剩「首頁」一格的底部列，給不屬於任何群組的頁面（建立群組、設定）。
  * 群組內頁用 GroupTabBar。
  */
 const TabBar = () => {
-  const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const { t } = useI18n()
   const location = useLocation()
   const tabs = [{ id: 'home', path: '/home' }]
@@ -33,7 +34,7 @@ const TabBar = () => {
           <button
             key={i}
             aria-label={t(label)}
-            onClick={() => !isActive && navigate(tab.path)}
+            onClick={() => !isActive && goRoot(tab.path)}
             style={{
               flex: 1,
               display: 'flex',

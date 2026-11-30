@@ -1,6 +1,7 @@
 // /group/:id — 群組首頁：總支出、依時間排列的支出與轉帳紀錄（可搜尋、依類別篩選）；訪客從邀請連結進來時也在此選名字加入。
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
+import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, collection, onSnapshot, orderBy, query, where, limit, getDocs, Timestamp, deleteDoc, updateDoc, arrayUnion } from 'firebase/firestore'
 
 import { Check, X, Receipt, Search, Trash2, Pencil, MoreVertical, ChevronRight, Settings, UserPlus, Download, Users } from 'lucide-react'
@@ -36,6 +37,7 @@ const GroupPage = () => {
   const { user, claimMember, liffInstance } = useApp()
   const { t, fmt, lang } = useI18n()
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const [group, setGroup] = useState(null)
   const [expenses, setExpenses] = useState([])
   const [settlements, setSettlements] = useState([])
@@ -298,7 +300,7 @@ const GroupPage = () => {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)', gap: 16, padding: 24, textAlign: 'center' }}>
         <div>{t('group.notFound')}</div>
         <button
-          onClick={() => navigate('/')}
+          onClick={() => goRoot('/split')}
           style={{ padding: '10px 24px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}
         >
           {t('group.backHome')}
@@ -418,7 +420,7 @@ const GroupPage = () => {
             {joining ? t('common.processing') : placeholders.length > 0 ? t('group.joinAsNew', { group: group.name }) : t('group.join', { group: group.name })}
           </button>}
           <button
-            onClick={() => navigate('/')}
+            onClick={() => goRoot('/split')}
             style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}
           >
             {t('common.cancel')}
@@ -503,7 +505,7 @@ const GroupPage = () => {
         {/* 返回列 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => goRoot('/split')}
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0, flexShrink: 0 }}
           >
             ‹

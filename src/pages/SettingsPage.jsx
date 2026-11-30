@@ -13,7 +13,7 @@ import TabBar from '../components/TabBar'
 import LoginMethodsCard from '../components/LoginMethodsCard'
 import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
-import { START_PAGES, getStartPage, setStartPage, startPath } from '../utils/startPage'
+import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -184,7 +184,7 @@ const SettingsPage = () => {
         </div>
 
         {/* 預設開啟頁面：開 App 時先到哪個功能，只存在這台裝置；訪客沒有記帳與目標 */}
-        <div style={card}>
+        {START_PAGE_ENABLED && <div style={card}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.startPage')}</div>
             <select
               value={startPage}
@@ -193,7 +193,7 @@ const SettingsPage = () => {
             >
               {START_PAGES.map(p => <option key={p.id} value={p.id} disabled={!!user?.guest && !!p.needsAccount}>{t(p.label)}</option>)}
             </select>
-        </div>
+        </div>}
         </div>
 
         {canDelete && (

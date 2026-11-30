@@ -6,9 +6,11 @@
 import { useNavigate } from 'react-router-dom'
 import { House, Plus } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
+import { useGoRoot } from '../hooks/useGoRoot'
 
 const FeatureTabBar = ({ action, start, end }) => {
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const { t } = useI18n()
   const cell = { background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '2px 0', WebkitTapHighlightColor: 'transparent' }
 
@@ -21,7 +23,7 @@ const FeatureTabBar = ({ action, start, end }) => {
       }}
     >
       {(() => {
-        const first = start ?? { Icon: House, label: 'tab.home', onClick: () => navigate('/home') }
+        const first = start ?? { Icon: House, label: 'tab.home', onClick: () => goRoot('/home') }
         return (
           <button onClick={first.onClick} aria-label={t(first.label)} style={{ ...cell, gridColumn: 1, cursor: 'pointer' }}>
             <first.Icon size={22} color="var(--cs-text-sub)" strokeWidth={1.8} />

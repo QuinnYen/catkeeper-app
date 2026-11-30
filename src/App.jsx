@@ -170,19 +170,20 @@ const ProtectedRoutes = () => {
     {!user.guest && <OfficialAccountPrompt />}
     <BackGuard />
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<Navigate to="/home" replace />} />
+      <Route path="/split" element={<HomePage />} />
       <Route path="/home" element={<PortalPage />} />
-      <Route path="/ledger/*" element={user.guest ? <Navigate to="/" /> : <LedgerShell />} />
+      <Route path="/ledger/*" element={user.guest ? <Navigate to="/split" /> : <LedgerShell />} />
       <Route path="/fx/*" element={<FxShell />} />
-      <Route path="/create" element={user.guest ? <Navigate to="/" /> : <CreateGroupPage />} />
+      <Route path="/create" element={user.guest ? <Navigate to="/split" /> : <CreateGroupPage />} />
       <Route path="/settings" element={<SettingsPage />} />
-      <Route path="/merge" element={user.guest ? <Navigate to="/" /> : <MergePage />} />
-      <Route path="/payment-methods" element={user.guest ? <Navigate to="/" /> : <PaymentMethodsPage />} />
-      <Route path="/spend-methods" element={user.guest ? <Navigate to="/" /> : <SpendMethodsPage />} />
-      <Route path="/savings" element={user.guest ? <Navigate to="/" /> : <SavingsListPage />} />
-      <Route path="/savings/new" element={user.guest ? <Navigate to="/" /> : <SavingsGoalFormPage />} />
-      <Route path="/savings/:goalId/edit" element={user.guest ? <Navigate to="/" /> : <SavingsGoalFormPage />} />
-      <Route path="/savings/:goalId" element={user.guest ? <Navigate to="/" /> : <SavingsGoalPage />} />
+      <Route path="/merge" element={user.guest ? <Navigate to="/split" /> : <MergePage />} />
+      <Route path="/payment-methods" element={user.guest ? <Navigate to="/split" /> : <PaymentMethodsPage />} />
+      <Route path="/spend-methods" element={user.guest ? <Navigate to="/split" /> : <SpendMethodsPage />} />
+      <Route path="/savings" element={user.guest ? <Navigate to="/split" /> : <SavingsListPage />} />
+      <Route path="/savings/new" element={user.guest ? <Navigate to="/split" /> : <SavingsGoalFormPage />} />
+      <Route path="/savings/:goalId/edit" element={user.guest ? <Navigate to="/split" /> : <SavingsGoalFormPage />} />
+      <Route path="/savings/:goalId" element={user.guest ? <Navigate to="/split" /> : <SavingsGoalPage />} />
       <Route path="/group/:id" element={<GroupPage />} />
       <Route path="/group/:id/add" element={<AddExpensePage />} />
       <Route path="/group/:id/settle" element={<SettlePage />} />
@@ -194,7 +195,7 @@ const ProtectedRoutes = () => {
       <Route path="/group/:id/income/:expenseId/edit" element={<EditExpensePage kind="income" />} />
       <Route path="/group/:id/edit" element={<EditGroupPage />} />
       <Route path="/group/:id/members" element={<MembersPage />} />
-      <Route path="*" element={<Navigate to="/" />} />
+      <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
     </>
   )

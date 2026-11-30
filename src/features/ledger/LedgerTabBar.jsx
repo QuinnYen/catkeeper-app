@@ -3,6 +3,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { House, BookOpen, Plus, CreditCard, Settings } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
+import { useGoRoot } from '../../hooks/useGoRoot'
 
 const TABS = [
   { id: 'home', Icon: House, label: 'tab.home', to: '/home' },
@@ -21,6 +22,7 @@ const isActive = (tab, pathname) => {
 
 const LedgerTabBar = ({ onAdd }) => {
   const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const { pathname } = useLocation()
   const { t } = useI18n()
 
@@ -53,7 +55,7 @@ const LedgerTabBar = ({ onAdd }) => {
         return (
           <button
             key={tab.id}
-            onClick={() => !active && navigate(tab.to)}
+            onClick={() => !active && (tab.id === 'home' ? goRoot(tab.to) : navigate(tab.to))}
             aria-label={t(tab.label)}
             aria-current={active ? 'page' : undefined}
             style={{ background: 'none', border: 'none', cursor: active ? 'default' : 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '2px 0', WebkitTapHighlightColor: 'transparent' }}

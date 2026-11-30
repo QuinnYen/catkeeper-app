@@ -1,6 +1,6 @@
 // /payment-methods — 我的收款方式：新增、編輯、刪除，可切換是否公開顯示，並預覽對方看到的樣子與測試開啟 App。
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useGoRoot } from '../hooks/useGoRoot'
 import { collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore'
 import { Pencil, Trash2, Eye } from 'lucide-react'
 import { db } from '../config/firebase'
@@ -32,7 +32,7 @@ const emptyForm = { regionId: 'tw', providerId: '', value: '', bankCode: '', cus
 const PaymentMethodsPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const [methods, setMethods] = useState(null)
   const [form, setForm] = useState(null) // null 表示表單收起
   const [editingId, setEditingId] = useState(null)
@@ -104,7 +104,7 @@ const PaymentMethodsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/')} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <button onClick={() => goRoot('/split')} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('pay.title')}</div>
         </div>
       </div>

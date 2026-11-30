@@ -1,15 +1,15 @@
 // /home — 入口頁：頂部使用者列加四個功能大按鈕（記帳、分帳、目標、匯率），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { BookOpen, Users, PiggyBank, ArrowLeftRight } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
+import { useGoRoot } from '../hooks/useGoRoot'
 
 const FEATURES = [
   { id: 'ledger', path: '/ledger', Icon: BookOpen, label: 'tab.ledger', needsAccount: true },
-  { id: 'split', path: '/', Icon: Users, label: 'tab.split' },
+  { id: 'split', path: '/split', Icon: Users, label: 'tab.split' },
   { id: 'goals', path: '/savings', Icon: PiggyBank, label: 'tab.goals', needsAccount: true },
   { id: 'fx', path: '/fx', Icon: ArrowLeftRight, label: 'tab.fx' },
 ]
@@ -17,7 +17,7 @@ const FEATURES = [
 const PortalPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const goRoot = useGoRoot()
   const [notice, setNotice] = useState(false)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -38,7 +38,7 @@ const PortalPage = () => {
             return (
               <button
                 key={id}
-                onClick={() => (locked ? showNotice() : navigate(path))}
+                onClick={() => (locked ? showNotice() : goRoot(path))}
                 aria-disabled={locked || undefined}
                 style={{ aspectRatio: '1 / 1', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, cursor: 'pointer', opacity: locked ? 0.55 : 1, WebkitTapHighlightColor: 'transparent' }}
               >
