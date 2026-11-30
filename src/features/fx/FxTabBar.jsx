@@ -1,4 +1,5 @@
-// 匯率計算機的底部導覽列：匯率（目前所在頁，純裝飾不能點，避免一層一層堆頁）／明細（目前旅程的明細）／分帳／幣別／設定，五個樣式一致（沒有凸起鈕）。
+// 匯率各主頁（計算機、幣別、設定）的底部導覽列：匯率／明細（目前旅程的明細）／分帳／幣別／設定，五個樣式一致（沒有凸起鈕）。
+// active：目前所在頁對應的格子（'fx' | 'detail' | 'currencies' | 'settings'），那一格標示起來、不能點，避免一層一層堆頁；預設 'fx'（計算機）。
 // 訪客沒有旅程與設定：onDetail、onSettings 沒給就不顯示，剩下的平均分欄。
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight, List, Users, Coins, Settings } from 'lucide-react'
@@ -9,15 +10,15 @@ const cell = { background: 'none', border: 'none', display: 'flex', flexDirectio
 // 底部列實際高度（不含 safe-area，實測 55）：頁面用它預留貼齊的空間
 export const FX_TABBAR_HEIGHT = 55
 
-const FxTabBar = ({ onDetail, onCurrencies, onSettings }) => {
+const FxTabBar = ({ active = 'fx', onDetail, onCurrencies, onSettings }) => {
   const navigate = useNavigate()
   const { t } = useI18n()
   const items = [
-    { Icon: ArrowLeftRight, label: 'tab.fx', current: true },
-    onDetail && { Icon: List, label: 'fx.tab.detail', onClick: onDetail },
-    { Icon: Users, label: 'tab.split', onClick: () => navigate('/') },
-    { Icon: Coins, label: 'fx.tab.currencies', onClick: onCurrencies },
-    onSettings && { Icon: Settings, label: 'fx.tab.settings', onClick: onSettings },
+    { id: 'fx', Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') },
+    onDetail && { id: 'detail', Icon: List, label: 'fx.tab.detail', onClick: onDetail },
+    { id: 'split', Icon: Users, label: 'tab.split', onClick: () => navigate('/') },
+    { id: 'currencies', Icon: Coins, label: 'fx.tab.currencies', onClick: onCurrencies },
+    onSettings && { id: 'settings', Icon: Settings, label: 'fx.tab.settings', onClick: onSettings },
   ].filter(Boolean)
   return (
     <nav
@@ -27,7 +28,7 @@ const FxTabBar = ({ onDetail, onCurrencies, onSettings }) => {
         padding: '6px 0 calc(6px + env(safe-area-inset-bottom, 0px))', position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 10,
       }}
     >
-      {items.map(({ Icon, label, onClick, current }) => current ? (
+      {items.map(({ id, Icon, label, onClick }) => id === active ? (
         <div key={label} aria-current="page" style={{ ...cell, cursor: 'default' }}>
           <Icon size={22} color="var(--cs-rc-stamp)" strokeWidth={2} />
           <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>{t(label)}</span>

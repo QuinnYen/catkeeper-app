@@ -2,8 +2,12 @@
 // 永久刪除（連同帳目）時才把餘額退回。滿 30 天會在開啟匯率頁時自動永久刪除（TrashAutoPurge）。
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import FxHomeButton from './FxHomeButton'
+import FxPageTitle from './FxPageTitle'
+import FeatureTabBar from '../../components/FeatureTabBar'
+import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import { shortDate, toDateStr } from '../ledger/dates'
 import { useTripTxCounts } from './hooks'
@@ -57,16 +61,10 @@ const TripTrashPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '16px 16px 20px', position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/fx/trips')} aria-label={t('fx.trips.title')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}>‹</button>
-          <div style={{ fontSize: 16, fontWeight: 500 }}>{t('fx.trash.title')}</div>
-          <div style={{ flex: 1 }} />
-          <FxHomeButton />
-        </div>
-      </div>
+      <UserHeader right={<FxHomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <FxPageTitle title={t('fx.trash.title')} to="/fx/trips" backLabel={t('fx.trips.title')} />
         {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {tripsReady && list.length === 0 && <div style={{ textAlign: 'center', padding: '32px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trash.empty', { days: TRASH_DAYS })}</div>}
         {list.map((trip) => {
@@ -93,6 +91,7 @@ const TripTrashPage = () => {
         })}
         <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('fx.trash.hint', { days: TRASH_DAYS })}</div>
       </div>
+      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate('/fx') }} />
     </div>
   )
 }

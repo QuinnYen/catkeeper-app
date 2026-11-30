@@ -7,38 +7,34 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useState } from 'react'
 import CurrencyEditor from './CurrencyEditor'
 import FxHomeButton from './FxHomeButton'
+import FxPageTitle from './FxPageTitle'
+import FxTabBar from './FxTabBar'
+import { useFxMemberNav } from './hooks'
+import UserHeader from '../../components/UserHeader'
 import { useFxCalc } from './useFxCalc'
 import { saveCustomRates } from './data'
 import { DEFAULT_ROWS, sanitizeRows } from './fxMath'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
 
-const Shell = ({ title, subtitle, children }) => {
-  const { t } = useI18n()
-  const navigate = useNavigate()
-  return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 24 }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '16px 16px 20px', position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => navigate('/fx')} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}>‹</button>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>{title}</div>
-            {subtitle && <div style={{ fontSize: 11.5, opacity: 0.75, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</div>}
-          </div>
-          <FxHomeButton />
-        </div>
-      </div>
-      <div className="cs-body" style={{ padding: 16, maxWidth: 560 }}>{children}</div>
+const Shell = ({ title, subtitle, tabBar, children }) => (
+  <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
+    <UserHeader right={<FxHomeButton />} />
+    <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <FxPageTitle title={title} subtitle={subtitle} to="/fx" />
+      {children}
     </div>
-  )
-}
+    {tabBar}
+  </div>
+)
 
 const FxCurrenciesPage = () => {
   const { t } = useI18n()
   const calc = useFxCalc()
   const { settings } = calc
+  const nav = useFxMemberNav()
   if (!calc.tripsReady || !calc.ready) return <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>
   return (
-    <Shell title={t('fx.cur.title')}>
+    <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" {...nav} />}>
       <CurrencyEditor
         base={calc.base} rows={calc.rows} onRowsChange={calc.saveRows}
         customRates={settings.customRates}
@@ -52,10 +48,11 @@ const FxCurrenciesPage = () => {
 export const FxCurrenciesGuest = () => {
   const { t } = useI18n()
   const { user } = useApp()
+  const navigate = useNavigate()
   const [local, setLocal] = useState(() => readLocalCalc(localStorage, user.uid))
   const rows = sanitizeRows(local.rows) ?? DEFAULT_ROWS
   return (
-    <Shell title={t('fx.cur.title')}>
+    <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" onCurrencies={() => navigate('/fx/currencies')} />}>
       <CurrencyEditor
         base="TWD" rows={rows} customRates={null} onCustomRatesChange={() => {}}
         onRowsChange={(next) => { writeLocalCalc(localStorage, user.uid, { rows: next }); setLocal((prev) => ({ ...prev, rows: next })) }}

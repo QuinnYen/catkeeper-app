@@ -1,11 +1,27 @@
 // 匯率頁（旅程）的即時訂閱。旅程列表本身用 ledger/hooks.js 的 useTrips（LedgerProvider 已訂閱，放在 Context）。
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { collection, doc, getCountFromServer, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { transactionsPath } from '../ledger/paths.js'
 import { fetchExchangeRate } from '../../config/currencies'
 import { fxSettingsPath } from './paths.js'
 import { mergeFxSettings } from './fxSettings.js'
+import { useLedger } from '../ledger/LedgerContext'
+import { readCurrentTripId } from './fxLocalPrefs.js'
+
+// 已登入的匯率頁（要在 LedgerProvider 底下）共用的三個出口。目前沒有選旅程時，「明細」改去管理旅程頁挑一個
+export const useFxMemberNav = () => {
+  const navigate = useNavigate()
+  const { uid, ledger, trips } = useLedger()
+  const currentId = readCurrentTripId(localStorage, uid, ledger.id)
+  const current = trips.find((x) => x.id === currentId && !x.deletedAt)
+  return {
+    onDetail: () => navigate(current ? `/fx/trips/${current.id}` : '/fx/trips'),
+    onCurrencies: () => navigate('/fx/currencies'),
+    onSettings: () => navigate('/fx/settings'),
+  }
+}
 
 // 某趟旅程的全部帳目（單一欄位等值查詢，不需要複合索引）；載入前是 null。排序與分組在 tripSummary.js
 export const useTripTransactions = (uid, ledgerId, tripId) => {
