@@ -6,7 +6,7 @@
 
 ## 做法
 
-- 用 **PWABuilder** 或 **Bubblewrap**，輸入 `https://catsplit-app.web.app`，讀 `manifest.webmanifest` 產出 Android 專案與 `.aab`。
+- 用 **PWABuilder** 或 **Bubblewrap**，輸入網站網址（**先看 [P21](2026-11-30-p21-custom-domain-oauth-backlog.md)：預計換成自訂網域，TWA 與 assetlinks 綁網域，應先換好再上架**；目前是 `https://catsplit-app.web.app`），讀 `manifest.webmanifest` 產出 Android 專案與 `.aab`。
 - 網站放 `/.well-known/assetlinks.json`，證明網站授權這個 App，App 才不會顯示網址列。放在 `public/.well-known/`，要確認能被直接存取且 `Content-Type` 是 JSON（Firebase 會先服務實體檔案，不會被 `**` 改寫到 `index.html`）。
 - 簽章用 Google 的 Play App Signing，assetlinks 裡填 Google 給的那組指紋（上傳金鑰與發佈金鑰不同，兩組可能都要填，上架時看 Play Console 的說明）。
 

@@ -26,3 +26,4 @@
 | P17 | 群組 Bot 與 LINE 群組綁定 | `2026-11-14-p17-line-group-bot-backlog.md` | [ ] |
 | P19 | 離線使用（個人記帳優先；Firestore 離線快取、Service Worker 外殼） | `2026-11-26-p19-offline-backlog.md` | [ ] |
 | P20 | App 化：上架 Google Play（TWA） | `2026-11-26-p20-app-packaging-backlog.md` | [ ] |
+| P21 | 自訂網域與 Google OAuth 品牌驗證（卡在網域：`web.app` 子網域不算自有網域；網域尚未購買） | `2026-11-30-p21-custom-domain-oauth-backlog.md` | 擱置 |
