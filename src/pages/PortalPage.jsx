@@ -1,6 +1,6 @@
 // /home — 入口頁：頂部使用者列（右上角放應用程式圖示）加四張功能票券（記帳、分帳、目標、匯率），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
-// 頁面最底下放使用條款與隱私權政策連結，中文介面再加一排英文版（英文版是另一份靜態頁）；Google OAuth 品牌驗證要求首頁看得到這兩個連結與應用程式圖示。
+// 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；Google OAuth 品牌驗證要求首頁看得到這兩個連結與應用程式圖示。
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Users, PiggyBank, ArrowLeftRight } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -50,17 +50,10 @@ const PortalPage = () => {
         </div>
       </div>
 
-      {/* 條款與隱私權放在頁面最底下；中文介面再加一排英文版（英文版是另一份靜態頁） */}
-      <footer style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 12, padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
-        {[
-          [lang === 'en' ? '/terms.en.html' : '/terms.html', t('home.menu.terms'), lang === 'en' ? '/privacy.en.html' : '/privacy.html', t('home.menu.privacy')],
-          ...(lang === 'en' ? [] : [['/terms.en.html', 'Terms of Use', '/privacy.en.html', 'Privacy Policy']]),
-        ].map(([termsHref, terms, privacyHref, privacy]) => (
-          <div key={termsHref} style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px' }}>
-            <a href={termsHref} style={{ color: 'var(--cs-text-sub)' }}>{terms}</a>
-            <a href={privacyHref} style={{ color: 'var(--cs-text-sub)' }}>{privacy}</a>
-          </div>
-        ))}
+      {/* 條款與隱私權放在頁面最底下（英文版文字直接寫在條款與隱私權頁面下半部） */}
+      <footer style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
+        <a href={lang === 'en' ? '/terms.en.html' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
+        <a href={lang === 'en' ? '/privacy.en.html' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
       </footer>
 
       {notice && (
