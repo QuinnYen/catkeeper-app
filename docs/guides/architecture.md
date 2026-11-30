@@ -36,7 +36,7 @@ scripts/storage/            # bucket CORS 與生命週期設定（需手動套�
 
 ## 導覽與預設開啟頁面
 
-- 入口頁 `/home`（`PortalPage`）有四個功能大按鈕：記帳 `/ledger`、分帳 `/split`、目標 `/savings`、匯率 `/fx`，沒有底部列。各功能有自己的底部列，「首頁」一律回 `/home`。入口、分帳列表、目標、匯率頂部是 `UserHeader`（頭像 38px＋招呼語＋姓名，點頭像開帳號選單：設定、官方帳號、登出）；記帳主頁也用它，右邊放帳本切換與圖表兩顆圓鈕。群組內頁、帳戶、圖表、設定頁維持自己的標題列（沒有帳號選單，要回首頁）。
+- 入口頁 `/home`（`PortalPage`）有四張收據票券：記帳 `/ledger`、分帳 `/split`、目標 `/savings`、匯率 `/fx`，沒有底部列。票券樣式在 `src/index.css` 的 `.cs-ticket*`：手機、平板單欄橫式（平板限寬 560 置中），寬度 ≥1024 改 2×2 直式。右上角放應用程式圖示（`/icon-192.png`），底部放使用條款與隱私權政策連結（Google OAuth 品牌驗證需要）。各功能有自己的底部列，「首頁」一律回 `/home`。入口、分帳列表、目標、匯率頂部是 `UserHeader`（頭像 38px＋招呼語＋姓名，點頭像開帳號選單：設定、官方帳號、登出）；記帳主頁也用它，右邊放帳本切換與圖表兩顆圓鈕。群組內頁、帳戶、圖表、設定頁維持自己的標題列（沒有帳號選單，要回首頁）。
 - 全站網址集中在 `src/routes.js`：跳轉一律用 `ROUTES`（常數或組網址的函式，例如 `ROUTES.group(id)`），路由表用 `ROUTE_PATTERNS`；不要在程式裡手寫 `'/home'`、`` `/group/${id}` `` 這類字串。新增路由要同步 `firebase.json` 的 no-cache 規則（測試會檢查）。
 - `/` 只是轉到 `/home` 的入口（`<Navigate replace>`），分帳列表是 `/split`。
 - 「預設開啟頁面」預設是入口頁 `/home`；自訂功能暫時關閉（`START_PAGE_ENABLED = false`，設定頁不顯示、開 App 一律到入口頁），要恢復改成 `true`。偏好存在這台裝置的 localStorage（`cs-start-page`，`src/utils/startPage.js`）。

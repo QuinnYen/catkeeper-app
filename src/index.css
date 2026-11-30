@@ -201,3 +201,89 @@
     padding-right: max(0px, calc((100% - 480px) / 2)) !important;
   }
 }
+
+/* 入口頁（/home）票券：手機、平板單欄橫式（平板限寬 560 置中）；桌機 ≥1024 改 2×2 直式，缺口與齒孔移到上緣 */
+.cs-tickets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  justify-items: center;
+}
+.cs-ticket {
+  --notch: 0 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 84px;
+  padding: 0 14px 0 28px;
+  text-align: left;
+  font: inherit;
+  color: var(--cs-text);
+  background: var(--cs-card);
+  border: 0.5px solid var(--cs-border);
+  border-radius: 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-mask: radial-gradient(circle 5px at var(--notch), transparent 98%, #000);
+  mask: radial-gradient(circle 5px at var(--notch), transparent 98%, #000);
+}
+.cs-ticket::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  bottom: 10px;
+  border-left: 2px dotted var(--cs-border);
+}
+.cs-ticket:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: 2px; }
+.cs-ticket[aria-disabled="true"] { opacity: 0.5; }
+.cs-ticket-text { flex: 1; min-width: 0; }
+.cs-ticket-stamp {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--cs-rc-stamp);
+  border-radius: 50%;
+  color: var(--cs-rc-stamp);
+  transform: rotate(-8deg);
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.18s, color 0.18s;
+}
+.cs-ticket[aria-disabled="true"] .cs-ticket-stamp { border-color: var(--cs-text-mute); color: var(--cs-text-mute); }
+.cs-ticket:not([aria-disabled="true"]):hover .cs-ticket-stamp,
+.cs-ticket:not([aria-disabled="true"]):focus-visible .cs-ticket-stamp,
+.cs-ticket:not([aria-disabled="true"]):active .cs-ticket-stamp {
+  transform: rotate(0) scale(0.92);
+  background: var(--cs-rc-stamp);
+  color: var(--cs-rc-stamp-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-ticket-stamp { transition: none; }
+}
+@media (min-width: 1024px) {
+  .cs-tickets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .cs-ticket {
+    --notch: 50% 0;
+    max-width: none;
+    min-height: 176px;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 26px 18px 18px;
+  }
+  .cs-ticket::before {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    bottom: auto;
+    border-left: 0;
+    border-top: 2px dotted var(--cs-border);
+  }
+  .cs-ticket-text { flex: none; width: 100%; }
+  .cs-ticket-stamp { width: 60px; height: 60px; }
+}

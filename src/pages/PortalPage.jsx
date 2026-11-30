@@ -1,5 +1,6 @@
-// /home — 入口頁：頂部使用者列加四個功能大按鈕（記帳、分帳、目標、匯率），沒有底部列。
+// /home — 入口頁：頂部使用者列（右上角放應用程式圖示）加四張功能票券（記帳、分帳、目標、匯率），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
+// 底部放使用條款與隱私權政策連結（英文版是另一份靜態頁）；Google OAuth 品牌驗證要求首頁看得到這兩個連結與應用程式圖示。
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Users, PiggyBank, ArrowLeftRight } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -9,15 +10,15 @@ import { useGoRoot } from '../hooks/useGoRoot'
 import { ROUTES } from '../routes'
 
 const FEATURES = [
-  { id: 'ledger', path: ROUTES.ledger, Icon: BookOpen, label: 'tab.ledger', needsAccount: true },
-  { id: 'split', path: ROUTES.split, Icon: Users, label: 'tab.split' },
-  { id: 'goals', path: ROUTES.savings, Icon: PiggyBank, label: 'tab.goals', needsAccount: true },
-  { id: 'fx', path: ROUTES.fx, Icon: ArrowLeftRight, label: 'tab.fx' },
+  { id: 'ledger', path: ROUTES.ledger, Icon: BookOpen, label: 'tab.ledger', desc: 'portal.ledger', needsAccount: true },
+  { id: 'split', path: ROUTES.split, Icon: Users, label: 'tab.split', desc: 'portal.split' },
+  { id: 'goals', path: ROUTES.savings, Icon: PiggyBank, label: 'tab.goals', desc: 'portal.goals', needsAccount: true },
+  { id: 'fx', path: ROUTES.fx, Icon: ArrowLeftRight, label: 'tab.fx', desc: 'portal.fx' },
 ]
 
 const PortalPage = () => {
   const { user } = useApp()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const goRoot = useGoRoot()
   const [notice, setNotice] = useState(false)
   const timer = useRef(null)
@@ -30,26 +31,28 @@ const PortalPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', paddingBottom: 24 }}>
-      <UserHeader />
+      <UserHeader right={<img src="/icon-192.png" alt={t('app.title')} width={36} height={36} style={{ borderRadius: 8, flexShrink: 0, display: 'block' }} />} />
 
       <div className="cs-body" style={{ padding: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          {FEATURES.map(({ id, path, Icon, label, needsAccount }) => {
+        <div className="cs-tickets">
+          {FEATURES.map(({ id, path, Icon, label, desc, needsAccount }) => {
             const locked = !!user?.guest && !!needsAccount
             return (
-              <button
-                key={id}
-                onClick={() => (locked ? showNotice() : goRoot(path))}
-                aria-disabled={locked || undefined}
-                style={{ aspectRatio: '1 / 1', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, cursor: 'pointer', opacity: locked ? 0.55 : 1, WebkitTapHighlightColor: 'transparent' }}
-              >
-                <span style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--cs-soft-2)', display: 'grid', placeItems: 'center' }}>
-                  <Icon size={30} color={locked ? 'var(--cs-text-mute)' : 'var(--cs-rc-stamp)'} strokeWidth={1.8} />
+              <button key={id} className="cs-ticket" onClick={() => (locked ? showNotice() : goRoot(path))} aria-disabled={locked || undefined}>
+                <span className="cs-ticket-text">
+                  <span style={{ display: 'block', fontSize: 17, fontWeight: 700 }}>{t(label)}</span>
+                  <span style={{ display: 'block', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(desc)}</span>
                 </span>
-                <span style={{ fontSize: 16, fontWeight: 600, color: locked ? 'var(--cs-text-mute)' : 'var(--cs-text)' }}>{t(label)}</span>
+                <span className="cs-ticket-stamp"><Icon size={26} strokeWidth={1.8} /></span>
               </button>
             )
           })}
+        </div>
+
+        {/* 條款與隱私權：英文版是另一份靜態頁；中文版維持原網址 */}
+        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, marginTop: 24 }}>
+          <a href={lang === 'en' ? '/terms.en.html' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
+          <a href={lang === 'en' ? '/privacy.en.html' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
         </div>
       </div>
 
