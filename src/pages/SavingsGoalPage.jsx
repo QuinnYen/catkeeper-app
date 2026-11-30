@@ -1,4 +1,4 @@
-// /savings/:goalId — 儲蓄頁：頂部是使用者列（頭像＋招呼語，右上角首頁圓鈕），下面是返回鍵與目標標題；已存金額、進度條、目標日期，可新增紀錄；紀錄清單在新增按鈕下方，點一列可編輯或刪除。
+// /savings/:goalId — 儲蓄頁：頂部是使用者列（頭像＋招呼語，右上角首頁圓鈕），下面是返回鍵與目標標題；已存金額、進度條、目標日期，可新增紀錄（底部中間的凸起鈕）；紀錄清單在已存金額卡片下方，點一列可編輯或刪除。
 // 編輯與刪除目標在目標列表卡片最右邊的鉛筆（彈出視窗），這頁沒有編輯鈕。底部列同目標區，中間凸起鈕是「新增紀錄」。
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -74,8 +74,6 @@ const SavingsGoalPage = () => {
                 {goal.targetDate ? `${fmt.date(`${goal.targetDate}T00:00`)}・` : ''}{dateText}
               </div>
             </div>
-            <button onClick={() => setShowModal(true)} style={{ padding: '13px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>{t('savings.addEntry')}</button>
-
             <CollapsibleCard label={`${t('savings.entries')} (${sorted.length})`} hasContent={sorted.length > 0}>
               {sorted.length === 0 && <div style={{ textAlign: 'center', padding: '12px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('savings.entries.empty')}</div>}
               {sorted.map((e, i) => {
