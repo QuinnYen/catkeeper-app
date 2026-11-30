@@ -1006,6 +1006,7 @@ export default {
   'settings.nicknameFailed': '儲存失敗，請稍後再試',
   'savings.title': '儲蓄目標',
   'savings.back': '返回',
+  'common.back': '返回',
   'savings.empty': '還沒有儲蓄目標，建立一個開始存吧',
   'savings.achieved': '已達成',
   'savings.saved': '已存',

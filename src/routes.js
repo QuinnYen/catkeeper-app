@@ -25,9 +25,7 @@ export const ROUTES = {
   fxTrash: '/fx/trash',
 
   // 目標
-  savingsNew: '/savings/new',
   savingsGoal: (goalId) => `/savings/${goalId}`,
-  savingsGoalEdit: (goalId) => `/savings/${goalId}/edit`,
 
   // 分帳：建立群組、收付款方式，以及群組內頁
   create: '/create',
@@ -64,8 +62,6 @@ export const ROUTE_PATTERNS = {
   paymentMethods: ROUTES.paymentMethods,
   spendMethods: ROUTES.spendMethods,
   savings: ROUTES.savings,
-  savingsNew: ROUTES.savingsNew,
-  savingsGoalEdit: ROUTES.savingsGoalEdit(':goalId'),
   savingsGoal: ROUTES.savingsGoal(':goalId'),
   group: ROUTES.group(':id'),
   groupAdd: ROUTES.groupAdd(':id'),

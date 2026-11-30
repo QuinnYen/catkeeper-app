@@ -30,7 +30,6 @@ const ExpenseDetailPage = lazy(() => import('./pages/ExpenseDetailPage'))
 const PaymentMethodsPage = lazy(() => import('./pages/PaymentMethodsPage'))
 const SpendMethodsPage = lazy(() => import('./pages/SpendMethodsPage'))
 const SavingsListPage = lazy(() => import('./pages/SavingsListPage'))
-const SavingsGoalFormPage = lazy(() => import('./pages/SavingsGoalFormPage'))
 const SavingsGoalPage = lazy(() => import('./pages/SavingsGoalPage'))
 const StatsPage = lazy(() => import('./pages/StatsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -182,8 +181,6 @@ const ProtectedRoutes = () => {
       <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
       <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />
       <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
-      <Route path={ROUTE_PATTERNS.savingsNew} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalFormPage />} />
-      <Route path={ROUTE_PATTERNS.savingsGoalEdit} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalFormPage />} />
       <Route path={ROUTE_PATTERNS.savingsGoal} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalPage />} />
       <Route path={ROUTE_PATTERNS.group} element={<GroupPage />} />
       <Route path={ROUTE_PATTERNS.groupAdd} element={<AddExpensePage />} />

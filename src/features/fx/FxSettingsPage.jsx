@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import HomeButton from '../../components/HomeButton'
-import FxPageTitle from './FxPageTitle'
+import PageTitle from '../../components/PageTitle'
 import FxTabBar from './FxTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useFxSettings, useFxMemberNav } from './hooks'
@@ -176,7 +176,7 @@ const FxSettingsPage = () => {
       <UserHeader right={<HomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <FxPageTitle title={t('fx.settings.title')} to={ROUTES.fx} />
+        <PageTitle title={t('fx.settings.title')} to={ROUTES.fx} backLabel={t('tab.fx')} />
         {!ready ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (
           <>
             <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>

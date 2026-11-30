@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useState } from 'react'
 import CurrencyEditor from './CurrencyEditor'
 import HomeButton from '../../components/HomeButton'
-import FxPageTitle from './FxPageTitle'
+import PageTitle from '../../components/PageTitle'
 import FxTabBar from './FxTabBar'
 import { useFxMemberNav } from './hooks'
 import UserHeader from '../../components/UserHeader'
@@ -17,16 +17,19 @@ import { DEFAULT_ROWS, sanitizeRows } from './fxMath'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 
-const Shell = ({ title, subtitle, tabBar, children }) => (
-  <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-    <UserHeader right={<HomeButton />} />
-    <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <FxPageTitle title={title} subtitle={subtitle} to={ROUTES.fx} />
-      {children}
+const Shell = ({ title, subtitle, tabBar, children }) => {
+  const { t } = useI18n()
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
+      <UserHeader right={<HomeButton />} />
+      <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <PageTitle title={title} subtitle={subtitle} to={ROUTES.fx} backLabel={t('tab.fx')} />
+        {children}
+      </div>
+      {tabBar}
     </div>
-    {tabBar}
-  </div>
-)
+  )
+}
 
 const FxCurrenciesPage = () => {
   const { t } = useI18n()

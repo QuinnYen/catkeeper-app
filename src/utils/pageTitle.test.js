@@ -25,8 +25,6 @@ test('pageTitleKey：各頁路徑對到頁面名稱 key', () => {
   assert.equal(pageTitleKey('/group/abc/income/x1'), 'app.pageDetail')
   assert.equal(pageTitleKey('/group/abc/expense/x1/edit'), 'common.edit')
   assert.equal(pageTitleKey('/group/abc/income/x1/edit'), 'common.edit')
-  assert.equal(pageTitleKey('/savings/new'), 'savings.form.newTitle')
-  assert.equal(pageTitleKey('/savings/g1/edit'), 'savings.form.editTitle')
   assert.equal(pageTitleKey('/savings/g1'), 'savings.title')
 })
 

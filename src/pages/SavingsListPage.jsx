@@ -1,18 +1,24 @@
-// /savings — 儲蓄目標列表：每張卡片顯示標題、已存／目標金額與進度條，點進去看該目標的儲蓄頁。
+// /savings — 目標根頁（儲蓄目標列表）：每張卡片顯示標題、已存／目標金額與進度條，點卡片進該目標的儲蓄頁，卡片最右邊的鉛筆開「編輯目標」彈出視窗；
+// 底部中間的「新增目標」開同一個彈出視窗（建立）。頂部是使用者列（頭像＋招呼語），右上角是首頁圓鈕。
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Pencil } from 'lucide-react'
 import { collection, onSnapshot } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
-import FeatureTabBar from '../components/FeatureTabBar'
+import GoalsTabBar from '../components/GoalsTabBar'
+import SavingsGoalModal from '../components/SavingsGoalModal'
 import UserHeader from '../components/UserHeader'
+import HomeButton from '../components/HomeButton'
 import { getCurrency } from '../config/currencies'
 import useSavingsEntries from '../hooks/useSavingsEntries'
 import { sumSaved, progressRatio } from '../utils/savings'
 import { ROUTES } from '../routes'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, cursor: 'pointer', textAlign: 'left', width: '100%' }
+const rowBox = { display: 'flex', alignItems: 'stretch', background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
+const mainBtn = { flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 14, cursor: 'pointer', textAlign: 'left' }
+const editBtn = { background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 14px', color: 'var(--cs-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center' }
 
 export const ProgressBar = ({ ratio }) => (
   <div style={{ height: 8, borderRadius: 4, background: 'var(--cs-track)', overflow: 'hidden' }}>
@@ -20,14 +26,15 @@ export const ProgressBar = ({ ratio }) => (
   </div>
 )
 
-const GoalCard = ({ goal, uid }) => {
+const GoalCard = ({ goal, uid, onEdit }) => {
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
   const entries = useSavingsEntries(uid, goal.id)
   const saved = sumSaved(entries ?? [])
   const symbol = getCurrency(goal.currency).symbol
   return (
-    <button onClick={() => navigate(ROUTES.savingsGoal(goal.id))} style={card}>
+    <div style={rowBox}>
+    <button onClick={() => navigate(ROUTES.savingsGoal(goal.id))} style={mainBtn}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal.title}</div>
         {saved >= goal.targetAmount && <div style={{ fontSize: 12, color: 'var(--cs-rc-get)', fontWeight: 500, flexShrink: 0 }}>{t('savings.achieved')}</div>}
@@ -35,6 +42,8 @@ const GoalCard = ({ goal, uid }) => {
       <ProgressBar ratio={progressRatio(saved, goal.targetAmount)} />
       <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', marginTop: 8 }}>{symbol} {fmt.num(saved)} / {fmt.num(goal.targetAmount)}</div>
     </button>
+    <button onClick={onEdit} aria-label={t('common.edit')} style={editBtn}><Pencil size={18} /></button>
+    </div>
   )
 }
 
@@ -42,6 +51,7 @@ const SavingsListPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
   const [goals, setGoals] = useState(null)
+  const [modal, setModal] = useState(null) // null | { goal: 目標 | null（建立） }
 
   useEffect(() => {
     return onSnapshot(collection(db, 'users', user.uid, 'savingsGoals'), snap => {
@@ -56,15 +66,16 @@ const SavingsListPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <UserHeader />
+      <UserHeader right={<HomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('savings.title')}</div>
         {goals === null && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {goals?.length === 0 && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('savings.empty')}</div>}
-        {goals?.map(g => <GoalCard key={g.id} goal={g} uid={user.uid} />)}
+        {goals?.map(g => <GoalCard key={g.id} goal={g} uid={user.uid} onEdit={() => setModal({ goal: g })} />)}
       </div>
-      <FeatureTabBar action={{ label: 'tab.addGoal', to: ROUTES.savingsNew }} />
+      <GoalsTabBar onCreate={() => setModal({ goal: null })} />
+      {modal && <SavingsGoalModal goal={modal.goal} onClose={() => setModal(null)} />}
     </div>
   )
 }

@@ -21,8 +21,6 @@ const ROUTES = [
   [/^\/payment-methods$/, 'pay.title'],
   [/^\/spend-methods$/, 'spend.title'],
   [/^\/savings$/, 'savings.title'],
-  [/^\/savings\/new$/, 'savings.form.newTitle'],
-  [/^\/savings\/[^/]+\/edit$/, 'savings.form.editTitle'],
   [/^\/savings\/[^/]+$/, 'savings.title'],
   [/^\/group\/[^/]+$/, 'tab.group'],
   [/^\/group\/[^/]+\/add$/, 'tab.addTitle'],

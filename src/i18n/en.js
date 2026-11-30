@@ -1012,6 +1012,7 @@ export default {
   'settings.nicknameFailed': 'Could not save. Please try again later.',
   'savings.title': 'Savings goals',
   'savings.back': 'Back',
+  'common.back': 'Back',
   'savings.empty': 'No savings goals yet. Create one to start saving.',
   'savings.achieved': 'Achieved',
   'savings.saved': 'Saved',

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import HomeButton from '../../components/HomeButton'
-import FxPageTitle from './FxPageTitle'
+import PageTitle from '../../components/PageTitle'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
@@ -65,7 +65,7 @@ const TripTrashPage = () => {
       <UserHeader right={<HomeButton />} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <FxPageTitle title={t('fx.trash.title')} to={ROUTES.fxTrips} backLabel={t('fx.trips.title')} />
+        <PageTitle title={t('fx.trash.title')} to={ROUTES.fxTrips} backLabel={t('fx.trips.title')} />
         {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {tripsReady && list.length === 0 && <div style={{ textAlign: 'center', padding: '32px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trash.empty', { days: TRASH_DAYS })}</div>}
         {list.map((trip) => {
