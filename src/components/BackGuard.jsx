@@ -34,8 +34,13 @@ const BackGuard = () => {
   const { pathname, key } = useLocation()
   const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
-  const [hint, setHint] = useState(false)
+  // 提示記著是在哪一頁出現的：換了頁就自然不顯示，不用另外收起
+  const [hintPath, setHintPath] = useState(null)
+  const hint = hintPath === pathname
   const timer = useRef(null)
+  // useNavigate 的函式每換頁就是新的：放進 ref，popstate 的監聽與計時器才不會跟著重建（重建會把提示的計時器清掉，提示就關不掉）
+  const navigateRef = useRef(navigate)
+  useEffect(() => { navigateRef.current = navigate })
   const inClient = (() => { try { return !!liffInstance?.isInClient() } catch { return false } })()
   const pwa = !inClient && isStandalonePwa()
   const rule = backTarget(pathname)
@@ -54,7 +59,7 @@ const BackGuard = () => {
       const r = backTarget(window.location.pathname)
       if (!r) return
       if (r.type === 'to') {
-        if (inClient) navigate(r.path, { replace: true })
+        if (inClient) navigateRef.current(r.path, { replace: true })
         return
       }
       if (inClient) {
@@ -63,19 +68,18 @@ const BackGuard = () => {
         return
       }
       // PWA：只提示，不墊守門記錄，讓下一次返回直接離開；時間到再墊回去
-      setHint(true)
+      setHintPath(window.location.pathname)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => {
-        setHint(false)
+        setHintPath(null)
         if (!window.history.state?.csGuard && backTarget(window.location.pathname)?.type === 'exit') pushGuard()
       }, HINT_MS)
     }
     window.addEventListener('popstate', onPop)
-    return () => {
-      window.removeEventListener('popstate', onPop)
-      clearTimeout(timer.current)
-    }
-  }, [inClient, pwa, navigate])
+    return () => window.removeEventListener('popstate', onPop)
+  }, [inClient, pwa])
+
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   const leave = () => {
     setAsking(false)
