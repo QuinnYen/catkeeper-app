@@ -174,6 +174,7 @@ export default {
   'ledger.switch': 'Switch or add a ledger',
   'ledger.baseCaption': 'Reporting currency {currency}',
   'ledger.new': '+ New ledger',
+  'ledger.new.title': 'New ledger',
   'ledger.new.name': 'Ledger name',
   'ledger.new.namePlaceholder': 'e.g. Osaka trip',
   'ledger.new.currency': 'Reporting currency',

@@ -1,7 +1,8 @@
-// 設定頁「基本」分頁最上面的帳本卡片：下拉選單切換帳本，下方可編輯（改名、刪除）目前帳本與新增帳本。
-// 新增帳本要先說明統計幣別建立後不可改。從前是帳本主頁左上角的彈出選單（LedgerMenu），現在放在設定裡。
+// 設定頁「基本」分頁最上面的帳本卡片：下拉選單切換帳本；編輯（改名、刪除）目前帳本與新增帳本都在畫面中間的彈出視窗。
+// 新增帳本要先說明統計幣別建立後不可改。手機返回鍵關閉視窗（BackClose），不離開頁面。
 import { useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
+import BackClose from '../../components/BackClose'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
@@ -23,9 +24,13 @@ const LedgerSwitchCard = () => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  const close = () => {
+    setMode(null)
+    setError('')
+  }
+
   const open = (next) => {
     setError('')
-    if (mode === next) return setMode(null)
     setName(next === 'edit' ? ledger.name : '')
     setCurrency(ledger.baseCurrency)
     setMode(next)
@@ -93,44 +98,51 @@ const LedgerSwitchCard = () => {
       </label>
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => open('edit')} aria-expanded={mode === 'edit'} aria-label={t('ledger.edit.open', { name: ledger.name })} style={secondary}>{t('common.edit')}</button>
-        <button onClick={() => open('add')} aria-expanded={mode === 'add'} style={secondary}>{t('ledger.new')}</button>
+        <button onClick={() => open('edit')} aria-haspopup="dialog" aria-label={t('ledger.edit.open', { name: ledger.name })} style={secondary}>{t('common.edit')}</button>
+        <button onClick={() => open('add')} aria-haspopup="dialog" style={secondary}>{t('ledger.new')}</button>
       </div>
 
-      {mode === 'edit' && (
+      {mode && (
         <>
-          <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
-            {t('ledger.new.name')}
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} autoFocus style={input} />
-          </label>
-          <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)' }}>{t('ledger.edit.currencyLocked', { currency: ledger.baseCurrency })}</div>
-          {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={saveEdit} disabled={busy} style={primary(busy)}>{busy ? t('common.processing') : t('common.save')}</button>
-            <button onClick={() => { setMode(null); setError('') }} disabled={busy} style={secondary}>{t('common.cancel')}</button>
-          </div>
-          <button onClick={remove} disabled={ledgers.length <= 1 || busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: ledgers.length <= 1 || busy ? 'not-allowed' : 'pointer', opacity: ledgers.length <= 1 ? 0.5 : 1 }}>
-            {t('ledger.edit.delete')}
-          </button>
-          {ledgers.length <= 1 && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.edit.deleteLast')}</div>}
-        </>
-      )}
-
-      {mode === 'add' && (
-        <>
-          <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
-            {t('ledger.new.name')}
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} placeholder={t('ledger.new.namePlaceholder')} autoFocus style={input} />
-          </label>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginBottom: 6 }}>{t('ledger.new.currency')}</div>
-            <CurrencySelect value={currency} onChange={setCurrency} pinned={PINNED_CURRENCIES} />
-            <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }}>{t('ledger.new.currencyHint')}</div>
-          </div>
-          {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={create} disabled={busy} style={primary(busy)}>{busy ? t('common.processing') : t('ledger.new.create')}</button>
-            <button onClick={() => { setMode(null); setError('') }} disabled={busy} style={secondary}>{t('common.cancel')}</button>
+          <BackClose onClose={close} />
+          <div onClick={busy ? undefined : close} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
+          <div style={{ position: 'fixed', inset: 0, zIndex: 201, display: 'grid', placeItems: 'center', padding: 20, pointerEvents: 'none' }}>
+            <div
+              role="dialog" aria-modal="true" aria-labelledby="ledger-dialog-title"
+              style={{ pointerEvents: 'auto', width: '100%', maxWidth: 380, maxHeight: '85vh', overflowY: 'auto', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 10, padding: 18, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
+            >
+              <div id="ledger-dialog-title" style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)', textAlign: 'center' }}>
+                {mode === 'edit' ? t('ledger.edit.open', { name: ledger.name }) : t('ledger.new.title')}
+              </div>
+              <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
+                {t('ledger.new.name')}
+                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} placeholder={mode === 'add' ? t('ledger.new.namePlaceholder') : undefined} autoFocus style={input} />
+              </label>
+              {mode === 'edit' ? (
+                <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)' }}>{t('ledger.edit.currencyLocked', { currency: ledger.baseCurrency })}</div>
+              ) : (
+                <div>
+                  <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginBottom: 6 }}>{t('ledger.new.currency')}</div>
+                  <CurrencySelect value={currency} onChange={setCurrency} pinned={PINNED_CURRENCIES} />
+                  <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }}>{t('ledger.new.currencyHint')}</div>
+                </div>
+              )}
+              {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={mode === 'edit' ? saveEdit : create} disabled={busy} style={primary(busy)}>
+                  {busy ? t('common.processing') : mode === 'edit' ? t('common.save') : t('ledger.new.create')}
+                </button>
+                <button onClick={close} disabled={busy} style={secondary}>{t('common.cancel')}</button>
+              </div>
+              {mode === 'edit' && (
+                <>
+                  <button onClick={remove} disabled={ledgers.length <= 1 || busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: ledgers.length <= 1 || busy ? 'not-allowed' : 'pointer', opacity: ledgers.length <= 1 ? 0.5 : 1 }}>
+                    {t('ledger.edit.delete')}
+                  </button>
+                  {ledgers.length <= 1 && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.edit.deleteLast')}</div>}
+                </>
+              )}
+            </div>
           </div>
         </>
       )}

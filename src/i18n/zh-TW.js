@@ -172,6 +172,7 @@ export default {
   'ledger.switch': '切換或新增帳本',
   'ledger.baseCaption': '統計幣別 {currency}',
   'ledger.new': '＋ 新增帳本',
+  'ledger.new.title': '新增帳本',
   'ledger.new.name': '帳本名稱',
   'ledger.new.namePlaceholder': '例如：大阪五日遊',
   'ledger.new.currency': '統計幣別',
