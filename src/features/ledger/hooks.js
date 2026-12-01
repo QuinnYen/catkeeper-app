@@ -7,6 +7,7 @@ import { monthDateBounds, isPersonalTx } from './summary.js'
 import { yearBounds } from './dates.js'
 import { ensureDefaultLedger } from './data.js'
 import { pickActiveLedgerId, readActiveLedgerId, writeActiveLedgerId } from './prefs.js'
+import { monthCacheKey, getCachedMonth, setCachedMonth } from './monthCache.js'
 
 const withId = (d) => ({ id: d.id, ...d.data() })
 // 剛寫入、createdAt 還是伺服器時間待確認的文件（null）排在最後
@@ -158,10 +159,19 @@ export const useMonthsOnce = (uid, ledgerId, monthKeys, skipKey, startDay = 1, h
     for (const key of wanted ? wanted.split(',') : []) {
       if (requested.current.keys.has(key)) continue
       requested.current.keys.add(key)
+      // 先看快取（離開統計頁再回來、或換月份回到讀過的月份）；快取在 monthCache.js，帳目有寫入就會失效
+      const cacheKey = monthCacheKey(uid, ledgerId, startDay, key)
+      const cached = getCachedMonth(cacheKey)
+      if (cached) {
+        // 和網路回來的結果走同一條路（非同步放進狀態），不在 effect 裡同步 setState
+        Promise.resolve(cached).then((docs) => setState((prev) => ({ scope, months: { ...(prev.scope === scope ? prev.months : {}), [key]: docs } })))
+        continue
+      }
       const { start, end } = monthDateBounds(key, startDay)
       const q = query(collection(db, ...transactionsPath(uid, ledgerId)), where('date', '>=', start), where('date', '<', end))
       getDocs(q).then((snap) => {
         const docs = snap.docs.map(withId)
+        setCachedMonth(cacheKey, docs)
         setState((prev) => ({ scope, months: { ...(prev.scope === scope ? prev.months : {}), [key]: docs } }))
       }).catch((err) => {
         console.error('Failed to load month transactions', err)

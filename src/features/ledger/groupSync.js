@@ -8,6 +8,7 @@ import { planGroupSync } from './syncPlan.js'
 import { planImport } from './importPlan.js'
 import { isSnapshotTx } from './source.js'
 import { chunk } from './batch.js'
+import { invalidateMonthCache } from './monthCache.js'
 import { SNAPSHOT_ACCOUNT_TYPE } from './constants.js'
 
 const withId = (d) => ({ id: d.id, ...d.data() })
@@ -56,6 +57,7 @@ export const unlinkGroup = async (uid, ledgerId, groupId) => {
     for (const r of part) batch.delete(doc(db, ...transactionsPath(uid, ledgerId), r.id))
     await batch.commit()
   }
+  invalidateMonthCache(uid, ledgerId)
   const batch = writeBatch(db)
   batch.delete(doc(db, ...accountsPath(uid, ledgerId), snapshotAccountId(groupId)))
   batch.delete(doc(db, ...groupLinksPath(uid, ledgerId), groupId))
@@ -126,6 +128,7 @@ export const syncGroup = async ({ uid, ledger, link, snapshotAccount, categories
     for (const op of part) op.del ? batch.delete(op.ref) : batch.set(op.ref, op.set)
     await batch.commit()
   }
+  if (changed > 0) invalidateMonthCache(uid, ledger.id)
   const batch = writeBatch(db)
   const counts = { syncedCount: plan.snapshot.count, syncedNet: plan.snapshot.net }
   if (snapshotAccount) batch.update(accountRef, { ...counts, ...(name && { name: name.slice(0, 20) }) })
@@ -153,5 +156,6 @@ export const importGroupRows = async ({ uid, ledgerId, groupId, rows, target, ra
     await batch.commit()
     imported += plan.updates.length
   }
+  invalidateMonthCache(uid, ledgerId)
   return imported
 }

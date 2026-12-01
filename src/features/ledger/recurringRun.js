@@ -4,6 +4,7 @@
 import { doc, runTransaction, increment, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { accountsPath, transactionsPath, recurringPath } from './paths.js'
+import { invalidateMonthCache } from './monthCache.js'
 import { planRecurring, addDays } from './recurring.js'
 import { loadHolidayYears, makeIsHoliday } from './holidays.js'
 
@@ -46,5 +47,6 @@ export const runRecurring = async ({ uid, ledger, rules, accounts, today, holida
     if (done) added += chunk.entries.length
     else stopped.add(chunk.ruleId)
   }
+  if (added > 0) invalidateMonthCache(uid, ledger.id)
   return { added, capped, total }
 }

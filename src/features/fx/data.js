@@ -2,6 +2,7 @@
 import { collection, doc, setDoc, updateDoc, deleteDoc, getDocs, query, where, serverTimestamp, deleteField, Timestamp } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { tripsPath, transactionsPath } from '../ledger/paths.js'
+import { invalidateMonthCache } from '../ledger/monthCache.js'
 import { fxSettingsPath } from './paths.js'
 import { purgeTrip as purgeTripCore } from './trashPurge.js'
 
@@ -56,4 +57,5 @@ export const loadTripTxs = async (uid, ledgerId, tripId) =>
   (await getDocs(query(collection(db, ...transactionsPath(uid, ledgerId)), where('tripId', '==', tripId)))).docs.map((d) => ({ id: d.id, ...d.data() }))
 
 // 永久刪除：連同帳目刪除並退回餘額，見 trashPurge.js；opts.maxTxs 限制這次最多刪幾筆
-export const purgeTrip = (uid, ledgerId, tripId, opts) => purgeTripCore(db, uid, ledgerId, tripId, opts)
+// 永久刪除會刪帳目：統計頁的過去月份快取要清掉（中途失敗也可能已刪了一部分，所以不論成敗都清）
+export const purgeTrip = (uid, ledgerId, tripId, opts) => purgeTripCore(db, uid, ledgerId, tripId, opts).finally(() => invalidateMonthCache(uid, ledgerId))

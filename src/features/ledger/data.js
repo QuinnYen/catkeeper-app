@@ -2,6 +2,7 @@
 // 餘額（accounts.balance）在記帳、編輯、刪除時於同一個 batch 用 increment 更新，增量由 balance.js 算。
 import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, setDoc, getDocs, query, where, limit } from 'firebase/firestore'
 import { db } from '../../config/firebase'
+import { invalidateMonthCache } from './monthCache.js'
 import { ledgersPath, ledgerPath, accountsPath, transactionsPath, categoriesPath, recurringPath } from './paths.js'
 import { planCategoryChange } from './categories.js'
 import { deltasForChange, planBalanceRepair } from './balance.js'
@@ -58,6 +59,7 @@ export const saveTransaction = async (uid, ledgerId, { id, data, oldTx }) => {
     batch.update(doc(db, ...accountsPath(uid, ledgerId), accountId), { balance: increment(delta) })
   }
   await batch.commit()
+  invalidateMonthCache(uid, ledgerId)
   return ref.id
 }
 
@@ -69,6 +71,7 @@ export const deleteTransaction = async (uid, ledgerId, tx) => {
     batch.update(doc(db, ...accountsPath(uid, ledgerId), accountId), { balance: increment(delta) })
   }
   await batch.commit()
+  invalidateMonthCache(uid, ledgerId)
 }
 
 // ---------- 帳戶管理 ----------
@@ -146,7 +149,7 @@ export const saveSnapshotEdits = (uid, ledgerId, tx, { category, note }) => {
   if (note !== (tx.note ?? '')) edited.note = true
   const batch = writeBatch(db)
   batch.update(doc(db, ...transactionsPath(uid, ledgerId), tx.id), { category, note, source: { ...tx.source, ...(Object.keys(edited).length > 0 && { edited }) } })
-  return batch.commit()
+  return batch.commit().then(() => invalidateMonthCache(uid, ledgerId))
 }
 
 // 帳本改名（統計幣別建立後不可改，rules 也擋）

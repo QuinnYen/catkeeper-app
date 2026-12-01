@@ -23,4 +23,5 @@
 - **記帳殼層的頁面拆分**（`LedgerShell.jsx`）：帳本主頁與帳戶頁（含明細）直接載入；統計、設定與設定子頁（備份、CSV、群組匯入、類別、預算…）用 `React.lazy`，`LedgerShell` chunk 約 94 KB → 34 KB（gzip 約 9 KB）。底部導覽列在 `Suspense` 外面，下載頁面時不動，內容區先顯示同底色的空白。主頁畫面出來、瀏覽器閒下來之後（`requestIdleCallback`，沒有就 2 秒後）會先把統計與設定頁下載好，第一次點導覽列不用等；設定子頁（第二層）到點進去才下載。
 - **群組同步平行化**（`useLedgerSync.js`、`groupSync.js`）：連結的多個群組同時同步（`Promise.all`，結果依連結順序彙整，提示順序不變；每個群組只寫自己的快照帳戶與帳目，互不影響）；單一群組內，帳本裡已有的快照列（`loadGroupRows`）和群組文件同時開始讀，不再排在支出與收入之後。群組讀不到提早回傳時這份結果直接丟掉，讀失敗仍照原本在使用處拋出。
 - **不重複訂閱群組連結**：`LedgerContext` 多了 `lite` 與 `groupLinks`（記帳底下是 Provider 已訂閱的清單，匯率頁 `lite` 是 `null`）；`TripSheet` 的群組選單在記帳底下直接用 `groupLinks`，只有匯率頁才自己訂閱一份。
+- **統計頁過去月份快取**（`monthCache.js`、`hooks.js` 的 `useMonthsOnce`）：趨勢圖用的前幾個月帳目讀過之後放在模組層級的快取（5 分鐘），離開統計頁再回來、換月份回到讀過的月份都不用重讀。快取 key 含使用者、帳本與月起始日；**帳目有任何寫入就失效**（`invalidateMonthCache(uid, ledgerId)`：`saveTransaction`、`deleteTransaction`、`saveSnapshotEdits`、固定收支補入、群組同步有變動、取消連結、匯入帳戶、永久刪除旅程），只清該帳本；5 分鐘存活時間是保險（別的裝置或雲端函式的寫入看不到）。新增會寫入帳目的功能時，記得呼叫它。目前這個月是即時訂閱，不經過快取。
 
