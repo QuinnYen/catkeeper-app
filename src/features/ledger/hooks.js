@@ -196,5 +196,5 @@ export const useActiveLedger = (uid, ledgers) => {
     writeActiveLedgerId(localStorage, uid, id)
     setSavedId(id)
   }, [uid])
-  return [ledgers?.find((l) => l.id === activeId) ?? null, setActiveId]
+  return [ledgers?.find((l) => l.id === activeId) ?? null, setActiveId, savedId]
 }

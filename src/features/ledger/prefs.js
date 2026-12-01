@@ -35,6 +35,10 @@ export const writeActiveLedgerId = (storage, uid, ledgerId) => {
 }
 
 // 目前帳本：存的 id 還在就用它，否則用第一個（已排序）帳本；沒有帳本回 null
+// 帳戶、類別、旅程等子集合要訂閱哪個帳本：帳本清單還沒回來時，先用本機記的上次帳本 id 提前開始訂閱（和帳本清單同時進行，不用等它）；
+// 清單回來後以實際的目前帳本為準，id 不同就換訂閱（存的帳本已被刪除時，提前訂閱的是空集合，不影響結果）。沒有任何線索回傳 undefined（不訂閱）
+export const subscribeLedgerId = (ledger, savedId) => ledger?.id ?? savedId ?? undefined
+
 export const pickActiveLedgerId = (ledgers, savedId) =>
   ledgers.some((l) => l.id === savedId) ? savedId : (ledgers[0]?.id ?? null)
 

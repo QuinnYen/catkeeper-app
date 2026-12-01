@@ -16,3 +16,8 @@
 - logo 用同一個網址 `/cat-logo.webp?v=1`（`public/cat-logo.webp`，常數在 `src/utils/brand.js`），`index.html` 有 `preload`；開機畫面、`LoadingScreen`、登入頁、暱稱設定頁都用它，圖片不會在換畫面時重新載入或空白。改圖時 `index.html` 兩處與 `brand.js` 的 `?v=` 一起改。
 - 名稱、用途與條款連結的靜態內容（給不執行 JavaScript 的爬蟲與 Google OAuth 品牌審查看）放在 `index.html` 的 `<noscript>`，有 JavaScript 的使用者不會看到；登入頁（`LoginScreen`）本來就有使用條款、隱私權政策與「關於」的連結。`<title>`、`description`、`og:*`、結構化資料不變。
 
+## 記帳與匯率頁的資料載入
+
+- **子集合提前訂閱**（`LedgerProvider.jsx`、`prefs.js` 的 `subscribeLedgerId`）：帳戶、類別、旅程、群組連結、固定收支的訂閱不等帳本清單回來，帳本清單還沒回來時先用本機記的上次帳本 id（`readActiveLedgerId`）訂閱，兩段等待變成一段；清單回來後以實際的目前帳本為準，id 不同（存的帳本已被刪除、或切換帳本）就換訂閱，`useAccounts` 等 hook 用 `key` 比對，不會拿到舊帳本的資料。第一次使用（沒有存過帳本 id）沒有線索，維持原本先等清單。Firestore rules 不檢查帳本文件是否存在，提前訂閱不存在的帳本只會得到空集合。
+- **`LedgerContext` 的值要穩定**：`useLedgerSync` 的回傳值用 `useMemo`，內容沒變就是同一個物件；它是 Context `useMemo` 的依賴，回傳新物件的話 Provider 每重畫一次（顯示提示、開關記帳面板、換日期）所有 `useLedger()` 的畫面都會跟著重畫。新增放進 Context 的值時，物件與陣列都要確認引用穩定。
+

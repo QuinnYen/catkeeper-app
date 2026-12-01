@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readLastUsed, writeLastUsed, readActiveLedgerId, writeActiveLedgerId, pickActiveLedgerId, pickEntryDefaults } from './prefs.js'
+import { readLastUsed, writeLastUsed, readActiveLedgerId, writeActiveLedgerId, pickActiveLedgerId, subscribeLedgerId, pickEntryDefaults } from './prefs.js'
 
 const memory = () => {
   const m = new Map()
@@ -55,4 +55,10 @@ test('新增帳目的預設：最近用的還在就沿用，否則第一個；�
   // 收入與支出各記各的分類
   assert.equal(pickEntryDefaults({ accounts, kind: 'income', categories: ['salary', 'bonus'], last: { expenseCategory: 'transport', incomeCategory: 'bonus' } }).category, 'bonus')
   assert.deepEqual(pickEntryDefaults({ accounts: [], kind: 'expense', categories: [] }), { accountId: '', category: '' })
+})
+
+test('subscribeLedgerId：帳本已確定就用它；清單還沒回來先用本機記的 id；都沒有就不訂閱', () => {
+  assert.equal(subscribeLedgerId({ id: 'l2' }, 'l1'), 'l2') // 實際帳本優先（存的帳本被刪除、或剛切換帳本）
+  assert.equal(subscribeLedgerId(null, 'l1'), 'l1') // 清單還沒回來：提前訂閱
+  assert.equal(subscribeLedgerId(null, null), undefined) // 第一次使用：沒有線索
 })

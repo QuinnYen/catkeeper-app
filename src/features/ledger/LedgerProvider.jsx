@@ -11,6 +11,7 @@ import { hiddenTripIds, excludedTripIds } from './summary'
 import { useLedgerSync } from './useLedgerSync'
 import { useRecurringRun } from './useRecurringRun'
 import { todayStr } from './dates'
+import { subscribeLedgerId } from './prefs'
 import LedgerEntrySheet from './LedgerEntrySheet'
 import SnapshotTxSheet from './SnapshotTxSheet'
 import { isSnapshotTx } from './source'
@@ -22,13 +23,15 @@ const LedgerProvider = ({ lite = false, children }) => {
   const ledgers = useLedgers(uid)
   const labels = useMemo(() => ({ name: t('ledger.default.name'), baseCurrency: 'TWD', cashName: t('ledger.default.cash') }), [t])
   useEnsureDefaultLedger(uid, ledgers, labels)
-  const [ledger, setActiveLedger] = useActiveLedger(uid, ledgers)
-  const accounts = useAccounts(uid, ledger?.id)
+  const [ledger, setActiveLedger, savedLedgerId] = useActiveLedger(uid, ledgers)
+  // 子集合不等帳本清單：清單還沒回來就先用本機記的上次帳本 id 訂閱，兩段等待變一段（見 prefs.js 的 subscribeLedgerId）
+  const ledgerId = subscribeLedgerId(ledger, savedLedgerId)
+  const accounts = useAccounts(uid, ledgerId)
   // lite 不給帳本 id：hook 不訂閱，回傳 null；下面的同步與固定收支補入看到 null 就不動作
-  const links = useGroupLinks(uid, lite ? undefined : ledger?.id)
-  const categoryDocs = useCategoryDocs(uid, ledger?.id)
-  const recurringRules = useRecurringRules(uid, lite ? undefined : ledger?.id)
-  const trips = useTrips(uid, ledger?.id)
+  const links = useGroupLinks(uid, lite ? undefined : ledgerId)
+  const categoryDocs = useCategoryDocs(uid, ledgerId)
+  const recurringRules = useRecurringRules(uid, lite ? undefined : ledgerId)
+  const trips = useTrips(uid, ledgerId)
   // hiddenTrips：看不到的旅程 id（帳目列表與月曆排除）；excludedTrips：不計入統計的旅程 id（收支結餘、圖表、預算排除，含 hiddenTrips）。
   // 旅程載入前都是 null（月曆與統計顯示載入中）
   const hiddenTrips = useMemo(() => (trips ? hiddenTripIds(trips) : null), [trips])
