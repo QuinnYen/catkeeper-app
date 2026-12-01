@@ -68,3 +68,48 @@ scripts/storage/            # bucket CORS 與生命週期設定（需手動套�
 - 圖示：`public/icon-192.png`、`icon-512.png`（一般用）、`icon-maskable-512.png`（Android 會裁成圓形等形狀，貓咪縮小到安全範圍內）。都由 `docs/images/catsplit-logo-w.png`（600×600）產生，白底；iOS 用原有的 `apple-touch-icon.png`。
 - `public/sw.js`：**最小的 Service Worker**，只為了讓瀏覽器認定可安裝，不快取、不攔截任何請求，所以不會有「更新後還看到舊版」的問題。`src/main.jsx` 只在正式環境註冊，失敗不影響使用。要做離線快取時再擴充，並要處理版本更新。`firebase.json` 讓 `sw.js` 與 manifest 不被快取。
 - 已知限制：獨立視窗與瀏覽器分頁的儲存空間各自獨立，從桌面圖示第一次開啟可能要重新登入；LINE 登入與 Google 登入會跳轉到別的網址再回來，在獨立視窗裡的表現要用實機確認（尤其 iPhone）。LINE 內建瀏覽器沒有「加到主畫面」功能，不受影響。
+
+## 本機開發與部署
+
+### 安裝與環境變數
+
+```bash
+npm install
+cp .env.example .env
+```
+
+`.env` 填入對應的值（`VITE_APPCHECK_SITE_KEY` 選填，沒設定就不啟用 App Check）：
+
+```env
+VITE_LIFF_ID=你的 LINE LIFF ID
+VITE_TOKEN_EXCHANGE_URL=
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_APPCHECK_SITE_KEY=
+```
+
+`VITE_TOKEN_EXCHANGE_URL` 是 `lineLogin` 的網址；`verifyLiffToken`、`authExchange`、`listIdentities`、`bindIdentity`、`executeMerge`、`unbindIdentity`、`createLinkCode`、`redeemLinkCode`、`guestLogin`、`claimMember`、`detachMember`、`exportCsv` 的網址由它把結尾換掉推算出來（`sharePage` 走 Hosting rewrite，不需要）。
+
+### 啟動開發伺服器
+
+先啟動 Firebase Emulator（需安裝 Java JDK 21+ 與 `firebase-tools`），再開另一個終端機跑 dev：
+
+```bash
+npm run emulators
+npm run dev
+```
+
+本機開發模式不經過 LINE，會在 Auth Emulator 匿名登入成假使用者，Firestore 與 Storage 也都連本機模擬器（套用專案的 rules），不會動到正式資料。模擬器資料離開時匯出到 `.emulator-data/`。要實測雲端函式（登入、訪客、認領）見 [安全與維運](operations.md) 的「本機模擬器跑雲端函式」。
+
+### 部署
+
+```bash
+npm run build
+firebase deploy
+```
+
+推送到 `main` 時由 GitHub Actions 部署 hosting、functions 與 rules。**若刪除或改名 function，CI 會因為不能互動刪除而中止**，需先手動 `firebase functions:delete <名稱> --region asia-east1`，再重跑部署。同理，**設定 `minInstances` 會增加最低帳單，CI 也會因為不能互動確認而中止**，需先在本機執行一次 `firebase deploy --only functions:<名稱>` 並確認費用。
