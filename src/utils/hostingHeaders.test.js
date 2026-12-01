@@ -13,7 +13,8 @@ const cacheValue = (h) => h.headers.find((x) => x.key === 'Cache-Control')?.valu
 // 只支援 ** 與 *（本專案用到的 glob）
 const globToRegExp = (glob) =>
   new RegExp('^' + glob.split('**').map((part) => part.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$')
-const rulesFor = (path) => headers.filter((h) => globToRegExp(h.source).test(path))
+// 快取規則（有 Cache-Control 的）；全站的安全標頭規則（source: '**'）另外測
+const rulesFor = (path) => headers.filter((h) => cacheValue(h) !== undefined && globToRegExp(h.source).test(path))
 
 test('每個路由（routes.js 的 ROUTE_PATTERNS）都有 no-cache 規則（不會被快取成舊的 index.html）', () => {
   // 路由表在 routes.js 的 ROUTE_PATTERNS（App.jsx 只引用）
@@ -35,4 +36,21 @@ test('/assets/** 維持長期快取，而且不和 no-cache 規則重疊', () =>
 
 test('/index.html 與 /sw.js 不快取', () => {
   for (const p of ['/index.html', '/sw.js']) assert.ok(rulesFor(p).some((h) => /no-store/.test(cacheValue(h) ?? '')), p)
+})
+
+test('全站安全標頭：nosniff、Referrer-Policy、Permissions-Policy，而且不碰快取', () => {
+  const rule = headers.find((h) => h.source === '**')
+  assert.ok(rule, '要有 source 為 ** 的安全標頭規則')
+  const value = (key) => rule.headers.find((x) => x.key === key)?.value
+  assert.equal(value('X-Content-Type-Options'), 'nosniff')
+  // 不能比 strict-origin-when-cross-origin 更嚴：Firebase 網頁 API 金鑰靠 HTTP referrer（來源）限制網域，no-referrer 會讓它失效
+  assert.equal(value('Referrer-Policy'), 'strict-origin-when-cross-origin')
+  assert.match(value('Permissions-Policy') ?? '', /geolocation=\(\)/)
+  assert.equal(value('Cache-Control'), undefined, '安全標頭規則不放快取，避免蓋掉各路由的快取設定')
+})
+
+test('全站規則不加 X-Frame-Options：Firebase Auth 的 /__/auth/iframe 由同一個 Hosting 提供，會被 authDomain 的另一個網域嵌入', () => {
+  for (const h of headers) {
+    for (const x of h.headers) assert.ok(!/^x-frame-options$/i.test(x.key), `${h.source} 不能設 X-Frame-Options`)
+  }
 })

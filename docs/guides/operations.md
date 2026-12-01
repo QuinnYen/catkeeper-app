@@ -187,6 +187,11 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - `firebase.json` 的 `Cache-Control` 只比對 `/index.html`，`/` 與 `/group/*` 實際是 `max-age=3600`，舊版 bundle 最多會存活約 1 小時。
 - 訪客與雲端函式的流程可以在本機模擬器實測，做法見下方「本機模擬器跑雲端函式」；但仍要在正式環境用真實 LINE 帳號驗證一次。
 
+**安全標頭**（`firebase.json` 的第一條規則，`source: "**"`）：`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關掉定位、麥克風、付款、USB、藍牙；沒關相機，收據拍照用）。注意兩點：
+- `Referrer-Policy` **不要改得比 `strict-origin-when-cross-origin` 更嚴**：Firebase 網頁 API 金鑰靠 HTTP referrer 限制網域，`no-referrer` 會讓金鑰被拒。
+- **不要在全站加 `X-Frame-Options` 或 `frame-ancestors`**：Firebase Auth 的 `/__/auth/iframe` 由同一個 Hosting 提供，會被 `authDomain`（`firebaseapp.com`）的另一個網域嵌入，擋掉會讓登入壞掉。要做防點擊劫持，等 CSP 用 Report-Only 驗證過，再只對 App 的 HTML 路由設定。`/s/**` 由雲端函式回應，這些標頭不一定會套用到它。
+- 目前**還沒有 CSP**；規劃見資安盤點（先外部化 `index.html` 的內嵌腳本與樣式，再用 `Content-Security-Policy-Report-Only` 驗證）。
+
 **尚未完成**
 
 - 公開上架：綁定正式網域、Search Console、LINE Developers 後台改為公開、可被搜尋的介紹頁與 meta 標籤、LINE 官方帳號入口。
