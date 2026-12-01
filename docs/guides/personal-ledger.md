@@ -30,6 +30,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `src/features/ledger/` | 全部個人帳本的程式 |
 | `LedgerProvider.jsx` | 資料提供者：載入帳本、帳戶、類別、旅程，提供 `LedgerContext`，放記帳面板與提示。`/ledger/*` 與匯率頁共用；`lite` 模式（匯率頁用）不訂閱群組連結與固定收支，也不跑群組同步與固定收支補入 |
 | `LedgerShell.jsx` | `/ledger/*` 的殼層：路由與底部導覽列（資料與記帳面板由 `LedgerProvider` 提供） |
+| `PersonalArea.jsx` | 記帳與匯率共用的上層：`PersonalLayout`（App.jsx 裡包住 `/ledger/*` 與 `/fx/*` 兩個路由，放**一個** `LedgerProvider`，切換時不卸載，訂閱不重來；在匯率頁 `lite`，進記帳才訂閱群組連結並同步）、`LedgerShell`、`FxShell` 三個元件放同一個檔案（同一個 chunk） |
 | `LedgerBookPage.jsx`、`useHolidays.js` | 帳本主頁（月曆與當日明細、月預算進度、假日；右上角是首頁圓鈕） |
 | `LedgerSwitchCard.jsx` | 設定「基本」最上面的帳本卡片：下拉切換、新增、改名與刪除帳本 |
 | `LedgerEntrySheet.jsx` | 記帳面板；常駐數字鍵盤用共用的 `components/calculator/Keypad`（`layout="entry"`） |

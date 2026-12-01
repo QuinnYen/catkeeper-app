@@ -1,5 +1,5 @@
 // 個人帳本的資料提供者：載入帳本與帳戶，提供 LedgerContext，並放記帳面板與提示。
-// /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份，沒有任何帳本時先建立預設帳本（hooks.js 的 useEnsureDefaultLedger）。
+// /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份（PersonalArea.jsx 的 PersonalLayout 放一個實例，切換時不卸載），沒有任何帳本時先建立預設帳本（hooks.js 的 useEnsureDefaultLedger）。
 // lite：匯率頁用，不訂閱群組連結與固定收支，也不跑群組同步與固定收支補入（那是個人記帳的事，在 /ledger 開啟時才做）。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../context/AppContext'

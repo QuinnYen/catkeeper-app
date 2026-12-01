@@ -36,8 +36,11 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const MergePage = lazy(() => import('./pages/MergePage'))
 const LinkPage = lazy(() => import('./pages/LinkPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
-const LedgerShell = lazy(() => import('./features/ledger/LedgerShell'))
-const FxShell = lazy(() => import('./features/fx/FxShell'))
+// 記帳與匯率共用同一個 Provider（來回切換不重新訂閱）：三個元件在同一個檔案、同一個 chunk，第一次進來只下載一次
+const loadPersonal = () => import('./features/ledger/PersonalArea')
+const PersonalLayout = lazy(() => loadPersonal().then((m) => ({ default: m.PersonalLayout })))
+const LedgerShell = lazy(() => loadPersonal().then((m) => ({ default: m.LedgerShell })))
+const FxShell = lazy(() => loadPersonal().then((m) => ({ default: m.FxShell })))
 
 const LoadingScreen = () => {
   const { t } = useI18n()
@@ -174,8 +177,10 @@ const ProtectedRoutes = () => {
       <Route path={ROUTE_PATTERNS.root} element={<Navigate to={ROUTES.home} replace />} />
       <Route path={ROUTE_PATTERNS.split} element={<HomePage />} />
       <Route path={ROUTE_PATTERNS.home} element={<PortalPage />} />
-      <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
-      <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
+      <Route element={<PersonalLayout />}>
+        <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
+        <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
+      </Route>
       <Route path={ROUTE_PATTERNS.create} element={user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />} />
       <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
       <Route path={ROUTE_PATTERNS.merge} element={user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />} />

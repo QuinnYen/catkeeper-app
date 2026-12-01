@@ -1,8 +1,7 @@
-// /ledger/* 的殼層：路由與底部導覽列。載入帳本與帳戶、記帳面板、提示由 LedgerProvider 提供（匯率頁也用它）。
+// /ledger/* 的殼層：路由與底部導覽列。載入帳本與帳戶、記帳面板、提示由 PersonalArea 裡的 LedgerProvider 提供（匯率頁共用同一份）。
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useLedger } from './LedgerContext'
-import LedgerProvider from './LedgerProvider'
 import LedgerTabBar from './LedgerTabBar'
 import LedgerBookPage from './LedgerBookPage'
 import LedgerAccountsPage from './LedgerAccountsPage'
@@ -47,10 +46,7 @@ const LedgerRoutes = () => {
   )
 }
 
-const LedgerShell = () => (
-  <LedgerProvider>
-    <LedgerRoutes />
-  </LedgerProvider>
-)
+// 帳本資料與記帳面板由 PersonalArea 的 LedgerProvider 提供（匯率頁共用同一份）
+const LedgerShell = () => <LedgerRoutes />
 
 export default LedgerShell
