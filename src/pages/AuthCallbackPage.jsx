@@ -24,7 +24,8 @@ const AuthCallbackPage = () => {
   const error = paramError || exchangeError
 
   useEffect(() => {
-    if (ranRef.current || paramError) return
+    // 使用者按了拒絕（有 error 參數）不處理；缺少 code 或 state 時也試一次，因為登入後按返回鍵退回來的話，已有登入就直接回首頁
+    if (ranRef.current || oauthError) return
     ranRef.current = true
 
     completeOAuthCallback({ code, state })
@@ -49,7 +50,7 @@ const AuthCallbackPage = () => {
         // 綁定時雲端函式的錯誤（例如驗證逾時）有對應的說明；其他維持原本的訊息
         setError(e?.code ? t(mergeErrorKey(e.code)) : t('auth.processFailed', { message: e.message }))
       })
-  }, [code, state, paramError, completeOAuthCallback, navigate, t])
+  }, [code, state, oauthError, completeOAuthCallback, navigate, t])
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, var(--cs-bg) 0%, var(--cs-soft-2) 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }}>

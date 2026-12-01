@@ -52,6 +52,7 @@
 
 - **`bindIdentity` 的結果**：`bound`（新增一筆對照項）、`already_bound`，或 `merge_required` 加預覽（`mergeId`、`initiatorIsDropped`、受影響的群組、帳目筆數、自己轉給自己的轉帳數、個人資料衝突與預設建議、`expiresAtMs`）。驗證與預覽在同一次呼叫完成（LINE 授權碼只能用一次）。
 - **憑證驗證**：Google ID token 簽發後 10 分鐘內才接受；LINE 授權碼的 `redirectUri` 必須是我們網域的 `/auth/callback`。LINE 內的 `liffIdToken` 沿用 LINE 驗證端點的有效期。
+- **登入後按返回鍵退回授權頁**：外部瀏覽器的 LINE 登入，歷史記錄裡會留著 LINE 的授權頁；登入成功後 `/auth/callback` 已用 `replace` 換成首頁，但按返回鍵仍可能退回已用過的授權頁，再被導回 `/auth/callback?code=…`（授權碼與 `state` 都已用掉）。`completeOAuthCallback` 遇到 `state` 對不上時，若已經有登入（Firebase 目前使用者加上本機快取的非訪客使用者，且用途不是綁定 LINE）就視為完成並回首頁，不顯示錯誤；缺少 `code`／`state` 的網址也走同一條檢查。沒有登入、或是綁定用途時維持原本的錯誤訊息。瀏覽器歷史裡 LINE 自己的頁面無法刪除。
 - **判斷要不要合併**（`functions/bind.js` 的 `decideBind`）：對照表已有且是自己 → `already_bound`；已有但是別的帳號 → 合併；對照表沒有 → 新增一筆對照項指向呼叫者。
 - **保留哪個**：群組較多的帳號保留（一樣多保留發起人）。若發起人是被併入而刪除的那個帳號，`executeMerge` 回傳保留帳號的 `firebaseToken` 與 `sessionReplaced: true`，前端要用它重新登入。
 - **分階段與重試**：`previewed → started → groups_done → profile_done → done`，進度存 `merges/{id}`（同一對帳號固定同一份）。失敗時用同一個 `mergeId` 再呼叫即可從斷點繼續；同時執行兩次會被租約擋下（409）。

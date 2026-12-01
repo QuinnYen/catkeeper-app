@@ -430,6 +430,16 @@ export const AppProvider = ({ children }) => {
     const purpose = localStorage.getItem(OAUTH_PURPOSE_KEY)
     localStorage.removeItem(OAUTH_PURPOSE_KEY)
     if (!savedState || savedState !== state) {
+      // 使用者登入後按返回鍵，退回已經用過的授權頁（授權碼與 state 都用掉了）：已經有登入就視為完成，直接回首頁，不顯示錯誤。
+      // 綁定 LINE 要照常檢查（綁定需要這次的授權碼）
+      if (purpose !== 'bind') {
+        await auth.authStateReady()
+        const cached = readCachedUser()
+        if (auth.currentUser && cached && !cached.guest) {
+          setUser(cached)
+          return { purpose: 'login', replayed: true }
+        }
+      }
       throw new Error(`state_mismatch: saved="${savedState}", received="${state}"`)
     }
     if (!TOKEN_EXCHANGE_URL) {
