@@ -194,6 +194,14 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 
 **資安小修（2026-12）**：`storage.rules` 的 `isImage` 不接受 `image/svg+xml`（可內嵌腳本；其餘 `image/*` 照舊）；`sharePage` 組預覽 HTML 改用 `sharePreview.js` 的 `injectPreview`（`String.replace` 的取代字串要用函式，否則群組名稱含 `$&` 之類會把整份文件塞進標題）；「刪除我的資料」（`deleteMyData`）一併刪 `users/{uid}/settings/fx`。**舊網域 `catsplit-app.web.app` 已清理**（LINE Callback URL 與 LIFF 端點已確認是 `catkeeper.org`）：`functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`、`bind.test.js` 都移除了它；`index.html` 第一段內嵌腳本會把舊網域的任何網址（含 LINE 聊天室裡舊的邀請連結 `/group/…`、`/s/…`）導到 `https://catkeeper.org` 同一路徑，所以舊連結仍可用。**保留**：`catsplit-app.firebaseapp.com`（Firebase Auth 的登入網域，`VITE_FIREBASE_AUTH_DOMAIN`）、`http://localhost:5173`（本機模擬器跑的是同一份函式程式碼）。**Storage CORS 要手動重新套用**（改檔案不會生效）：Cloud Shell 執行 `gcloud storage buckets update gs://catsplit-app.firebasestorage.app --cors-file=storage-cors.json`。Google Cloud Console 的外部設定（OAuth 已授權的 JavaScript 來源、Firebase 網頁 API 金鑰的 HTTP referrer、Firebase Auth 已授權網域）裡的舊網域要由你自己移除。
 
+**群組的信任模型與規則**（`firestore.rules` 的 `groups`）：群組是熟人協作的小圈子，**邀請連結即信任**，持有連結的人（含免註冊的訪客）就是成員。因此群組帳目（`expenses`、`incomes`、`settlements`）的規則只檢查「是成員」，不驗證欄位、成員（含訪客）也能刪，這是**已知且接受的取捨**，不要當成待修問題。在這個前提下，群組文件本身只防「結構被破壞」（`memberUpdateOk`）：
+- 成員更新時只能動 `name`、`icon`、`color`、`coverUrl`、`archived`、`homeCurrency`、`budget`、`members`、`memberProfiles` 與六個彙總欄位；**不能改 `baseCurrency`、`createdAt`、`createdBy`**（金額都以基準幣計算，改了全部帳目失真），也不能憑空加新欄位。
+- 名稱 1～50 字、封面網址只收 `https`、封存是布林、母國貨幣是 3 碼、彙總欄位是數字或 map，型別要對。
+- `memberProfiles`：**只有建立者能改別人的**（改名、移除成員）；其他成員只能改自己那一筆，而且名稱 1～50 字、頭像是 `null` 或 `https` 網址（≤1000 字）。以前任何成員都能改別人的名稱與頭像網址。
+- **彙總數值對不對規則驗證不了**（成員本來就能新增任意帳目，數值會跟著變）；`recomputeGroupAggregates` 在編輯與刪除時會從原始帳目重算，漂移會自我修復。
+- 新增會寫群組文件的欄位時，要同步放進 `memberUpdateOk` 的允許清單，否則規則會擋；測試在 `firestore-tests/groupUpdate.rules.mjs`。
+- 規則測試在這個開發環境（有 Java）可以直接跑：`npx firebase-tools@13 emulators:exec --only firestore --project demo-catsplit "node --test \"firestore-tests/*.mjs\""`，等同 `npm run test:rules`。
+
 **尚未完成**
 
 - 公開上架：綁定正式網域、Search Console、LINE Developers 後台改為公開、可被搜尋的介紹頁與 meta 標籤、LINE 官方帳號入口。

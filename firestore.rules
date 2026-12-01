@@ -63,6 +63,39 @@ service cloud.firestore {
             && d.budget.period.type is string);
     }
 
+    // 成員更新群組文件時的結構檢查（只防結構被破壞，不驗證彙總數值對不對：成員本來就能新增任意帳目，數值會跟著變，見 docs/guides/operations.md 的群組信任模型）：
+    //  - 只能動這些欄位：不能改 baseCurrency、createdAt（金額都以基準幣計算，改了會讓全部帳目失真），也不能憑空加新欄位
+    //  - 名稱、圖示、顏色、封面網址（只收 https）、封存旗標、母國貨幣、彙總欄位的型別要對
+    //  - memberProfiles 只有建立者能改別人的（改名、移除），其他成員只能改自己的那一筆，而且自己那一筆要是合理的名稱與頭像
+    function validProfile(p) {
+      return p is map
+        && p.name is string && p.name.size() >= 1 && p.name.size() <= 50
+        && (!('avatar' in p) || p.avatar == null || (p.avatar is string && p.avatar.matches('^https://.*') && p.avatar.size() <= 1000));
+    }
+    function memberUpdateOk() {
+      let d = request.resource.data;
+      let changed = d.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['name', 'icon', 'color', 'coverUrl', 'archived', 'homeCurrency', 'budget', 'members', 'memberProfiles', 'totalAmount', 'totalExpenses', 'memberBalances', 'memberExpenseCounts', 'totalIncome', 'incomeCount'])
+        && (!changed.hasAny(['name']) || (d.name is string && d.name.size() >= 1 && d.name.size() <= 50))
+        && (!changed.hasAny(['icon']) || (d.icon is string && d.icon.size() <= 40))
+        && (!changed.hasAny(['color']) || (d.color is string && d.color.size() <= 40))
+        && (!changed.hasAny(['coverUrl']) || !('coverUrl' in d) || d.coverUrl == null
+            || (d.coverUrl is string && d.coverUrl.matches('^https://.*') && d.coverUrl.size() <= 1000))
+        && (!changed.hasAny(['archived']) || d.archived is bool)
+        && (!changed.hasAny(['homeCurrency']) || !('homeCurrency' in d) || (d.homeCurrency is string && d.homeCurrency.size() == 3))
+        && (!changed.hasAny(['totalAmount']) || d.totalAmount is number)
+        && (!changed.hasAny(['totalExpenses']) || d.totalExpenses is number)
+        && (!changed.hasAny(['totalIncome']) || d.totalIncome is number)
+        && (!changed.hasAny(['incomeCount']) || d.incomeCount is number)
+        && (!changed.hasAny(['memberBalances']) || (d.memberBalances is map && d.memberBalances.size() <= 200))
+        && (!changed.hasAny(['memberExpenseCounts']) || (d.memberExpenseCounts is map && d.memberExpenseCounts.size() <= 200))
+        && (!changed.hasAny(['memberProfiles'])
+            || (d.memberProfiles is map
+                && (request.auth.uid == resource.data.createdBy
+                    || d.memberProfiles.diff(resource.data.memberProfiles).affectedKeys().hasOnly([request.auth.uid]))
+                && (!(request.auth.uid in d.memberProfiles) || validProfile(d.memberProfiles[request.auth.uid]))));
+    }
+
     // 個人收款方式：只有本人能讀寫。別人要看「公開顯示」的收款方式，走雲端函式 getPayeeMethods（驗證同一個群組後用 Admin SDK 代讀）；
     // 以前是任何登入者知道 uid 就能讀公開的，而 uid 在群組文件裡，持有邀請連結的人（含免註冊訪客）都拿得到
     match /users/{userId}/paymentMethods/{methodId} {
@@ -425,6 +458,7 @@ service cloud.firestore {
         (
           request.auth.uid in resource.data.members
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdBy'])
+          && memberUpdateOk()
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['budget'])
               || (request.auth.uid == resource.data.createdBy && validBudget()))
           && (
