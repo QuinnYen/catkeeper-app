@@ -7,6 +7,7 @@ const errorText = (t) => ({
   name_taken: t('guest.nameTaken'),
   group_full: t('guest.groupFull'),
   invalid_name: t('guest.invalidName'),
+  rate_limited: t('guest.rateLimited'),
 })
 
 /**

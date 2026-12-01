@@ -542,6 +542,7 @@ export default {
   'guest.limit': '訪客最多使用 {max} 個群組，請用 LINE 登入',
   'guest.nameTaken': '這個名字已有人使用；如果是你，請直接點上方的名字',
   'guest.groupFull': '群組已滿 50 人，無法再加入',
+  'guest.rateLimited': '操作太頻繁，請稍後再試',
   'guest.invalidName': '名字需為 1～20 個字',
   'guest.failed': '無法以訪客加入，請稍後再試',
   'guest.title': '免登入，以訪客加入',

@@ -544,6 +544,7 @@ export default {
   'guest.limit': 'Guests can use up to {max} groups. Please sign in with LINE',
   'guest.nameTaken': 'This name is already taken. If it is you, tap the name above',
   'guest.groupFull': 'This group is full (50 members) and cannot accept more',
+  'guest.rateLimited': 'Too many attempts. Please try again later.',
   'guest.invalidName': 'The name must be 1 to 20 characters',
   'guest.failed': 'Couldn\'t join as a guest. Please try again later',
   'guest.title': 'Join as a guest, no sign-in needed',

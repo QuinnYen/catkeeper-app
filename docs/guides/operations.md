@@ -178,7 +178,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - **CI 部署順序**（`.github/workflows/firebase-hosting-merge.yml`）：先部署 Hosting，再部署 functions、Firestore rules 與 Storage。2026-11-25 曾發生 Hosting 已部署成功、但 Firebase 部署動作最後的收尾步驟報 `Assertion failed: resolving hosting target of a site with no site name or target name` 而整個工作失敗，後面的 rules 與 functions 被跳過（前端已是新版、rules 還是舊的，新欄位會被拒絕）；重跑失敗的工作即恢復。若再發生：先到 Actions 重跑失敗的工作，並確認 rules 有部署；根治可在 `firebase.json` 的 `hosting` 明確寫 `"site": "catsplit-app"`，或把 rules 與 functions 的部署移到 Hosting 之前（rules 向下相容，先上較安全）。
 - 個人記帳的假日資料來自第三方開源資料集 `ruyut/TaiwanCalendar`（經 jsDelivr 或 GitHub raw 取得，瀏覽器快取 30 天），不是官方 API，沒有可用性保證；失敗時只會退回「週六日是假日」。細節見[個人記帳](personal-ledger.md)。
 - 個人記帳沒有後端排程：固定收支在使用者開啟帳本時才補入。
-- 訪客名字不是專屬的，任何持有群組連結的人都能選用；`guestLogin` 沒有頻率限制，有人可以反覆輸入新名字塞滿群組（上限 50 人，建立者可移除）。
+- 訪客名字不是專屬的，任何持有群組連結的人都能選用。`guestLogin` 有頻率限制（見下方「訪客入口的頻率限制」），但人數上限 50 人仍可被塞滿（建立者可移除）。
 - LINE 使用者認領訪客名字後沒有復原機制。
 - 清除瀏覽器資料後，訪客記住的名字會消失，需重新點群組連結選名字（帳目不受影響）。
 - `memberExpenseCounts` 沒有回填機制，目前也沒有讀取者；`totalExpenses` 同樣沒有讀取者。
@@ -201,6 +201,11 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - **彙總數值對不對規則驗證不了**（成員本來就能新增任意帳目，數值會跟著變）；`recomputeGroupAggregates` 在編輯與刪除時會從原始帳目重算，漂移會自我修復。
 - 新增會寫群組文件的欄位時，要同步放進 `memberUpdateOk` 的允許清單，否則規則會擋；測試在 `firestore-tests/groupUpdate.rules.mjs`。
 - 規則測試在這個開發環境（有 Java）可以直接跑：`npx firebase-tools@13 emulators:exec --only firestore --project demo-catsplit "node --test \"firestore-tests/*.mjs\""`，等同 `npm run test:rules`。
+
+**訪客入口的頻率限制**（`functions/rateLimit.js`、`guestLogin`）：不用登入就能呼叫的端點，限制「腳本大量亂打」，不是帳號安全機制。計數放 Firestore 的 `rateLimits/{key}`（固定時間窗；`firestore.rules` 全拒，只有 Admin SDK 讀寫），檢查失敗**放行**（不能因為限流壞了讓人進不來）。限制值（`GUEST_LIMITS`）：同一個 IP 任何訪客請求 120 次／10 分鐘；同一個 IP 新增訪客名字 20 個／小時；同一個群組新增訪客名字 30 個／小時（群組本身上限 50 人）。超過回 429 `{ error: 'rate_limited', retryAfterSec }` 並帶 `Retry-After`，前端 `GuestJoin` 顯示「操作太頻繁，請稍後再試」。
+- **IP 取 `X-Forwarded-For` 的最後一個**（Cloud Run 把實際連線 IP 加在最後，前面的是用戶端自己填的，可偽造）；不存原始 IP，只存雜湊前 24 碼。這個假設沒在正式環境驗證過：**若最後一個其實是 Google 的代理 IP，所有人會共用同一個 IP 計數**，120 次／10 分鐘就變成全站上限。上線後若發現正常使用者被擋，先看 `rateLimits/guestAny_*` 有幾筆文件、`count` 增加得多快；只有一筆代表 IP 沒取對，要改 `clientIpFrom`。
+- 文件有 `expireAt`，可到 Firestore 為 `rateLimits` 集合設 TTL 政策（欄位 `expireAt`）自動清除；沒設也只是文件慢慢累積，不影響功能。
+- 測試：`rateLimit.test.js`（純函式）、`functions/emulator-tests/rateLimit.mjs`（`npm run test:merge`，含並發 20 次只放行 5 次）、`functions/emulator-e2e/guest-rate-limit.mjs`（`npm run test:e2e`，走完整 HTTP 端點，含偽造 `X-Forwarded-For` 沒用）。
 
 **尚未完成**
 

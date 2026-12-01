@@ -19,6 +19,7 @@ import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleL
 import { previewText, escapeHtml, injectPreview } from './sharePreview.js'
 import { nextProfile } from './profile.js'
 import { isValidUid, canReadPayeeMethods, publicMethodView } from './payInfo.js'
+import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 
 initializeApp()
 
@@ -491,6 +492,27 @@ const guestList = (group) => group.members
   .map((m) => ({ id: m, name: group.memberProfiles[m].name }))
 
 const MAX_MEMBERS = 50
+
+// 訪客入口（不用登入就能呼叫）的頻率限制，擋腳本大量亂打；值寬鬆到不會誤擋一群朋友同時用邀請連結加入。
+// 計數放 Firestore（rateLimits，客戶端 rules 全拒），檢查失敗就放行（不能因為限流壞了讓人進不來）。
+// 同一個 IP：任何訪客請求 120 次／10 分鐘；新增訪客名字 20 個／小時。同一個群組：新增訪客名字 30 個／小時（群組本身上限 50 人）。
+const GUEST_LIMITS = {
+  ipAny: { limit: 120, windowMs: 10 * 60 * 1000 },
+  ipNew: { limit: 20, windowMs: 60 * 60 * 1000 },
+  groupNew: { limit: 30, windowMs: 60 * 60 * 1000 },
+}
+const rateCheck = async (key, { limit, windowMs }) => {
+  try {
+    return await checkRateLimit(getFirestore(), { key, limit, windowMs })
+  } catch (e) {
+    console.error('rateLimit error (fail-open)', e)
+    return { allowed: true, retryAfterMs: 0 }
+  }
+}
+const rateLimited = (res, check) => {
+  res.set('Retry-After', String(Math.max(1, Math.ceil(check.retryAfterMs / 1000))))
+  res.status(429).json({ error: 'rate_limited', retryAfterSec: Math.max(1, Math.ceil(check.retryAfterMs / 1000)) })
+}
 const normalizeName = (n) => n.normalize('NFKC').trim().toLowerCase()
 
 // 以訪客自己輸入的名字新增一位虛擬成員；同名（忽略大小寫與全半形）視為已存在
@@ -535,6 +557,18 @@ export const guestLogin = onRequest(
 
     const { groupId, memberId, name } = req.body || {}
     try {
+      const ipHash = hashIp(clientIpFrom({ forwardedFor: req.headers['x-forwarded-for'], ip: req.ip }))
+      const any = await rateCheck(limitKey('guestAny', ipHash), GUEST_LIMITS.ipAny)
+      if (!any.allowed) return rateLimited(res, any)
+      if (name !== undefined) {
+        const byIp = await rateCheck(limitKey('guestNewIp', ipHash), GUEST_LIMITS.ipNew)
+        if (!byIp.allowed) return rateLimited(res, byIp)
+        // groupId 要先是合法格式才拿來組 key（readGroup 會再檢查一次）
+        if (typeof groupId === 'string' && /^[A-Za-z0-9]{1,40}$/.test(groupId)) {
+          const byGroup = await rateCheck(limitKey('guestNewGroup', groupId), GUEST_LIMITS.groupNew)
+          if (!byGroup.allowed) return rateLimited(res, byGroup)
+        }
+      }
       const group = await readGroup(groupId)
       if (!group) {
         res.status(404).json({ error: 'group_not_found' })
