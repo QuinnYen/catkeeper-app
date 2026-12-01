@@ -9,3 +9,10 @@
 - **預熱**：沒有快取使用者（第一次使用、換裝置）一定會走完整流程，`verifyLiffToken` 冷啟動實測約 3.8 秒、熱的約 0.2 秒。`AppContext.jsx` 在 `liff.init` 之前先對它發一個 `no-cors` 的 GET（回 405，只為了喚醒 Function），讓冷啟動和 `liff.init` 同時進行。有快取使用者時不發。
 - 首頁與群組頁（邀請連結落地頁）直接載入，其餘頁面用 `React.lazy`；圖片壓縮與裁切套件用到才載入。`vite.config.js` 把 react、firebase、liff 拆成獨立檔案，改版後使用者只需重下 app 本體。
 - 評估後**沒有**設 `minInstances`：`verifyLiffToken` 常駐約每月 $2.88，而快速路徑下重複開啟不會呼叫它。若之後發現完整流程常發生，再回頭設。
+
+## 開機畫面（避免開啟時閃一下）
+
+- `index.html` 的 `#root` 裡只放一張 logo（64px、畫面正中央、底色隨主題 `#e9ecef`／`#1d2738`），位置與大小和 `App.jsx` 的 `LoadingScreen` 完全一致，所以 JS 載入完、React 接手時畫面不會跳動。`LoadingScreen` 的「載入中」文字是絕對定位在 logo 下方，有沒有文字都不影響 logo 位置。
+- logo 用同一個網址 `/cat-logo.webp?v=1`（`public/cat-logo.webp`，常數在 `src/utils/brand.js`），`index.html` 有 `preload`；開機畫面、`LoadingScreen`、登入頁、暱稱設定頁都用它，圖片不會在換畫面時重新載入或空白。改圖時 `index.html` 兩處與 `brand.js` 的 `?v=` 一起改。
+- 名稱、用途與條款連結的靜態內容（給不執行 JavaScript 的爬蟲與 Google OAuth 品牌審查看）放在 `index.html` 的 `<noscript>`，有 JavaScript 的使用者不會看到；登入頁（`LoginScreen`）本來就有使用條款、隱私權政策與「關於」的連結。`<title>`、`description`、`og:*`、結構化資料不變。
+

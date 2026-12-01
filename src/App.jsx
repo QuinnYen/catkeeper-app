@@ -6,7 +6,7 @@ import GoogleSignInButton from './components/GoogleSignInButton'
 import NicknameSetupPage from './pages/NicknameSetupPage'
 import { isLineUserAgent } from './utils/authSession'
 import { useI18n } from './i18n/I18nProvider'
-import catLogo from './assets/cat-logo.webp'
+import { CAT_LOGO } from './utils/brand'
 import useMyGroups from './hooks/useMyGroups'
 import useSyncMemberProfile from './hooks/useSyncMemberProfile'
 import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
@@ -42,11 +42,10 @@ const FxShell = lazy(() => import('./features/fx/FxShell'))
 const LoadingScreen = () => {
   const { t } = useI18n()
   return (
-    <div className="flex items-center justify-center h-screen" style={{ background: 'var(--cs-bg)' }}>
-      <div className="text-center">
-        <img src={catLogo} alt={t('app.title')} style={{ width: 64, height: 64, marginBottom: 16 }} />
-        <p style={{ color: 'var(--cs-text-sub)' }}>{t('common.loading')}</p>
-      </div>
+    // logo 固定在畫面正中央，和 index.html 的開機畫面同一個位置；文字絕對定位在它下面，有沒有文字都不會讓 logo 移位
+    <div className="flex items-center justify-center h-screen" style={{ background: 'var(--cs-bg)', position: 'relative' }}>
+      <img src={CAT_LOGO} alt={t('app.title')} style={{ width: 64, height: 64 }} />
+      <p style={{ position: 'absolute', left: 0, right: 0, top: 'calc(50% + 48px)', textAlign: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</p>
     </div>
   )
 }
@@ -69,7 +68,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
   <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, var(--cs-bg) 0%, var(--cs-soft-2) 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
     {/* 中間：標誌、名稱、流程與登入按鈕，內容少的時候垂直置中 */}
     <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 24px 16px' }}>
-    <img src={catLogo} alt={t('app.title')} style={{ width: 96, height: 96, marginBottom: 10 }} />
+    <img src={CAT_LOGO} alt={t('app.title')} style={{ width: 96, height: 96, marginBottom: 10 }} />
     <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--cs-text)', marginBottom: 6 }}>{t('app.title')}</div>
     <div style={{ fontSize: 14, color: 'var(--cs-text-sub)', marginBottom: guestGroupId ? 24 : 16, textAlign: 'center', lineHeight: 1.6 }}>
       {guestGroupId ? t('login.invited') : t('login.tagline')}

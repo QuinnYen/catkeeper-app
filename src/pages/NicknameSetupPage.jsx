@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useApp, NICKNAME_MAX_LENGTH } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
-import catLogo from '../assets/cat-logo.webp'
+import { CAT_LOGO as catLogo } from '../utils/brand'
 
 const NicknameSetupPage = () => {
   const { user, saveNickname, logout } = useApp()

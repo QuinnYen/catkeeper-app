@@ -29,19 +29,27 @@
     <script>(function(){var l=location,p=l.pathname,u=new URLSearchParams(l.search),s=u.get('liff.state'),c=0;if(s&&s.indexOf('/s/')===0){u.set('liff.state','/group/'+s.slice(3));c=1}if(p.indexOf('/s/')===0){p='/group/'+p.slice(3);c=1}if(c){var q=u.toString();history.replaceState(null,'',p+(q?'?'+q:'')+l.hash)}})()</script>
     <!-- 畫面繪製前先設好主題，避免深色使用者載入時閃白。邏輯同 src/theme/theme.js 的 resolveTheme，修改時兩處要同步 -->
     <script>(function(){var m=null;try{m=localStorage.getItem('cs-theme')}catch(e){}var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'})()</script>
-    <!-- 首頁的靜態內容：爬蟲（含 Google OAuth 品牌審查）不一定執行 JavaScript，所以名稱、用途與條款連結直接寫在 HTML；React 啟動後會整個取代 #root 的內容 -->
+    <!-- 開機畫面：JS 載入前顯示，位置、大小、底色與 App 的 LoadingScreen（src/App.jsx）一致，載入完成後 React 取代 #root，畫面不會跳動。
+         logo 與 LoadingScreen、登入頁共用 /cat-logo.webp（改圖時 index.html 兩處與 src/utils/brand.js 的 ?v= 一起改），先 preload 才不會在 React 接手時空白一下 -->
+    <link rel="preload" as="image" href="/cat-logo.webp?v=1" type="image/webp" />
     <style>
-      #root .boot { min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px 24px; text-align: center; background: #e9ecef; color: #1b2a41; font: 15px/1.7 -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
-      :root[data-theme="dark"] #root .boot { background: #1d2738; color: #f1f4f8; }
-      #root .boot img { width: 96px; height: 96px; border-radius: 22px; }
-      #root .boot h1 { margin: 0; font-size: 24px; }
-      #root .boot p { margin: 0; max-width: 520px; }
-      #root .boot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; margin-top: 6px; }
-      #root .boot a { color: inherit; opacity: 0.8; }
+      #root .boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #e9ecef; }
+      :root[data-theme="dark"] #root .boot { background: #1d2738; }
+      #root .boot img { width: 64px; height: 64px; }
+      noscript .boot { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 24px; text-align: center; color: #1b2a41; font: 15px/1.7 -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+      noscript .boot img { width: 96px; height: 96px; border-radius: 22px; }
+      noscript .boot h1 { margin: 0; font-size: 24px; }
+      noscript .boot p { margin: 0; max-width: 520px; }
+      noscript .boot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; margin-top: 6px; }
+      noscript .boot a { color: inherit; opacity: 0.8; }
     </style>
   </head>
   <body>
-        <div id="root">
+    <div id="root">
+      <div class="boot"><img src="/cat-logo.webp?v=1" alt="貓掌櫃 CatKeeper" width="64" height="64" /></div>
+    </div>
+    <!-- 首頁的靜態內容：不執行 JavaScript 的爬蟲（含 Google OAuth 品牌審查）看得到，名稱、用途與條款連結直接寫在 HTML；有 JavaScript 的使用者看不到這一塊，登入頁也有同樣的條款與關於連結 -->
+    <noscript>
       <main class="boot">
         <img src="/apple-touch-icon.png" alt="貓掌櫃 CatKeeper 圖示" width="96" height="96" />
         <h1>貓掌櫃 CatKeeper</h1>
@@ -54,7 +62,7 @@
           <a href="/about.en.html">English</a>
         </nav>
       </main>
-    </div>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
