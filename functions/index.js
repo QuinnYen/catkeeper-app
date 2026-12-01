@@ -18,6 +18,7 @@ import { OAuth2Client } from 'google-auth-library'
 import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.js'
 import { previewText, escapeHtml, injectPreview } from './sharePreview.js'
 import { nextProfile } from './profile.js'
+import { isValidUid, canReadPayeeMethods, publicMethodView } from './payInfo.js'
 
 initializeApp()
 
@@ -611,6 +612,49 @@ export const claimMember = onRequest(
       res.json({ ok: true })
     } catch (e) {
       console.error('claimMember error', e)
+      res.status(500).json({ error: 'internal_error' })
+    }
+  }
+)
+
+/**
+ * 收款人的公開收款方式。Firestore rules 不讓別人直接讀 users/{uid}/paymentMethods（以前任何登入者知道 uid 就能讀公開的，
+ * 而 uid 在群組文件裡、持有邀請連結的人都看得到），改由這裡驗證「呼叫者與收款人在同一個群組」後用 Admin SDK 代讀。
+ * 需登入，訪客也可以（轉帳頁要顯示收款資訊）。body { groupId, payeeUid }，回傳 { methods: [{ id, providerId, value, label?, bankCode?, customName? }] }。
+ */
+export const getPayeeMethods = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 5 },
+  async (req, res) => {
+    setCors(req, res)
+    if (req.method === 'OPTIONS') {
+      res.status(204).send('')
+      return
+    }
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'method_not_allowed' })
+      return
+    }
+    const caller = await verifyBearer(req)
+    if (!caller) {
+      res.status(401).json({ error: 'unauthenticated' })
+      return
+    }
+    const { groupId, payeeUid } = req.body || {}
+    if (!isValidUid(payeeUid)) {
+      res.status(400).json({ error: 'invalid_request' })
+      return
+    }
+    try {
+      const group = await readGroup(groupId) // groupId 的格式在 readGroup 裡檢查
+      const check = canReadPayeeMethods({ group, callerUid: caller.uid, payeeUid })
+      if (!check.ok) {
+        res.status(check.reason === 'group_not_found' ? 404 : 403).json({ error: check.reason })
+        return
+      }
+      const snap = await getFirestore().collection(`users/${payeeUid}/paymentMethods`).where('isPublic', '==', true).get()
+      res.json({ methods: snap.docs.map((d) => publicMethodView(d.id, d.data())) })
+    } catch (e) {
+      console.error('getPayeeMethods error', e)
       res.status(500).json({ error: 'internal_error' })
     }
   }

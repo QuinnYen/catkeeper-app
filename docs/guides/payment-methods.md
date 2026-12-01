@@ -32,11 +32,12 @@
 ## 可見範圍
 
 - 每一筆有一個「公開顯示」開關。關閉時只有本人看得到。
-- 開啟時，任何已登入的使用者只要知道對方的 uid 就能讀取。uid 只出現在群組成員資料裡，所以實際上等同於同群組的人可以看到。
-- **這不是強隔離**：LINE userId 並非機密，知道 uid 的人就能讀。收款資訊本來就是給人轉帳用的，風險在可接受範圍；若之後需要更嚴格，要改成「同群組才能讀」，做法是把收款資料複製進各群組的 `memberProfiles`，改動較大。
-- 訪客沒有穩定身分，不能設定收款方式，但可以看到收款人公開的收款方式。虛擬成員（`p_` 開頭）沒有帳號，不會查詢。
+- **Firestore 只有本人能讀寫**（`firestore.rules` 的 `users/{userId}/paymentMethods`）。別人要看「公開顯示」的收款方式，走雲端函式 `getPayeeMethods`（`functions/index.js`，純函式在 `functions/payInfo.js`）：驗證呼叫者與收款人**都是同一個群組的成員**後，用 Admin SDK 讀出 `isPublic == true` 的，只回傳 `providerId`、`value`、`label`、`bankCode`、`customName`。前端在 `src/utils/payeeApi.js` 的 `fetchPayeeMethods(groupId, payeeUid)`，目前只有轉帳頁（`TransferPage`）用。
+- 這是 2026-12 的改動。**以前**規則是任何登入者知道 uid 就能讀公開的，而 uid 在群組文件的 `members` 裡、持有邀請連結的人（含免註冊的訪客）都看得到，所以等於邀請連結的持有者能讀到所有成員公開的銀行帳號與 Richart token。
+- 訪客沒有穩定身分，不能設定收款方式，但在群組內可以看到收款人公開的收款方式（`getPayeeMethods` 允許訪客呼叫，條件同樣是他在群組的 `members` 裡）。虛擬成員（`p_` 開頭）沒有帳號，沒有收款方式，函式回 403 `no_account`；前端也不會查詢。
+- 讀取失敗（函式沒部署、網路、不同群組）時轉帳頁當作沒有收款資訊，不影響記錄轉帳。
 - 「刪除我的資料」會一併刪除自己的收款方式。
-- 規則在 `firestore.rules`，改動後需部署：`firebase deploy --only firestore:rules`。
+- 部署：規則（`firebase deploy --only firestore:rules`）與函式（`--only functions`）都要部署；CI 的合併流程會一起部署。新增任何要讀別人收款方式的畫面，都要走 `fetchPayeeMethods`，不要在客戶端直接查。
 
 ## 新增一種收款方式
 

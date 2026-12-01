@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
-import { collection, serverTimestamp, doc, getDoc, getDocs, query, where, writeBatch, increment } from 'firebase/firestore'
+import { collection, serverTimestamp, doc, getDoc, writeBatch, increment } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import Avatar from '../components/Avatar'
@@ -14,6 +14,7 @@ import { getCurrency } from '../config/currencies'
 import useExchangeRate from '../hooks/useExchangeRate'
 import { computeTransferAmounts } from '../utils/transferAmounts'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
+import { fetchPayeeMethods } from '../utils/payeeApi'
 import { useI18n } from '../i18n/I18nProvider'
 import { PAYMENT_METHOD_CODES, paymentMethodLabel } from '../i18n/codes'
 import { ROUTES } from '../routes'
@@ -50,10 +51,10 @@ const TransferPage = () => {
   // 虛擬成員（p_ 開頭）沒有帳號；讀取失敗就當作沒有，不影響記錄轉帳
   useEffect(() => {
     if (!toUid || toUid.startsWith('p_')) return
-    getDocs(query(collection(db, 'users', toUid, 'paymentMethods'), where('isPublic', '==', true)))
-      .then(snap => setPayeeMethods(snap.docs.map(d => ({ id: d.id, ...d.data() }))))
+    fetchPayeeMethods(id, toUid)
+      .then(setPayeeMethods)
       .catch(() => {})
-  }, [toUid])
+  }, [id, toUid])
 
   // 自行輸入的收款方式歸在「其他」底下
   const matchedMethods = payeeMethods.filter(m => m.providerId === 'custom' ? paymentMethod === 'other' : m.providerId === paymentMethod)

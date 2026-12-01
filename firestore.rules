@@ -63,10 +63,10 @@ service cloud.firestore {
             && d.budget.period.type is string);
     }
 
-    // 個人收款方式：本人可讀寫；其他登入者只能讀「公開顯示」的（列表查詢需帶 isPublic == true）
+    // 個人收款方式：只有本人能讀寫。別人要看「公開顯示」的收款方式，走雲端函式 getPayeeMethods（驗證同一個群組後用 Admin SDK 代讀）；
+    // 以前是任何登入者知道 uid 就能讀公開的，而 uid 在群組文件裡，持有邀請連結的人（含免註冊訪客）都拿得到
     match /users/{userId}/paymentMethods/{methodId} {
-      allow read: if request.auth != null
-        && (request.auth.uid == userId || resource.data.isPublic == true);
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if isMember()
         && request.auth.uid == userId
         && request.resource.data.providerId is string
