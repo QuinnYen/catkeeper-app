@@ -1,6 +1,7 @@
 // 全站共用的計算機鍵盤：一種視覺（圓角分開的按鍵、跟著螢幕高度伸縮），排列由 layout 決定。
 // 按鍵規則在 expression.js 的 pressKey；這裡只負責畫出按鍵，並把按下的鍵（'7'、'÷'、'⌫'、'C'、'00'、'='…）交給 onKey。
 //   calc：匯率計算機，5 列，有 C、00、＝；第一格是 leading（可放「記帳」鍵，沒給就是空格）
+//   sheet：分帳的計算機彈窗，5 列，沒有 leading（清除鍵跨 2 格），「確認」是彈窗另外的按鈕
 //   entry：記帳面板，4 列，沒有 C 與＝（面板的主按鈕兼當＝，高度有限）
 // leading：{ icon, label, onPress, disabled? }，disabled 只是灰色並標示 aria-disabled，仍可按（由呼叫端提示原因）。
 import { useI18n } from '../../i18n/I18nProvider'
@@ -34,8 +35,8 @@ const Keypad = ({ layout = 'calc', onKey, leading }) => {
           )
         }
         return (
-          <button key={k} type="button" onClick={() => onKey(k)} aria-label={ARIA[k] ? t(ARIA[k]) : k} style={styleOf(k)}>
-            {k}
+          <button key={k} type="button" onClick={() => onKey(k === 'C+' ? 'C' : k)} aria-label={ARIA[k === 'C+' ? 'C' : k] ? t(ARIA[k === 'C+' ? 'C' : k]) : k} style={k === 'C+' ? { ...styleOf('C'), gridColumn: 'span 2' } : styleOf(k)}>
+            {k === 'C+' ? 'C' : k}
           </button>
         )
       })}

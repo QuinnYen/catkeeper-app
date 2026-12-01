@@ -46,7 +46,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `backup.js`、`backupData.js` | 備份的組裝、驗證與還原計畫（純函式）、還原的 Firestore 寫入 |
 | `data.js`、`hooks.js` | Firestore 讀寫與即時訂閱（畫面不直接組路徑或寫 batch） |
 | `entryDraft.js`、`money.js`、`balance.js`、`summary.js` | 草稿轉帳目、換算、餘額增量、月彙總（純函式，有單元測試） |
-| `components/calculator/expression.js` | 全站計算機（記帳面板、匯率計算機、分帳的計算機彈窗）共用的算式引擎，不用 `eval`；各處的鍵盤外觀之後統一為 `components/calculator/` 的共用元件 |
+| `components/calculator/expression.js` | 全站計算機（記帳面板、匯率計算機、分帳的計算機彈窗）共用的算式引擎，不用 `eval`；鍵盤外觀統一用 `components/calculator/Keypad`（排列在 `keypadLayouts.js`：`calc` 匯率、`entry` 記帳面板、`sheet` 分帳彈窗），分帳的計算機彈窗是 `CalculatorSheet` |
 | `syncPlan.js`、`importPlan.js` | 群組同步與匯入快照的計畫（純函式） |
 | `groupSync.js`、`useLedgerSync.js` | 連結、同步、取消連結、匯入的 Firestore 讀寫；開啟帳本時自動同步的 hook |
 | `LedgerGroupLinks.jsx`、`GroupImportDialog.jsx`、`SnapshotTxSheet.jsx` | 設定頁的連結列與匯入、群組帳目的唯讀面板 |

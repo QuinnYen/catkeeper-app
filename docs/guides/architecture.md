@@ -56,7 +56,7 @@ scripts/storage/            # bucket CORS 與生命週期設定（需手動套�
 
 - 頁面頂部與主體分別加 `cs-header`、`cs-body`、`cs-tabbar` class；規則用 `!important` 蓋過 inline style。
 - header 與背景撐滿視窗；內容（`cs-body`）最寬 720 置中、單欄；TabBar 白底撐滿，按鈕群組置中 480。
-- 數字要同步的地方：720（`.cs-header`、`.cs-body`；`UserHeader` 的帳號選單取頭像按鈕的實際座標，不寫死）、480（`.cs-tabbar`、`CalculatorModal`、`InviteModal`、`GroupPage` 詳情面板）。
+- 數字要同步的地方：720（`.cs-header`、`.cs-body`；`UserHeader` 的帳號選單取頭像按鈕的實際座標，不寫死）、480（`.cs-tabbar`、`CalculatorSheet`、`InviteModal`、`GroupPage` 詳情面板）。
 - 不要在 `#root` 或 `.cs-body` 加 `overflow`、`transform`、`contain`、`filter`，會破壞 `fixed` 的底部導覽列與浮層。
 - 新頁面照既有頁面加上 `cs-header`／`cs-body` 即可。
 

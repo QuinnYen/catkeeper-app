@@ -3,7 +3,7 @@ import { Check, Camera, ChevronDown, Calculator } from 'lucide-react'
 import ShareToLineToggle from './ShareToLineToggle'
 import Avatar from './Avatar'
 import DateTimeField from './DateTimeField'
-import CalculatorModal from './CalculatorModal'
+import CalculatorSheet from './calculator/CalculatorSheet'
 import CollapsibleCard from './CollapsibleCard'
 import { getCurrency, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from './CurrencySelect'
@@ -245,7 +245,7 @@ const ExpenseForm = ({
             </div>
           </div>
           {showCalc && (
-            <CalculatorModal
+            <CalculatorSheet
               initial={amount}
               currency={currency}
               onConfirm={v => { setAmount(v); setShowCalc(false) }}
