@@ -205,6 +205,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 **訪客入口的頻率限制**（`functions/rateLimit.js`、`guestLogin`）：不用登入就能呼叫的端點，限制「腳本大量亂打」，不是帳號安全機制。計數放 Firestore 的 `rateLimits/{key}`（固定時間窗；`firestore.rules` 全拒，只有 Admin SDK 讀寫），檢查失敗**放行**（不能因為限流壞了讓人進不來）。限制值（`GUEST_LIMITS`）：同一個 IP 任何訪客請求 120 次／10 分鐘；同一個 IP 新增訪客名字 20 個／小時；同一個群組新增訪客名字 30 個／小時（群組本身上限 50 人）。超過回 429 `{ error: 'rate_limited', retryAfterSec }` 並帶 `Retry-After`，前端 `GuestJoin` 顯示「操作太頻繁，請稍後再試」。
 - **IP 取 `X-Forwarded-For` 的最後一個**（Cloud Run 把實際連線 IP 加在最後，前面的是用戶端自己填的，可偽造）；不存原始 IP，只存雜湊前 24 碼。這個假設沒在正式環境驗證過：**若最後一個其實是 Google 的代理 IP，所有人會共用同一個 IP 計數**，120 次／10 分鐘就變成全站上限。上線後若發現正常使用者被擋，先看 `rateLimits/guestAny_*` 有幾筆文件、`count` 增加得多快；只有一筆代表 IP 沒取對，要改 `clientIpFrom`。
 - 文件有 `expireAt`，可到 Firestore 為 `rateLimits` 集合設 TTL 政策（欄位 `expireAt`）自動清除；沒設也只是文件慢慢累積，不影響功能。
+- 端到端測試的檔案共用同一個模擬器專案（`demo-catsplit`），每個檔案開頭會清資料，所以 `npm run test:e2e` 的 `node --test` 加了 `--test-concurrency=1` 循序執行，不能改成平行；也要照「本機模擬器跑雲端函式」把 `NODE_OPTIONS` 設成 `emulator-mocks.mjs`（假冒 LINE 與 Google 驗證）再跑。
 - 測試：`rateLimit.test.js`（純函式）、`functions/emulator-tests/rateLimit.mjs`（`npm run test:merge`，含並發 20 次只放行 5 次）、`functions/emulator-e2e/guest-rate-limit.mjs`（`npm run test:e2e`，走完整 HTTP 端點，含偽造 `X-Forwarded-For` 沒用）。
 
 **尚未完成**
