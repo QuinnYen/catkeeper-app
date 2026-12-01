@@ -30,38 +30,38 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <h3>分帳</h3>
+      <p>建一個群組、傳邀請連結，朋友用 LINE、Google 或只留個名字就能加入。均分、份數、百分比、自訂金額都行，最後算出最少轉帳次數。</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/group-dark.webp">
         <img src="docs/images/readme/group-light.webp" alt="分帳群組畫面" width="100%">
       </picture>
-      <h3>分帳</h3>
-      <p>建一個群組、傳邀請連結，朋友用 LINE、Google 或只留個名字就能加入。均分、份數、百分比、自訂金額都行，最後算出最少轉帳次數。</p>
     </td>
     <td width="50%" valign="top">
+      <h3>記帳</h3>
+      <p>月曆加當日明細，記收入、支出與轉帳。多個帳本、多個帳戶、多幣別，還有預算、固定收支與年度統計。</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/ledger-dark.webp">
         <img src="docs/images/readme/ledger-light.webp" alt="個人記帳月曆" width="100%">
       </picture>
-      <h3>記帳</h3>
-      <p>月曆加當日明細，記收入、支出與轉帳。多個帳本、多個帳戶、多幣別，還有預算、固定收支與年度統計。</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <h3>目標</h3>
+      <p>為想買的東西或旅行設定金額與日期，記錄存款與提款，隨時看到進度與剩餘天數。</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/savings-dark.webp">
         <img src="docs/images/readme/savings-light.webp" alt="儲蓄目標進度與明細" width="100%">
       </picture>
-      <h3>目標</h3>
-      <p>為想買的東西或旅行設定金額與日期，記錄存款與提款，隨時看到進度與剩餘天數。</p>
     </td>
     <td width="50%" valign="top">
+      <h3>匯率</h3>
+      <p>旅行用的多列換算計算機，可加刷卡手續費與免稅。算完直接記進一趟「旅程」，不用再打一次。</p>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/fx-dark.webp">
         <img src="docs/images/readme/fx-light.webp" alt="匯率換算計算機" width="100%">
       </picture>
-      <h3>匯率</h3>
-      <p>旅行用的多列換算計算機，可加刷卡手續費與免稅。算完直接記進一趟「旅程」，不用再打一次。</p>
     </td>
   </tr>
 </table>
@@ -70,7 +70,7 @@
 
 和朋友分攤的花費，與自己的日常開銷，可以放在同一本帳裡看。
 
-- **旅程**把匯率頁的花費、個人帳目與分帳群組串在一起：每趟旅程可選擇不顯示、顯示但不計入統計，或顯示並計入。
+- **旅程**把匯率頁的花費、個人帳目與分帳群組串在一起：每趟旅程可自訂是否顯示、是否計入統計（不顯示、顯示但不計入、顯示並計入）。
 - 帳本可以連結分帳群組，自動同步「我的分攤」，不用再記第二次。
 - 群組的總預算、帳本的分類預算都會在記帳時提醒，只提醒、不阻擋。
 
