@@ -1,7 +1,7 @@
 // 匯率計算機（截圖 1、4）：多列換算、實付（免稅、刷卡、服務費、外加稅、小費與自訂捷徑）、數字鍵盤、收據鍵記帳。
 // 這個元件只管計算與畫面，不碰 Firestore 或帳本：旅程、換算列的存取與「記帳」由外層（FxCalculatorPage）以 props 傳入。
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Receipt } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import CurrencySelect from '../../components/CurrencySelect'
 import UserHeader from '../../components/UserHeader'
@@ -11,7 +11,7 @@ import { todayStr } from '../ledger/dates'
 import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, usesCustom, formatFixed, formatExpr, roundTo, recordAmount } from './fxMath'
 import { shortcutList, payParams, activeSet } from './shortcuts'
 import { useFxRates } from './hooks'
-import FxKeypad from './FxKeypad'
+import Keypad from '../../components/calculator/Keypad'
 import FxTabBar, { FX_TABBAR_HEIGHT } from './FxTabBar'
 import HomeButton from '../../components/HomeButton'
 
@@ -231,7 +231,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
           {list.filter((x) => x.visible).map((x) => <button key={x.id} onClick={() => toggle(x.id)} aria-pressed={on.has(x.id)} style={chip(on.has(x.id))}>{labelOf(x)}</button>)}
         </div>
 
-        <FxKeypad onKey={onKey} onRecord={record} recordDisabled={!canRecord || !currentTrip} />
+        <Keypad layout="calc" onKey={onKey} leading={{ icon: <Receipt size={22} />, label: t('fx.pad.record'), onPress: record, disabled: !canRecord || !currentTrip }} />
       </div>
 
       <FxTabBar onDetail={onOpenDetail && openDetail} onCurrencies={onOpenCurrencies} onSettings={onOpenSettings} />
