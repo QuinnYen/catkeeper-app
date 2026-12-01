@@ -46,7 +46,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `backup.js`、`backupData.js` | 備份的組裝、驗證與還原計畫（純函式）、還原的 Firestore 寫入 |
 | `data.js`、`hooks.js` | Firestore 讀寫與即時訂閱（畫面不直接組路徑或寫 batch） |
 | `entryDraft.js`、`money.js`、`balance.js`、`summary.js` | 草稿轉帳目、換算、餘額增量、月彙總（純函式，有單元測試） |
-| `components/calculator/expression.js` | 全站計算機（記帳面板、匯率計算機、分帳的計算機彈窗）共用的算式引擎，不用 `eval`；鍵盤外觀統一用 `components/calculator/Keypad`（排列在 `keypadLayouts.js`：`calc` 匯率、`entry` 記帳面板、`sheet` 分帳彈窗），分帳的計算機彈窗是 `CalculatorSheet` |
+| `components/calculator/expression.js` | 全站計算機（記帳面板、匯率計算機、分帳的計算機彈窗）共用的算式引擎，不用 `eval`；鍵盤外觀統一用 `components/calculator/Keypad`（排列在 `keypadLayouts.js`：`calc` 匯率、`entry` 記帳面板、`sheet` 分帳彈窗），分帳的計算機彈窗是 `CalculatorSheet`；**實體鍵盤**（數字、小數點、`+ - * x /`、`Enter` 或 `=` 計算、`Backspace` 刪一格、`Delete` 清除，匯率計算機另外 `Esc` 也清除）由共用的 `useCalcKeyboard` 處理，匯率計算機、記帳面板、分帳計算機彈窗都有；焦點在輸入框、按了 Ctrl／⌘／Alt、別的面板或選單開著時不攔截（記帳面板與分帳彈窗自己是 `role="dialog"`，用 `owner` ref 排除自己）；`applyKey` 是記帳面板與分帳彈窗共用的「按下任一鍵」規則 |
 | `syncPlan.js`、`importPlan.js` | 群組同步與匯入快照的計畫（純函式） |
 | `groupSync.js`、`useLedgerSync.js` | 連結、同步、取消連結、匯入的 Firestore 讀寫；開啟帳本時自動同步的 hook |
 | `LedgerGroupLinks.jsx`、`GroupImportDialog.jsx`、`SnapshotTxSheet.jsx` | 設定頁的連結列與匯入、群組帳目的唯讀面板 |

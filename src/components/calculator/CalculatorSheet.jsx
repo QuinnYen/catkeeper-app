@@ -1,9 +1,10 @@
 // 計算機底部彈窗（分帳記帳表單的金額欄用）：上面是算式與結果，中間是共用的 Keypad（sheet 排列），底下「確認」把結果填回金額欄。
 // 算式規則（輸入、計算、取整）全站共用 expression.js；currency 決定結果取整到幾位小數。
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { getCurrency } from '../../config/currencies'
-import { pressKey, evaluateExpression, commitExpression, hasOperator } from './expression'
+import { applyKey, evaluateExpression, commitExpression, hasOperator } from './expression'
+import { useCalcKeyboard } from './useCalcKeyboard'
 import Keypad from './Keypad'
 
 const CalculatorSheet = ({ initial, currency, onConfirm, onClose }) => {
@@ -13,19 +14,16 @@ const CalculatorSheet = ({ initial, currency, onConfirm, onClose }) => {
   const value = expr ? evaluateExpression(expr) : null // 除以 0 是 null
   const committed = commitExpression(expr, decimals) // 要填回金額欄的值；不是正數就是 ''
 
-  const press = (k) => {
-    if (k === 'C') return setExpr('')
-    if (k === '=') return committed !== '' && hasOperator(expr) ? setExpr(committed) : undefined
-    if (k === '00') return setExpr(pressKey(pressKey(expr, '0'), '0'))
-    setExpr(pressKey(expr, k))
-  }
+  const press = (k) => setExpr((prev) => applyKey(prev, k, decimals))
+  const sheetRef = useRef(null)
+  useCalcKeyboard(press, { owner: sheetRef, clearKeys: ['Delete'] }) // 實體鍵盤；Esc 不用來清除
 
   const ready = committed !== ''
   return (
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--cs-overlay)', zIndex: 100 }} />
       <div
-        role="dialog" aria-modal="true" aria-label={t('form.calculator')}
+        ref={sheetRef} role="dialog" aria-modal="true" aria-label={t('form.calculator')}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 101, maxWidth: 480, margin: '0 auto', background: 'var(--cs-soft)', borderRadius: '16px 16px 0 0', padding: '12px 12px calc(12px + env(safe-area-inset-bottom, 0px))', boxShadow: '0 -4px 20px rgba(255,140,66,0.2)' }}
       >
         <div style={{ background: 'var(--cs-bg)', border: '0.5px solid var(--cs-border)', borderRadius: 10, padding: '10px 14px', marginBottom: 10, textAlign: 'right' }}>

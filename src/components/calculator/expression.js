@@ -62,3 +62,13 @@ export const commitExpression = (expr, decimals = 2) => {
   const rounded = Math.round(v * f) / f
   return rounded > 0 ? String(rounded) : ''
 }
+
+// 鍵盤上任何一個鍵（含 'C' 清除、'=' 計算、'00'）按下後的新算式；記帳面板與分帳計算機彈窗共用（匯率計算機有「預設金額」的特殊規則，自己處理）。
+// '=' 只在有運算符時才算（沒有運算符什麼都不做），算出的結果不是正數就清空
+export const applyKey = (expr, key, decimals = 2) => {
+  if (key === 'C') return ''
+  if (key === '=') return hasOperator(expr) ? commitExpression(expr, decimals) : expr
+  if (key === '00') return pressKey(pressKey(expr, '0'), '0')
+  return pressKey(expr, key)
+}
+

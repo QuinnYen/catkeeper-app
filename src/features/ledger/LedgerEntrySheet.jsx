@@ -1,6 +1,6 @@
 // 記帳面板（spec 3.1）：從底部彈出；日期整行、類別與帳戶並排、備註占滿中間、金額列、常駐數字鍵盤。
 // 面板只收集輸入並顯示換算；驗證與換算在 entryDraft.js，寫入在 data.js。
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Trash2, ChevronDown } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import useExchangeRate from '../../hooks/useExchangeRate'
@@ -8,7 +8,8 @@ import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, getCurrency, roundToCurrency, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import Keypad from '../../components/calculator/Keypad'
-import { pressKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
+import { applyKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
+import { useCalcKeyboard } from '../../components/calculator/useCalcKeyboard'
 import { buildTransactionData, draftFromTransaction } from './entryDraft'
 import { saveTransaction, deleteTransaction } from './data'
 import { readLastUsed, writeLastUsed, pickEntryDefaults } from './prefs'
@@ -107,6 +108,11 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
   const currency = transfer ? (account?.currency ?? '') : (d.currency || account?.currency || '')
   const amount = evaluateExpression(d.expr)
   const op = hasOperator(d.expr)
+
+  // 畫面鍵盤與實體鍵盤共用同一個入口；Esc 留給關閉面板，只有 Delete 代表清除。焦點在日期、備註等輸入框時實體鍵盤不攔截
+  const sheetRef = useRef(null)
+  const pressCalc = (k) => setD((prev) => ({ ...prev, expr: applyKey(prev.expr, k, getCurrency(currency || base).decimals) }))
+  useCalcKeyboard(pressCalc, { owner: sheetRef, clearKeys: ['Delete'] })
 
   // 匯率：統計幣別、扣款帳戶幣別（跨幣別帳目）、轉入帳戶幣別（跨幣別轉帳）。編輯舊帳時先沿用當時存的匯率
   // 匯率頁帶進來的匯率（preset.baseRate）：幣別沒改就沿用，和計算機上看到的一致；改了幣別就重抓
@@ -243,7 +249,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
       <BackClose onClose={onClose} />
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
       <div
-        role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')}
+        ref={sheetRef} role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}
       >
         {/* 種類切換與關閉 */}
@@ -391,7 +397,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
 
         {/* 常駐鍵盤：和匯率計算機同一個共用元件（entry 排列沒有 C 與＝，下方主按鈕兼當＝）；上下留白壓小，避免擠短備註 */}
         <div style={{ padding: '6px 10px 6px', background: 'var(--cs-soft)', borderTop: '1px solid var(--cs-border)', flexShrink: 0 }}>
-          <Keypad layout="entry" onKey={(k) => setD((prev) => ({ ...prev, expr: pressKey(prev.expr, k) }))} />
+          <Keypad layout="entry" onKey={pressCalc} />
         </div>
 
         <div style={{ display: 'flex', gap: 8, padding: '8px 14px calc(8px + env(safe-area-inset-bottom, 0px))', background: 'var(--cs-card)', flexShrink: 0 }}>

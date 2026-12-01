@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pressKey, evaluateExpression, commitExpression, hasOperator, MAX_NUMBER_DIGITS } from './expression.js'
+import { pressKey, evaluateExpression, commitExpression, hasOperator, applyKey, MAX_NUMBER_DIGITS } from './expression.js'
 
 const press = (keys, start = '') => [...keys].reduce((e, k) => pressKey(e, k), start)
 
@@ -92,4 +92,17 @@ test('commitExpression：金額必須大於 0，其餘清空', () => {
   assert.equal(commitExpression(''), '')
   assert.equal(commitExpression('0'), '')
   assert.equal(commitExpression('0.001'), '') // 四捨五入成 0
+})
+
+test('applyKey：C 清除、00 連按兩次 0、＝ 只在有運算符時才算，其餘走 pressKey', () => {
+  assert.equal(applyKey('12+3', 'C'), '')
+  assert.equal(applyKey('5', '00'), '500')
+  assert.equal(applyKey('0', '00'), '0') // 0 後面再按 0 是取代
+  assert.equal(applyKey('12', '='), '12') // 沒有運算符：什麼都不做
+  assert.equal(applyKey('12+3', '='), '15')
+  assert.equal(applyKey('100÷3', '=', 0), '33') // 依幣別位數取整
+  assert.equal(applyKey('100÷3', '=', 2), '33.33')
+  assert.equal(applyKey('5−9', '='), '') // 結果不是正數就清空
+  assert.equal(applyKey('1÷0', '='), '')
+  assert.equal(applyKey('12', '+'), '12+')
 })

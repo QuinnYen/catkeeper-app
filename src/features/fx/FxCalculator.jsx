@@ -12,6 +12,7 @@ import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, us
 import { shortcutList, payParams, activeSet } from './shortcuts'
 import { useFxRates } from './hooks'
 import Keypad from '../../components/calculator/Keypad'
+import { useCalcKeyboard } from '../../components/calculator/useCalcKeyboard'
 import FxTabBar, { FX_TABBAR_HEIGHT } from './FxTabBar'
 import HomeButton from '../../components/HomeButton'
 
@@ -101,24 +102,8 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
     setFresh(v != null && v > 0)
   }
 
-  // 實體鍵盤：數字、小數點、+ - * /、Enter 或 = 計算、Backspace 刪一格、Esc 或 Delete 清除。
-  // 焦點在輸入框，或有面板、選單開著時不攔截
-  const keyRef = useRef(null)
-  useEffect(() => { keyRef.current = onKey })
-  useEffect(() => {
-    const MAP = { '+': '+', '-': '−', '*': '×', x: '×', X: '×', '/': '÷', '=': '=', Enter: '=', Backspace: '⌫', Delete: 'C', Escape: 'C', '.': '.' }
-    const handle = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return
-      const k = /^[0-9]$/.test(e.key) ? e.key : MAP[e.key]
-      if (!k) return
-      e.preventDefault()
-      keyRef.current(k)
-    }
-    window.addEventListener('keydown', handle)
-    return () => window.removeEventListener('keydown', handle)
-  }, [])
+  // 實體鍵盤：規則在 components/calculator/useCalcKeyboard.js（焦點在輸入框，或有面板、選單開著時不攔截）
+  useCalcKeyboard(onKey)
 
   // 改某一列的幣別；選到別列已有的幣別就和那一列對調（不重複）
   const changeRow = (i, code) => {
