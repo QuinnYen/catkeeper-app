@@ -873,7 +873,7 @@ export const exportCsv = onRequest(
   }
 )
 
-const SITE_ORIGIN = 'https://catsplit-app.web.app'
+const SITE_ORIGIN = 'https://catkeeper.org'
 const TEMPLATE_TTL_MS = 60 * 1000
 let templateCache = { html: null, at: 0 }
 

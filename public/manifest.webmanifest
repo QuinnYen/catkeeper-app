@@ -1,7 +1,7 @@
 {
-  "name": "貓咪分帳 CatSplit",
-  "short_name": "貓咪分帳",
-  "description": "貓咪幫你分帳，輕鬆搞定朋友借錢",
+  "name": "貓掌櫃 CatKeeper",
+  "short_name": "貓掌櫃",
+  "description": "貓掌櫃幫你管帳：記帳、分帳、存錢、換匯，一次搞定",
   "lang": "zh-Hant",
   "start_url": "/",
   "scope": "/",

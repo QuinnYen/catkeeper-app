@@ -1,6 +1,6 @@
 // 群組分享內容：先組成與平台無關的資料（buildShareContent），再由各平台的函式排成訊息。
 // 新增平台（Messenger、WhatsApp…）只要再寫一個 build*Messages，不用動內容層。
-const SITE_ORIGIN = 'https://catsplit-app.web.app'
+const SITE_ORIGIN = 'https://catkeeper.org'
 const FALLBACK_IMAGE = `${SITE_ORIGIN}/apple-touch-icon.png`
 
 // 預覽卡片的語言由雲端函式依 ?hl= 決定（只認 en），不影響 App 內的 ?lang=

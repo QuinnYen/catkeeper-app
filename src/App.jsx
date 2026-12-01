@@ -222,7 +222,7 @@ const AppRoutes = () => {
   return <ProtectedRoutes />
 }
 
-// 網頁標題：貓咪分帳 | 頁面名稱（隨語言與頁面變動；不認得的頁面只顯示 app 名稱）
+// 網頁標題：貓掌櫃 | 頁面名稱（隨語言與頁面變動；不認得的頁面只顯示 app 名稱）
 const PageTitle = () => {
   const { pathname } = useLocation()
   const { t } = useI18n()

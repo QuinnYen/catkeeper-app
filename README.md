@@ -1,4 +1,4 @@
-# 貓咪分帳 CatSplit
+# 貓掌櫃 CatKeeper
 
 > LINE LIFF 分帳應用程式，讓朋友之間的費用分攤變得簡單輕鬆。
 
@@ -9,7 +9,7 @@
 ![LINE LIFF](https://img.shields.io/badge/LINE_LIFF-2-06C755?logo=line&logoColor=white&labelColor=black)
 
 <p align="center">
-  <img src="docs/images/cover.webp" alt="貓咪分帳 CatSplit 手機與桌面畫面" width="720">
+  <img src="docs/images/cover.webp" alt="貓掌櫃 CatKeeper 手機與桌面畫面" width="720">
 </p>
 
 ---
@@ -34,7 +34,7 @@
 - 統計頁與 CSV 匯出
 - 繁體中文與英文介面（手動切換或依語言自動判定），見[多國語言](docs/guides/i18n.md)
 - 暗黑模式：設定頁可選跟隨系統、淺色或深色，只存在這台裝置，見[暗黑模式](docs/guides/theme.md)
-- 網頁標題依語言與頁面變動（例如「貓咪分帳 | 群組」）；從明細頁返回群組頁會回到剛才的月份、篩選與捲動位置
+- 網頁標題依語言與頁面變動（例如「貓掌櫃 | 群組」）；從明細頁返回群組頁會回到剛才的月份、篩選與捲動位置
 - 可加到手機主畫面（PWA）：有 Web App Manifest 與最小的 Service Worker，從桌面圖示開啟是全螢幕、沒有網址列，見[專案結構](docs/guides/architecture.md#加到主畫面pwa)
 - 網頁版：寬度超過 480px 時內容置中（最寬 720），手機版面不變，見[專案結構](docs/guides/architecture.md#網頁版版型)
 

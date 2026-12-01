@@ -3,8 +3,8 @@
 export const normalizeHl = (value) => (value === 'en' ? 'en' : 'zh-TW')
 
 const TEXT = {
-  'zh-TW': { site: '貓咪分帳 CatSplit', description: '分帳群組・點開進入記帳', title: (name) => `${name}｜貓咪分帳 CatSplit` },
-  en: { site: 'CatSplit', description: 'Expense group · Tap to open and start recording', title: (name) => `${name} | CatSplit` },
+  'zh-TW': { site: '貓掌櫃 CatKeeper', description: '分帳群組・點開進入記帳', title: (name) => `${name}｜貓掌櫃 CatKeeper` },
+  en: { site: 'CatKeeper', description: 'Expense group · Tap to open and start recording', title: (name) => `${name} | CatKeeper` },
 }
 
 export const previewText = (groupName, hlParam) => {
