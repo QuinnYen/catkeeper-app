@@ -22,6 +22,8 @@ const accountLabel = (a) => `${a.name} (${a.currency})`
 
 const fieldBox = { display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', borderRadius: 10, padding: '0 12px', minHeight: 44, minWidth: 0 }
 const fieldLabel = { fontSize: 11.5, color: 'var(--cs-text-sub)', flexShrink: 0 }
+// 兩欄等寬的一行（類別／帳戶、旅程／預留）：用兩個相同的 minmax(0, 1fr) 欄，長度一定一致，不受選項文字長短影響
+const halfRow = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, flexShrink: 0 }
 const selectStyle = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
 const smallInput = { border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', borderRadius: 6, padding: '6px 8px', fontSize: 14, outline: 'none', textAlign: 'right' }
 
@@ -287,14 +289,14 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
               </label>
             </div>
           ) : (
-            <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-              <label style={{ ...fieldBox, flex: 1 }}>
+            <div style={halfRow}>
+              <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.category')}</span>
                 <select value={d.category} onChange={(e) => set({ category: e.target.value })} style={selectStyle}>
                   {categoryOptions.map((c) => <option key={c} value={c}>{catName(d.kind, c)}</option>)}
                 </select>
               </label>
-              <label style={{ ...fieldBox, flex: 1 }}>
+              <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.account')}</span>
                 <select value={d.accountId} onChange={(e) => pickAccount(e.target.value)} style={selectStyle}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
@@ -306,8 +308,8 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
           {/* 第三行：旅程在類別底下，右邊（帳戶底下）留空給之後要加的欄位，備註才不會每加一個就被擠短 */}
           {showTrip && (
             <>
-              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                <label style={{ ...fieldBox, flex: 1 }}>
+              <div style={halfRow}>
+                <label style={fieldBox}>
                   <span style={fieldLabel}>{t('ledger.entry.trip')}</span>
                   <select value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)} style={selectStyle}>
                     <option value="">{t('ledger.entry.tripNone')}</option>
@@ -315,7 +317,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
                     {tripChoices.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                   </select>
                 </label>
-                <div style={{ flex: 1 }} aria-hidden="true" />
+                <div aria-hidden="true" />
               </div>
               {pickedTrip && tripMode(pickedTrip) === 'hidden' && <div role="note" style={{ fontSize: 11.5, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{t('ledger.entry.tripHidden')}</div>}
             </>

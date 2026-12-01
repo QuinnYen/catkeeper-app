@@ -205,7 +205,7 @@ export default {
   'ledger.entry.category': 'Category',
   'ledger.entry.account': 'Account',
   'ledger.entry.trip': 'Trip',
-  'ledger.entry.tripNone': 'No trip',
+  'ledger.entry.tripNone': 'None',
   'ledger.entry.tripGone': '(deleted trip)',
   'ledger.entry.tripHidden': 'This trip is set to hidden, so this entry won\'t show in the ledger after saving.',
   'ledger.entry.from': 'From',

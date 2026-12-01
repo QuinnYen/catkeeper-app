@@ -203,7 +203,7 @@ export default {
   'ledger.entry.category': '類別',
   'ledger.entry.account': '帳戶',
   'ledger.entry.trip': '旅程',
-  'ledger.entry.tripNone': '不歸旅程',
+  'ledger.entry.tripNone': '無',
   'ledger.entry.tripGone': '（已刪除的旅程）',
   'ledger.entry.tripHidden': '這趟旅程設為不顯示，儲存後在記帳頁看不到這筆。',
   'ledger.entry.from': '轉出',
