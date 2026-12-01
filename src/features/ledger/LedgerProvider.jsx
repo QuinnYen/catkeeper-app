@@ -60,9 +60,10 @@ const LedgerProvider = ({ lite = false, children }) => {
 
   // openEntry(tx)：編輯；openEntry(undefined, preset)：新增並預填（匯率頁帶 tripId、currency 等，見 LedgerEntrySheet 的 initialDraft）
   const openEntry = useCallback((tx, preset) => setEntry({ tx, preset }), [])
+  // lite：不訂閱群組連結（匯率頁），groupLinks 是 null；沒有 lite 時 groupLinks 載入前也是 null、載入後是陣列
   const ctx = useMemo(
-    () => ({ uid, ledger, ledgers, accounts, links: links ?? [], sync, categories, categoryDocs: categoryDocs ?? [], catName, recurringRules: recurringRules ?? [], trips: trips ?? [], tripsReady: trips !== null, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, setSelectedDate, openEntry, showToast }),
-    [uid, ledger, ledgers, accounts, links, sync, categories, categoryDocs, catName, recurringRules, trips, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, openEntry, showToast],
+    () => ({ uid, lite, groupLinks: links, ledger, ledgers, accounts, links: links ?? [], sync, categories, categoryDocs: categoryDocs ?? [], catName, recurringRules: recurringRules ?? [], trips: trips ?? [], tripsReady: trips !== null, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, setSelectedDate, openEntry, showToast }),
+    [uid, lite, ledger, ledgers, accounts, links, sync, categories, categoryDocs, catName, recurringRules, trips, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, openEntry, showToast],
   )
 
   if (!ledger || !accounts) {

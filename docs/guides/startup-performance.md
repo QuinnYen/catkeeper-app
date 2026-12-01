@@ -21,4 +21,6 @@
 - **子集合提前訂閱**（`LedgerProvider.jsx`、`prefs.js` 的 `subscribeLedgerId`）：帳戶、類別、旅程、群組連結、固定收支的訂閱不等帳本清單回來，帳本清單還沒回來時先用本機記的上次帳本 id（`readActiveLedgerId`）訂閱，兩段等待變成一段；清單回來後以實際的目前帳本為準，id 不同（存的帳本已被刪除、或切換帳本）就換訂閱，`useAccounts` 等 hook 用 `key` 比對，不會拿到舊帳本的資料。第一次使用（沒有存過帳本 id）沒有線索，維持原本先等清單。Firestore rules 不檢查帳本文件是否存在，提前訂閱不存在的帳本只會得到空集合。
 - **`LedgerContext` 的值要穩定**：`useLedgerSync` 的回傳值用 `useMemo`，內容沒變就是同一個物件；它是 Context `useMemo` 的依賴，回傳新物件的話 Provider 每重畫一次（顯示提示、開關記帳面板、換日期）所有 `useLedger()` 的畫面都會跟著重畫。新增放進 Context 的值時，物件與陣列都要確認引用穩定。
 - **記帳殼層的頁面拆分**（`LedgerShell.jsx`）：帳本主頁與帳戶頁（含明細）直接載入；統計、設定與設定子頁（備份、CSV、群組匯入、類別、預算…）用 `React.lazy`，`LedgerShell` chunk 約 94 KB → 34 KB（gzip 約 9 KB）。底部導覽列在 `Suspense` 外面，下載頁面時不動，內容區先顯示同底色的空白。主頁畫面出來、瀏覽器閒下來之後（`requestIdleCallback`，沒有就 2 秒後）會先把統計與設定頁下載好，第一次點導覽列不用等；設定子頁（第二層）到點進去才下載。
+- **群組同步平行化**（`useLedgerSync.js`、`groupSync.js`）：連結的多個群組同時同步（`Promise.all`，結果依連結順序彙整，提示順序不變；每個群組只寫自己的快照帳戶與帳目，互不影響）；單一群組內，帳本裡已有的快照列（`loadGroupRows`）和群組文件同時開始讀，不再排在支出與收入之後。群組讀不到提早回傳時這份結果直接丟掉，讀失敗仍照原本在使用處拋出。
+- **不重複訂閱群組連結**：`LedgerContext` 多了 `lite` 與 `groupLinks`（記帳底下是 Provider 已訂閱的清單，匯率頁 `lite` 是 `null`）；`TripSheet` 的群組選單在記帳底下直接用 `groupLinks`，只有匯率頁才自己訂閱一份。
 

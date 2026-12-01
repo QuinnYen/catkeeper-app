@@ -22,17 +22,23 @@ export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnre
       const unreadable = []
       let ratePending = false
       const scanned = {}
-      for (const link of todo) {
+      // 各群組同時同步（每個群組只寫自己的快照帳戶與帳目，互不影響）；結果依 links 的順序彙整，提示的順序和以前一樣
+      const results = await Promise.all(todo.map(async (link) => {
         try {
           const snapshotAccount = latest.current.accounts.find((a) => a.id === `snap_${link.id}`)
-          const r = await syncGroup({ uid, ledger, link, snapshotAccount, categories: latest.current.categories })
-          if (r.status === 'unreadable') unreadable.push(link)
-          if (r.ratePending) ratePending = true
-          if (r.scanned != null) scanned[link.id] = r.scanned
+          return { link, r: await syncGroup({ uid, ledger, link, snapshotAccount, categories: latest.current.categories }) }
         } catch (e) {
           console.error('Group sync failed', e)
           done.current.delete(`${scope}/${link.id}`) // 失敗的下次重新整理再試
+          return null
         }
+      }))
+      for (const res of results) {
+        if (!res) continue
+        const { link, r } = res
+        if (r.status === 'unreadable') unreadable.push(link)
+        if (r.ratePending) ratePending = true
+        if (r.scanned != null) scanned[link.id] = r.scanned
       }
       setState((s) => ({ scope, syncing: false, scanned: { ...(s.scope === scope ? s.scanned : {}), ...scanned }, ratePending: s.scope === scope && s.ratePending ? true : ratePending, unreadable: [...(s.scope === scope ? s.unreadable.filter((u) => !todo.some((l) => l.id === u.id)) : []), ...unreadable] }))
       if (unreadable.length > 0) latest.current.onUnreadable?.(unreadable)

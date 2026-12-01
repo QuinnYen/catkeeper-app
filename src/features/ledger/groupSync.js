@@ -71,6 +71,9 @@ export const unlinkGroup = async (uid, ledgerId, groupId) => {
  */
 export const syncGroup = async ({ uid, ledger, link, snapshotAccount, categories }) => {
   const groupId = link.id
+  // 帳本裡已有的快照列不依賴群組的讀取結果，和群組文件同時開始讀；群組讀不到提早回傳時，這個結果直接丟掉（先掛 catch，避免沒人等它時出現未處理的錯誤），讀失敗就在下面 await 時照原本一樣拋出
+  const existingRows = loadGroupRows(uid, ledger.id, groupId)
+  existingRows.catch(() => {})
   let group
   try {
     const snap = await getDoc(doc(db, 'groups', groupId))
@@ -92,7 +95,7 @@ export const syncGroup = async ({ uid, ledger, link, snapshotAccount, categories
     console.error('Failed to read group entries for sync', e)
     return { status: 'unreadable', changed: 0, ratePending: false }
   }
-  const existing = await loadGroupRows(uid, ledger.id, groupId)
+  const existing = await existingRows
 
   const groupBaseCurrency = group.baseCurrency || ledger.baseCurrency
   const input = { uid, groupId, linkedAt: SYNC_FROM(), groupBaseCurrency, ledgerBaseCurrency: ledger.baseCurrency, expenses, incomes, existing, categories, now: serverTimestamp() }

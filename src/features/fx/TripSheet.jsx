@@ -22,8 +22,10 @@ const defaultCurrency = (base) => (base === 'JPY' ? 'USD' : 'JPY')
 
 // trip：編輯時傳旅程文件；新增不傳。onClose(newTripId?)：新增成功時帶回新旅程 id。onTrashed：旅程移到垃圾桶後呼叫（明細頁用來離開這一頁）
 const TripSheet = ({ trip, onClose, onTrashed }) => {
-  const { uid, ledger, trips } = useLedger()
-  const links = useGroupLinks(uid, ledger.id)
+  const { uid, lite, groupLinks, ledger, trips } = useLedger()
+  // 記帳底下 Provider 已經訂閱了群組連結，直接用；匯率頁（lite）沒有訂閱，才自己訂一份
+  const ownLinks = useGroupLinks(uid, lite ? ledger.id : undefined)
+  const links = lite ? ownLinks : groupLinks
   const { t } = useI18n()
   const editing = !!trip
   const [name, setName] = useState(trip?.name ?? '')
