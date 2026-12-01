@@ -7,7 +7,7 @@ import useExchangeRate from '../../hooks/useExchangeRate'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, getCurrency, roundToCurrency, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
-import NumberPad from './NumberPad'
+import Keypad from '../../components/calculator/Keypad'
 import { pressKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
 import { buildTransactionData, draftFromTransaction } from './entryDraft'
 import { saveTransaction, deleteTransaction } from './data'
@@ -389,7 +389,10 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
           </div>
         </div>
 
-        <NumberPad onKey={(k) => setD((prev) => ({ ...prev, expr: pressKey(prev.expr, k) }))} />
+        {/* 常駐鍵盤：和匯率計算機同一個共用元件（entry 排列沒有 C 與＝，下方主按鈕兼當＝）；上下留白壓小，避免擠短備註 */}
+        <div style={{ padding: '6px 10px 6px', background: 'var(--cs-soft)', borderTop: '1px solid var(--cs-border)', flexShrink: 0 }}>
+          <Keypad layout="entry" onKey={(k) => setD((prev) => ({ ...prev, expr: pressKey(prev.expr, k) }))} />
+        </div>
 
         <div style={{ display: 'flex', gap: 8, padding: '8px 14px calc(8px + env(safe-area-inset-bottom, 0px))', background: 'var(--cs-card)', flexShrink: 0 }}>
           {editing ? (

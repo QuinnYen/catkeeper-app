@@ -32,7 +32,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `LedgerShell.jsx` | `/ledger/*` 的殼層：路由與底部導覽列（資料與記帳面板由 `LedgerProvider` 提供） |
 | `LedgerBookPage.jsx`、`useHolidays.js` | 帳本主頁（月曆與當日明細、月預算進度、假日；右上角是首頁圓鈕） |
 | `LedgerSwitchCard.jsx` | 設定「基本」最上面的帳本卡片：下拉切換、新增、改名與刪除帳本 |
-| `LedgerEntrySheet.jsx`、`NumberPad.jsx` | 記帳面板與常駐數字鍵盤 |
+| `LedgerEntrySheet.jsx` | 記帳面板；常駐數字鍵盤用共用的 `components/calculator/Keypad`（`layout="entry"`） |
 | `LedgerAccountsPage.jsx`、`AccountSheet.jsx`、`netWorth.js` | 帳戶頁（淨資產、清單、封存區）、新增與編輯帳戶、淨資產計算（純函式） |
 | `LedgerStatsPage.jsx` | 圖表：月／年切換、分類占比（支出／收入）、趨勢、預算卡 |
 | `LedgerSettingsPage.jsx` | 帳本設定，分頁呈現（網址 `?tab=`）；目前有「基本」「進階」「分帳」「資料」；只有一個分頁時不顯示分頁列 |
