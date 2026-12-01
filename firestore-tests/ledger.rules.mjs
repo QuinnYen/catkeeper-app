@@ -415,6 +415,7 @@ test('旅程驗證：名稱、旅行地貨幣、母國貨幣、預算、開關�
   await assertSucceeds(w(trip({ startDate: '2026-11-07', endDate: '2026-11-10', countInStats: false, rows: ['JPY', 'TWD', 'CNY'], payCurrency: 'JPY' }), 'ok1'))
   await assertSucceeds(w(trip({ deletedAt: now() }), 'ok2'))
   await assertSucceeds(w(trip({ homeCurrency: 'TWD', budget: 30000.5 }), 'ok3'))
+  for (const mode of ['hidden', 'show', 'count']) await assertSucceeds(w(trip({ statsMode: mode, countInStats: mode === 'count' }), `m-${mode}`))
   await assertFails(w(trip({ homeCurrency: 'TW' }), 'h1'))
   await assertFails(w(trip({ budget: 0 }), 'h2'))
   await assertFails(w(trip({ budget: -1 }), 'h3'))
@@ -428,6 +429,8 @@ test('旅程驗證：名稱、旅行地貨幣、母國貨幣、預算、開關�
   await assertFails(w(trip({ startDate: '2026/11/07' }), 'd1'))
   await assertFails(w(trip({ endDate: 20261110 }), 'd2'))
   await assertFails(w(trip({ countInStats: 'yes' }), 'b1'))
+  await assertFails(w(trip({ statsMode: 'all' }), 'b3'))
+  await assertFails(w(trip({ statsMode: true }), 'b4'))
   await assertFails(w(trip({ archived: true }), 'b2')) // 封存功能已移除
   await assertFails(w(trip({ deletedAt: '2026-11-26' }), 't1'))
   await assertFails(w(trip({ rows: 'JPY' }), 'r1'))

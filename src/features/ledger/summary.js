@@ -6,11 +6,19 @@ const pad = (n) => String(n).padStart(2, '0')
 
 export const isCounted = (tx) => tx.type === 'income' || tx.type === 'expense'
 
-// 旅程（匯率頁）的帳目歸在 tripId 底下，預設不出現在月曆與個人統計。
-// 要隱藏的旅程：沒有開「計入個人統計」（countInStats）或在垃圾桶（deletedAt）。回傳 Set of tripId
-export const hiddenTripIds = (trips) => new Set(trips.filter((t) => !t.countInStats || t.deletedAt).map((t) => t.id))
+// 旅程（匯率頁）的帳目歸在 tripId 底下。旅程有三種狀態（statsMode）：
+//   hidden：不顯示（月曆、帳目列表都看不到，不計入統計）；show：顯示但不計入統計（預設）；count：顯示並計入統計。
+// 舊旅程只有布林 countInStats：true 視為 count，沒有或 false 視為 hidden（維持原本的行為）。
+export const TRIP_MODES = ['hidden', 'show', 'count']
+export const tripMode = (trip) => (TRIP_MODES.includes(trip?.statsMode) ? trip.statsMode : trip?.countInStats ? 'count' : 'hidden')
 
-// 帳目是否屬於個人記帳（月曆、圖表、預算）：沒有 tripId，或它的旅程不在隱藏清單；
+// 看不到的旅程（月曆與帳目列表隱藏）：狀態是 hidden 或在垃圾桶（deletedAt）。回傳 Set of tripId
+export const hiddenTripIds = (trips) => new Set(trips.filter((t) => t.deletedAt || tripMode(t) === 'hidden').map((t) => t.id))
+
+// 不計入統計的旅程（圖表、預算、月曆上方的收支結餘排除）：狀態不是 count 或在垃圾桶。回傳 Set of tripId
+export const excludedTripIds = (trips) => new Set(trips.filter((t) => t.deletedAt || tripMode(t) !== 'count').map((t) => t.id))
+
+// 帳目是否要保留：沒有 tripId，或它的旅程不在給定的清單（hiddenTripIds 或 excludedTripIds 的結果）；
 // 找不到旅程的 tripId（旅程文件不存在）視為一般帳目，不讓帳目憑空消失
 export const isPersonalTx = (tx, hiddenTrips) => !tx.tripId || !hiddenTrips.has(tx.tripId)
 

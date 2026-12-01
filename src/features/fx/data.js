@@ -23,6 +23,10 @@ export const updateTrip = (uid, ledgerId, tripId, data) => {
   return updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), patch)
 }
 
+// 只改記帳顯示狀態（hidden、show、count）；countInStats 一併寫入，舊版程式才讀得懂
+export const setTripMode = (uid, ledgerId, tripId, mode) =>
+  updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), { statsMode: mode, countInStats: mode === 'count' })
+
 // ---------- 計算機設定（users/{uid}/settings/fx）----------
 
 // 只寫有改的欄位（merge）；patch 的欄位與驗證見 fxSettings.js 的 parseSetting

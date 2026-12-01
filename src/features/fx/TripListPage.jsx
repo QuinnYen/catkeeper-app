@@ -10,6 +10,7 @@ import { useLedger } from '../ledger/LedgerContext'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
 import { liveTrips, tripHome } from './trips'
+import { tripMode } from '../ledger/summary'
 import { readCurrentTripId, writeCurrentTripId } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 
@@ -27,7 +28,7 @@ const TripRow = ({ trip, base, current, onPick, onDetail }) => {
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
           <span style={{ display: 'block', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>
-            {[`${trip.currency} → ${tripHome(trip, base)}`, trip.countInStats ? t('fx.trip.statsBadge') : null].filter(Boolean).join(' · ')}
+            {[`${trip.currency} → ${tripHome(trip, base)}`, tripMode(trip) === 'count' ? t('fx.trip.statsBadge') : null].filter(Boolean).join(' · ')}
           </span>
         </span>
         {current && <Check size={18} color="var(--cs-rc-stamp)" aria-label={t('fx.trips.current')} style={{ flexShrink: 0 }} />}

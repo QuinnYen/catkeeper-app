@@ -1,4 +1,6 @@
 // 旅程（匯率頁）的輸入驗證與列表整理，純函式。設計見 docs/superpowers/archive/2026-11-26-fx-page-design.md
+import { TRIP_MODES } from '../ledger/summary.js'
+
 export const TRIP_NAME_MAX = 20
 
 const validCode = (code) => typeof code === 'string' && code.length === 3
@@ -18,7 +20,7 @@ const parseBudget = (raw) => {
  * @returns { ok: true, data } | { ok: false, reason }   reason：name、currency、homeCurrency、sameCurrency、budget
  * 沒填預算就不放進 data（編輯時由資料層移除舊值）。
  */
-export const buildTripData = ({ name, currency, homeCurrency, budget, countInStats }) => {
+export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode }) => {
   const trimmed = String(name ?? '').trim().slice(0, TRIP_NAME_MAX)
   if (!trimmed) return { ok: false, reason: 'name' }
   if (!validCode(currency)) return { ok: false, reason: 'currency' }
@@ -26,7 +28,9 @@ export const buildTripData = ({ name, currency, homeCurrency, budget, countInSta
   if (currency === homeCurrency) return { ok: false, reason: 'sameCurrency' }
   const b = parseBudget(budget)
   if (!b.ok) return { ok: false, reason: 'budget' }
-  return { ok: true, data: { name: trimmed, currency, homeCurrency, countInStats: !!countInStats, ...(b.value != null && { budget: b.value }) } }
+  // 沒給或不認得的狀態一律用 show（顯示但不計入統計）；countInStats 保留給舊版程式讀，只有 count 才是 true
+  const mode = TRIP_MODES.includes(statsMode) ? statsMode : 'show'
+  return { ok: true, data: { name: trimmed, currency, homeCurrency, statsMode: mode, countInStats: mode === 'count', ...(b.value != null && { budget: b.value }) } }
 }
 
 // 旅程的母國貨幣：沒存（舊旅程）就是帳本的統計幣別

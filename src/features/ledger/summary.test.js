@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { monthGrid, monthDateBounds, summarizeEntries, datesWithEntries, entriesOfDate, sumByCategory, isCounted, lastMonths, trendByMonth, groupByMonth, hiddenTripIds, isPersonalTx } from './summary.js'
+import { monthGrid, monthDateBounds, summarizeEntries, datesWithEntries, entriesOfDate, sumByCategory, isCounted, lastMonths, trendByMonth, groupByMonth, hiddenTripIds, excludedTripIds, tripMode, isPersonalTx } from './summary.js'
 
 const tx = (o) => ({ type: 'expense', baseAmount: 100, date: '2026-11-24', category: 'food', ...o })
 
@@ -144,6 +144,28 @@ test('isPersonalTx：沒有 tripId 一律計入；旅程在隱藏清單才排除
   assert.equal(isPersonalTx(tx({ tripId: 'a' }), hidden), false)
   assert.equal(isPersonalTx(tx({ tripId: 'c' }), hidden), true)
   assert.equal(isPersonalTx(tx({ tripId: 'ghost' }), hidden), true)
+})
+
+test('tripMode：有 statsMode 以它為準；舊旅程只看 countInStats', () => {
+  assert.equal(tripMode({ statsMode: 'show' }), 'show')
+  assert.equal(tripMode({ statsMode: 'count', countInStats: false }), 'count')
+  assert.equal(tripMode({ countInStats: true }), 'count')
+  assert.equal(tripMode({ countInStats: false }), 'hidden')
+  assert.equal(tripMode({}), 'hidden')
+  assert.equal(tripMode({ statsMode: 'bogus' }), 'hidden')
+})
+
+test('三種狀態：hidden 看不到也不計入；show 看得到但不計入；count 看得到且計入；垃圾桶一律兩者皆否', () => {
+  const trips = [
+    { id: 'h', statsMode: 'hidden' },
+    { id: 's', statsMode: 'show' },
+    { id: 'c', statsMode: 'count' },
+    { id: 'old', countInStats: true },
+    { id: 'trash', statsMode: 'count', deletedAt: { toMillis: () => 1 } },
+  ]
+  assert.deepEqual([...hiddenTripIds(trips)].sort(), ['h', 'trash'])
+  assert.deepEqual([...excludedTripIds(trips)].sort(), ['h', 's', 'trash'])
+  assert.equal(excludedTripIds([]).size, 0)
 })
 
 test('排除旅程帳目後，月彙總與分類占比不含它們', () => {

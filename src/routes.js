@@ -14,6 +14,7 @@ export const ROUTES = {
   // 記帳
   ledgerStats: '/ledger/stats',
   ledgerAccounts: '/ledger/accounts',
+  ledgerAccount: (accountId) => `/ledger/accounts/${accountId}`,
   ledgerSettings: '/ledger/settings',
   ledgerSettingsItem: (item) => `/ledger/settings/${item}`,
 

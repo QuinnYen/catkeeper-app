@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { buildTripData, liveTrips, tripHome, TRIP_NAME_MAX } from './trips.js'
 
 test('buildTripData：名稱去空白、字數上限；預算選填，沒填就不放欄位', () => {
-  assert.deepEqual(buildTripData({ name: '  大分溫泉 ', currency: 'JPY', homeCurrency: 'TWD' }), { ok: true, data: { name: '大分溫泉', currency: 'JPY', homeCurrency: 'TWD', countInStats: false } })
+  assert.deepEqual(buildTripData({ name: '  大分溫泉 ', currency: 'JPY', homeCurrency: 'TWD' }), { ok: true, data: { name: '大分溫泉', currency: 'JPY', homeCurrency: 'TWD', statsMode: 'show', countInStats: false } })
   const long = buildTripData({ name: 'a'.repeat(TRIP_NAME_MAX + 5), currency: 'JPY', homeCurrency: 'TWD' })
   assert.equal(long.data.name.length, TRIP_NAME_MAX)
-  const full = buildTripData({ name: '旅', currency: 'USD', homeCurrency: 'TWD', budget: '30,000.456', countInStats: true })
-  assert.deepEqual(full.data, { name: '旅', currency: 'USD', homeCurrency: 'TWD', countInStats: true, budget: 30000.46 })
+  const full = buildTripData({ name: '旅', currency: 'USD', homeCurrency: 'TWD', budget: '30,000.456', statsMode: 'count' })
+  assert.deepEqual(full.data, { name: '旅', currency: 'USD', homeCurrency: 'TWD', statsMode: 'count', countInStats: true, budget: 30000.46 })
   assert.ok(!('budget' in buildTripData({ name: '旅', currency: 'USD', homeCurrency: 'TWD', budget: '  ' }).data))
 })
 
@@ -39,4 +39,11 @@ test('liveTrips：新到舊，垃圾桶中的不列出，剛寫入的排最前',
   ]
   assert.deepEqual(liveTrips(trips).map((t) => t.id), ['pending', 'new', 'old'])
   assert.deepEqual(liveTrips([]), [])
+})
+
+test('buildTripData：statsMode 只認 hidden、show、count，其他一律 show；countInStats 只有 count 才是 true', () => {
+  const mode = (statsMode) => buildTripData({ name: '旅', currency: 'USD', homeCurrency: 'TWD', statsMode }).data
+  assert.deepEqual([mode('hidden').statsMode, mode('hidden').countInStats], ['hidden', false])
+  assert.deepEqual([mode('count').statsMode, mode('count').countInStats], ['count', true])
+  assert.deepEqual([mode('x').statsMode, mode(undefined).countInStats], ['show', false])
 })

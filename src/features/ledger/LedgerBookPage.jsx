@@ -6,14 +6,14 @@ import UserHeader from '../../components/UserHeader'
 import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
 import { useMonthTransactions } from './hooks'
-import { monthGrid, summarizeEntries, datesWithEntries, entriesOfDate } from './summary'
+import { monthGrid, summarizeEntries, datesWithEntries, entriesOfDate, isPersonalTx } from './summary'
 import { budgetStatus } from './budget'
 import { useHolidays } from './useHolidays'
 import { entryHeadline } from './entryDraft'
 import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
 
 const LedgerBookPage = () => {
-  const { uid, ledger, accounts, hiddenTrips, selectedDate, setSelectedDate, openEntry, catName } = useLedger()
+  const { uid, ledger, accounts, trips, hiddenTrips, excludedTrips, selectedDate, setSelectedDate, openEntry, catName } = useLedger()
   const { t, fmt } = useI18n()
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -25,12 +25,18 @@ const LedgerBookPage = () => {
   const today = todayStr()
   const [year, month] = monthKey.split('-').map(Number)
 
-  const totals = useMemo(() => summarizeEntries(list), [list])
+  // 列表與月曆看得到的帳目（list）比計入統計的多：「顯示，不計入統計」的旅程帳目只列出，不算進收支結餘與預算
+  const counted = useMemo(() => (excludedTrips ? list.filter((tx) => isPersonalTx(tx, excludedTrips)) : list), [list, excludedTrips])
+  const totals = useMemo(() => summarizeEntries(counted), [counted])
+  const tripName = useMemo(() => new Map(trips.map((x) => [x.id, x.name])), [trips])
   const monthBudget = budgetStatus(ledger.monthBudget, totals.expense)
   const marked = useMemo(() => datesWithEntries(list), [list])
   const grid = useMemo(() => monthGrid(monthKey, monthStartDay, weekStartDay), [monthKey, monthStartDay, weekStartDay])
   const { isHoliday, holidayName } = useHolidays([grid.dates[0].slice(0, 4), grid.dates.at(-1).slice(0, 4)])
-  const day = useMemo(() => entriesOfDate(list, selectedDate), [list, selectedDate])
+  const day = useMemo(() => {
+    const d = entriesOfDate(list, selectedDate)
+    return { ...d, ...summarizeEntries(d.items.filter((tx) => !excludedTrips || isPersonalTx(tx, excludedTrips))) }
+  }, [list, selectedDate, excludedTrips])
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const label = (tx) => catName(tx.type, tx.category)
 
@@ -58,6 +64,8 @@ const LedgerBookPage = () => {
         tx.source?.type === 'recurring' ? t('ledger.recurring.badge') : null,
         // 沒有標題與備註時，分類已經當標題了，不重複顯示
         tx.title || tx.note ? label(tx) : null,
+        tx.tripId && tripName.has(tx.tripId) ? t('ledger.row.tripTag', { name: tripName.get(tx.tripId) }) : null,
+        tx.tripId && excludedTrips?.has(tx.tripId) ? t('ledger.row.uncounted') : null,
         charged ? t('ledger.row.charged', { amount: fmt.money(tx.accountAmount, accountCurrency) }) : null,
         // 扣款帳戶幣別就是統計幣別時，扣款金額已經是統計金額，不再重複
         tx.currency !== base && !(charged && accountCurrency === base) ? `≈ ${fmt.money(tx.baseAmount, base)}` : null,

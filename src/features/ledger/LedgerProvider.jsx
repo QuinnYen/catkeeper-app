@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { LedgerContext } from './LedgerContext'
 import { useLedgers, useAccounts, useGroupLinks, useCategoryDocs, useRecurringRules, useTrips, useEnsureDefaultLedger, useActiveLedger } from './hooks'
 import { resolveCategories, categoryKeys, categoryName } from './categories'
-import { hiddenTripIds } from './summary'
+import { hiddenTripIds, excludedTripIds } from './summary'
 import { useLedgerSync } from './useLedgerSync'
 import { useRecurringRun } from './useRecurringRun'
 import { todayStr } from './dates'
@@ -29,8 +29,10 @@ const LedgerProvider = ({ lite = false, children }) => {
   const categoryDocs = useCategoryDocs(uid, ledger?.id)
   const recurringRules = useRecurringRules(uid, lite ? undefined : ledger?.id)
   const trips = useTrips(uid, ledger?.id)
-  // 不屬於個人記帳的旅程 id；旅程載入前是 null（月曆與統計顯示載入中）
+  // hiddenTrips：看不到的旅程 id（帳目列表與月曆排除）；excludedTrips：不計入統計的旅程 id（收支結餘、圖表、預算排除，含 hiddenTrips）。
+  // 旅程載入前都是 null（月曆與統計顯示載入中）
   const hiddenTrips = useMemo(() => (trips ? hiddenTripIds(trips) : null), [trips])
+  const excludedTrips = useMemo(() => (trips ? excludedTripIds(trips) : null), [trips])
   const categories = useMemo(() => resolveCategories(categoryDocs ?? []), [categoryDocs])
   const catName = useCallback((kind, key) => categoryName(categories, kind, key, t), [categories, t])
   const [selectedDate, setSelectedDate] = useState(() => todayStr())
@@ -56,8 +58,8 @@ const LedgerProvider = ({ lite = false, children }) => {
   // openEntry(tx)：編輯；openEntry(undefined, preset)：新增並預填（匯率頁帶 tripId、currency 等，見 LedgerEntrySheet 的 initialDraft）
   const openEntry = useCallback((tx, preset) => setEntry({ tx, preset }), [])
   const ctx = useMemo(
-    () => ({ uid, ledger, ledgers, accounts, links: links ?? [], sync, categories, categoryDocs: categoryDocs ?? [], catName, recurringRules: recurringRules ?? [], trips: trips ?? [], tripsReady: trips !== null, hiddenTrips, runRecurringNow, setActiveLedger, selectedDate, setSelectedDate, openEntry, showToast }),
-    [uid, ledger, ledgers, accounts, links, sync, categories, categoryDocs, catName, recurringRules, trips, hiddenTrips, runRecurringNow, setActiveLedger, selectedDate, openEntry, showToast],
+    () => ({ uid, ledger, ledgers, accounts, links: links ?? [], sync, categories, categoryDocs: categoryDocs ?? [], catName, recurringRules: recurringRules ?? [], trips: trips ?? [], tripsReady: trips !== null, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, setSelectedDate, openEntry, showToast }),
+    [uid, ledger, ledgers, accounts, links, sync, categories, categoryDocs, catName, recurringRules, trips, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, openEntry, showToast],
   )
 
   if (!ledger || !accounts) {

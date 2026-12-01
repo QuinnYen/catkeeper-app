@@ -1,4 +1,4 @@
-// 新增／編輯旅程的底部面板：名稱、旅行地貨幣、母國貨幣、預算（選填，母國貨幣）、是否計入個人統計。
+// 新增／編輯旅程的底部面板：名稱、旅行地貨幣、母國貨幣、預算（選填，母國貨幣）、記帳顯示狀態（不顯示／顯示不計入／顯示並計入）。
 // 「刪除旅程」只是移到垃圾桶（見 trash.js），30 天內可以還原。
 import { useState } from 'react'
 import { X } from 'lucide-react'
@@ -8,6 +8,7 @@ import BackClose from '../../components/BackClose'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from '../ledger/LedgerContext'
 import { buildTripData, tripHome, TRIP_NAME_MAX } from './trips'
+import { tripMode, TRIP_MODES } from '../ledger/summary'
 import { createTrip, updateTrip, trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 
@@ -28,12 +29,12 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
   const [homeCurrency, setHomeCurrency] = useState(tripHome(trip, ledger.baseCurrency))
   const [currency, setCurrency] = useState(trip?.currency ?? defaultCurrency(tripHome(trip, ledger.baseCurrency)))
   const [budget, setBudget] = useState(trip?.budget != null ? String(trip.budget) : '')
-  const [countInStats, setCountInStats] = useState(!!trip?.countInStats)
+  const [statsMode, setStatsMode] = useState(editing ? tripMode(trip) : 'show')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const save = async () => {
-    const built = buildTripData({ name, currency, homeCurrency, budget, countInStats })
+    const built = buildTripData({ name, currency, homeCurrency, budget, statsMode })
     if (!built.ok) return setError(t(`fx.trip.err.${built.reason}`))
     setBusy(true)
     setError('')
@@ -104,13 +105,18 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
           <div style={hintStyle}>{t('fx.trip.budgetHint')}</div>
         </label>
 
-        <div>
-          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-            {t('fx.trip.countInStats')}
-            <input type="checkbox" role="switch" checked={countInStats} onChange={(e) => setCountInStats(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
-          </label>
-          <div style={hintStyle}>{t('fx.trip.countInStatsHint')}</div>
-        </div>
+        <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
+          <legend style={{ ...labelStyle, padding: 0 }}>{t('fx.trip.mode')}</legend>
+          <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {TRIP_MODES.slice().reverse().map((m) => (
+              <label key={m} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
+                <input type="radio" name="tripStatsMode" value={m} checked={statsMode === m} onChange={() => setStatsMode(m)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                {t(`trip.mode.${m}`)}
+              </label>
+            ))}
+          </div>
+          <div style={hintStyle}>{t(`trip.mode.${statsMode}.hint`)}</div>
+        </fieldset>
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 

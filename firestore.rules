@@ -261,17 +261,19 @@ service cloud.firestore {
     }
 
     // 旅程（匯率頁）：帳目以選填欄位 tripId 指向旅程文件，tripId 是否存在由前端保證（rules 無法檢查）。
-    // countInStats：旅程帳目是否計入個人統計（沒有或 false 就不計入）；deletedAt：有值表示在垃圾桶；
+    // statsMode：旅程帳目在記帳的狀態，hidden（不顯示）、show（顯示但不計入統計）、count（顯示並計入）；沒有時看 countInStats。
+    // countInStats：舊版欄位，true 等於 count，沒有或 false 等於 hidden（新版仍會一併寫入，只有 count 才是 true）；deletedAt：有值表示在垃圾桶；
     // currency：旅行地貨幣；homeCurrency：母國貨幣（沒有就是帳本統計幣別）；budget：預算（母國貨幣，選填）。
     // startDate、endDate、rows、payCurrency 是早期版本寫過的欄位，現在不再寫入，但舊文件還有，要允許它們存在（否則舊旅程連移到垃圾桶都會被擋）。
     function validTrip(d) {
-      return d.keys().hasOnly(['name', 'currency', 'homeCurrency', 'budget', 'startDate', 'endDate', 'countInStats', 'deletedAt', 'rows', 'payCurrency', 'createdAt'])
+      return d.keys().hasOnly(['name', 'currency', 'homeCurrency', 'budget', 'startDate', 'endDate', 'countInStats', 'statsMode', 'deletedAt', 'rows', 'payCurrency', 'createdAt'])
         && d.keys().hasAll(['name', 'currency', 'createdAt'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
         && validCurrencyCode(d.currency)
         && (!('startDate' in d) || (d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('endDate' in d) || (d.endDate is string && d.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('countInStats' in d) || d.countInStats is bool)
+        && (!('statsMode' in d) || d.statsMode in ['hidden', 'show', 'count'])
         && (!('deletedAt' in d) || d.deletedAt is timestamp)
         && (!('rows' in d) || (d.rows is list && d.rows.size() <= 6))
         && (!('payCurrency' in d) || validCurrencyCode(d.payCurrency))

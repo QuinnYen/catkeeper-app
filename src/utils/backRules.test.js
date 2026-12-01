@@ -14,6 +14,7 @@ test('返回規則：匯率子頁回上一層', () => {
 test('返回規則：記帳的分頁回帳本，設定的內頁回設定', () => {
   for (const p of ['/ledger/stats', '/ledger/accounts', '/ledger/settings']) assert.deepEqual(backTarget(p), { type: 'to', path: '/ledger' }, p)
   assert.deepEqual(backTarget('/ledger/settings/budget'), { type: 'to', path: '/ledger/settings' })
+  assert.deepEqual(backTarget('/ledger/accounts/cash'), { type: 'to', path: '/ledger/accounts' })
 })
 
 test('返回規則：目標明細回目標列表', () => {

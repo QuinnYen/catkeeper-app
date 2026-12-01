@@ -84,8 +84,10 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 - **手機返回鍵關閉彈出頁**：記帳面板、帳戶與固定收支面板、旅程面板、幣別選單等彈出頁打開時，多推一筆瀏覽記錄（`hooks/useBackClose.js`，用 `components/BackClose` 放進彈出頁）；按返回或側滑返回就是關掉最上層彈出頁，背景頁面不動。用按鈕關閉時把多推的那一筆拿掉；關閉彈出頁的同時要換頁時，用 `navigate(..., { replace: true })` 蓋掉那一筆（見 `TripListPage` 新增旅程）。多層彈出頁由內往外一層一層關。群組頁等其他彈出頁還沒套用。
 - **總花費**＝旅程內支出扣掉收入（統計幣別）；旅行地貨幣的小計只加幣別相同的帳目。
 
-- 帳目可帶選填欄位 `tripId`，指向 `trips/{tripId}`（`name`、`currency`、`countInStats`、`deletedAt`、`rows`、`payCurrency`…）。沒有這個欄位就是一般帳目，既有資料不用遷移。
-- **旅程帳目預設不出現在月曆與個人統計**：`hooks.js` 的 `useMonthTransactions`、`useYearTransactions`、`useMonthsOnce` 在回傳前用 `summary.js` 的 `isPersonalTx(tx, hiddenTrips)` 過濾。要隱藏的旅程（`hiddenTripIds`）＝沒開 `countInStats` 或有 `deletedAt`；找不到旅程的 `tripId` 視為一般帳目。旅程載入前三個 hook 回傳 `null`（載入中）。`LedgerShell` 訂閱 `trips` 並把 `hiddenTrips` 放進 Context。
+- 帳目可帶選填欄位 `tripId`，指向 `trips/{tripId}`（`name`、`currency`、`statsMode`、`countInStats`、`deletedAt`…）。沒有這個欄位就是一般帳目，既有資料不用遷移。
+- **旅程三種狀態（`statsMode`，旅程面板單選）**：`hidden` 不顯示（月曆與列表看不到、不計入統計）；`show` 顯示但不計入統計（**新旅程預設**）；`count` 顯示並計入統計。舊旅程沒有 `statsMode` 時看 `countInStats`：true 等於 `count`，沒有或 false 等於 `hidden`（維持原本行為）；寫入時 `countInStats` 一併寫（只有 `count` 才是 true），舊版程式才讀得懂。判斷在 `summary.js` 的 `tripMode`；垃圾桶中的旅程（`deletedAt`）一律看不到也不計入。
+- **兩份清單**：`hiddenTripIds`（看不到的旅程）給月曆與帳目列表；`excludedTripIds`（不計入統計的旅程，含 hidden）給收支結餘、圖表與預算。`LedgerProvider` 都放進 Context（`hiddenTrips`、`excludedTrips`，旅程載入前是 `null`）。`LedgerBookPage` 的列表用 `hiddenTrips`、上方收支結餘與當日小計與預算只算 `isPersonalTx(tx, excludedTrips)` 的帳目，`show` 狀態的旅程帳目在列表上標「旅程：名稱 · 未計入統計」；`LedgerStatsPage` 全部用 `excludedTrips`。找不到旅程的 `tripId` 視為一般帳目。
+- **帳戶頁兩個分頁**（`LedgerAccountsPage`，網址 `?tab=trips`）：「帳戶」是淨資產與帳戶清單，點帳戶進 `/ledger/accounts/:accountId`（`LedgerAccountDetailPage`：該帳戶依月份、日期分組的帳目，點一筆開記帳面板編輯，右上角鉛筆編輯帳戶）。明細**不套用旅程的「不顯示」**，旅程帳目與轉帳都列出（金額顯示該帳戶的增減，用 `balance.js` 的 `balanceDeltas`），所以明細加總對得上餘額。「旅程」分頁（`AccountTripsTab`）每趟一列：展開看帳目並編輯、下拉切換三種狀態（`fx/data.js` 的 `setTripMode`）、鉛筆開旅程面板。列表列共用 `TxRow`。
 - **帳戶餘額照常計算**，「重新計算餘額」也包含旅程帳目。
 - 備份帶 `trips` 與 `tripId`（舊備份沒有 `trips` 仍可還原）；CSV 最後多一欄「旅程」。
 

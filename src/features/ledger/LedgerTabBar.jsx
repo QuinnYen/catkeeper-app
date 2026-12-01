@@ -18,6 +18,7 @@ const TABS = [
 // 設定的內頁（/ledger/settings/…）標示在「設定」
 const isActive = (tab, pathname) => {
   if (tab.id === 'settings') return pathname === ROUTES.ledgerSettings || pathname.startsWith(`${ROUTES.ledgerSettings}/`)
+  if (tab.id === 'accounts') return pathname === tab.to || pathname.startsWith(`${tab.to}/`)
   return !!tab.to && pathname === tab.to
 }
 

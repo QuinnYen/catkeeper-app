@@ -1,13 +1,17 @@
-// /ledger/accounts — 淨資產、帳戶清單與餘額、新增與編輯帳戶。重新計算餘額在設定頁的「資料」分頁。
+// /ledger/accounts — 兩個分頁：「帳戶」（淨資產、帳戶清單與餘額、新增帳戶；點帳戶進明細頁 /ledger/accounts/:id，編輯帳戶在明細頁）、
+// 「旅程」（?tab=trips，旅程的顯示狀態與帳目，見 AccountTripsTab）。重新計算餘額在設定頁的「資料」分頁。
 // 快照帳戶（群組同步）獨立一區，不計入淨資產。
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, ChevronRight } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
 import { fetchExchangeRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import { computeNetWorth, netWorthCurrencies } from './netWorth'
 import { MAX_ACCOUNTS } from './constants'
 import AccountSheet from './AccountSheet'
+import AccountTripsTab from './AccountTripsTab'
+import { ROUTES } from '../../routes'
 import HomeButton from '../../components/HomeButton'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
@@ -49,7 +53,11 @@ const LedgerAccountsPage = () => {
   const { ledger, accounts, showToast } = useLedger()
   const { t, fmt } = useI18n()
   const base = ledger.baseCurrency
-  const [sheet, setSheet] = useState(null) // null | { account? }
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'trips' ? 'trips' : 'accounts'
+  const pickTab = (id) => setParams(id === 'trips' ? { tab: 'trips' } : {}, { replace: true })
+  const [sheet, setSheet] = useState(null) // 新增帳戶用：null | {}
   const [showArchived, setShowArchived] = useState(false)
 
   const normal = useMemo(() => accounts.filter((a) => a.kind !== 'group'), [accounts])
@@ -72,15 +80,27 @@ const LedgerAccountsPage = () => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500 }}>{t('ledger.tab.accounts')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={add} aria-label={t('ledger.account.newTitle')} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%', width: 32, height: 32, display: 'grid', placeItems: 'center', color: 'var(--cs-rc-head-text)', cursor: 'pointer' }}>
-              <Plus size={18} />
-            </button>
+            {tab === 'accounts' && (
+              <button onClick={add} aria-label={t('ledger.account.newTitle')} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%', width: 32, height: 32, display: 'grid', placeItems: 'center', color: 'var(--cs-rc-head-text)', cursor: 'pointer' }}>
+                <Plus size={18} />
+              </button>
+            )}
             <HomeButton />
           </div>
         </div>
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div role="tablist" style={{ display: 'flex', gap: 4, padding: 3, background: 'var(--cs-soft)', borderRadius: 8 }}>
+          {['accounts', 'trips'].map((id) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => pickTab(id)} style={{ flex: 1, padding: '7px 0', border: 'none', borderRadius: 6, fontSize: 13.5, fontWeight: tab === id ? 600 : 400, cursor: 'pointer', background: tab === id ? 'var(--cs-card)' : 'transparent', color: tab === id ? 'var(--cs-text)' : 'var(--cs-text-sub)' }}>
+              {t(`ledger.accounts.tab.${id}`)}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'trips' ? <AccountTripsTab /> : (
+        <>
         <div style={{ ...card, padding: '16px 14px', textAlign: 'center' }}>
           <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('ledger.accounts.netWorth')}</div>
           <div style={{ fontSize: 28, fontWeight: 700, color: worth.total < 0 ? 'var(--cs-danger)' : 'var(--cs-text)', margin: '6px 0 4px', opacity: loading ? 0.5 : 1 }}>{fmt.money(worth.total, base)}</div>
@@ -98,7 +118,7 @@ const LedgerAccountsPage = () => {
           {active.length === 0 && <div style={{ padding: 16, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.empty')}</div>}
           {active.map((a, i) => (
             <div key={a.id} style={i === 0 ? { marginTop: -0.5 } : undefined}>
-              <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => setSheet({ account: a })} />
+              <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} />
             </div>
           ))}
         </div>
@@ -127,10 +147,12 @@ const LedgerAccountsPage = () => {
             </button>
             {showArchived && (
               <div style={{ ...card, overflow: 'hidden' }}>
-                {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => setSheet({ account: a })} />)}
+                {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} />)}
               </div>
             )}
           </>
+        )}
+        </>
         )}
       </div>
 
