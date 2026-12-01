@@ -192,6 +192,8 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - **不要在全站加 `X-Frame-Options` 或 `frame-ancestors`**：Firebase Auth 的 `/__/auth/iframe` 由同一個 Hosting 提供，會被 `authDomain`（`firebaseapp.com`）的另一個網域嵌入，擋掉會讓登入壞掉。要做防點擊劫持，等 CSP 用 Report-Only 驗證過，再只對 App 的 HTML 路由設定。`/s/**` 由雲端函式回應，這些標頭不一定會套用到它。
 - 目前**還沒有 CSP**；規劃見資安盤點（先外部化 `index.html` 的內嵌腳本與樣式，再用 `Content-Security-Policy-Report-Only` 驗證）。
 
+**資安小修（2026-12）**：`storage.rules` 的 `isImage` 不接受 `image/svg+xml`（可內嵌腳本；其餘 `image/*` 照舊）；`sharePage` 組預覽 HTML 改用 `sharePreview.js` 的 `injectPreview`（`String.replace` 的取代字串要用函式，否則群組名稱含 `$&` 之類會把整份文件塞進標題）；「刪除我的資料」（`deleteMyData`）一併刪 `users/{uid}/settings/fx`。**`ALLOWED_ORIGINS` 與 `storage-cors.json` 裡的舊網域 `catsplit-app.web.app`、`http://localhost:5173` 先沒動**：舊網域可能還在 LINE 聊天室的邀請連結、LINE Callback URL 與 LIFF 端點裡，移除前要先確認外部設定都已換成 `catkeeper.org`。
+
 **尚未完成**
 
 - 公開上架：綁定正式網域、Search Console、LINE Developers 後台改為公開、可被搜尋的介紹頁與 meta 標籤、LINE 官方帳號入口。

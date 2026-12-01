@@ -11,3 +11,19 @@ export const previewText = (groupName, hlParam) => {
   const text = TEXT[normalizeHl(hlParam)]
   return { site: text.site, description: text.description, title: groupName ? text.title(groupName) : text.site }
 }
+
+export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+/**
+ * 把群組專屬的預覽塞進 index.html：換掉 <title>、在 </head> 前加上 og: 標籤，英文版再把 lang 改成 en。
+ * 取代文字一律用函式回傳：String.replace 的取代字串會解讀 $&、$`、$' 等特殊序列，群組名稱含這些字元時
+ * （例如「$&」）會把整段文件塞進標題與屬性裡，預覽頁就壞了。title 在這裡跳脫；tags 呼叫端要自己對每個值跳脫。
+ */
+export const injectPreview = (html, { title, tags, hl }) => {
+  let out = html
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
+    .replace('</head>', () => `    ${tags}\n  </head>`)
+  if (normalizeHl(hl) === 'en') out = out.replace('<html lang="zh-Hant">', () => '<html lang="en">')
+  return out
+}
+

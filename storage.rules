@@ -8,9 +8,11 @@ service firebase.storage {
         && request.auth.uid in firestore.get(/databases/(default)/documents/groups/$(groupId)).data.members;
     }
 
+    // 圖片：不接受 SVG（可以內嵌腳本），其餘 image/* 照舊（jpeg、png、webp、heic、gif…）
     function isImage(maxBytes) {
       return request.resource.size < maxBytes
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/.*')
+        && !request.resource.contentType.matches('image/svg.*');
     }
 
     // 收據

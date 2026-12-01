@@ -16,7 +16,7 @@ import {
 import { createLinkCode as createLinkCodeFlow, redeemLinkCode as redeemLinkCodeFlow, deleteLinkCodesOf } from './linkFlow.js'
 import { OAuth2Client } from 'google-auth-library'
 import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.js'
-import { normalizeHl, previewText } from './sharePreview.js'
+import { previewText, escapeHtml, injectPreview } from './sharePreview.js'
 import { nextProfile } from './profile.js'
 
 initializeApp()
@@ -886,8 +886,6 @@ const loadIndexHtml = async () => {
   return templateCache.html
 }
 
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-
 /**
  * 分享連結 /s/:groupId：回傳 index.html，並依群組名稱與封面補上 og: 標籤，
  * 讓 LINE 等平台的連結預覽顯示該群組的封面。群組不存在時退回一般頁面。
@@ -911,8 +909,7 @@ export const sharePage = onRequest(
         `<meta property="og:description" content="${escapeHtml(preview.description)}" />`,
         `<meta property="og:image" content="${escapeHtml(image)}" />`,
       ].join('\n    ')
-      html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`).replace('</head>', `    ${tags}\n  </head>`)
-      if (normalizeHl(req.query.hl) === 'en') html = html.replace('<html lang="zh-Hant">', '<html lang="en">')
+      html = injectPreview(html, { title, tags, hl: req.query.hl })
       res.set('Cache-Control', 'public, max-age=0, s-maxage=60')
       res.type('html').send(html)
     } catch (e) {
