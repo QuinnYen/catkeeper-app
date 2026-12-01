@@ -24,21 +24,42 @@ export const useFxMemberNav = () => {
   }
 }
 
-// 某趟旅程的全部帳目（單一欄位等值查詢，不需要複合索引）；載入前是 null。排序與分組在 tripSummary.js
-export const useTripTransactions = (uid, ledgerId, tripId) => {
+// 某趟旅程的全部帳目：tripId 相同的，加上旅程綁定的分帳群組（groupId，選填）同步來的帳目（source.groupId 相同，
+// 含還沒匯入的快照與已匯入的），以帳目 id 去重，同一筆只算一次。兩個都是單一欄位等值查詢，不需要複合索引。
+// 載入前（兩邊都要讀到）是 null。排序與分組在 tripSummary.js
+export const useTripTransactions = (uid, ledgerId, tripId, groupId = null) => {
   const key = `${uid}/${ledgerId}/${tripId}`
-  const [state, setState] = useState({ key: null, list: null })
+  const gKey = `${key}/${groupId}`
+  const [own, setOwn] = useState({ key: null, list: null })
+  const [grp, setGrp] = useState({ key: null, list: null })
   useEffect(() => {
     if (!ledgerId || !tripId) return
     const q = query(collection(db, ...transactionsPath(uid, ledgerId)), where('tripId', '==', tripId))
     return onSnapshot(q, (snap) => {
-      setState({ key, list: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
+      setOwn({ key, list: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
     }, (err) => {
       console.error('Failed to load trip transactions', err)
-      setState({ key, list: [] })
+      setOwn({ key, list: [] })
     })
   }, [uid, ledgerId, tripId, key])
-  return useMemo(() => (state.key === key ? state.list : null), [state, key])
+  useEffect(() => {
+    if (!ledgerId || !tripId || !groupId) return
+    const q = query(collection(db, ...transactionsPath(uid, ledgerId)), where('source.groupId', '==', groupId))
+    return onSnapshot(q, (snap) => {
+      setGrp({ key: gKey, list: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
+    }, (err) => {
+      console.error('Failed to load group transactions of trip', err)
+      setGrp({ key: gKey, list: [] })
+    })
+  }, [uid, ledgerId, tripId, groupId, gKey])
+  return useMemo(() => {
+    const mine = own.key === key ? own.list : null
+    if (!mine || !groupId) return mine
+    const fromGroup = grp.key === gKey ? grp.list : null
+    if (!fromGroup) return null
+    const ids = new Set(mine.map((x) => x.id))
+    return [...mine, ...fromGroup.filter((x) => !ids.has(x.id))]
+  }, [own, grp, key, gKey, groupId])
 }
 
 /**

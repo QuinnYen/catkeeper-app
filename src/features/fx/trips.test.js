@@ -47,3 +47,11 @@ test('buildTripData：statsMode 只認 hidden、show、count，其他一律 show
   assert.deepEqual([mode('count').statsMode, mode('count').countInStats], ['count', true])
   assert.deepEqual([mode('x').statsMode, mode(undefined).countInStats], ['show', false])
 })
+
+test('buildTripData：groupId 選填，空字串或太長不放進欄位', () => {
+  const g = (groupId) => buildTripData({ name: '旅', currency: 'USD', homeCurrency: 'TWD', groupId }).data
+  assert.equal(g('grp1').groupId, 'grp1')
+  assert.ok(!('groupId' in g('')))
+  assert.ok(!('groupId' in g(undefined)))
+  assert.ok(!('groupId' in g('x'.repeat(129))))
+})

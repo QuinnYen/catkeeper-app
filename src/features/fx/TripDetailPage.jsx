@@ -8,6 +8,7 @@ import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import { entryHeadline } from '../ledger/entryDraft'
+import { groupTag } from '../ledger/source'
 import { shortDate, todayStr, weekdayOf } from '../ledger/dates'
 import { useTripTransactions, useFxRates } from './hooks'
 import { pairRate } from './fxMath'
@@ -24,7 +25,7 @@ const TripDetailPage = () => {
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const trip = trips.find((x) => x.id === tripId && !x.deletedAt)
-  const txs = useTripTransactions(uid, ledger.id, trip ? tripId : null)
+  const txs = useTripTransactions(uid, ledger.id, trip ? tripId : null, trip?.groupId)
   const base = ledger.baseCurrency
   // 總花費與預算以母國貨幣顯示：帳目以統計幣別存（baseAmount），母國貨幣不同時用即時匯率換算（約略值）；匯率還沒到就先用統計幣別
   const home = trip ? tripHome(trip, base) : base
@@ -57,6 +58,7 @@ const TripDetailPage = () => {
     const sub = [
       account?.name,
       !transfer && (tx.title || tx.note) ? label : null,
+      groupTag(tx, t),
       !transfer && tx.currency !== shownCurrency ? `≈ ${money(tx.baseAmount)}` : null,
     ].filter(Boolean).join(' · ')
     const tone = tx.type === 'income' ? 'var(--cs-rc-get)' : transfer ? 'var(--cs-text-sub)' : 'var(--cs-rc-owe)'

@@ -12,15 +12,30 @@ export const isCounted = (tx) => tx.type === 'income' || tx.type === 'expense'
 export const TRIP_MODES = ['hidden', 'show', 'count']
 export const tripMode = (trip) => (TRIP_MODES.includes(trip?.statsMode) ? trip.statsMode : trip?.countInStats ? 'count' : 'hidden')
 
-// 看不到的旅程（月曆與帳目列表隱藏）：狀態是 hidden 或在垃圾桶（deletedAt）。回傳 Set of tripId
-export const hiddenTripIds = (trips) => new Set(trips.filter((t) => t.deletedAt || tripMode(t) === 'hidden').map((t) => t.id))
+// 旅程可以綁定一個分帳群組（trip.groupId）：群組同步來的帳目（source.groupId）跟著旅程的狀態走。
+// 清單（Set）裡除了 tripId，還放 'g:群組id' 代表「這個群組的帳目」。垃圾桶中的旅程不算綁定（群組帳目回到一般狀態）。
+export const groupKey = (groupId) => `g:${groupId}`
 
-// 不計入統計的旅程（圖表、預算、月曆上方的收支結餘排除）：狀態不是 count 或在垃圾桶。回傳 Set of tripId
-export const excludedTripIds = (trips) => new Set(trips.filter((t) => t.deletedAt || tripMode(t) !== 'count').map((t) => t.id))
+const listed = (trips, test) => {
+  const out = new Set()
+  for (const t of trips) {
+    if (t.deletedAt || test(tripMode(t))) {
+      out.add(t.id)
+      if (!t.deletedAt && t.groupId) out.add(groupKey(t.groupId))
+    }
+  }
+  return out
+}
 
-// 帳目是否要保留：沒有 tripId，或它的旅程不在給定的清單（hiddenTripIds 或 excludedTripIds 的結果）；
+// 看不到的旅程（月曆與帳目列表隱藏）：狀態是 hidden 或在垃圾桶（deletedAt）。回傳 Set（tripId 與綁定群組的 'g:群組id'）
+export const hiddenTripIds = (trips) => listed(trips, (m) => m === 'hidden')
+
+// 不計入統計的旅程（圖表、預算、月曆上方的收支結餘排除）：狀態不是 count 或在垃圾桶。回傳 Set（同上）
+export const excludedTripIds = (trips) => listed(trips, (m) => m !== 'count')
+
+// 帳目是否要保留：沒有 tripId、也不屬於綁定旅程的群組，或它的旅程／群組不在給定的清單（hiddenTripIds 或 excludedTripIds 的結果）；
 // 找不到旅程的 tripId（旅程文件不存在）視為一般帳目，不讓帳目憑空消失
-export const isPersonalTx = (tx, hiddenTrips) => !tx.tripId || !hiddenTrips.has(tx.tripId)
+export const isPersonalTx = (tx, hiddenTrips) => (!tx.tripId || !hiddenTrips.has(tx.tripId)) && !(tx.source?.groupId && hiddenTrips.has(groupKey(tx.source.groupId)))
 
 // 某期間（'YYYY-MM'，見 dates.js）的查詢範圍：date >= start 且 date < end（字串比較即可，不需要複合索引）
 export const monthDateBounds = (monthKey, startDay = 1) => periodBounds(monthKey, startDay)

@@ -10,6 +10,7 @@ import { monthGrid, summarizeEntries, datesWithEntries, entriesOfDate, isPersona
 import { budgetStatus } from './budget'
 import { useHolidays } from './useHolidays'
 import { entryHeadline } from './entryDraft'
+import { groupTag } from './source'
 import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
 
 const LedgerBookPage = () => {
@@ -28,7 +29,10 @@ const LedgerBookPage = () => {
   // 列表與月曆看得到的帳目（list）比計入統計的多：「顯示，不計入統計」的旅程帳目只列出，不算進收支結餘與預算
   const counted = useMemo(() => (excludedTrips ? list.filter((tx) => isPersonalTx(tx, excludedTrips)) : list), [list, excludedTrips])
   const totals = useMemo(() => summarizeEntries(counted), [counted])
-  const tripName = useMemo(() => new Map(trips.map((x) => [x.id, x.name])), [trips])
+  // 帳目所屬的旅程：有 tripId 看 tripId，群組同步來的帳目看它的群組綁在哪一趟旅程
+  const tripById = useMemo(() => new Map(trips.map((x) => [x.id, x])), [trips])
+  const tripOfGroup = useMemo(() => new Map(trips.filter((x) => x.groupId && !x.deletedAt).map((x) => [x.groupId, x])), [trips])
+  const tripOf = (tx) => (tx.tripId ? tripById.get(tx.tripId) : tx.source?.groupId ? tripOfGroup.get(tx.source.groupId) : undefined)
   const monthBudget = budgetStatus(ledger.monthBudget, totals.expense)
   const marked = useMemo(() => datesWithEntries(list), [list])
   const grid = useMemo(() => monthGrid(monthKey, monthStartDay, weekStartDay), [monthKey, monthStartDay, weekStartDay])
@@ -64,8 +68,9 @@ const LedgerBookPage = () => {
         tx.source?.type === 'recurring' ? t('ledger.recurring.badge') : null,
         // 沒有標題與備註時，分類已經當標題了，不重複顯示
         tx.title || tx.note ? label(tx) : null,
-        tx.tripId && tripName.has(tx.tripId) ? t('ledger.row.tripTag', { name: tripName.get(tx.tripId) }) : null,
-        tx.tripId && excludedTrips?.has(tx.tripId) ? t('ledger.row.uncounted') : null,
+        tripOf(tx) ? t('ledger.row.tripTag', { name: tripOf(tx).name }) : null,
+        groupTag(tx, t),
+        tripOf(tx) && excludedTrips?.has(tripOf(tx).id) ? t('ledger.row.uncounted') : null,
         charged ? t('ledger.row.charged', { amount: fmt.money(tx.accountAmount, accountCurrency) }) : null,
         // 扣款帳戶幣別就是統計幣別時，扣款金額已經是統計金額，不再重複
         tx.currency !== base && !(charged && accountCurrency === base) ? `≈ ${fmt.money(tx.baseAmount, base)}` : null,

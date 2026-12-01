@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { monthGrid, monthDateBounds, summarizeEntries, datesWithEntries, entriesOfDate, sumByCategory, isCounted, lastMonths, trendByMonth, groupByMonth, hiddenTripIds, excludedTripIds, tripMode, isPersonalTx } from './summary.js'
+import { monthGrid, monthDateBounds, summarizeEntries, datesWithEntries, entriesOfDate, sumByCategory, isCounted, lastMonths, trendByMonth, groupByMonth, hiddenTripIds, excludedTripIds, tripMode, isPersonalTx, groupKey } from './summary.js'
 
 const tx = (o) => ({ type: 'expense', baseAmount: 100, date: '2026-11-24', category: 'food', ...o })
 
@@ -173,4 +173,25 @@ test('排除旅程帳目後，月彙總與分類占比不含它們', () => {
   const list = [tx({ baseAmount: 100 }), tx({ baseAmount: 5000, tripId: 'a' }), tx({ type: 'income', baseAmount: 30, tripId: 'a' })].filter((x) => isPersonalTx(x, hidden))
   assert.deepEqual(summarizeEntries(list), { expense: 100, income: 0, balance: -100 })
   assert.deepEqual(sumByCategory(list).map((c) => c.total), [100])
+})
+
+test('綁定群組：群組同步來的帳目跟著旅程的狀態走；垃圾桶中的旅程不算綁定', () => {
+  const trips = [
+    { id: 'h', statsMode: 'hidden', groupId: 'gh' },
+    { id: 's', statsMode: 'show', groupId: 'gs' },
+    { id: 'c', statsMode: 'count', groupId: 'gc' },
+    { id: 'trash', statsMode: 'hidden', groupId: 'gt', deletedAt: { toMillis: () => 1 } },
+  ]
+  const hidden = hiddenTripIds(trips)
+  const excluded = excludedTripIds(trips)
+  assert.ok(hidden.has(groupKey('gh')) && !hidden.has(groupKey('gs')) && !hidden.has(groupKey('gc')) && !hidden.has(groupKey('gt')))
+  assert.ok(excluded.has(groupKey('gh')) && excluded.has(groupKey('gs')) && !excluded.has(groupKey('gc')) && !excluded.has(groupKey('gt')))
+  const fromGroup = (groupId) => tx({ source: { type: 'group', groupId } })
+  assert.equal(isPersonalTx(fromGroup('gh'), hidden), false)
+  assert.equal(isPersonalTx(fromGroup('gs'), hidden), true)
+  assert.equal(isPersonalTx(fromGroup('gs'), excluded), false)
+  assert.equal(isPersonalTx(fromGroup('gc'), excluded), true)
+  assert.equal(isPersonalTx(fromGroup('gt'), hidden), true) // 旅程在垃圾桶，群組帳目回到一般狀態
+  assert.equal(isPersonalTx(fromGroup('other'), excluded), true) // 沒綁旅程的群組照舊
+  assert.equal(isPersonalTx(tx({ source: { type: 'recurring' } }), excluded), true)
 })

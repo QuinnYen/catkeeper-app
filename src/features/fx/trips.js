@@ -2,6 +2,7 @@
 import { TRIP_MODES } from '../ledger/summary.js'
 
 export const TRIP_NAME_MAX = 20
+export const GROUP_ID_MAX = 128
 
 const validCode = (code) => typeof code === 'string' && code.length === 3
 
@@ -18,9 +19,9 @@ const parseBudget = (raw) => {
  * 新增或編輯旅程的輸入 → 要寫入的欄位（不含 createdAt）。
  * currency 是旅行地貨幣、homeCurrency 是母國貨幣（兩者不能相同，預算與總花費都以母國貨幣顯示）、budget 選填（母國貨幣）。
  * @returns { ok: true, data } | { ok: false, reason }   reason：name、currency、homeCurrency、sameCurrency、budget
- * 沒填預算就不放進 data（編輯時由資料層移除舊值）。
+ * 沒填預算、沒綁定群組（groupId，選填：旅程綁定的分帳群組）就不放進 data（編輯時由資料層移除舊值）。
  */
-export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode }) => {
+export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode, groupId }) => {
   const trimmed = String(name ?? '').trim().slice(0, TRIP_NAME_MAX)
   if (!trimmed) return { ok: false, reason: 'name' }
   if (!validCode(currency)) return { ok: false, reason: 'currency' }
@@ -29,8 +30,9 @@ export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode 
   const b = parseBudget(budget)
   if (!b.ok) return { ok: false, reason: 'budget' }
   // 沒給或不認得的狀態一律用 show（顯示但不計入統計）；countInStats 保留給舊版程式讀，只有 count 才是 true
+  const group = typeof groupId === 'string' && groupId.length > 0 && groupId.length <= GROUP_ID_MAX ? groupId : null
   const mode = TRIP_MODES.includes(statsMode) ? statsMode : 'show'
-  return { ok: true, data: { name: trimmed, currency, homeCurrency, statsMode: mode, countInStats: mode === 'count', ...(b.value != null && { budget: b.value }) } }
+  return { ok: true, data: { name: trimmed, currency, homeCurrency, statsMode: mode, countInStats: mode === 'count', ...(b.value != null && { budget: b.value }), ...(group && { groupId: group }) } }
 }
 
 // 旅程的母國貨幣：沒存（舊旅程）就是帳本的統計幣別

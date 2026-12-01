@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { entryHeadline } from './entryDraft'
 import { balanceDeltas } from './balance'
+import { groupTag } from './source'
 
 const TxRow = ({ tx, perspective }) => {
   const { ledger, accounts, trips, excludedTrips, catName, openEntry } = useLedger()
@@ -13,7 +14,8 @@ const TxRow = ({ tx, perspective }) => {
   const category = catName(tx.type, tx.category)
   const account = accounts.find((a) => a.id === tx.accountId)
   const to = transfer ? accounts.find((a) => a.id === tx.toAccountId) : null
-  const trip = tx.tripId ? trips.find((x) => x.id === tx.tripId) : null
+  // 旅程帳目看 tripId；群組同步來的帳目看它的群組綁在哪一趟旅程（垃圾桶中的旅程不算）
+  const trip = tx.tripId ? trips.find((x) => x.id === tx.tripId) : tx.source?.groupId ? trips.find((x) => !x.deletedAt && x.groupId === tx.source.groupId) : null
 
   let amountText
   let tone = transfer ? 'var(--cs-text-sub)' : tx.type === 'income' ? 'var(--cs-rc-get)' : 'var(--cs-rc-owe)'
@@ -32,6 +34,7 @@ const TxRow = ({ tx, perspective }) => {
     transfer ? `${account?.name ?? ''} → ${to?.name ?? ''}` : perspective ? null : account?.name,
     !transfer && (tx.title || tx.note) ? category : null,
     trip ? t('ledger.row.tripTag', { name: trip.name }) : null,
+    groupTag(tx, t),
     trip && excludedTrips?.has(trip.id) ? t('ledger.row.uncounted') : null,
     !transfer && tx.currency !== base ? `≈ ${fmt.money(tx.baseAmount, base)}` : null,
   ].filter(Boolean).join(' · ')

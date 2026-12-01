@@ -17,7 +17,7 @@ const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px sol
 const TripEntries = ({ trip }) => {
   const { uid, ledger } = useLedger()
   const { t, fmt } = useI18n()
-  const txs = useTripTransactions(uid, ledger.id, trip.id)
+  const txs = useTripTransactions(uid, ledger.id, trip.id, trip.groupId)
   const groups = useMemo(() => (txs ? groupByDate(txs) : []), [txs])
   if (txs === null) return <div style={{ padding: 14, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('common.loading')}</div>
   if (txs.length === 0) return <div style={{ padding: 14, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.trips.noEntries')}</div>

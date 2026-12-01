@@ -429,6 +429,10 @@ test('旅程驗證：名稱、旅行地貨幣、母國貨幣、預算、開關�
   await assertFails(w(trip({ startDate: '2026/11/07' }), 'd1'))
   await assertFails(w(trip({ endDate: 20261110 }), 'd2'))
   await assertFails(w(trip({ countInStats: 'yes' }), 'b1'))
+  await assertSucceeds(w(trip({ groupId: 'g1' }), 'g-ok'))
+  await assertFails(w(trip({ groupId: '' }), 'g1'))
+  await assertFails(w(trip({ groupId: 5 }), 'g2'))
+  await assertFails(w(trip({ groupId: 'x'.repeat(129) }), 'g3'))
   await assertFails(w(trip({ statsMode: 'all' }), 'b3'))
   await assertFails(w(trip({ statsMode: true }), 'b4'))
   await assertFails(w(trip({ archived: true }), 'b2')) // 封存功能已移除

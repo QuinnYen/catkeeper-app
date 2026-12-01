@@ -7,6 +7,7 @@ import CurrencySelect from '../../components/CurrencySelect'
 import BackClose from '../../components/BackClose'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from '../ledger/LedgerContext'
+import { useGroupLinks } from '../ledger/hooks'
 import { buildTripData, tripHome, TRIP_NAME_MAX } from './trips'
 import { tripMode, TRIP_MODES } from '../ledger/summary'
 import { createTrip, updateTrip, trashTrip } from './data'
@@ -21,7 +22,8 @@ const defaultCurrency = (base) => (base === 'JPY' ? 'USD' : 'JPY')
 
 // trip：編輯時傳旅程文件；新增不傳。onClose(newTripId?)：新增成功時帶回新旅程 id。onTrashed：旅程移到垃圾桶後呼叫（明細頁用來離開這一頁）
 const TripSheet = ({ trip, onClose, onTrashed }) => {
-  const { uid, ledger } = useLedger()
+  const { uid, ledger, trips } = useLedger()
+  const links = useGroupLinks(uid, ledger.id)
   const { t } = useI18n()
   const editing = !!trip
   const [name, setName] = useState(trip?.name ?? '')
@@ -30,11 +32,12 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
   const [currency, setCurrency] = useState(trip?.currency ?? defaultCurrency(tripHome(trip, ledger.baseCurrency)))
   const [budget, setBudget] = useState(trip?.budget != null ? String(trip.budget) : '')
   const [statsMode, setStatsMode] = useState(editing ? tripMode(trip) : 'show')
+  const [groupId, setGroupId] = useState(trip?.groupId ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const save = async () => {
-    const built = buildTripData({ name, currency, homeCurrency, budget, statsMode })
+    const built = buildTripData({ name, currency, homeCurrency, budget, statsMode, groupId })
     if (!built.ok) return setError(t(`fx.trip.err.${built.reason}`))
     setBusy(true)
     setError('')
@@ -67,6 +70,10 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
       setBusy(false)
     }
   }
+
+  // 只列已連結到帳本的群組；已被其他旅程綁走的不能再選（垃圾桶中的旅程不算）
+  const takenGroups = new Set(trips.filter((x) => x.groupId && !x.deletedAt && x.id !== trip?.id).map((x) => x.groupId))
+  const groupChoices = (links ?? []).filter((l) => !takenGroups.has(l.id))
 
   const title = t(editing ? 'fx.trip.edit' : 'fx.trip.new')
   return (
@@ -117,6 +124,16 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
           </div>
           <div style={hintStyle}>{t(`trip.mode.${statsMode}.hint`)}</div>
         </fieldset>
+
+        <div>
+          <label style={labelStyle} htmlFor="trip-group">{t('fx.trip.group')}</label>
+          <select id="trip-group" value={groupId} onChange={(e) => setGroupId(e.target.value)} style={inputStyle}>
+            <option value="">{t('fx.trip.groupNone')}</option>
+            {groupChoices.map((g) => <option key={g.id} value={g.id}>{g.groupName}</option>)}
+            {groupId && !groupChoices.some((g) => g.id === groupId) && <option value={groupId}>{t('fx.trip.groupUnlinked')}</option>}
+          </select>
+          <div style={hintStyle}>{t(links && links.length === 0 ? 'fx.trip.groupNoLinks' : 'fx.trip.groupHint')}</div>
+        </div>
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 

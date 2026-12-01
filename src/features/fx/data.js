@@ -15,10 +15,11 @@ export const createTrip = async (uid, ledgerId, data) => {
   return ref.id
 }
 
-// 編輯旅程：data 裡沒有的預算（使用者清空了）會從文件移除，舊欄位一併清掉
+// 編輯旅程：data 裡沒有的預算、群組綁定（使用者清空了）會從文件移除，舊欄位一併清掉
 export const updateTrip = (uid, ledgerId, tripId, data) => {
   const patch = { ...data }
   if (!('budget' in data)) patch.budget = deleteField()
+  if (!('groupId' in data)) patch.groupId = deleteField()
   for (const key of LEGACY_FIELDS) patch[key] = deleteField()
   return updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), patch)
 }
