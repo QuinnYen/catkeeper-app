@@ -190,7 +190,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 **安全標頭**（`firebase.json` 的第一條規則，`source: "**"`）：`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關掉定位、麥克風、付款、USB、藍牙；沒關相機，收據拍照用）。注意兩點：
 - `Referrer-Policy` **不要改得比 `strict-origin-when-cross-origin` 更嚴**：Firebase 網頁 API 金鑰靠 HTTP referrer 限制網域，`no-referrer` 會讓金鑰被拒。
 - **不要在全站加 `X-Frame-Options` 或 `frame-ancestors`**：Firebase Auth 的 `/__/auth/iframe` 由同一個 Hosting 提供，會被 `authDomain`（`firebaseapp.com`）的另一個網域嵌入，擋掉會讓登入壞掉。要做防點擊劫持，等 CSP 用 Report-Only 驗證過，再只對 App 的 HTML 路由設定。`/s/**` 由雲端函式回應，這些標頭不一定會套用到它。
-- 目前**還沒有 CSP**；規劃見資安盤點（先外部化 `index.html` 的內嵌腳本與樣式，再用 `Content-Security-Policy-Report-Only` 驗證）。
+- CSP 見下方「CSP（內容安全政策）」。
 
 **資安小修（2026-12）**：`storage.rules` 的 `isImage` 不接受 `image/svg+xml`（可內嵌腳本；其餘 `image/*` 照舊）；`sharePage` 組預覽 HTML 改用 `sharePreview.js` 的 `injectPreview`（`String.replace` 的取代字串要用函式，否則群組名稱含 `$&` 之類會把整份文件塞進標題）；「刪除我的資料」（`deleteMyData`）一併刪 `users/{uid}/settings/fx`。**舊網域 `catsplit-app.web.app` 已清理**（LINE Callback URL 與 LIFF 端點已確認是 `catkeeper.org`）：`functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`、`bind.test.js` 都移除了它；`index.html` 第一段內嵌腳本會把舊網域的任何網址（含 LINE 聊天室裡舊的邀請連結 `/group/…`、`/s/…`）導到 `https://catkeeper.org` 同一路徑，所以舊連結仍可用。**保留**：`catsplit-app.firebaseapp.com`（Firebase Auth 的登入網域，`VITE_FIREBASE_AUTH_DOMAIN`）、`http://localhost:5173`（本機模擬器跑的是同一份函式程式碼）。**Storage CORS 要手動重新套用**（改檔案不會生效）：Cloud Shell 執行 `gcloud storage buckets update gs://catsplit-app.firebasestorage.app --cors-file=storage-cors.json`。Google Cloud Console 的外部設定（OAuth 已授權的 JavaScript 來源、Firebase 網頁 API 金鑰的 HTTP referrer、Firebase Auth 已授權網域）裡的舊網域要由你自己移除。
 
@@ -207,6 +207,14 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - 文件有 `expireAt`，可到 Firestore 為 `rateLimits` 集合設 TTL 政策（欄位 `expireAt`）自動清除；沒設也只是文件慢慢累積，不影響功能。
 - 端到端測試的檔案共用同一個模擬器專案（`demo-catsplit`），每個檔案開頭會清資料，所以 `npm run test:e2e` 的 `node --test` 加了 `--test-concurrency=1` 循序執行，不能改成平行；也要照「本機模擬器跑雲端函式」把 `NODE_OPTIONS` 設成 `emulator-mocks.mjs`（假冒 LINE 與 Google 驗證）再跑。
 - 測試：`rateLimit.test.js`（純函式）、`functions/emulator-tests/rateLimit.mjs`（`npm run test:merge`，含並發 20 次只放行 5 次）、`functions/emulator-e2e/guest-rate-limit.mjs`（`npm run test:e2e`，走完整 HTTP 端點，含偽造 `X-Forwarded-For` 沒用）。
+
+**CSP（內容安全政策）**：政策的唯一來源是 `functions/csp.js`（`buildCsp()`），`firebase.json` 的 18 個 App 路由規則（會回傳 `index.html` 的網址，**不含** `/__/`，Firebase Auth 的 iframe 與 handler 頁面會被政策弄壞）與 `sharePage` 函式（由函式回應，Hosting 標頭不會套用）都用它；`src/utils/hostingHeaders.test.js` 會比對兩邊一致，並確認每個路由都有。**目前是 `Content-Security-Policy-Report-Only`（只回報、不攔截）**。
+- **內嵌腳本與樣式都已搬成外部檔**：`public/boot.js`（舊網域導向、分享連結換網址、主題，要在第一次繪製前同步執行）與 `public/boot.css`（開機畫面樣式），所以 `script-src` 沒有 `'unsafe-inline'`。網址的 `?v=` 由 `vite.config.js` 的 `bootAssets` 在建置時換成檔案內容的雜湊，`firebase.json` 對 `/boot.*` 設長期快取；**改這兩個檔案不用手動改版本號**。`index.html` 不能再加內嵌 `<script>` 或 `<style>`（測試會擋）。
+- **`style-src` 放行 `'unsafe-inline'` 是因為 Google 登入**：它的腳本（`accounts.google.com/gsi/client`）會自己插入內嵌 `<style>` 與 `style` 屬性，不放行按鈕會壞；我們自己的程式不需要。內嵌樣式的風險遠低於內嵌腳本，`script-src` 維持嚴格（只有 `'self'`、Google 登入、reCAPTCHA、LINE 的 `*.line-scdn.net`）。
+- **本機實測**（強制模式、淺色／深色／舊分享連結）零違規；`connect-src`（Firestore、Storage、Auth、雲端函式、匯率、假日、LIFF）與 App Check 的路徑要登入後才會走到，沒在本機驗證，靠 Report-Only 收集。
+- **收集違規**：瀏覽器違反政策時會 POST 到雲端函式 `cspReport`（`report-uri`），整理後寫進 Cloud Logging（網址去掉查詢字串與 `#`，每個 IP 60 次／10 分鐘）。到 Google Cloud Console → Logging → Logs Explorer 搜尋 `csp-violation`，每筆有 `directive`（被擋的指令）、`blocked`（被擋的網址）、`document`（哪一頁）。LINE 內建瀏覽器沒有主控台，只能靠這個。
+- **改成強制的步驟**：Report-Only 跑一到兩週（涵蓋 LINE 內建瀏覽器登入、外部瀏覽器登入、Google 登入、記帳、匯率、收據上傳、App Check 啟用後），沒有違規（或把合理的來源補進 `DIRECTIVES`）後，把 `functions/csp.js` 的 `CSP_HEADER_NAME` 改成 `Content-Security-Policy`，重新產生 `firebase.json` 的標頭（把 18 處舊的 `Content-Security-Policy-Report-Only` 鍵名與值換掉，測試會提醒漏的），部署。先確認再切，**不要一開始就強制**。
+- 可以再收緊的地方（Report-Only 沒違規後再做）：`connect-src` 的 `https://*.line.me`、`https://*.line-scdn.net` 改成實際用到的主機；`img-src` 的 `https:` 無法收緊（頭像來自各種網址）。
 
 **尚未完成**
 

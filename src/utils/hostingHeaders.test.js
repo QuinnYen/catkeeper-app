@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ROUTE_PATTERNS } from '../routes.js'
+import { buildCsp, CSP_HEADER_NAME } from '../../functions/csp.js'
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
 const headers = JSON.parse(read('../../firebase.json')).hosting.headers
@@ -53,4 +54,46 @@ test('全站規則不加 X-Frame-Options：Firebase Auth 的 /__/auth/iframe 由
   for (const h of headers) {
     for (const x of h.headers) assert.ok(!/^x-frame-options$/i.test(x.key), `${h.source} 不能設 X-Frame-Options`)
   }
+})
+
+// ---------- CSP ----------
+const headerOf = (h, key) => h.headers.find((x) => x.key === key)?.value
+
+test('每個 App 路由（會回傳 index.html 的網址）都帶 CSP 標頭，內容和 functions/csp.js 的政策一致', () => {
+  const expected = buildCsp()
+  for (const route of Object.values(ROUTE_PATTERNS)) {
+    const sample = route.replace(/\/\*$/, '/x').replace(/:[A-Za-z]+/g, 'x')
+    const values = headers.filter((h) => globToRegExp(h.source).test(sample)).map((h) => headerOf(h, CSP_HEADER_NAME)).filter(Boolean)
+    assert.ok(values.length >= 1, `${route}（例 ${sample}）沒有 ${CSP_HEADER_NAME}，請加進 firebase.json`)
+    assert.ok(values.every((v) => v === expected), `${route} 的 CSP 和 functions/csp.js 不一致`)
+  }
+  assert.ok(headers.some((h) => h.source === '/index.html' && headerOf(h, CSP_HEADER_NAME) === expected), '/index.html 也要帶')
+})
+
+test('CSP 不能套到 /__/（Firebase Auth 的 iframe 與 handler 頁面由同一個 Hosting 提供，政策會讓它壞掉）、也不放全站規則', () => {
+  for (const h of headers) {
+    const csp = headerOf(h, CSP_HEADER_NAME) ?? headerOf(h, 'Content-Security-Policy')
+    if (!csp) continue
+    assert.notEqual(h.source, '**', 'CSP 不能放在全站規則')
+    assert.ok(!globToRegExp(h.source).test('/__/auth/iframe'), `${h.source} 會套到 /__/auth/iframe`)
+    assert.ok(!/\.(js|css|webp|png)$/.test(h.source), `${h.source} 不是文件，不需要 CSP`)
+  }
+})
+
+test('/boot.js、/boot.css 長期快取（網址帶內容雜湊，見 vite.config.js 的 bootAssets）', () => {
+  for (const p of ['/boot.js', '/boot.css']) {
+    const rules = headers.filter((h) => globToRegExp(h.source).test(p))
+    assert.equal(rules.filter((h) => cacheValue(h) !== undefined).length, 1, `${p} 只該有一條快取規則`)
+    assert.match(cacheValue(rules.find((h) => cacheValue(h) !== undefined)), /immutable/)
+  }
+})
+
+test('index.html 沒有內嵌腳本與樣式（CSP 不放行 unsafe-inline）；引用的 boot 檔案存在', () => {
+  const html = read('../../index.html')
+  const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)].filter((m) => !/application\/ld\+json/.test(m[1]))
+  assert.equal(inlineScripts.length, 0, '不能有內嵌的 <script>（JSON-LD 資料區塊除外）')
+  assert.ok(!/<style[\s>]/.test(html), '不能有內嵌的 <style>')
+  assert.match(html, /<script src="\/boot\.js"><\/script>/)
+  assert.match(html, /<link rel="stylesheet" href="\/boot\.css" \/>/)
+  for (const f of ['boot.js', 'boot.css']) assert.ok(read(`../../public/${f}`).length > 0)
 })

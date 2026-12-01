@@ -20,6 +20,8 @@ import { previewText, escapeHtml, injectPreview } from './sharePreview.js'
 import { nextProfile } from './profile.js'
 import { isValidUid, canReadPayeeMethods, publicMethodView } from './payInfo.js'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
+import { buildCsp, CSP_HEADER_NAME } from './csp.js'
+import { summarizeCspReport } from './cspReport.js'
 
 initializeApp()
 
@@ -694,6 +696,24 @@ export const getPayeeMethods = onRequest(
   }
 )
 
+/**
+ * CSP 違規報告收集（index.html 與 sharePage 的 Content-Security-Policy-Report-Only 的 report-uri）。不用登入，所以限制大小與次數（每個 IP 60 次／10 分鐘，
+ * 檢查失敗放行），整理成小物件（網址去掉查詢字串）後寫進 Cloud Logging，在 Logs Explorer 搜尋 csp-violation。永遠回 204，不洩漏處理結果。
+ */
+export const cspReport = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 2 },
+  async (req, res) => {
+    // 先處理完再回應：函式送出回應後 CPU 會被限縮，後面的記錄不一定寫得出去
+    if (req.method === 'POST') {
+      const ipHash = hashIp(clientIpFrom({ forwardedFor: req.headers['x-forwarded-for'], ip: req.ip }))
+      const check = await rateCheck(limitKey('cspReport', ipHash), { limit: 60, windowMs: 10 * 60 * 1000 })
+      const summary = check.allowed ? summarizeCspReport(req.rawBody ? req.rawBody.toString('utf8') : undefined) : null
+      if (summary) console.warn('csp-violation', JSON.stringify(summary))
+    }
+    res.status(204).send('')
+  }
+)
+
 // ---------- 訪客 Auth 紀錄清理：訪客 uid（p_）離開 members 或群組被刪除後，刪掉它的 Auth 紀錄 ----------
 
 const deleteGuestAuth = (ids) => Promise.all(
@@ -990,6 +1010,7 @@ export const sharePage = onRequest(
       ].join('\n    ')
       html = injectPreview(html, { title, tags, hl: req.query.hl })
       res.set('Cache-Control', 'public, max-age=0, s-maxage=60')
+      res.set(CSP_HEADER_NAME, buildCsp()) // 這個頁面由函式回應，Hosting 的標頭設定不會套用，要自己加（和 firebase.json 同一份政策）
       res.type('html').send(html)
     } catch (e) {
       console.error('sharePage error', e)

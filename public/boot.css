@@ -1,0 +1,11 @@
+/* 開機畫面與 <noscript> 靜態內容的樣式（從 index.html 的內嵌 <style> 搬出來，CSP 才不需要為它放行）。
+   開機畫面：JS 載入前顯示，位置、大小、底色與 App 的 LoadingScreen（src/App.jsx）一致，載入完成後 React 取代 #root，畫面不會跳動。 */
+#root .boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #e9ecef; }
+:root[data-theme="dark"] #root .boot { background: #1d2738; }
+#root .boot img { width: 64px; height: 64px; }
+noscript .boot { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 24px; text-align: center; color: #1b2a41; font: 15px/1.7 -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+noscript .boot img { width: 96px; height: 96px; border-radius: 22px; }
+noscript .boot h1 { margin: 0; font-size: 24px; }
+noscript .boot p { margin: 0; max-width: 520px; }
+noscript .boot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; margin-top: 6px; }
+noscript .boot a { color: inherit; opacity: 0.8; }
