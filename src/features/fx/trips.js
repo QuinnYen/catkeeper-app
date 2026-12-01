@@ -35,6 +35,15 @@ export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode,
   return { ok: true, data: { name: trimmed, currency, homeCurrency, statsMode: mode, countInStats: mode === 'count', ...(b.value != null && { budget: b.value }), ...(group && { groupId: group }) } }
 }
 
+/**
+ * 記帳面板「旅程」下拉可選的旅程：未刪除的旅程（新到舊）。
+ * currentId 是這筆帳目原本的旅程：它在垃圾桶或找不到時 missingCurrent 為 true，面板要多留一個選項，編輯時才不會被默默改掉。
+ */
+export const selectableTrips = (trips, currentId) => {
+  const list = liveTrips(trips)
+  return { list, missingCurrent: !!currentId && !list.some((t) => t.id === currentId) }
+}
+
 // 旅程的母國貨幣：沒存（舊旅程）就是帳本的統計幣別
 export const tripHome = (trip, base) => (validCode(trip?.homeCurrency) ? trip.homeCurrency : base)
 

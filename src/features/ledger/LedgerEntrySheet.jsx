@@ -15,6 +15,8 @@ import { readLastUsed, writeLastUsed, pickEntryDefaults } from './prefs'
 import { NOTE_MAX } from './constants'
 import { todayStr, weekdayOf } from './dates'
 import BackClose from '../../components/BackClose'
+import { selectableTrips } from '../fx/trips'
+import { tripMode } from './summary'
 
 const accountLabel = (a) => `${a.name} (${a.currency})`
 
@@ -220,7 +222,19 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
     accountDiff && accountValue != null && t('ledger.entry.convDeduct', { amount: fmt.money(accountValue, account.currency) }),
     toDiff && toValue != null && t('ledger.entry.convTo', { amount: fmt.money(toValue, toAccount.currency) }),
   ].filter(Boolean)
-  const tripName = d.tripId ? trips.find((x) => x.id === d.tripId)?.name : null // 旅程帳目標示是哪一趟
+  // 旅程欄位：只在支出與收入顯示（轉帳原有的旅程保留不動）；沒有任何旅程、這筆也沒歸旅程時整個不顯示
+  const tripChoices = selectableTrips(trips, d.tripId)
+  const showTrip = !transfer && (tripChoices.list.length > 0 || !!d.tripId)
+  const pickedTrip = d.tripId ? trips.find((x) => x.id === d.tripId && !x.deletedAt) : null
+  // 還沒手動改過幣別時，歸到旅程就用旅行地貨幣，拿掉旅程就回到帳戶幣別（和匯率頁一致）
+  const pickTrip = (id) => setD((prev) => {
+    const trip = id ? trips.find((x) => x.id === id) : null
+    const next = { ...prev }
+    delete next.tripId // 拿掉旅程要真的移除欄位，儲存時才不會留下 tripId
+    if (id) next.tripId = id
+    if (!prev.currencyTouched) next.currency = trip?.currency ?? selectable.find((a) => a.id === prev.accountId)?.currency ?? prev.currency
+    return next
+  })
 
   return (
     <>
@@ -242,8 +256,6 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
           </div>
           <button type="button" onClick={onClose} aria-label={t('ledger.entry.close')} style={{ width: 32, height: 32, borderRadius: '50%', border: 'none', background: 'var(--cs-soft)', color: 'var(--cs-text-sub)', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}>✕</button>
         </div>
-
-        {tripName && <div style={{ padding: '0 14px 6px', fontSize: 12, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{t('fx.entry.trip', { name: tripName })}</div>}
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
@@ -289,6 +301,24 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
                 </select>
               </label>
             </div>
+          )}
+
+          {/* 第三行：旅程在類別底下，右邊（帳戶底下）留空給之後要加的欄位，備註才不會每加一個就被擠短 */}
+          {showTrip && (
+            <>
+              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                <label style={{ ...fieldBox, flex: 1 }}>
+                  <span style={fieldLabel}>{t('ledger.entry.trip')}</span>
+                  <select value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)} style={selectStyle}>
+                    <option value="">{t('ledger.entry.tripNone')}</option>
+                    {tripChoices.missingCurrent && <option value={d.tripId}>{t('ledger.entry.tripGone')}</option>}
+                    {tripChoices.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </label>
+                <div style={{ flex: 1 }} aria-hidden="true" />
+              </div>
+              {pickedTrip && tripMode(pickedTrip) === 'hidden' && <div role="note" style={{ fontSize: 11.5, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{t('ledger.entry.tripHidden')}</div>}
+            </>
           )}
 
           <textarea

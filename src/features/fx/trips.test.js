@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTripData, liveTrips, tripHome, TRIP_NAME_MAX } from './trips.js'
+import { buildTripData, liveTrips, tripHome, selectableTrips, TRIP_NAME_MAX } from './trips.js'
 
 test('buildTripData：名稱去空白、字數上限；預算選填，沒填就不放欄位', () => {
   assert.deepEqual(buildTripData({ name: '  大分溫泉 ', currency: 'JPY', homeCurrency: 'TWD' }), { ok: true, data: { name: '大分溫泉', currency: 'JPY', homeCurrency: 'TWD', statsMode: 'show', countInStats: false } })
@@ -54,4 +54,16 @@ test('buildTripData：groupId 選填，空字串或太長不放進欄位', () =>
   assert.ok(!('groupId' in g('')))
   assert.ok(!('groupId' in g(undefined)))
   assert.ok(!('groupId' in g('x'.repeat(129))))
+})
+
+test('selectableTrips：排除垃圾桶；目前的旅程不在清單時標 missingCurrent', () => {
+  const trips = [
+    { id: 'a', name: 'A', createdAt: { toMillis: () => 1 } },
+    { id: 'b', name: 'B', createdAt: { toMillis: () => 2 } },
+    { id: 't', name: 'T', deletedAt: { toMillis: () => 9 }, createdAt: { toMillis: () => 3 } },
+  ]
+  assert.deepEqual(selectableTrips(trips, undefined), { list: [trips[1], trips[0]], missingCurrent: false })
+  assert.equal(selectableTrips(trips, 'a').missingCurrent, false)
+  assert.equal(selectableTrips(trips, 't').missingCurrent, true) // 在垃圾桶
+  assert.equal(selectableTrips(trips, 'ghost').missingCurrent, true) // 找不到
 })
