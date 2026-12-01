@@ -1,10 +1,13 @@
-// 開啟帳本時同步連結的群組：每個群組同一次使用只自動同步一次，之後靠 refresh() 手動重新整理。
+// 開啟帳本時同步連結的群組：每個群組同一次使用只自動同步一次，而且距離這台裝置上次成功同步不到 10 分鐘就跳過（見 syncInterval.js，省讀取）；
+// refresh() 手動重新整理一律同步。
 // 無法讀取的群組（已退出或已刪除）不動現有快照帳目，只回報給畫面提示。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { syncGroup } from './groupSync'
+import { shouldSyncGroup, readLastSync, writeLastSync, markGroupChanged } from './syncInterval'
 
 export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnreadable }) => {
   const done = useRef(new Set())
+  const forceRef = useRef(false) // 手動重新整理：這一輪不看時間間隔
   const latest = useRef({ accounts, categories, onUnreadable })
   useEffect(() => { latest.current = { accounts, categories, onUnreadable } })
   const [state, setState] = useState({ scope: '', syncing: false, unreadable: [], ratePending: false, scanned: {} })
@@ -14,9 +17,14 @@ export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnre
 
   useEffect(() => {
     if (!links || !ledger || !ready) return
-    const todo = links.filter((l) => l.linkedAt && !done.current.has(`${scope}/${l.id}`))
+    const candidates = links.filter((l) => l.linkedAt && !done.current.has(`${scope}/${l.id}`))
+    if (candidates.length === 0) return
+    candidates.forEach((l) => done.current.add(`${scope}/${l.id}`))
+    const force = forceRef.current
+    forceRef.current = false
+    const now = Date.now()
+    const todo = candidates.filter((l) => shouldSyncGroup({ lastAt: readLastSync(localStorage, uid, ledger.id, l.id), now, force }))
     if (todo.length === 0) return
-    todo.forEach((l) => done.current.add(`${scope}/${l.id}`))
     ;(async () => {
       setState((s) => ({ ...(s.scope === scope ? s : { unreadable: [], ratePending: false, scanned: {} }), scope, syncing: true }))
       const unreadable = []
@@ -26,7 +34,10 @@ export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnre
       const results = await Promise.all(todo.map(async (link) => {
         try {
           const snapshotAccount = latest.current.accounts.find((a) => a.id === `snap_${link.id}`)
-          return { link, r: await syncGroup({ uid, ledger, link, snapshotAccount, categories: latest.current.categories }) }
+          const r = await syncGroup({ uid, ledger, link, snapshotAccount, categories: latest.current.categories })
+          // 讀得到、匯率也齊了才記時間；讀不到的群組與缺匯率的這次不記，下次開記帳還會再試
+          if (r.status === 'ok' && !r.ratePending) writeLastSync(localStorage, uid, ledger.id, link.id, Date.now())
+          return { link, r }
         } catch (e) {
           console.error('Group sync failed', e)
           done.current.delete(`${scope}/${link.id}`) // 失敗的下次重新整理再試
@@ -47,9 +58,14 @@ export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnre
 
   const refresh = useCallback(() => {
     for (const key of [...done.current]) if (key.startsWith(`${scope}/`)) done.current.delete(key)
+    forceRef.current = true
     setTick((n) => n + 1)
   }, [scope])
-  const forget = useCallback((groupId) => done.current.delete(`${scope}/${groupId}`), [scope])
+  // 連結、取消連結、匯入帳戶之後：讓這個群組下次一定同步（也清掉時間間隔的紀錄）
+  const forget = useCallback((groupId) => {
+    done.current.delete(`${scope}/${groupId}`)
+    markGroupChanged(localStorage, groupId)
+  }, [scope])
 
   // 回傳值要穩定（內容沒變就是同一個物件）：它會放進 LedgerContext，每次都換新的話，Provider 每重畫一次，所有 useLedger() 的畫面都會跟著重畫
   return useMemo(

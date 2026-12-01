@@ -19,6 +19,7 @@ import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
 import { ROUTES } from '../routes'
+import { markGroupChanged } from '../features/ledger/syncInterval'
 
 const AddExpensePage = () => {
   const { id } = useParams()
@@ -233,6 +234,7 @@ const AddExpensePage = () => {
         ...countDelta,
       })
       await batch.commit()
+      markGroupChanged(localStorage, id) // 個人帳本的群組同步時間間隔作廢，下次開記帳就同步
 
       try {
         const receiptPath = await uploadReceipt(docRef.id)
