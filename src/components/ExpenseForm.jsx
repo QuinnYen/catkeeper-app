@@ -247,6 +247,7 @@ const ExpenseForm = ({
           {showCalc && (
             <CalculatorModal
               initial={amount}
+              currency={currency}
               onConfirm={v => { setAmount(v); setShowCalc(false) }}
               onClose={() => setShowCalc(false)}
             />

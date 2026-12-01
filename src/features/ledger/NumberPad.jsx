@@ -1,4 +1,4 @@
-// 記帳面板的常駐數字鍵盤：0–9、小數點、⌫、＋−×÷。按鍵規則在 expression.js 的 pressKey。
+// 記帳面板的常駐數字鍵盤：0–9、小數點、⌫、＋−×÷。按鍵規則在 components/calculator/expression.js 的 pressKey。
 import { useI18n } from '../../i18n/I18nProvider'
 
 const KEYS = [

@@ -1,5 +1,5 @@
 // 匯率計算機的鍵盤（截圖版面）：收據（記帳）、C、⌫、÷ / 7 8 9 × / 4 5 6 − / 1 2 3 + / 00 0 . ＝。
-// 算式規則在 ledger/expression.js；這裡只負責把按鍵交給 onKey，收據鍵交給 onRecord。
+// 算式規則在 components/calculator/expression.js；這裡只負責把按鍵交給 onKey，收據鍵交給 onRecord。
 import { Receipt } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 
