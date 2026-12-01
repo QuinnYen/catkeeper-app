@@ -1,6 +1,6 @@
 # P21 改名「貓掌櫃 CatKeeper」、自訂網域與 Google OAuth 品牌驗證
 
-日期：2026-11-30　狀態：**進行中**（網域已購買；程式碼尚未改動，等使用者確認改動清單）
+日期：2026-11-30　狀態：**已完成並送審**（程式碼、網域、外部設定都已完成；等 Google 驗證團隊審核，信件通知結果）
 
 目標：通過 Google OAuth 品牌驗證，並提高 SEO。**驗證卡在網域**：首頁與隱私權政策放在 `catsplit-app.web.app`，這是 Firebase 提供的子網域，Google 認定為第三方代管平台，無法證明網域屬於我們。同時因為已有四大功能（記帳、分帳、目標、匯率），「貓咪分帳」名稱只涵蓋其中之一，趁還沒送審一起改名。
 
@@ -111,3 +111,23 @@ LINE Login 頻道、LIFF 應用程式、官方帳號名稱與歡迎訊息（`doc
 
 - 分享預覽圖：現在用方形的 `icon-512.png`，可另外做 1200×630 的橫式封面。
 - 商標與同名 App 檢查：上線前到 Google Play、App Store、Google 搜尋「CatKeeper」確認。
+
+## 完成紀錄（2026-12-01）
+
+- 改名「貓掌櫃 CatKeeper」與換網域 `catkeeper.org` 的程式碼已部署（`c80e9dc`），about 頁補齊四大功能，條款日期更新為 2026-11-30。
+- 外部設定全部完成：Firebase Hosting 自訂網域（接完要重新部署一次才生效）、Firebase Auth 授權網域、Google OAuth JavaScript 來源、Firebase 網頁 API 金鑰 referrer、LINE Callback URL 與 LIFF 端點、App Check 網域、LINE 頻道／LIFF／官方帳號名稱。
+- Google Search Console 以網域資源驗證 `catkeeper.org`；Sitemap 要填**完整網址** `https://catkeeper.org/sitemap.xml`（網域資源不接受相對路徑），提交成功。
+- Storage CORS 已用 Cloud Shell 套用（`gcloud storage buckets update gs://catsplit-app.firebasestorage.app --cors-file=...`），收據與封面圖在新網域測試正常。
+- 實測：Google 登入、LINE 登入（外部瀏覽器與 LINE App 內）皆正常。
+- OAuth 同意畫面已更新（名稱、首頁、隱私權政策、服務條款、已授權網域）並送出驗證，同時回信給驗證團隊。
+
+## 待辦（審核通過後）
+
+- 等 Google 驗證團隊信件；**審核期間不要改首頁、隱私權政策網址與應用程式名稱**，改了會重新審核。
+- 審核通過後清理 `catsplit-app.web.app`（預設網址無法刪除，只清設定）：
+  - `functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`（再重新套用）、`functions/bind.test.js` 的舊網址案例。
+  - Firebase 網頁 API 金鑰的 HTTP 參照網址、Google OAuth JavaScript 來源、Firebase Auth 授權網域、LINE Callback URL 中的舊網址。
+  - **不可刪 `catsplit-app.firebaseapp.com`**：Firebase Auth 的登入網域（`VITE_FIREBASE_AUTH_DOMAIN`）用的是它。
+  - 可選：在 `index.html` 加判斷，網址是舊網域時導向 `catkeeper.org`。
+- 還沒換的素材：`docs/images/` 的 `catsplit-*` 截圖與橫幅、`Line_welcome.png`、1200×630 的橫式分享預覽圖（目前用方形 `icon-512.png`）。
+- 上線前檢查：到 Google Play、App Store、Google 搜尋「CatKeeper」確認沒有同名 App 或商標問題。
