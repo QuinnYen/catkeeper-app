@@ -50,7 +50,11 @@
 | LINE Developers → LINE Login → Callback URL | `https://catkeeper.org/auth/callback` |
 | LINE Developers → LIFF → 端點網址 | 改成 `https://catkeeper.org/`（LIFF 只能填一個端點，改前確認可用新網域測試；必要時另建一個測試用 LIFF） |
 | Firebase App Check（reCAPTCHA v3）→ 網域清單 | `catkeeper.org`（漏了會讓所有 Firestore 請求被擋） |
-| Storage CORS | 見階段 3 的 `storage-cors.json`，改完用 `gsutil cors set` 重新套用 |
+| **Firebase 網頁 API 金鑰（Cloud Console → API 與服務 → 憑證，名稱類似 Browser key）→ 應用程式限制（HTTP 參照網址）** | `https://catkeeper.org/*`。**漏了會讓 `signInWithCustomToken` 回 403（`auth/requests-from-referer-...-are-blocked`），Google 與 LINE 登入都失敗**（2026-11-30 實測踩到） |
+| 雲端函式 CORS（`functions/index.js` 的 `ALLOWED_ORIGINS`） | 程式碼，已新增 `https://catkeeper.org`（`2a95a4a`），要部署後才生效 |
+| Storage CORS | 見階段 3 的 `storage-cors.json`（已新增網域），要用 `gsutil cors set` 套用才生效；影響收據與封面圖在新網域的顯示 |
+
+**進度（2026-11-30）**：階段 1、階段 2（除 LIFF 端點與 Storage CORS 套用）已完成；`https://catkeeper.org` 上 Google 登入與 LINE 登入（外部瀏覽器）實測成功。接網域後 Firebase 顯示「已連結」但網站仍 Site Not Found，**重新部署一次（重跑 Actions）後才生效**。Google 登入彈窗的 `Cross-Origin-Opener-Policy ... postMessage` 警告是 Google 腳本產生的，可忽略；啟動時對 `verifyLiffToken` 的 GET 405 也是刻意的喚醒請求（`AppContext.jsx` 約 205 行），不是錯誤。
 
 **登入流程已經用 `window.location.origin` 組 redirect URI**（`src/context/AppContext.jsx:85`、`:274`、`:311`），所以程式碼不用為了登入改網域，只要外部設定加好。
 
