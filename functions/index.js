@@ -27,8 +27,9 @@ const GOOGLE_CLIENT_ID = '210729139240-84a2bkkvtklu8qkj0fqhrgh9qu8l8goi.apps.goo
 const googleClient = new OAuth2Client()
 const LINE_CHANNEL_SECRET = defineSecret('LINE_CHANNEL_SECRET')
 
+// catsplit-app.firebaseapp.com 是 Firebase Auth 的登入網域（VITE_FIREBASE_AUTH_DOMAIN），不能刪；localhost 給本機模擬器（同一份函式程式碼）用。
+// 舊網域 catsplit-app.web.app 已移除（2026-12）：index.html 會把舊網域的連結導到 catkeeper.org
 const ALLOWED_ORIGINS = new Set([
-  'https://catsplit-app.web.app',
   'https://catsplit-app.firebaseapp.com',
   'https://catkeeper.org',
   'http://localhost:5173',

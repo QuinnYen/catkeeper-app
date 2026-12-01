@@ -124,7 +124,7 @@ LINE Login 頻道、LIFF 應用程式、官方帳號名稱與歡迎訊息（`doc
 ## 待辦（審核通過後）
 
 - 等 Google 驗證團隊信件；**審核期間不要改首頁、隱私權政策網址與應用程式名稱**，改了會重新審核。
-- 審核通過後清理 `catsplit-app.web.app`（預設網址無法刪除，只清設定）：
+- **（2026-12 已做程式碼部分：`ALLOWED_ORIGINS`、`storage-cors.json`、`bind.test.js`、`index.html` 導向；Storage CORS 重新套用與 Google／Firebase／LINE 外部設定的移除由使用者做，見 `docs/guides/operations.md`）** 審核通過後清理 `catsplit-app.web.app`（預設網址無法刪除，只清設定）：
   - `functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`（再重新套用）、`functions/bind.test.js` 的舊網址案例。
   - Firebase 網頁 API 金鑰的 HTTP 參照網址、Google OAuth JavaScript 來源、Firebase Auth 授權網域、LINE Callback URL 中的舊網址。
   - **不可刪 `catsplit-app.firebaseapp.com`**：Firebase Auth 的登入網域（`VITE_FIREBASE_AUTH_DOMAIN`）用的是它。

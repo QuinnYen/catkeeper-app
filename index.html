@@ -25,8 +25,8 @@
     <meta property="og:image" content="https://catkeeper.org/icon-512.png" />
     <meta name="twitter:card" content="summary" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":["zh-Hant","en"],"description":"免費的多人分帳與個人記帳工具，支援多幣別與最少轉帳次數的結算建議。","image":"https://catkeeper.org/icon-512.png","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}}</script>
-    <!-- 分享連結 /s/:id（含 LIFF 帶回來的 liff.state）在 App 載入前換回 /group/:id -->
-    <script>(function(){var l=location,p=l.pathname,u=new URLSearchParams(l.search),s=u.get('liff.state'),c=0;if(s&&s.indexOf('/s/')===0){u.set('liff.state','/group/'+s.slice(3));c=1}if(p.indexOf('/s/')===0){p='/group/'+p.slice(3);c=1}if(c){var q=u.toString();history.replaceState(null,'',p+(q?'?'+q:'')+l.hash)}})()</script>
+    <!-- 舊網域 catsplit-app.web.app 的連結（LINE 聊天室裡舊的邀請連結）導到 catkeeper.org；分享連結 /s/:id（含 LIFF 帶回來的 liff.state）在 App 載入前換回 /group/:id -->
+    <script>(function(){var l=location;if(l.hostname==='catsplit-app.web.app'){l.replace('https://catkeeper.org'+l.pathname+l.search+l.hash);return}var p=l.pathname,u=new URLSearchParams(l.search),s=u.get('liff.state'),c=0;if(s&&s.indexOf('/s/')===0){u.set('liff.state','/group/'+s.slice(3));c=1}if(p.indexOf('/s/')===0){p='/group/'+p.slice(3);c=1}if(c){var q=u.toString();history.replaceState(null,'',p+(q?'?'+q:'')+l.hash)}})()</script>
     <!-- 畫面繪製前先設好主題，避免深色使用者載入時閃白。邏輯同 src/theme/theme.js 的 resolveTheme，修改時兩處要同步 -->
     <script>(function(){var m=null;try{m=localStorage.getItem('cs-theme')}catch(e){}var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'})()</script>
     <!-- 開機畫面：JS 載入前顯示，位置、大小、底色與 App 的 LoadingScreen（src/App.jsx）一致，載入完成後 React 取代 #root，畫面不會跳動。

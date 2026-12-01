@@ -6,7 +6,7 @@ import {
   MERGE_PREVIEW_TTL_MS, MERGE_PREVIEW_RECORD_TTL_MS,
 } from './bind.js'
 
-const ORIGINS = ['https://catsplit-app.web.app', 'https://catkeeper.org', 'http://localhost:5173']
+const ORIGINS = ['https://catsplit-app.firebaseapp.com', 'https://catkeeper.org', 'http://localhost:5173']
 const LINE = 'U' + 'a'.repeat(32)
 const OTHER_LINE = 'U' + 'b'.repeat(32)
 const G_UID = 'u_00000000000000000001'
@@ -17,10 +17,6 @@ const G_UID2 = 'u_00000000000000000002'
 test('parseBindRequest：三種合法形狀', () => {
   assert.deepEqual(parseBindRequest({ provider: 'google', idToken: 'abc' }, { allowedOrigins: ORIGINS }), { provider: 'google', idToken: 'abc' })
   assert.deepEqual(parseBindRequest({ provider: 'line', liffIdToken: 'abc' }, { allowedOrigins: ORIGINS }), { provider: 'line', liffIdToken: 'abc' })
-  assert.deepEqual(
-    parseBindRequest({ provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app/auth/callback' }, { allowedOrigins: ORIGINS }),
-    { provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app/auth/callback' },
-  )
   assert.deepEqual(
     parseBindRequest({ provider: 'line', code: 'c', redirectUri: 'https://catkeeper.org/auth/callback' }, { allowedOrigins: ORIGINS }),
     { provider: 'line', code: 'c', redirectUri: 'https://catkeeper.org/auth/callback' },
@@ -37,8 +33,9 @@ test('parseBindRequest：其他形狀、過長、非我們網域的 redirectUri 
   bad({ provider: 'google', idToken: 123 })
   bad({ provider: 'line', code: 'c' })
   bad({ provider: 'line', code: 'c', redirectUri: 'https://evil.example/auth/callback' })
-  bad({ provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app/other' })
-  bad({ provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app.evil.example/auth/callback' })
+  bad({ provider: 'line', code: 'c', redirectUri: 'https://catkeeper.org/other' })
+  bad({ provider: 'line', code: 'c', redirectUri: 'https://catkeeper.org.evil.example/auth/callback' })
+  bad({ provider: 'line', code: 'c', redirectUri: 'https://catsplit-app.web.app/auth/callback' }) // 舊網域已移除
 })
 
 test('isFreshProof：十分鐘內有效，太舊、沒有 iat、來自未來太久都不行', () => {

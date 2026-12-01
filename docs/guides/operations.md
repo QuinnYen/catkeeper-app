@@ -123,7 +123,7 @@ node scripts/check-aggregates.mjs --project demo-catsplit
 Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` 驗證，**不使用 Firebase Authentication 的 Google 提供者**，所以不需要在 Firebase Console 開啟 Google 登入，也不需要用戶端密鑰。
 
 - **OAuth 用戶端 ID**：在 Google Cloud Console（專案 `catsplit-app`）→ API 與服務 → 憑證建立「網頁應用程式」類型的 OAuth 用戶端。用戶端 ID 不是機密，直接寫在 `functions/index.js` 的 `GOOGLE_CLIENT_ID` 與 `src/config/google.js`，兩處必須相同（後端用它當 audience 驗證 token）。
-- **已授權的 JavaScript 來源**：`https://catsplit-app.web.app`、`https://catsplit-app.firebaseapp.com`、`http://localhost:5173`；重新導向 URI 留空。
+- **已授權的 JavaScript 來源**：`https://catkeeper.org`、`https://catsplit-app.firebaseapp.com`、`http://localhost:5173`（舊網域 `catsplit-app.web.app` 已清理，見下）；重新導向 URI 留空。
 - **OAuth 同意畫面**：使用者類型「外部」，只用 `openid`、`email`、`profile`；**發布狀態必須是「正式版」**，停在「測試中」時只有手動加入的測試使用者能登入。
 - 登入畫面在 LINE 內建瀏覽器不顯示 Google 按鈕（常被擋）。
 - PR 預覽網址（`catsplit-app--pr-…web.app`）不在授權來源裡，而且預覽只部署 hosting，所以 Google 登入只能在合併部署後的正式網站實測。
@@ -192,7 +192,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - **不要在全站加 `X-Frame-Options` 或 `frame-ancestors`**：Firebase Auth 的 `/__/auth/iframe` 由同一個 Hosting 提供，會被 `authDomain`（`firebaseapp.com`）的另一個網域嵌入，擋掉會讓登入壞掉。要做防點擊劫持，等 CSP 用 Report-Only 驗證過，再只對 App 的 HTML 路由設定。`/s/**` 由雲端函式回應，這些標頭不一定會套用到它。
 - 目前**還沒有 CSP**；規劃見資安盤點（先外部化 `index.html` 的內嵌腳本與樣式，再用 `Content-Security-Policy-Report-Only` 驗證）。
 
-**資安小修（2026-12）**：`storage.rules` 的 `isImage` 不接受 `image/svg+xml`（可內嵌腳本；其餘 `image/*` 照舊）；`sharePage` 組預覽 HTML 改用 `sharePreview.js` 的 `injectPreview`（`String.replace` 的取代字串要用函式，否則群組名稱含 `$&` 之類會把整份文件塞進標題）；「刪除我的資料」（`deleteMyData`）一併刪 `users/{uid}/settings/fx`。**`ALLOWED_ORIGINS` 與 `storage-cors.json` 裡的舊網域 `catsplit-app.web.app`、`http://localhost:5173` 先沒動**：舊網域可能還在 LINE 聊天室的邀請連結、LINE Callback URL 與 LIFF 端點裡，移除前要先確認外部設定都已換成 `catkeeper.org`。
+**資安小修（2026-12）**：`storage.rules` 的 `isImage` 不接受 `image/svg+xml`（可內嵌腳本；其餘 `image/*` 照舊）；`sharePage` 組預覽 HTML 改用 `sharePreview.js` 的 `injectPreview`（`String.replace` 的取代字串要用函式，否則群組名稱含 `$&` 之類會把整份文件塞進標題）；「刪除我的資料」（`deleteMyData`）一併刪 `users/{uid}/settings/fx`。**舊網域 `catsplit-app.web.app` 已清理**（LINE Callback URL 與 LIFF 端點已確認是 `catkeeper.org`）：`functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`、`bind.test.js` 都移除了它；`index.html` 第一段內嵌腳本會把舊網域的任何網址（含 LINE 聊天室裡舊的邀請連結 `/group/…`、`/s/…`）導到 `https://catkeeper.org` 同一路徑，所以舊連結仍可用。**保留**：`catsplit-app.firebaseapp.com`（Firebase Auth 的登入網域，`VITE_FIREBASE_AUTH_DOMAIN`）、`http://localhost:5173`（本機模擬器跑的是同一份函式程式碼）。**Storage CORS 要手動重新套用**（改檔案不會生效）：Cloud Shell 執行 `gcloud storage buckets update gs://catsplit-app.firebasestorage.app --cors-file=storage-cors.json`。Google Cloud Console 的外部設定（OAuth 已授權的 JavaScript 來源、Firebase 網頁 API 金鑰的 HTTP referrer、Firebase Auth 已授權網域）裡的舊網域要由你自己移除。
 
 **尚未完成**
 
