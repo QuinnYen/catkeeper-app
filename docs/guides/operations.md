@@ -136,6 +136,8 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 2. `scripts/storage/storage-cors.json`，並重新執行上面的指令
 3. LINE Developers 後台的 LIFF Endpoint URL 與 LINE Login Callback URL
 4. Google Cloud Console 的 OAuth 用戶端「已授權的 JavaScript 來源」
+5. Firebase Auth →「授權網域」、Firebase 網頁 API 金鑰（Cloud Console → API 與服務 → 憑證）的「HTTP 參照網址」限制、App Check（reCAPTCHA）的網域清單。**API 金鑰漏了會讓 `signInWithCustomToken` 回 403，Google 與 LINE 登入都失敗**
+6. 接上自訂網域後要**重新部署一次**才會真的提供網站（接完直接開會顯示 Site Not Found）
 
 ## 備份與用量
 
