@@ -1,66 +1,118 @@
-# P22 強化搜尋排名（SEO）：靜態教學頁與效能
+# P22 強化搜尋排名（SEO）：說明與教學靜態網站（`/learn/`）
 
-日期：2026-12-01　狀態：**[ ] 未開始**（只有規劃，尚未動手；由使用者控制進度）
+日期：2026-12-01（2026-12-02 改版）　狀態：**[ ] 未開始**（只有規劃，尚未動手；由使用者控制進度）
 
-目標：讓搜尋「旅遊分帳」「多人分帳」「室友分攤」等通用詞的人，有機會在 Google 找到貓掌櫃。品牌詞（「貓掌櫃」「CatKeeper」）本來就容易排前面，**真正要爭取的是通用詞**；這需要內容與時間，沒有任何方法能保證名次。
+目標：讓搜尋「旅遊分帳」「多人分帳」「室友分攤」等通用詞的人，有機會在 Google 找到貓掌櫃；同時讓現有使用者有地方查「這個功能怎麼用」。品牌詞（「貓掌櫃」「CatKeeper」）本來就容易排前面，**真正要爭取的是通用詞**；這需要內容與時間，沒有任何方法能保證名次。
 
-## 現況（2026-12-01 盤點）
+## 現況（2026-12-02 盤點）
 
-- 已有：`title`、`description`、`canonical`、Open Graph、`WebApplication` 結構化資料、`robots.txt`、`sitemap.xml`、中英文 `about` 頁與 hreflang（P21 完成）。
-- Google Search Console 已設定完成（使用者確認）。
+- 已有：`title`、`description`、`canonical`、Open Graph、`WebApplication` 結構化資料、`robots.txt`、`sitemap.xml`、中英文 `about` 頁與 hreflang（P21 完成）。Google Search Console 已設定完成。
 - 首頁是 SPA（React + Vite），`#root` 內有靜態文字，但可被索引的**實質內容只有** `about.html`、`about.en.html`、`terms.html`、`privacy.html`。搜尋者會用的關鍵字，目前沒有任何頁面對應。
-- Firebase Hosting 會先提供 `public/` 內存在的檔案，再套用 `**` → `index.html` 的 rewrite，所以新增靜態 HTML 到 `public/` **不需要改 `firebase.json`**（除非要設快取標頭）。
+- **`about.html` 有兩個問題**（使用者指出）：
+  1. **入口太少**：App 內只有登入頁底部一個小連結（`src/App.jsx:132`，登入後就看不到），另外是首頁靜態區（`index.html:48`）與 README。一般使用者幾乎找不到。
+  2. **內容太像 AI 寫的**：標語「一次搞定」、泛泛的功能條列，沒有實際操作與畫面，既不像說明書也不像教學。
+- Firebase Hosting 會先提供 `public/` 內存在的檔案，再套用 `**` → `index.html` 的 rewrite，所以新增靜態 HTML 到 `public/` **不需要改 `firebase.json`**。
 - 使用者已跑過 PageSpeed Insights，但**結果尚未提供**（見最後「回傳 PageSpeed 結果」）。
 
 ## 已決定
 
-- 先做**靜態教學頁**，放 `public/guides/`，純 HTML + 內嵌 CSS（沿用 `about.html` 的樣式與 header／footer），不進 React，不增加 JS。
+- **做成一個說明＋教學的靜態網站**，放 `public/learn/`，取代現有的 `about.html` 當作對外的產品介紹與說明。純 HTML + 一份共用 CSS，**不進 React、不增加 JS**。
+- 資料夾叫 `learn`（不叫 `guides`），避免與開發文件 `docs/guides/` 混淆。
+- 兩類內容分開寫，各有用途：
+
+  | | 功能說明（`/learn/features/`） | 情境教學（`/learn/` 下的主題頁） |
+  |---|---|---|
+  | 讀者 | 已經在用、或知道要找什麼的人 | 還不認識貓掌櫃、正在搜尋問題的人 |
+  | 寫法 | 這個功能在哪、怎麼操作、有什麼限制 | 從一個真實情境開始，一步步做到結果 |
+  | 搜尋價值 | 品牌詞、功能名稱 | 通用詞（旅遊分帳、室友分攤…） |
+
 - 每頁鎖定**一組**關鍵字，不要一頁塞多個主題。
 - 外部連結與品牌曝光（Product Hunt、PTT、Dcard、Threads 等）**之後再說**，不在本 spec 範圍。
 
-## 第一批頁面（暫定，開工前再確認題目）
+## 網站結構（暫定）
 
-| 檔名 | 主要關鍵字 | 內容重點 |
-|---|---|---|
-| `guides/travel-split.html` | 旅遊分帳、旅行分帳 App | 出國多人花費怎麼記、誰先墊款、最後怎麼結算 |
-| `guides/roommate-split.html` | 室友分攤、合租記帳 | 房租水電網路怎麼分、固定支出怎麼記 |
-| `guides/multi-currency.html` | 多幣別記帳、旅遊匯率換算 | 外幣支出、匯率計算機、實付（含手續費）怎麼處理 |
-| `guides/min-transfers.html` | 最少轉帳次數、分帳怎麼算 | 結算建議的原理，用小例子說明 |
+```
+/learn/                         總覽（首頁）：用途一句話 + 兩大入口（功能說明、情境教學）+ 開始使用
+/learn/travel-split.html        旅遊分帳怎麼算
+/learn/roommate-split.html      室友分攤房租水電
+/learn/multi-currency.html      多幣別旅遊記帳與匯率
+/learn/min-transfers.html       最少轉帳次數：分帳怎麼結算
+/learn/features/ledger.html     個人記帳
+/learn/features/group.html      多人分帳群組
+/learn/features/savings.html    儲蓄目標
+/learn/features/fx.html         匯率計算機
+/learn/faq.html                 常見問題（登入、訪客、資料在哪、收費）
+/learn/en/…                     英文版（是否做見「開工前要確認」）
+```
 
-每頁都要有：
+共用：頁首（logo、功能說明、教學、常見問題、開始使用）、頁尾（條款、隱私權、語言切換）、麵包屑。
+
+## 內容寫法（避免 AI 味）
+
+- **從真實操作寫起**：每頁要有實際截圖（`docs/images/readme/*.webp` 或重新截圖，確認無個人資料），並說明按哪裡、看到什麼。
+- **用具體例子與數字**：「3 人去沖繩，A 先刷了 24,000 日圓機票…」，結果頁面上的金額要和 App 實際算出來的一致（開工時用 App 實測再寫）。
+- **寫限制與取捨**：例如「本服務不處理金流，款項要自己轉」「沒有逐項分帳（P7 尚未做）」。誠實比全是優點更有說服力，也更不像廣告。
+- **禁用空話**：不寫「一次搞定」「輕鬆管理」「強大功能」「全方位」這類沒有資訊的詞；標題直接說這頁能解決什麼。
+- **不寫沒做的功能**；功能改版時要回頭檢查頁面（上線後在 `docs/superpowers/specs/README.md` 的「每項完成時都要做」補一條）。
+- 內文 800 字以上的教學頁才有排名機會；功能說明頁可較短，但要有截圖與步驟。
+
+## 每頁都要有
 
 1. 唯一的 `<title>`（約 30 字內）與 `description`（約 70–100 字），內含主要關鍵字。
-2. 單一 `<h1>`，其下用 `<h2>` 分段；內文 800 字以上，寫給人看，**不堆砌關鍵字**。
-3. 真實的例子與數字（例如「3 人旅遊，A 墊了 3000」），用的是 App 實際做得到的功能；**不寫沒做的功能**。
-4. 「開始使用」按鈕連回 `/`，並在頁尾連到其他教學頁與 `about.html`（內部連結）。
-5. `canonical`、Open Graph、`BreadcrumbList` 結構化資料；有問答段落的頁面加 `FAQPage`（內容必須與頁面可見文字一致）。
-6. 截圖用 `docs/images/readme/*.webp` 或另外轉出的圖，加上有意義的 `alt` 與 `width`／`height`（避免版面位移）。
+2. 單一 `<h1>`，其下用 `<h2>` 分段。
+3. 「開始使用」連回 `/`，頁尾與內文有相關頁的內部連結。
+4. `canonical`、Open Graph、`BreadcrumbList` 結構化資料；有問答段落的頁面加 `FAQPage`（內容必須與頁面可見文字一致）。
+5. 圖片加有意義的 `alt` 與 `width`／`height`（避免版面位移），非首屏圖片 `loading="lazy"`。
+
+## 入口（讓人找得到）
+
+- App 內加「使用說明」入口：設定頁（或側邊／頁尾）連到 `/learn/`；登入頁底部原本的 `login.about` 連結改指 `/learn/`（`src/App.jsx:132`，需動 `src/i18n/zh-TW.js`、`src/i18n/en.js` 的文案）。**`components/UserHeader.jsx` 不要動**（使用者已明確要求）。
+- `index.html` 靜態區（目前 `index.html:48-51`）改連 `/learn/`。
+- `README.md` 的「功能介紹」連結改指 `/learn/`。
+
+## 舊網址處理（`about.html`）
+
+- `about.html`、`about.en.html` 可能已被 Google 收錄，或被 OAuth 審核、外部網站引用，**不能直接刪除**。
+- 做法：在 `firebase.json` 加 **301 永久轉址** `/about.html` → `/learn/`、`/about.en.html` → `/learn/en/`（或英文版總覽）。這是本 spec 唯一要改 `firebase.json` 的地方。
+- 同步更新：`sitemap.xml`（移除舊網址、加入新頁，可補 `lastmod`）、`index.html` 的 `hreflang`、`about` 內的 `canonical`（頁面改為轉址後就不再使用）。
+- **動手前先確認 Google OAuth 品牌驗證使用的首頁網址**是 `https://catkeeper.org/` 而不是 `about.html`；若是後者，轉址後要在 Cloud Console 確認驗證沒有被影響（P21 還在等審核，建議**審核結果出來後再轉址**）。
 
 ## 整體改動清單
 
 | 位置 | 做什麼 |
 |---|---|
-| `public/guides/*.html` | 新增教學頁（第一批 4 頁） |
-| `public/guides/index.html` | 教學總覽頁，列出所有教學並互相連結 |
-| `public/sitemap.xml` | 加入所有新頁；可補 `lastmod` |
-| `public/about.html`、`about.en.html`、`index.html` 靜態區 | 加「使用教學」連結，讓新頁有內部連結進入 |
-| `public/*.html` 共用頁尾 | 加入教學頁連結 |
-| `index.html` 與 `about.html` 的 `og:image`、`twitter:card` | 做一張 1200×630 的分享圖（`public/og-image.png`），`twitter:card` 改 `summary_large_image` |
-| 結構化資料 | 首頁的 `WebApplication` 可補 `screenshot`、`featureList`；加 `Organization`（名稱、網址、logo） |
-| `terms.html`、`privacy.html` | 不動內容；可考慮加 `noindex`？**不加**，Google OAuth 驗證要求它們可被存取 |
+| `public/learn/**` | 新增網站（總覽、功能說明、情境教學、FAQ） |
+| `public/learn/learn.css` | 共用樣式（沿用品牌色 `#FF6B1A`、`#fff8f4`，手機優先） |
+| `public/learn/img/` | 截圖與 `.webp`（先壓縮，單張盡量 100 KB 以下） |
+| `public/sitemap.xml` | 加入所有新頁，移除舊 about 網址 |
+| `firebase.json` | 加 `/about.html`、`/about.en.html` 的 301 轉址（審核通過後） |
+| `src/App.jsx`、`src/i18n/*.js` | 登入頁與設定頁的說明入口 |
+| `index.html`、`README.md` | 連結改指 `/learn/` |
+| `public/og-image.png` | 1200×630 分享圖；`twitter:card` 改 `summary_large_image` |
+| 結構化資料 | 首頁 `WebApplication` 補 `screenshot`、`featureList`；加 `Organization`（名稱、網址、logo） |
+| `terms.html`、`privacy.html` | 內容不動，**也不加 `noindex`**（Google OAuth 驗證要求可被存取）；頁尾補 `/learn/` 連結 |
 
 ## 效能（等 PageSpeed 結果再決定）
 
-可能的項目，**有數據才做**：
+有數據才做：
 
 - LCP：首頁封面圖／字型載入、`boot.css` 是否擋住渲染。
 - 圖片：改 WebP、加尺寸、非首屏圖片 `loading="lazy"`。
-- 未使用的 JS：路由層級的程式碼分割（`React.lazy`）、第三方腳本延後載入。
-- 快取標頭：`public/` 靜態資源（圖片、字型）的長快取。
+- 未使用的 JS：路由層級程式碼分割（`React.lazy`）、第三方腳本延後載入。
+- 快取標頭：`public/` 靜態資源（圖片、CSS）的長快取。
+
+## 建議順序
+
+1. 先做 `/learn/` 骨架（共用 CSS、頁首頁尾、總覽）與**一頁**情境教學（旅遊分帳），確認風格再繼續。
+2. 補其餘 3 頁情境教學，更新 `sitemap.xml`，到 Search Console 要求建立索引。
+3. 做 4 頁功能說明與 FAQ。
+4. 加 App 內入口、改 `index.html`／README 連結。
+5. 等 OAuth 審核通過後，加 `about` 轉址。
+6. 依 PageSpeed 結果做效能調整。
 
 ## 驗收
 
-1. `npm run lint`、`npm test`、`npm run build` 通過；建置後 `dist/guides/` 有所有頁面。
+1. `npm run lint`、`npm test`、`npm run build` 通過；建置後 `dist/learn/` 有所有頁面，轉址正常（`curl -I` 看到 301）。
 2. 每頁用 [Rich Results Test](https://search.google.com/test/rich-results) 檢查結構化資料沒有錯誤。
 3. 手機版 PageSpeed Insights：新頁 Performance、Accessibility、SEO 都在 90 以上。
 4. 在 Search Console「網址檢查」對每個新頁按「要求建立索引」，並重新提交 sitemap。
@@ -70,8 +122,8 @@
 ## 刻意不做 / 風險
 
 - **不買連結、不做關鍵字堆砌、不複製別人的文章**：Google 會懲罰，反而被降權。
-- **不把教學頁做成 React 路由**：爬蟲要等 JS 執行才看得到內容，且會拖慢載入。
-- 內容寫的功能必須和 App 實際行為一致；功能改版時要回頭檢查教學頁。
+- **不把網站做成 React 路由**：爬蟲要等 JS 執行才看得到內容，且會拖慢載入。
+- **不直接刪 `about.html`**：用 301 轉址，並等 OAuth 審核結果。
 - SEO 見效慢：新頁通常要數週才收錄、數月才有穩定名次。短期內看到沒有名次是正常的。
 
 ## 回傳 PageSpeed 結果給 Claude（使用者操作）
@@ -81,12 +133,14 @@
 1. **貼數字與清單**（最簡單）：在報告頁面抄下四個分數（Performance、Accessibility、Best Practices、SEO），以及「Diagnostics／Opportunities」裡列出的項目名稱與建議節省的時間，貼進對話。
 2. **截圖**：報告頁整頁或「Opportunities」區塊截圖，直接拖進對話。
 3. **JSON（最完整）**：用瀏覽器開 `https://pagespeedonline.googleapis.com/pagespeedonline/v5/runPagespeed?url=https://catkeeper.org/&strategy=mobile&category=performance&category=seo&category=accessibility`，把結果存成檔案或貼上關鍵欄位（`lighthouseResult.categories` 與 `lighthouseResult.audits` 中分數低於 0.9 的項目）。
-4. 請標明是 **手機版還是桌機版**，以及測的網址（首頁或 `about.html`）。
+4. 請標明是 **手機版還是桌機版**，以及測的網址。
 
 ## 開工前要確認
 
-- [ ] 第一批 4 個題目是否照上表，或要換／增減。
-- [ ] 教學頁的語氣（口語親切，或較正式）。
-- [ ] 是否同時做英文版（`guides/en/`），或先只做繁中。
-- [ ] 分享圖要自己設計，或由我用現有貓咪圖示與截圖組一張。
+- [ ] 網站結構是否照上面（4 篇情境教學 + 4 篇功能說明 + FAQ），或增減。
+- [ ] 語氣：口語親切，或較正式。
+- [ ] 是否同時做英文版（`/learn/en/`），或先只做繁中。
+- [ ] 截圖：用現有 `docs/images/readme/*.webp`，或由你重新截（建議用示範資料，避免個人資料）。
+- [ ] 分享圖誰來做。
+- [ ] OAuth 品牌驗證使用的首頁網址（決定 `about` 轉址的時機）。
 - [ ] PageSpeed 結果（決定效能項目要不要排進來）。
