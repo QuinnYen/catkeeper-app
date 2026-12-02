@@ -91,6 +91,9 @@ details.faq p{margin:0;padding:0 18px 14px}
  .entries{grid-template-columns:1fr}
  .layout{display:block}
  .topbar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;background:var(--navy);color:#fff;padding:10px 16px}
+ .top-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:400}
+ .top-brand img{border-radius:8px}
+ .top-brand:focus-visible{outline-color:#fff}
  .topbar b{font-size:18px}
  .menu-btn{background:var(--orange);color:var(--navy);font-weight:900;padding:6px 16px;border-radius:10px;cursor:pointer}
  #menu{display:block;position:absolute;opacity:0;pointer-events:none}
