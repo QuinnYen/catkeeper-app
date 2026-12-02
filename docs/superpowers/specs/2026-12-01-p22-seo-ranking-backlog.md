@@ -104,7 +104,9 @@
 
 **2026-12-02 補上**：分享圖 `public/og-image.png`（1200×630，`og:image` 與 `twitter:card=summary_large_image` 已套用到首頁與所有 `/learn/` 頁）；首頁結構化資料改成 `@graph`（`Organization`、`WebSite`、`WebApplication` 含 `screenshot` 與 `featureList`）；教學與說明頁加 `Article`，各頁都有 `BreadcrumbList`，常見問題有 `FAQPage`。
 
-**尚未做**：英文版、PageSpeed 效能調整、步驟用的實際操作截圖（建立群組、記一筆、結算頁）。已知：結算算法是逐步配對，不保證絕對最少（`/learn/min-transfers/` 有說明與反例）。
+**2026-12-02 操作截圖**：用 Firebase 模擬器（auth、firestore）搭配 `vite` 開發模式，以示範資料（沖繩五天、京都五日遊）操作真實畫面後截圖，放在 `public/learn/img/`（`travel-*.webp`、`kyoto-list.webp`），旅遊分帳教學的四個步驟與多幣別教學已使用；截圖用的暫時改名（登入者顯示為「小安」）沒有進版本控制。做法：`npx firebase-tools@13 emulators:start --only auth,firestore --project demo-catsplit`，另開 `VITE_FIREBASE_PROJECT_ID=demo-catsplit npx vite`，Playwright 以手機寬度（390×844、2 倍）操作。
+
+**尚未做**：英文版、PageSpeed 效能調整（建立群組、記一筆、結算頁）。已知：結算算法是逐步配對，不保證絕對最少（`/learn/min-transfers/` 有說明與反例）。
 
 ## 建議順序
 

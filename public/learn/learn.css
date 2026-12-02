@@ -71,6 +71,7 @@ p{margin:0 0 16px}
 .shot{margin:20px 6px 8px 0}
 .shot img{display:block;width:100%;max-width:560px;border:3px solid var(--navy);border-radius:14px;box-shadow:6px 6px 0 var(--navy);background:#fff}
 .shot figcaption{font-size:14px;margin-top:14px}
+.shot.phone img{max-width:300px}
 
 details.faq{background:#fff;border:3px solid var(--navy);border-radius:12px;margin:0 6px 12px 0;box-shadow:4px 4px 0 var(--navy)}
 details.faq summary{padding:12px 48px 12px 18px;font-weight:900;list-style:none;position:relative;cursor:pointer}
