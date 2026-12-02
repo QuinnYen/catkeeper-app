@@ -1,7 +1,7 @@
 {
   "name": "貓掌櫃 CatKeeper",
   "short_name": "貓掌櫃",
-  "description": "貓掌櫃幫你管帳：記帳、分帳、存錢、換匯，一次搞定",
+  "description": "免費的記帳與分帳工具：個人記帳、多人分帳、儲蓄目標、匯率計算機",
   "lang": "zh-Hant",
   "start_url": "/",
   "scope": "/",

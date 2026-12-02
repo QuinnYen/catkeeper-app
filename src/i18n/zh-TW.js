@@ -521,7 +521,7 @@ export default {
   'category.bonus': '獎金',
   'category.investment': '投資',
   'login.invited': '你被邀請加入分帳群組！',
-  'login.tagline': '貓掌櫃幫你管帳：記帳、分帳、存錢、換匯，一次搞定',
+  'login.tagline': '個人記帳、多人分帳、儲蓄目標、匯率計算機',
   'login.consent.pre': '「登入」即表示您同意我們的',
   'login.consent.and': '與',
   'login.consent.post': '。',

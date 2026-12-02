@@ -523,7 +523,7 @@ export default {
   'category.bonus': 'Bonus',
   'category.investment': 'Investment',
   'login.invited': 'You\'ve been invited to join an expense group!',
-  'login.tagline': 'Your cat keeper for money: track, split, save and convert in one place',
+  'login.tagline': 'Personal ledger, group expense splitting, savings goals and a currency calculator',
   'login.consent.pre': 'By signing in, you agree to our',
   'login.consent.and': 'and',
   'login.consent.post': '.',
