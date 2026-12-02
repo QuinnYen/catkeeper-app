@@ -102,7 +102,9 @@
 
 **已上線**：`public/learn/` 共 10 頁，網址不帶 `.html`（資料夾加 `index.html`，例如 `/learn/faq/`），樣式為方案 B「櫃檯」（設計稿在 `docs/superpowers/design/learn-mockups/`），系統字型。總覽、情境教學 4 篇（旅遊分帳、室友分攤、多幣別、最少轉帳）、功能說明 4 篇（多人分帳、個人記帳、儲蓄目標、匯率計算機）、常見問題。App 內入口（頭像選單、登入頁底部）已完成。`about.html` 已刪除並 301 轉址。截圖從 `docs/images/readme/` 轉出，去掉頂端的測試帳號列，放在 `public/learn/img/`。
 
-**尚未做**：英文版、分享圖（1200×630）、首頁結構化資料補強、PageSpeed 效能調整、步驟用的實際操作截圖（建立群組、記一筆、結算頁）。已知：結算算法是逐步配對，不保證絕對最少（`/learn/min-transfers/` 有說明與反例）。
+**2026-12-02 補上**：分享圖 `public/og-image.png`（1200×630，`og:image` 與 `twitter:card=summary_large_image` 已套用到首頁與所有 `/learn/` 頁）；首頁結構化資料改成 `@graph`（`Organization`、`WebSite`、`WebApplication` 含 `screenshot` 與 `featureList`）；教學與說明頁加 `Article`，各頁都有 `BreadcrumbList`，常見問題有 `FAQPage`。
+
+**尚未做**：英文版、PageSpeed 效能調整、步驟用的實際操作截圖（建立群組、記一筆、結算頁）。已知：結算算法是逐步配對，不保證絕對最少（`/learn/min-transfers/` 有說明與反例）。
 
 ## 建議順序
 
