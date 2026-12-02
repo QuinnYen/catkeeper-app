@@ -17,8 +17,8 @@ export const useAccountMenu = (close) => {
   }
   return [
     { Icon: Settings, label: t('group.settings'), onClick: () => { close(); navigate(ROUTES.settings) } },
-    // 說明網站是 public/learn/ 的靜態頁，不在 SPA 路由內，所以用一般連結整頁跳轉
-    { Icon: BookOpen, label: t('group.menu.help'), href: '/learn/' },
+    // 說明網站是 public/learn/ 的靜態頁，不在 SPA 路由內；另開分頁，使用者不會離開正在記的帳。選單項目用 onClick 而不是 href，才能指定另開分頁（不改 UserHeader）
+    { Icon: BookOpen, label: t('group.menu.help'), onClick: () => { close(); window.open('/learn/', '_blank', 'noopener,noreferrer') } },
     { Icon: LineIcon, label: t('group.menu.official'), href: OFFICIAL_ACCOUNT_URL },
     { Icon: LogOut, label: t('home.menu.logout'), onClick: handleLogout },
   ]
