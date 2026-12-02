@@ -59,6 +59,7 @@ export default {
   'group.menu.exporting': '匯出中...',
   'group.menu.edit': '編輯群組',
   'group.menu.official': '官方帳號',
+  'group.menu.help': '使用說明',
   'group.oaBanner': '加入官方帳號好友，從 LINE 就能快速開啟分帳',
   'group.oaBannerAdd': '加入',
   'group.oaBannerClose': '關閉',

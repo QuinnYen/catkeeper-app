@@ -60,6 +60,7 @@ export default {
   'group.menu.exporting': 'Exporting...',
   'group.menu.edit': 'Edit group',
   'group.menu.official': 'Official account',
+  'group.menu.help': 'How to use',
   'group.oaBanner': 'Add our official account to open CatKeeper quickly from LINE',
   'group.oaBannerAdd': 'Add',
   'group.oaBannerClose': 'Close',
