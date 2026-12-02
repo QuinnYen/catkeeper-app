@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分帳怎麼結算：最少轉帳次數的算法｜貓掌櫃</title>
+<meta name="description" content="多人分帳怎麼用最少的轉帳次數還清？用四人範例說明算差額、配對轉帳的步驟、金額取整規則，以及算法不一定絕對最少的情況。">
+<link rel="canonical" href="https://catkeeper.org/learn/min-transfers/">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="貓掌櫃 CatKeeper">
+<meta property="og:title" content="分帳怎麼結算：最少轉帳次數的算法｜貓掌櫃">
+<meta property="og:description" content="多人分帳怎麼用最少的轉帳次數還清？用四人範例說明算差額、配對轉帳的步驟、金額取整規則，以及算法不一定絕對最少的情況。">
+<meta property="og:url" content="https://catkeeper.org/learn/min-transfers/">
+<meta property="og:image" content="https://catkeeper.org/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/learn/learn.css">
+<script type="application/ld+json">[["貓掌櫃","https://catkeeper.org/"],["使用說明","https://catkeeper.org/learn/"],["最少轉帳怎麼結算","https://catkeeper.org/learn/min-transfers/"]]</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到內容</a>
+<input type="checkbox" id="menu" aria-label="展開目錄">
+<header class="topbar"><b>貓掌櫃 使用說明</b><label class="menu-btn" for="menu">目錄</label></header>
+<div class="layout">
+<aside class="side">
+<a class="brand" href="/"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
+<nav aria-label="使用說明目錄">
+<a class="nav" href="/learn/">總覽</a>
+<div class="g">情境教學</div>
+<a class="nav" href="/learn/travel-split/">旅遊分帳怎麼算</a>
+<a class="nav" href="/learn/roommate-split/">室友分攤房租水電</a>
+<a class="nav" href="/learn/multi-currency/">多幣別旅遊記帳</a>
+<a class="nav" href="/learn/min-transfers/" aria-current="page">最少轉帳怎麼結算</a>
+<div class="g">功能說明</div>
+<a class="nav" href="/learn/features/group/">多人分帳群組</a>
+<a class="nav" href="/learn/features/ledger/">個人記帳</a>
+<a class="nav" href="/learn/features/savings/">儲蓄目標</a>
+<a class="nav" href="/learn/features/fx/">匯率計算機</a>
+<div class="g">其他</div>
+<a class="nav" href="/learn/faq/">常見問題</a>
+</nav>
+</aside>
+<main class="main" id="main">
+<div class="content">
+<p class="crumbs"><a href="/learn/">使用說明</a> › 最少轉帳怎麼結算</p>
+<h1>分帳怎麼結算：用最少的轉帳次數還清</h1>
+<p class="lede">四個人互相墊款，如果每一筆花費各自還，可能要轉很多次。貓掌櫃先把所有花費加總成每個人的一個差額，再配對轉帳。</p>
+
+<h2 id="why">為什麼先算差額</h2>
+<p>旅行中 A 幫大家付了機票，B 付了晚餐，C 付了門票。如果「誰欠誰」一筆一筆還，會繞來繞去。其實每個人只在意一件事：自己總共付了多少、應該付多少。兩者相減就是差額，正的代表別人欠他，負的代表他欠別人。</p>
+
+<h2 id="steps">算法的步驟</h2>
+<ol class="steps">
+<li><strong>算出每個人的差額</strong>差額 = 已付 − 應付。所有人的差額加起來一定是 0。</li>
+<li><strong>分成兩組</strong>差額是正的人要收錢，負的人要付錢。</li>
+<li><strong>配對</strong>讓要付最多的人，轉給要收最多的人，金額取兩人差額中較小的那個。</li>
+<li><strong>重複</strong>配對完，有人的差額歸零就從名單拿掉，剩下的繼續配，直到大家都是 0。</li>
+</ol>
+
+<h2 id="case">範例：四個人</h2>
+<div class="tscroll"><table class="ledger">
+<thead><tr><th>人</th><th class="n">差額</th></tr></thead>
+<tbody>
+<tr><td>A</td><td class="n pos">+¥9,000</td></tr>
+<tr><td>B</td><td class="n pos">+¥3,000</td></tr>
+<tr><td>C</td><td class="n neg">−¥5,000</td></tr>
+<tr><td>D</td><td class="n neg">−¥7,000</td></tr>
+</tbody>
+</table></div>
+<p>D 欠最多，A 該收最多，所以 D 先轉 ¥7,000 給 A。A 還差 ¥2,000，由 C 轉給 A；C 剩下的 ¥3,000 轉給 B。三筆轉帳，四個人全部清零。</p>
+<div class="tscroll"><table class="ledger">
+<thead><tr><th>誰轉</th><th>轉給誰</th><th class="n">金額</th></tr></thead>
+<tbody>
+<tr><td>D</td><td>A</td><td class="n">¥7,000</td></tr>
+<tr><td>C</td><td>A</td><td class="n">¥2,000</td></tr>
+<tr><td>C</td><td>B</td><td class="n">¥3,000</td></tr>
+</tbody>
+</table></div>
+<p>轉帳次數最多是「牽涉到的人數減 1」，四個人最多 3 筆。</p>
+
+<h2 id="round">金額怎麼取整</h2>
+<p>金額依基準幣的小數位數取整：日圓、台幣取整數，美元算到分。分帳除不盡的零頭，取整後如果是 0，就不會列成一筆轉帳。照建議全部轉完之後，不會再出現新的建議。</p>
+
+<h2 id="limits">不一定是絕對最少</h2>
+<p>這個算法一步一步配對，次數不會超過人數減 1，多數情況就是最少。但如果差額可以拆成幾個「剛好互相抵銷」的小組，絕對最少的次數會更少，而這個算法不會去找這種拆法，可能多一筆。</p>
+<p>例如六個人的差額是 +¥7,000、+¥4,000、+¥3,000、+¥1,000、−¥7,000、−¥8,000。其中 +¥7,000 和 −¥7,000 剛好互相抵銷，只要 1 筆；其餘四人彼此抵銷，要 3 筆，合計最少 4 筆。系統的建議是 5 筆。多一筆的代價是多轉一次，總金額不會多。</p>
+
+<p class="next">相關：<a href="/learn/travel-split/">旅遊分帳怎麼算</a></p>
+<p><a class="cta" href="/">開始使用</a></p>
+</div>
+<footer class="foot">
+<a href="/privacy.html">隱私權政策</a><a href="/terms.html">使用條款</a><a href="/">進入貓掌櫃</a>
+<p>貓掌櫃 CatKeeper</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
