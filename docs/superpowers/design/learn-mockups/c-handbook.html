@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>貓掌櫃使用說明（方案 C：手冊）</title>
+<meta name="robots" content="noindex">
+
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0}
+img{max-width:100%}
+.tab{position:absolute;opacity:0;pointer-events:none}
+.panel{display:none}
+label.nav,label.entry,label.inline,.menu-btn{cursor:pointer}
+label.inline{text-decoration:underline;text-underline-offset:3px}
+.soon small{display:block;font-size:12px;line-height:1.4}
+.tscroll{overflow-x:auto}
+.ph{margin:16px 0 0}
+.slot{display:grid;place-items:center;text-align:center;font-size:14px;line-height:1.6}
+.slot.phone{aspect-ratio:9/19;max-width:240px}
+.slot.wide{aspect-ratio:16/9;width:100%}
+.slot small{opacity:.8}
+.slot img{display:block;width:100%;height:100%;object-fit:cover}
+details.faq summary{cursor:pointer}
+:focus-visible{outline-offset:3px}
+
+:root{--bg:#fff8f4;--panel:#fff;--text:#2b2420;--sub:#6d5d52;--line:#eadbd0;--orange:#FF6B1A;--link:#b53f00;--tint:rgba(255,107,26,.09);--bezel:#241d19}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1613;--panel:#251d19;--text:#f1e7e0;--sub:#b9a89b;--line:#3a2e27;--link:#ff9a5c;--tint:rgba(255,107,26,.14);--bezel:#0e0b0a}}
+body{background:var(--bg);color:var(--text);font:400 16px/1.9 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:24px 14px 24px 20px}
+.brand{display:flex;gap:10px;align-items:center;color:var(--text);text-decoration:none;margin-bottom:20px}
+.brand img{border-radius:9px;width:34px;height:34px}
+.brand b{display:block;font-size:17px;font-weight:600;line-height:1.3}
+.brand small{font-size:13px;color:var(--sub)}
+.g{font-weight:600;font-size:13px;color:var(--sub);margin:22px 0 4px 12px}
+label.nav{display:block;padding:5px 12px;border-left:2px solid transparent;font-size:15px;line-height:1.7;color:var(--text)}
+label.nav:hover{background:var(--tint)}
+.soon{display:block;padding:5px 12px;border-left:2px solid transparent;font-size:15px;line-height:1.7;color:var(--sub);opacity:.75}
+.soon small{display:inline;margin-left:8px}
+.main{padding:0 clamp(16px,3vw,40px)}
+.panel{padding:48px 0 24px;gap:56px;justify-content:center;grid-template-columns:minmax(0,43rem) 190px}
+.panel>article{min-width:0}
+.toc{position:sticky;top:32px;align-self:start;font-size:14px;line-height:1.6;border-left:1px solid var(--line);padding-left:16px}
+.toc p{margin:0 0 8px;font-weight:600;color:var(--sub)}
+.toc a{display:block;padding:3px 0;color:var(--sub);text-decoration:none}
+.toc a:hover{color:var(--link)}
+h1{font-size:clamp(28px,3.6vw,36px);line-height:1.4;font-weight:700;margin:0 0 16px}
+h2{font-size:22px;line-height:1.5;font-weight:700;margin:48px 0 10px;scroll-margin-top:24px}
+p{margin:0 0 16px}
+.lede{font-size:17px;color:var(--sub)}
+a{color:var(--link)}
+.hero h1{font-size:clamp(30px,4vw,40px)}
+.entries{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0}
+.entry{display:block;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:16px 18px;line-height:1.7;color:var(--sub)}
+.entry:hover{border-color:var(--orange)}
+.entry b{display:block;font-size:17px;font-weight:600;color:var(--text)}
+.note{border-left:3px solid var(--orange);background:var(--tint);padding:10px 16px;margin:24px 0;border-radius:0 6px 6px 0}
+.cta{display:inline-block;background:var(--orange);color:#2b1608;font-weight:600;text-decoration:none;padding:9px 26px;border-radius:8px}
+.cta:hover{filter:brightness(1.06)}
+.ledger{width:100%;border-collapse:collapse;margin:16px 0 24px;font-size:15px;line-height:1.6;min-width:0}
+.ledger th{text-align:left;font-weight:600;color:var(--sub);padding:8px 10px;border-bottom:1px solid var(--text)}
+.ledger td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ledger .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledger th.n{text-align:right}
+.ledger tfoot td{font-weight:600}
+.neg{color:var(--link)}.pos{font-weight:600}
+.steps{list-style:none;counter-reset:s;padding:0;margin:24px 0}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 0 32px 44px;position:relative}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;border:1px solid var(--sub);color:var(--sub);font-size:14px;line-height:26px;text-align:center}
+.steps strong{display:block;font-size:17px;font-weight:600}
+.ph{margin:0}
+.slot{color:var(--sub);background:var(--panel);border:1px dashed var(--sub);border-radius:8px;padding:16px}
+.slot.phone{border:9px solid var(--bezel);border-radius:28px;max-width:210px;position:relative;padding:28px 10px 12px}
+.slot.phone::before{content:"";position:absolute;top:8px;left:50%;width:44px;height:6px;margin-left:-22px;border-radius:3px;background:var(--bezel)}
+figcaption{font-size:14px;color:var(--sub);margin-top:6px}
+details.faq{border-bottom:1px solid var(--line)}
+details.faq summary{padding:12px 0;font-weight:600}
+details.faq p{margin:0 0 16px}
+.next{margin-top:40px}
+.foot{max-width:calc(43rem + 246px);margin:56px auto 0;padding:16px 0 32px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
+.foot a{margin-right:20px}
+:focus-visible{outline:2px solid var(--orange)}
+@media (min-width:1000px){.steps>li:has(.ph){grid-template-columns:minmax(0,1fr) 210px;gap:24px}.steps>li:has(.slot.wide){grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1180px){.panel{grid-template-columns:minmax(0,43rem)}.toc{display:none}.foot{max-width:43rem}}
+@media (max-width:820px){
+ .layout{display:block}
+ .side{position:sticky;z-index:5;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px;overflow-x:auto;background:var(--bg)}
+ .brand{display:none}
+ .side nav{display:flex;align-items:center;white-space:nowrap}
+ .g{margin:0 4px 0 10px;padding-left:10px;border-left:1px solid var(--line);font-size:12px}
+ label.nav{border-left:0;border-bottom:2px solid transparent;padding:4px 10px}
+ .soon{display:none}
+ .panel{padding-top:28px}
+ .entries{grid-template-columns:1fr}
+}
+#t-home:checked ~ .layout .p-home{display:grid}
+#t-home:checked ~ .layout label.nav[for=t-home]{border-left-color:var(--orange);background:var(--tint);font-weight:600;color:var(--link)}
+#t-home:focus-visible ~ .layout label.nav[for=t-home]{outline:2px solid var(--orange)}
+#t-travel:checked ~ .layout .p-travel{display:grid}
+#t-travel:checked ~ .layout label.nav[for=t-travel]{border-left-color:var(--orange);background:var(--tint);font-weight:600;color:var(--link)}
+#t-travel:focus-visible ~ .layout label.nav[for=t-travel]{outline:2px solid var(--orange)}
+#t-group:checked ~ .layout .p-group{display:grid}
+#t-group:checked ~ .layout label.nav[for=t-group]{border-left-color:var(--orange);background:var(--tint);font-weight:600;color:var(--link)}
+#t-group:focus-visible ~ .layout label.nav[for=t-group]{outline:2px solid var(--orange)}
+#t-faq:checked ~ .layout .p-faq{display:grid}
+#t-faq:checked ~ .layout label.nav[for=t-faq]{border-left-color:var(--orange);background:var(--tint);font-weight:600;color:var(--link)}
+#t-faq:focus-visible ~ .layout label.nav[for=t-faq]{outline:2px solid var(--orange)}
+@media (max-width:820px){#t-home:checked ~ .layout label.nav[for=t-home]{border-left-color:transparent;border-bottom-color:var(--orange)}#t-travel:checked ~ .layout label.nav[for=t-travel]{border-left-color:transparent;border-bottom-color:var(--orange)}#t-group:checked ~ .layout label.nav[for=t-group]{border-left-color:transparent;border-bottom-color:var(--orange)}#t-faq:checked ~ .layout label.nav[for=t-faq]{border-left-color:transparent;border-bottom-color:var(--orange)}}
+</style>
+</head>
+<body>
+<input class="tab" type="radio" name="page" id="t-home" aria-label="貓掌櫃使用說明" checked>
+<input class="tab" type="radio" name="page" id="t-travel" aria-label="旅遊分帳怎麼算">
+<input class="tab" type="radio" name="page" id="t-group" aria-label="多人分帳群組">
+<input class="tab" type="radio" name="page" id="t-faq" aria-label="常見問題">
+
+<div class="layout">
+<aside class="side"><a class="brand" href="https://catkeeper.org/"><img src="apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
+<nav aria-label="使用說明目錄">
+  <label class="nav" for="t-home">總覽</label>
+  <div class="g">情境教學</div>
+  <label class="nav" for="t-travel">旅遊分帳怎麼算</label>
+  <span class="soon">室友分攤房租水電<small>籌備中</small></span>
+  <span class="soon">多幣別旅遊記帳<small>籌備中</small></span>
+  <span class="soon">最少轉帳怎麼結算<small>籌備中</small></span>
+  <div class="g">功能說明</div>
+  <label class="nav" for="t-group">多人分帳群組</label>
+  <span class="soon">個人記帳<small>籌備中</small></span>
+  <span class="soon">儲蓄目標<small>籌備中</small></span>
+  <span class="soon">匯率計算機<small>籌備中</small></span>
+  <div class="g">其他</div>
+  <label class="nav" for="t-faq">常見問題</label>
+</nav>
+</aside>
+<main class="main">
+<section class="panel p-home" aria-labelledby="h-home"><article><header class="hero"><h1 id="h-home">貓掌櫃使用說明</h1></header>
+<p class="lede">貓掌櫃是免費的記帳工具，有個人記帳、多人分帳、儲蓄目標和匯率計算機四個功能。這裡的文章分兩種：照著情境一步步做，或是查某個功能怎麼用。</p>
+<div class="entries">
+  <label class="entry" for="t-travel"><b>情境教學</b><span>從一個真實的情境開始，做到算出結果。目前有「旅遊分帳」。</span></label>
+  <label class="entry" for="t-group"><b>功能說明</b><span>功能在哪裡、怎麼操作、有哪些限制。目前有「多人分帳群組」。</span></label>
+</div>
+<aside class="note"><strong>先講清楚：</strong>貓掌櫃只負責記帳和計算，不處理任何金流。算出誰該轉給誰之後，款項要自己用銀行或行動支付轉。</aside>
+<p><a class="cta" href="https://catkeeper.org/">開始使用</a></p>
+</article></section>
+<section class="panel p-travel" aria-labelledby="h-travel">
+<article>
+<h1 id="h-travel">旅遊分帳怎麼算：三個人去沖繩的完整範例</h1>
+<p class="lede">小安、阿豪、Mia 三個人去沖繩五天，機票、租車、晚餐由不同人先付。回國之後，這些帳要怎麼算清楚？這篇用同一個範例，從建立群組做到結算。</p>
+
+<h2 id="t-result">先看結果</h2>
+<p>三個人一共花了 ¥63,000，每人應該負擔 ¥21,000。小安先墊的錢最多，所以只要阿豪轉 ¥3,000、Mia 轉 ¥12,000 給小安，帳就清了。兩筆轉帳，不用每個人互相轉來轉去。</p>
+
+<h2 id="t-case">範例情境</h2>
+<div class="tscroll"><table class="ledger">
+<thead><tr><th>項目</th><th>誰先付</th><th class="n">金額</th><th>分給誰</th></tr></thead>
+<tbody>
+<tr><td>機票</td><td>小安</td><td class="n">¥36,000</td><td>三人均分</td></tr>
+<tr><td>租車</td><td>阿豪</td><td class="n">¥18,000</td><td>三人均分</td></tr>
+<tr><td>晚餐</td><td>Mia</td><td class="n">¥9,000</td><td>三人均分</td></tr>
+</tbody>
+<tfoot><tr><td colspan="2">合計</td><td class="n">¥63,000</td><td>每人 ¥21,000</td></tr></tfoot>
+</table></div>
+<p>把每個人「已經付的」減去「應該付的」，就是他的差額。差額是正的，代表別人欠他；負的，代表他欠別人。</p>
+<div class="tscroll"><table class="ledger">
+<thead><tr><th>人</th><th class="n">已付</th><th class="n">應付</th><th class="n">差額</th></tr></thead>
+<tbody>
+<tr><td>小安</td><td class="n">¥36,000</td><td class="n">¥21,000</td><td class="n pos">+¥15,000</td></tr>
+<tr><td>阿豪</td><td class="n">¥18,000</td><td class="n">¥21,000</td><td class="n neg">−¥3,000</td></tr>
+<tr><td>Mia</td><td class="n">¥9,000</td><td class="n">¥21,000</td><td class="n neg">−¥12,000</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="t-steps">操作步驟</h2>
+<ol class="steps">
+<li><div class="s-body"><strong>建立群組，先選對幣別</strong><p>群組有一個「基準幣」，所有金額都換成它來結算。去沖繩就選日圓。基準幣在建立之後目前沒有更改的介面，建立前先確認。</p></div>
+<figure class="ph"><div class="slot phone" role="img" aria-label="預留圖片：建立群組畫面"><span><b>預留圖片</b><br>建立群組畫面<br><small>直式手機截圖 9:19<br>learn/img/travel-create.webp</small></span></div><figcaption>建立群組畫面</figcaption></figure></li>
+<li><div class="s-body"><strong>邀請同行的朋友</strong><p>把邀請連結貼到旅伴的 LINE 群組。朋友可以用 LINE 或 Google 登入；不想登入的人，輸入名字就能用訪客身分加入。</p></div></li>
+<li><div class="s-body"><strong>每付一筆就記一筆</strong><p>填金額、誰先付、分給誰。這個範例三筆都選「均分」。如果只有部分人參與，可以改用部分均分、份數、百分比或自訂金額。</p></div>
+<figure class="ph"><div class="slot phone" role="img" aria-label="預留圖片：新增支出畫面"><span><b>預留圖片</b><br>新增支出畫面<br><small>直式手機截圖 9:19<br>learn/img/travel-expense.webp</small></span></div><figcaption>新增支出畫面</figcaption></figure></li>
+<li><div class="s-body"><strong>旅行結束，打開結算頁</strong><p>結算頁會列出誰該轉給誰。轉完之後，在 App 裡記錄這筆轉帳，餘額才會跟著更新。</p></div>
+<figure class="ph"><div class="slot wide" role="img" aria-label="預留圖片：結算頁：誰該轉給誰"><span><b>預留圖片</b><br>結算頁：誰該轉給誰<br><small>橫式截圖 16:9<br>learn/img/travel-settle.webp</small></span></div><figcaption>結算頁：誰該轉給誰</figcaption></figure></li>
+</ol>
+
+<h2 id="t-read">結算頁怎麼看</h2>
+<p>每張卡片是一筆建議轉帳：誰轉給誰、轉多少。系統用最少的轉帳次數湊出結果，金額會依基準幣的小數位數取整，日圓取整數，美元算到分。你可以先設定收款方式，朋友轉帳時就知道要轉去哪裡；外幣的帳，每張卡片也能各自選用哪種幣別轉。</p>
+
+<h2 id="t-limits">這個範例沒有處理的事</h2>
+<ul>
+<li>貓掌櫃不處理金流，轉帳要自己用銀行或行動支付完成。</li>
+<li>一筆支出目前只能選一種分帳方式，沒辦法把同一張收據拆成每道菜各自分攤。</li>
+<li>外幣帳目會自動換算匯率；匯率服務暫時連不上時，會抓不到匯率。</li>
+</ul>
+<p class="next">接著看：<label class="inline" for="t-group">多人分帳群組有哪些分帳方式</label></p>
+</article>
+<nav class="toc" aria-label="本頁內容"><p>本頁內容</p>
+<a href="#t-result">先看結果</a><a href="#t-case">範例情境</a><a href="#t-steps">操作步驟</a><a href="#t-read">結算頁怎麼看</a><a href="#t-limits">沒有處理的事</a></nav>
+</section>
+<section class="panel p-group" aria-labelledby="h-group">
+<article>
+<h1 id="h-group">多人分帳群組</h1>
+<p class="lede">一個群組就是一本共用的帳：一趟旅行、一頓聚餐，或一間合租的房子。大家把花費記在同一個地方，系統算出每個人該付多少。</p>
+
+<h2 id="g-create">建立與邀請</h2>
+<p>群組可以設定圖示、底色和封面圖。用邀請連結邀請朋友加入；不想登入的朋友，輸入名字就能以訪客身分加入、一起記帳。</p>
+<figure class="ph"><div class="slot phone" role="img" aria-label="預留圖片：群組頁：支出明細與餘額"><span><b>預留圖片</b><br>群組頁：支出明細與餘額<br><small>直式手機截圖 9:19<br>learn/img/group-home.webp</small></span></div><figcaption>群組頁：支出明細與餘額</figcaption></figure>
+
+<h2 id="g-split">五種分帳方式</h2>
+<p>每一筆支出可以選一種方式決定誰該付多少。</p>
+<div class="tscroll"><table class="ledger">
+<thead><tr><th>方式</th><th>適合的情況</th><th>例子</th></tr></thead>
+<tbody>
+<tr><td>均分</td><td>每個人都有份</td><td>三人吃了 ¥900，每人 ¥300</td></tr>
+<tr><td>部分均分</td><td>只有部分人參與</td><td>兩個人點酒 ¥600，這兩人各 ¥300</td></tr>
+<tr><td>份數</td><td>每個人用的量不同</td><td>住宿 ¥25,000，兩間雙人房各 2 份、一間單人房 1 份，每份 ¥5,000</td></tr>
+<tr><td>百分比</td><td>固定的比例</td><td>房租 ¥30,000，七成與三成：¥21,000 與 ¥9,000</td></tr>
+<tr><td>自訂金額</td><td>每個人金額都不一樣</td><td>各自填入自己的金額</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="g-pay">多人出資與收據</h2>
+<p>一筆支出可以由好幾個人分別出資。每筆支出可以加上類別、備註、日期和收據照片，之後對帳比較好找。</p>
+
+<h2 id="g-budget">預算與統計</h2>
+<p>可以替群組設定總預算，用掉多少會顯示進度並提醒。統計頁整理各類別與每個人的花費，也能匯出 CSV 另外處理。</p>
+<figure class="ph"><div class="slot wide" role="img" aria-label="預留圖片：統計頁"><span><b>預留圖片</b><br>統計頁<br><small>橫式截圖 16:9<br>learn/img/group-stats.webp</small></span></div><figcaption>統計頁</figcaption></figure>
+
+<aside class="note"><strong>兩個限制：</strong>群組的基準幣建立後目前沒有更改的介面；也還不能把同一筆支出拆成逐項分攤。</aside>
+<p class="next">想看完整流程：<label class="inline" for="t-travel">旅遊分帳怎麼算</label></p>
+</article>
+<nav class="toc" aria-label="本頁內容"><p>本頁內容</p>
+<a href="#g-create">建立與邀請</a><a href="#g-split">五種分帳方式</a><a href="#g-pay">多人出資與收據</a><a href="#g-budget">預算與統計</a></nav>
+</section>
+<section class="panel p-faq" aria-labelledby="h-faq">
+<article>
+<h1 id="h-faq">常見問題</h1>
+
+<h2 id="f-money">費用與金流</h2>
+<details class="faq"><summary>要付費嗎？</summary><p>貓掌櫃是免費的記帳工具。</p></details>
+<details class="faq"><summary>會幫我們收錢或轉帳嗎？</summary><p>不會。貓掌櫃只負責記帳與計算，不處理任何金流，款項由使用者之間自行轉帳。你可以設定收款方式，讓朋友轉帳時參考。</p></details>
+
+<h2 id="f-join">加入與登入</h2>
+<details class="faq"><summary>朋友不想註冊也能加入嗎？</summary><p>可以。朋友用邀請連結進來，輸入名字，就能以訪客身分加入群組一起記帳。</p></details>
+<details class="faq"><summary>登入會取得我哪些資料？</summary><p>LINE 登入只取得顯示名稱與頭像，不會取得電話、電子郵件或好友名單。Google 登入只使用帳號識別碼、顯示名稱與頭像，不會儲存電子郵件、電話或聯絡人。</p></details>
+
+<h2 id="f-data">資料與隱私</h2>
+<details class="faq"><summary>誰看得到我的帳？</summary><p>只有同一個群組的成員。帳務資料不會用於廣告，也不會出售給第三方。</p></details>
+<details class="faq"><summary>可以刪除自己的資料嗎？</summary><p>可以，隨時在 App 內刪除。細節請看<a href="https://catkeeper.org/privacy.html">隱私權政策</a>。</p></details>
+
+<h2 id="f-setup">設定</h2>
+<details class="faq"><summary>支援哪些貨幣？</summary><p>29 種貨幣，外幣支出會自動換算匯率。</p></details>
+<details class="faq"><summary>群組的幣別選錯了，可以改嗎？</summary><p>目前沒有更改的介面，所以建立群組前先確認好基準幣。</p></details>
+</article>
+<nav class="toc" aria-label="本頁內容"><p>本頁內容</p>
+<a href="#f-money">費用與金流</a><a href="#f-join">加入與登入</a><a href="#f-data">資料與隱私</a><a href="#f-setup">設定</a></nav>
+</section>
+
+<footer class="foot">
+<a href="https://catkeeper.org/privacy.html">隱私權政策</a><a href="https://catkeeper.org/terms.html">使用條款</a><a href="https://catkeeper.org/">進入貓掌櫃</a>
+<p>貓掌櫃 CatKeeper</p>
+</footer>
+
+</main>
+</div>
+</body>
+</html>
