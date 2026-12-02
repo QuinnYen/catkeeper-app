@@ -527,7 +527,7 @@ export default {
   'login.consent.pre': 'By signing in, you agree to our',
   'login.consent.and': 'and',
   'login.consent.post': '.',
-  'login.about': 'About CatKeeper',
+  'login.about': 'How to use',
   'login.flow1': 'Sign in',
   'login.flow2': 'Create a group',
   'login.flow3': 'Record & settle',

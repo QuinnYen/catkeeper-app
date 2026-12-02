@@ -6,6 +6,10 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      { "source": "/about.html", "destination": "/learn/", "type": 301 },
+      { "source": "/about.en.html", "destination": "/learn/", "type": 301 }
+    ],
     "rewrites": [
       {
         "source": "/s/**",

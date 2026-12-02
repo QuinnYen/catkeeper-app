@@ -72,10 +72,7 @@
 
 ## 舊網址處理（`about.html`）
 
-- `about.html`、`about.en.html` 可能已被 Google 收錄，或被 OAuth 審核、外部網站引用，**不能直接刪除**。
-- 做法：在 `firebase.json` 加 **301 永久轉址** `/about.html` → `/learn/`、`/about.en.html` → `/learn/en/`（或英文版總覽）。這是本 spec 唯一要改 `firebase.json` 的地方。
-- 同步更新：`sitemap.xml`（移除舊網址、加入新頁，可補 `lastmod`）、`index.html` 的 `hreflang`、`about` 內的 `canonical`（頁面改為轉址後就不再使用）。
-- **動手前先確認 Google OAuth 品牌驗證使用的首頁網址**是 `https://catkeeper.org/` 而不是 `about.html`；若是後者，轉址後要在 Cloud Console 確認驗證沒有被影響（P21 還在等審核，建議**審核結果出來後再轉址**）。
+**已完成（2026-12-02）**：OAuth 品牌驗證登記的首頁是 `https://catkeeper.org/`，與 `about.html` 無關，所以直接刪除 `public/about.html`、`public/about.en.html`，並在 `firebase.json` 加 301 永久轉址（`/about.html`、`/about.en.html` → `/learn/`）。`sitemap.xml`、`index.html`（移除 hreflang、靜態區連結改指 `/learn/`）、`README.md` 與登入頁連結（`src/App.jsx`，文案改為「使用說明」）已同步更新。
 
 ## 整體改動清單
 
@@ -85,7 +82,7 @@
 | `public/learn/learn.css` | 共用樣式（沿用品牌色 `#FF6B1A`、`#fff8f4`，手機優先） |
 | `public/learn/img/` | 截圖與 `.webp`（先壓縮，單張盡量 100 KB 以下） |
 | `public/sitemap.xml` | 加入所有新頁，移除舊 about 網址 |
-| `firebase.json` | 加 `/about.html`、`/about.en.html` 的 301 轉址（審核通過後） |
+| `firebase.json` | `/about.html`、`/about.en.html` 的 301 轉址（已完成） |
 | `src/App.jsx`、`src/i18n/*.js` | 登入頁與設定頁的說明入口 |
 | `index.html`、`README.md` | 連結改指 `/learn/` |
 | `public/og-image.png` | 1200×630 分享圖；`twitter:card` 改 `summary_large_image` |
@@ -107,7 +104,7 @@
 2. 補其餘 3 頁情境教學，更新 `sitemap.xml`，到 Search Console 要求建立索引。
 3. 做 4 頁功能說明與 FAQ。
 4. 加 App 內入口、改 `index.html`／README 連結。
-5. 等 OAuth 審核通過後，加 `about` 轉址。
+5. `about` 轉址（已完成）。
 6. 依 PageSpeed 結果做效能調整。
 
 ## 驗收

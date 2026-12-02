@@ -127,9 +127,9 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
 
     </div>
 
-    {/* 「關於」固定在畫面最下面（條款與隱私權在上方的同意句裡）：英文版是另一份靜態頁；中文版維持原網址。底部留出 iPhone 的安全區域 */}
+    {/* 「使用說明」固定在畫面最下面（條款與隱私權在上方的同意句裡），連到 public/learn/ 的靜態說明網站。底部留出 iPhone 的安全區域 */}
     <div style={{ width: '100%', display: 'flex', justifyContent: 'center', fontSize: 12, padding: '12px 24px calc(16px + env(safe-area-inset-bottom))' }}>
-      <a href={lang === 'en' ? '/about.en.html' : '/about.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('login.about')}</a>
+      <a href="/learn/" style={{ color: 'var(--cs-text-sub)' }}>{t('login.about')}</a>
     </div>
   </div>
   )

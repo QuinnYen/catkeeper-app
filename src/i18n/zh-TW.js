@@ -525,7 +525,7 @@ export default {
   'login.consent.pre': '「登入」即表示您同意我們的',
   'login.consent.and': '與',
   'login.consent.post': '。',
-  'login.about': '關於貓掌櫃',
+  'login.about': '使用說明',
   'login.flow1': '登入',
   'login.flow2': '建立群組',
   'login.flow3': '記帳結算',

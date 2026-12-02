@@ -7,7 +7,7 @@
 **記帳、分帳、存錢、換匯，一個 App 搞定。**<br>
 和朋友出去玩、一個人記日常，都用同一個入口。
 
-[開啟網站](https://catkeeper.org) ・ [功能介紹](https://catkeeper.org/about.html) ・ [專案文件](docs/README.md)
+[開啟網站](https://catkeeper.org) ・ [使用說明](https://catkeeper.org/learn/) ・ [專案文件](docs/README.md)
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&labelColor=black)
 ![Firebase](https://img.shields.io/badge/Firebase-12-FFCA28?logo=firebase&logoColor=white&labelColor=black)
