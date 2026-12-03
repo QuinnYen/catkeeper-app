@@ -9,6 +9,7 @@ a{color:var(--link);font-weight:700}
 :focus-visible{outline:3px solid var(--orange);outline-offset:3px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--orange);color:var(--navy);padding:6px 14px;border-radius:8px;z-index:20}
 .skip:focus{left:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
 .side{grid-column:1;grid-row:1}

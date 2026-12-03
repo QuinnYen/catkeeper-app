@@ -1,0 +1,17 @@
+# 貓掌櫃 CatKeeper
+
+> 貓掌櫃是免費的記帳與分帳工具：個人記帳、多人分帳、儲蓄目標和匯率計算機，支援 29 種貨幣，並算出誰該轉給誰。使用 LINE 或 Google 登入。
+
+## 使用說明
+
+- [使用說明首頁](https://catkeeper.org/learn/): 功能總覽與教學目錄
+- [旅遊分帳怎麼算](https://catkeeper.org/learn/travel-split/): 多人旅行的支出記錄與結算
+- [室友分攤房租水電](https://catkeeper.org/learn/roommate-split/): 依份數或比例分攤固定開銷
+- [多幣別分帳](https://catkeeper.org/learn/multi-currency/): 外幣支出與匯率換算
+- [結算建議怎麼算](https://catkeeper.org/learn/min-transfers/): 算出誰該轉給誰的方式
+- [常見問題](https://catkeeper.org/learn/faq/): 費用、資料與隱私
+
+## 其他
+
+- [使用條款](https://catkeeper.org/terms.html)
+- [隱私權政策](https://catkeeper.org/privacy.html)
