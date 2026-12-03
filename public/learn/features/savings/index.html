@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>儲蓄目標：記錄存款與進度｜貓掌櫃</title>
-<meta name="description" content="貓掌櫃儲蓄目標說明：建立多個目標、記錄存款與提款、用進度條與剩餘天數追蹤，另附限制：單一貨幣、無提醒通知。">
+<meta name="description" content="貓掌櫃儲蓄目標說明：建立多個目標、記錄存款與提款、用進度條與剩餘天數追蹤。">
 <link rel="canonical" href="https://catkeeper.org/learn/features/savings/">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="貓掌櫃 CatKeeper">
 <meta property="og:title" content="儲蓄目標：記錄存款與進度｜貓掌櫃">
-<meta property="og:description" content="貓掌櫃儲蓄目標說明：建立多個目標、記錄存款與提款、用進度條與剩餘天數追蹤，另附限制：單一貨幣、無提醒通知。">
+<meta property="og:description" content="貓掌櫃儲蓄目標說明：建立多個目標、記錄存款與提款、用進度條與剩餘天數追蹤。">
 <meta property="og:url" content="https://catkeeper.org/learn/features/savings/">
 <meta property="og:image" content="https://catkeeper.org/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -18,15 +18,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://catkeeper.org/og-image.png">
 <link rel="stylesheet" href="/learn/learn.css">
+<script src="/learn/learn.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"貓掌櫃","item":"https://catkeeper.org/"},{"@type":"ListItem","position":2,"name":"使用說明","item":"https://catkeeper.org/learn/"},{"@type":"ListItem","position":3,"name":"儲蓄目標","item":"https://catkeeper.org/learn/features/savings/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"儲蓄目標：記錄存款與進度","description":"貓掌櫃儲蓄目標說明：建立多個目標、記錄存款與提款、用進度條與剩餘天數追蹤，另附限制：單一貨幣、無提醒通知。","inLanguage":"zh-Hant","image":"https://catkeeper.org/og-image.png","mainEntityOfPage":"https://catkeeper.org/learn/features/savings/","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/"},"publisher":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","logo":{"@type":"ImageObject","url":"https://catkeeper.org/icon-512.png"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"儲蓄目標：記錄存款與進度","description":"貓掌櫃儲蓄目標說明：建立多個目標、記錄存款與提款、用進度條與剩餘天數追蹤。","inLanguage":"zh-Hant","image":"https://catkeeper.org/og-image.png","mainEntityOfPage":"https://catkeeper.org/learn/features/savings/","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/"},"publisher":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","logo":{"@type":"ImageObject","url":"https://catkeeper.org/icon-512.png"}}}</script>
 </head>
 <body>
 <a class="skip" href="#main">跳到內容</a>
 <input type="checkbox" id="menu" aria-label="展開目錄">
 <header class="topbar"><a class="top-brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="32" height="32" alt=""><b>貓掌櫃 使用說明</b></a><label class="menu-btn" for="menu">目錄</label></header>
 <div class="layout">
-<aside class="side">
+<label class="scrim" for="menu" aria-hidden="true"></label>
+<aside class="side" id="side">
+<label class="close" for="menu">關閉目錄</label>
 <a class="brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
 <nav aria-label="使用說明目錄">
 <a class="nav" href="/learn/">總覽</a>
@@ -52,7 +55,7 @@
 <figure class="shot phone"><img src="/learn/img/savings-goal.webp" width="600" height="738" loading="lazy" alt="儲蓄目標頁：已存 NT$ 47,000，進度條 58%，目標 NT$ 80,000，剩餘 69 天，下方是三筆存款明細"><figcaption>目標頁：已存金額、進度與存款明細（範例資料）</figcaption></figure>
 
 <h2 id="create">建立目標</h2>
-<p>在首頁的「目標」，點下方的「新增目標」，填標題（最多 50 字）、目標金額和貨幣；目標日期可填可不填，不要的話按「清除日期」。貨幣在建立之後不能更改。</p>
+<p>在首頁的「目標」，點下方的「新增目標」，填標題（最多 50 字）、目標金額和貨幣；目標日期可填可不填，不要的話按「清除日期」。</p>
 <figure class="shot phone"><img src="/learn/img/savings-new.webp" width="600" height="759" loading="lazy" alt="新增儲蓄目標視窗：標題冬天去北海道、目標金額 80,000、貨幣新台幣、目標日期 2027 年 2 月 10 日"><figcaption>新增儲蓄目標（範例資料）</figcaption></figure>
 
 <h2 id="record">記錄存款與提款</h2>
@@ -64,16 +67,9 @@
 <li>進度條顯示已存占目標的百分比，達到目標會標示「已達成」。</li>
 <li>有設目標日期時，會顯示剩餘天數；當天到期和已逾期也有標示。</li>
 <li>存款超過目標金額沒有問題，進度條最多顯示 100%。</li>
+<li>目標只有你自己看得到；刪除目標時，底下的存提款紀錄會一併刪除。</li>
 </ul>
 
-<h2 id="limits">限制</h2>
-<ul>
-<li>目標只有你自己看得到，不會和群組、分帳連動。訪客不能使用。</li>
-<li>每個目標只有一種貨幣，不會做匯率換算。</li>
-<li>提款沒有限制，已存金額可以變成負的。</li>
-<li>目前沒有每日應存金額的推算，也沒有提醒通知。</li>
-<li>刪除目標時，底下所有的存提款紀錄會一併刪除。</li>
-</ul>
 <p><a class="cta" href="/">開始使用</a></p>
 </div>
 <footer class="foot">

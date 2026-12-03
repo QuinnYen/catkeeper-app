@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://catkeeper.org/og-image.png">
 <link rel="stylesheet" href="/learn/learn.css">
+<script src="/learn/learn.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"貓掌櫃","item":"https://catkeeper.org/"},{"@type":"ListItem","position":2,"name":"使用說明","item":"https://catkeeper.org/learn/"},{"@type":"ListItem","position":3,"name":"室友分攤房租水電","item":"https://catkeeper.org/learn/roommate-split/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"室友分攤房租水電怎麼算：三人合租範例","description":"室友合租怎麼分房租水電？用三人合租的範例，示範房間大小不同時用份數分房租、水電網路均分，月底算出誰該轉給誰。","inLanguage":"zh-Hant","image":"https://catkeeper.org/og-image.png","mainEntityOfPage":"https://catkeeper.org/learn/roommate-split/","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/"},"publisher":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","logo":{"@type":"ImageObject","url":"https://catkeeper.org/icon-512.png"}}}</script>
 </head>
@@ -26,7 +27,9 @@
 <input type="checkbox" id="menu" aria-label="展開目錄">
 <header class="topbar"><a class="top-brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="32" height="32" alt=""><b>貓掌櫃 使用說明</b></a><label class="menu-btn" for="menu">目錄</label></header>
 <div class="layout">
-<aside class="side">
+<label class="scrim" for="menu" aria-hidden="true"></label>
+<aside class="side" id="side">
+<label class="close" for="menu">關閉目錄</label>
 <a class="brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
 <nav aria-label="使用說明目錄">
 <a class="nav" href="/learn/">總覽</a>
@@ -75,7 +78,7 @@
 
 <h2 id="steps">操作步驟</h2>
 <ol class="steps">
-<li><strong>建立群組，基準幣選台幣</strong>建立新群組，名稱填「合租的家」，「結算基準貨幣」用預設的新台幣（TWD）就好。基準幣建立後目前沒有更改的介面，建立前先確認。
+<li><strong>建立群組，基準幣選台幣</strong>建立新群組，名稱填「合租的家」，「結算基準貨幣」用預設的新台幣（TWD）就好。
 <figure class="shot phone"><img src="/learn/img/roommate-create.webp" width="600" height="1298" loading="lazy" alt="建立新群組畫面：群組名稱填合租的家，結算基準貨幣為新台幣"><figcaption>建立新群組：名稱與結算基準貨幣</figcaption></figure></li>
 <li><strong>邀請室友</strong>把邀請連結傳到室友的 LINE 群組。室友可以用 LINE 或 Google 登入，也可以只輸入名字、用訪客身分加入；你也可以在「成員管理」直接替室友新增訪客名字。</li>
 <li><strong>每張帳單記一筆</strong>先記房租：項目填「房租」、金額 30,000，「誰付錢」選小明，「分帳方式」選「依份數」，再依序填主臥 4、次臥 3、小房 3。畫面會馬上算出每個人的金額：NT$ 12,000、9,000、9,000。水電和網路選「均分」就好。也可以改用「依比例」，填 40%、30%、30%，結果一樣。帳單的照片可以附在那一筆支出上。
@@ -84,12 +87,8 @@
 <figure class="shot phone"><img src="/learn/img/roommate-settle.webp" width="600" height="938" loading="lazy" alt="結算頁：總支出 33,000 台幣，轉帳建議為小美轉給小明 9,400 台幣、阿華轉給小明 7,600 台幣"><figcaption>結算頁：三張帳單算出的兩筆轉帳</figcaption></figure></li>
 </ol>
 
-<h2 id="limits">合租時要知道的事</h2>
-<ul>
-<li>分帳群組目前沒有「每月自動重複記帳」。每個月的房租、水電要自己記一筆；個人記帳有固定收支，但分帳群組還沒有。</li>
-<li>不一定要每個月結算。可以幾個月累積在同一個群組，想結的時候再結。</li>
-<li>貓掌櫃不處理金流，轉帳要自己用銀行或行動支付完成。</li>
-</ul>
+<h2 id="monthly">每月結，或累積幾個月再結</h2>
+<p>不一定要每個月結算。可以幾個月累積在同一個群組，想結的時候再結。</p>
 <p class="next">相關：<a href="/learn/features/group/">多人分帳群組有哪些分帳方式</a></p>
 <p><a class="cta" href="/">開始使用</a></p>
 </div>

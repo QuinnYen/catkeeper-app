@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://catkeeper.org/og-image.png">
 <link rel="stylesheet" href="/learn/learn.css">
+<script src="/learn/learn.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"貓掌櫃","item":"https://catkeeper.org/"},{"@type":"ListItem","position":2,"name":"使用說明","item":"https://catkeeper.org/learn/"}]}</script>
 </head>
 <body>
@@ -25,7 +26,9 @@
 <input type="checkbox" id="menu" aria-label="展開目錄">
 <header class="topbar"><a class="top-brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="32" height="32" alt=""><b>貓掌櫃 使用說明</b></a><label class="menu-btn" for="menu">目錄</label></header>
 <div class="layout">
-<aside class="side">
+<label class="scrim" for="menu" aria-hidden="true"></label>
+<aside class="side" id="side">
+<label class="close" for="menu">關閉目錄</label>
 <a class="brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
 <nav aria-label="使用說明目錄">
 <a class="nav" href="/learn/" aria-current="page">總覽</a>
@@ -55,14 +58,14 @@
 <p class="lede">貓掌櫃是免費的記帳工具，有個人記帳、多人分帳、儲蓄目標和匯率計算機四個功能。這裡的文章分兩種：照著情境一步步做，或是查某個功能怎麼用。</p>
 <div class="entries">
   <a class="entry" href="/learn/travel-split/"><b>情境教學</b>從一個真實的情境開始，做到算出結果：旅遊分帳、室友分攤、多幣別、結算原理。</a>
-  <a class="entry" href="/learn/features/group/"><b>功能說明</b>功能在哪裡、怎麼操作、有哪些限制：多人分帳、個人記帳、儲蓄目標、匯率計算機。</a>
+  <a class="entry" href="/learn/features/group/"><b>功能說明</b>功能在哪裡、怎麼操作：多人分帳、個人記帳、儲蓄目標、匯率計算機。</a>
 </div>
 <h2>所有文章</h2>
 <ul>
 <li><a href="/learn/travel-split/">旅遊分帳怎麼算</a>：三個人去沖繩的完整範例</li>
 <li><a href="/learn/roommate-split/">室友分攤房租水電</a>：房間大小不同、帳單不同人繳</li>
 <li><a href="/learn/multi-currency/">多幣別旅遊記帳</a>：外幣怎麼換算、怎麼結算</li>
-<li><a href="/learn/min-transfers/">最少轉帳怎麼結算</a>：算法的步驟與限制</li>
+<li><a href="/learn/min-transfers/">最少轉帳怎麼結算</a>：算法的步驟與範例</li>
 <li><a href="/learn/features/group/">多人分帳群組</a>、<a href="/learn/features/ledger/">個人記帳</a>、<a href="/learn/features/savings/">儲蓄目標</a>、<a href="/learn/features/fx/">匯率計算機</a></li>
 <li><a href="/learn/faq/">常見問題</a></li>
 </ul>

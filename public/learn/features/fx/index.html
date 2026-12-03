@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://catkeeper.org/og-image.png">
 <link rel="stylesheet" href="/learn/learn.css">
+<script src="/learn/learn.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"貓掌櫃","item":"https://catkeeper.org/"},{"@type":"ListItem","position":2,"name":"使用說明","item":"https://catkeeper.org/learn/"},{"@type":"ListItem","position":3,"name":"匯率計算機","item":"https://catkeeper.org/learn/features/fx/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"匯率計算機：多幣別換算與旅程記帳","description":"貓掌櫃匯率計算機說明：多列同時換算、刷卡手續費與免稅捷徑、自訂匯率，並可把實付金額記到旅程帳目。","inLanguage":"zh-Hant","image":"https://catkeeper.org/og-image.png","mainEntityOfPage":"https://catkeeper.org/learn/features/fx/","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/"},"publisher":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","logo":{"@type":"ImageObject","url":"https://catkeeper.org/icon-512.png"}}}</script>
 </head>
@@ -26,7 +27,9 @@
 <input type="checkbox" id="menu" aria-label="展開目錄">
 <header class="topbar"><a class="top-brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="32" height="32" alt=""><b>貓掌櫃 使用說明</b></a><label class="menu-btn" for="menu">目錄</label></header>
 <div class="layout">
-<aside class="side">
+<label class="scrim" for="menu" aria-hidden="true"></label>
+<aside class="side" id="side">
+<label class="close" for="menu">關閉目錄</label>
 <a class="brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
 <nav aria-label="使用說明目錄">
 <a class="nav" href="/learn/">總覽</a>
@@ -64,12 +67,6 @@
 <p>選了旅程之後，按鍵盤上的收據鍵，實付金額、幣別和當下的匯率會帶進記帳面板，存起來就是一筆旅程帳目，歸在個人記帳裡。沒選旅程時收據鍵是灰色的。旅程可以選擇是否計入個人統計。</p>
 <p>刪除旅程時會先進垃圾桶，可以隨時還原；放滿 30 天後，在你下次打開匯率頁時才會自動永久刪除。</p>
 
-<h2 id="limits">限制</h2>
-<ul>
-<li>訪客只有純換算，不能記帳。</li>
-<li>匯率服務暫時連不上時，會抓不到匯率。</li>
-<li>計算機顯示的是參考匯率，實際刷卡金額以銀行帳單為準。</li>
-</ul>
 <p class="next">相關：<a href="/learn/features/ledger/">個人記帳</a>　<a href="/learn/multi-currency/">多幣別旅遊記帳</a></p>
 <p><a class="cta" href="/">開始使用</a></p>
 </div>

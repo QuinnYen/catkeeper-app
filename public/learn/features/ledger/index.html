@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://catkeeper.org/og-image.png">
 <link rel="stylesheet" href="/learn/learn.css">
+<script src="/learn/learn.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"貓掌櫃","item":"https://catkeeper.org/"},{"@type":"ListItem","position":2,"name":"使用說明","item":"https://catkeeper.org/learn/"},{"@type":"ListItem","position":3,"name":"個人記帳","item":"https://catkeeper.org/learn/features/ledger/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"個人記帳：帳本、帳戶、預算與固定收支","description":"貓掌櫃個人記帳說明：多帳本與多帳戶、外幣記帳、月曆與圖表、預算、固定收支、群組分攤同步，以及 CSV 匯出與備份。","inLanguage":"zh-Hant","image":"https://catkeeper.org/og-image.png","mainEntityOfPage":"https://catkeeper.org/learn/features/ledger/","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/"},"publisher":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","logo":{"@type":"ImageObject","url":"https://catkeeper.org/icon-512.png"}}}</script>
 </head>
@@ -26,7 +27,9 @@
 <input type="checkbox" id="menu" aria-label="展開目錄">
 <header class="topbar"><a class="top-brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="32" height="32" alt=""><b>貓掌櫃 使用說明</b></a><label class="menu-btn" for="menu">目錄</label></header>
 <div class="layout">
-<aside class="side">
+<label class="scrim" for="menu" aria-hidden="true"></label>
+<aside class="side" id="side">
+<label class="close" for="menu">關閉目錄</label>
 <a class="brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
 <nav aria-label="使用說明目錄">
 <a class="nav" href="/learn/">總覽</a>
@@ -48,11 +51,11 @@
 <div class="content">
 <p class="crumbs"><a href="/learn/">使用說明</a> › 個人記帳</p>
 <h1>個人記帳</h1>
-<p class="lede">只有你自己看得到的帳本：多個帳本、多個帳戶、外幣也能記。底部導覽列的「記帳」進入。訪客不能使用。</p>
+<p class="lede">只有你自己看得到的帳本：多個帳本、多個帳戶、外幣也能記。底部導覽列的「記帳」進入。</p>
 <figure class="shot"><img src="/learn/img/ledger.webp" width="1000" height="740" loading="lazy" alt="個人記帳主頁：月曆上有記帳的日期有小圓點，週末與假日的日期是紅字，下方列出選取那天的帳目"><figcaption>帳本主頁：月曆、當天的帳目（範例資料）</figcaption></figure>
 
 <h2 id="book">帳本與帳戶</h2>
-<p>一個帳號可以有多個帳本，每個帳本有自己的統計幣別。帳本裡可以建多個帳戶，例如現金、銀行、信用卡、外幣現金。每個帳戶有單一幣別（建立後不能改）和期初餘額，信用卡欠款的期初餘額填負數。帳戶頁會顯示淨資產，外幣帳戶依目前匯率換算。帳戶可以封存：不能再記帳，但帳目和餘額保留。</p>
+<p>一個帳號可以有多個帳本，每個帳本有自己的統計幣別。帳本裡可以建多個帳戶，例如現金、銀行、信用卡、外幣現金。每個帳戶有單一幣別和期初餘額，信用卡欠款的期初餘額填負數。帳戶頁會顯示淨資產，外幣帳戶依目前匯率換算。帳戶可以封存：不能再記帳，但帳目和餘額保留。</p>
 <figure class="shot"><img src="/learn/img/accounts.webp" width="1000" height="800" loading="lazy" alt="帳戶頁：上方是淨資產，下方列出現金、銀行、信用卡與日圓現金各自的餘額"><figcaption>帳戶頁：淨資產與各帳戶餘額（範例資料）</figcaption></figure>
 
 <h2 id="entry">記一筆</h2>
@@ -64,15 +67,15 @@
 <figure class="shot"><img src="/learn/img/stats.webp" width="1000" height="800" loading="lazy" alt="圖表頁：本月支出、收入與結餘，下方是各類別的占比環圈圖與金額"><figcaption>圖表頁：分類占比（範例資料）</figcaption></figure>
 
 <h2 id="budget">預算</h2>
-<p>在設定的「預算」頁，可以設月預算、年預算，以及每個支出類別（餐飲、交通、住宿…）各自的月預算。金額是統計幣別，輸入後離開欄位就會自動儲存，清空就是取消。預算只計算支出，不扣收入。用到 80% 顯示接近，超過 100% 顯示超支金額。目前沒有收入預算，也沒有超支通知。</p>
+<p>在設定的「預算」頁，可以設月預算、年預算，以及每個支出類別（餐飲、交通、住宿…）各自的月預算。金額是統計幣別，輸入後離開欄位就會自動儲存，清空就是取消。預算只計算支出，不扣收入。用到 80% 顯示接近，超過 100% 顯示超支金額。</p>
 <figure class="shot phone"><img src="/learn/img/ledger-budget.webp" width="600" height="1077" loading="lazy" alt="預算設定頁：月預算 20,000、年預算 240,000，餐飲 6,000、交通 2,000、購物 3,000 的分類月預算"><figcaption>預算設定頁（範例資料）</figcaption></figure>
 
 <h2 id="recurring">固定收支</h2>
-<p>房租、訂閱費這類固定項目，在設定的「固定收支與轉帳」頁新增：填名稱、帳戶、金額、類別，選頻率（每天、每週、每月、每年）和每月幾日，再選開始日期，結束日期可填可不填。開始日期在過去時，儲存前會告訴你「會補入 N 筆帳目」。要注意的是：沒有後端排程，網頁沒開的時候不會入帳，下次打開這個帳本時才會把漏掉的項目一次補上，不會重複。</p>
+<p>房租、訂閱費這類固定項目，在設定的「固定收支與轉帳」頁新增：填名稱、帳戶、金額、類別，選頻率（每天、每週、每月、每年）和每月幾日，再選開始日期，結束日期可填可不填。開始日期在過去時，儲存前會告訴你「會補入 N 筆帳目」。固定項目會在你打開這個帳本時，自動補入到今天為止漏掉的帳目，不會重複入帳。</p>
 <figure class="shot phone"><img src="/learn/img/ledger-recurring.webp" width="600" height="1489" loading="lazy" alt="新增固定收支畫面：支出、名稱網路費、金額 599、類別日用品、頻率每月、每月 3 日、開始日期，下方提示儲存後會補入 1 筆帳目"><figcaption>新增固定收支（範例資料）</figcaption></figure>
 
 <h2 id="group">連結分帳群組</h2>
-<p>在設定的「分帳」分頁，可以把分帳群組連結到帳本。連結後，每一筆群組帳目中「你分攤的那一份」會同步成個人帳目，納入統計。這些同步來的帳目不影響帳戶餘額；想讓它們計入餘額，可以用「匯入到帳戶」轉成一般帳目。其他成員記帳後，需要按「重新整理」才會同步。</p>
+<p>在設定的「分帳」分頁，可以把分帳群組連結到帳本。連結後，每一筆群組帳目中「你分攤的那一份」會同步成個人帳目，納入統計。這些同步來的帳目不影響帳戶餘額；想讓它們計入餘額，可以用「匯入到帳戶」轉成一般帳目。其他成員新記的帳，按「重新整理」就會同步進來。</p>
 
 <h2 id="data">資料：匯出與備份</h2>
 <p>設定的「資料」分頁可以把整個帳本匯出成 CSV，也可以下載備份檔。備份還原時一律建成新帳本，不會動到現有帳本。</p>

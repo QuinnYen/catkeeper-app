@@ -84,7 +84,7 @@ details.faq p{margin:0;padding:0 18px 14px}
 .foot{max-width:50rem;margin-top:72px;padding-top:16px;border-top:3px solid var(--navy);font-size:14px}
 .foot a{margin-right:20px;font-weight:400}
 
-.topbar,#menu{display:none}
+.topbar,#menu,.scrim,.close{display:none}
 @media (max-width:860px){
  .hero{grid-template-columns:1fr;gap:32px}
  .receipt{max-width:320px}
@@ -96,10 +96,15 @@ details.faq p{margin:0;padding:0 18px 14px}
  .top-brand:focus-visible{outline-color:#fff}
  .topbar b{font-size:18px}
  .menu-btn{background:var(--orange);color:var(--navy);font-weight:900;padding:6px 16px;border-radius:10px;cursor:pointer}
- #menu{display:block;position:absolute;opacity:0;pointer-events:none}
- .side{display:none;position:static;height:auto}
- #menu:checked ~ .layout .side{display:block}
+ #menu{display:block;position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
  #menu:focus-visible ~ .topbar .menu-btn{outline:3px solid #fff}
- .brand{display:none}
+ /* 目錄：從左側滑出的抽屜，不管捲到哪裡都在眼前，不會把人帶回頁面最上面 */
+ .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);height:auto;z-index:30;padding-top:20px;
+  transform:translateX(-104%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:6px 0 0 rgba(0,0,0,.25)}
+ #menu:checked ~ .layout .side{transform:none;visibility:visible;transition:transform .22s ease}
+ .scrim{display:block;position:fixed;inset:0;z-index:25;background:rgba(14,23,38,.6);opacity:0;pointer-events:none;transition:opacity .22s ease}
+ #menu:checked ~ .layout .scrim{opacity:1;pointer-events:auto}
+ .close{display:block;margin:0 6px 10px;padding:6px 12px;border:2px solid #b9c3d3;border-radius:10px;color:#fff;font-size:14px;text-align:center;cursor:pointer}
  .main{padding-top:32px}
 }
+@media (max-width:860px) and (prefers-reduced-motion:reduce){.side,.scrim{transition:none}}

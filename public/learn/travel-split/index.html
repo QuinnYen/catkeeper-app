@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://catkeeper.org/og-image.png">
 <link rel="stylesheet" href="/learn/learn.css">
+<script src="/learn/learn.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"貓掌櫃","item":"https://catkeeper.org/"},{"@type":"ListItem","position":2,"name":"使用說明","item":"https://catkeeper.org/learn/"},{"@type":"ListItem","position":3,"name":"旅遊分帳怎麼算","item":"https://catkeeper.org/learn/travel-split/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"旅遊分帳怎麼算：三人沖繩範例","description":"旅遊分帳怎麼算？用三個人去沖繩的範例，從建立群組、記帳到結算，算出最少的轉帳次數，看懂誰先墊款、誰該轉給誰。","inLanguage":"zh-Hant","image":"https://catkeeper.org/og-image.png","mainEntityOfPage":"https://catkeeper.org/learn/travel-split/","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/"},"publisher":{"@type":"Organization","name":"貓掌櫃 CatKeeper","url":"https://catkeeper.org/","logo":{"@type":"ImageObject","url":"https://catkeeper.org/icon-512.png"}}}</script>
 </head>
@@ -26,7 +27,9 @@
 <input type="checkbox" id="menu" aria-label="展開目錄">
 <header class="topbar"><a class="top-brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="32" height="32" alt=""><b>貓掌櫃 使用說明</b></a><label class="menu-btn" for="menu">目錄</label></header>
 <div class="layout">
-<aside class="side">
+<label class="scrim" for="menu" aria-hidden="true"></label>
+<aside class="side" id="side">
+<label class="close" for="menu">關閉目錄</label>
 <a class="brand" href="/learn/" aria-label="回到使用說明首頁"><img src="/apple-touch-icon.png" width="40" height="40" alt=""><span><b>貓掌櫃</b><small>使用說明</small></span></a>
 <nav aria-label="使用說明目錄">
 <a class="nav" href="/learn/">總覽</a>
@@ -75,7 +78,7 @@
 
 <h2 id="steps">操作步驟</h2>
 <ol class="steps">
-<li><strong>建立群組，先選對幣別</strong>建立新群組，填群組名稱，並在「結算基準貨幣」選日圓。所有支出都會換算成這個貨幣來結算，簡稱基準幣。基準幣在建立之後目前沒有更改的介面，建立前先確認。
+<li><strong>建立群組，先選對幣別</strong>建立新群組，填群組名稱，並在「結算基準貨幣」選日圓。所有支出都會換算成這個貨幣來結算，簡稱基準幣。
 <figure class="shot phone"><img src="/learn/img/travel-create.webp" width="600" height="1298" loading="lazy" alt="建立新群組畫面：群組名稱填沖繩五天，結算基準貨幣選日圓"><figcaption>建立新群組：名稱與結算基準貨幣</figcaption></figure></li>
 <li><strong>加入同行的朋友</strong>朋友可以用邀請連結加入，用 LINE 或 Google 登入，或只輸入名字、以訪客身分加入。你也可以在「成員管理」直接替朋友新增訪客名字，不用等他們登入。
 <figure class="shot phone"><img src="/learn/img/travel-members.webp" width="600" height="538" loading="lazy" alt="成員管理畫面：建立者小安，以及訪客名稱阿豪與 Mia，下方有新增訪客名字的欄位"><figcaption>成員管理：新增訪客名字</figcaption></figure></li>
@@ -90,12 +93,6 @@
 <h2 id="read">結算頁怎麼看</h2>
 <p>每張卡片是一筆建議轉帳：誰轉給誰、轉多少。系統用最少的轉帳次數湊出結果，金額會依基準幣的小數位數取整，日圓取整數，美元算到分。你可以先設定收款方式，朋友轉帳時就知道要轉去哪裡；想用別的貨幣轉，可以改結算頁上方的「轉帳幣別」。</p>
 
-<h2 id="limits">這個範例沒有處理的事</h2>
-<ul>
-<li>貓掌櫃不處理金流，轉帳要自己用銀行或行動支付完成。</li>
-<li>一筆支出目前只能選一種分帳方式，沒辦法把同一張收據拆成每道菜各自分攤。</li>
-<li>外幣帳目會自動換算匯率；匯率服務暫時連不上時，會抓不到匯率。</li>
-</ul>
 <p class="next">接著看：<a href="/learn/features/group/">多人分帳群組有哪些分帳方式</a></p>
 <p><a class="cta" href="/">開始使用</a></p>
 </div>
