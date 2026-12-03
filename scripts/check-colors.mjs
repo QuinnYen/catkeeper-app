@@ -1,7 +1,7 @@
 // 掃描 src 裡寫死、應改成 CSS 變數（var(--cs-…)）的色碼（註解不算）。用法：npm run check:colors
 // 例外：橘色品牌色、LINE 綠與綠色填色、屬於 color 屬性的 #fff（含三元式）、半透明白／黑／橘／LINE 綠、QR code 的 dark／light 色；
 //   該行尾端加 // cs-color-ok 可明確豁免（固定色，例如圖表色盤）；
-//   LINE 訊息（flexMessages、shareContent）與裁切畫面（CropModal）不跟主題，整個檔案略過；測試檔略過
+//   LINE 訊息（flexMessages、shareContent）、裁切畫面（CropModal）與 QR Code 的掃描與顯示（QrImage、QrScanModal，QR 一定要黑白才掃得到）不跟主題，整個檔案略過；測試檔略過
 import fs from 'node:fs'
 import path from 'node:path'
 import * as espree from 'espree'
@@ -15,7 +15,7 @@ const QR_KEYS = new Set(['dark', 'light'])
 const COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b|(?:rgba?|hsla?)\([^)]*\)|(?<!\w)(?:white|black)(?![\w-])/gi
 
 const norm = (p) => p.split(path.sep).join('/')
-const SKIP_FILES = ['src/utils/flexMessages.js', 'src/utils/shareContent.js', 'src/components/CropModal.jsx']
+const SKIP_FILES = ['src/utils/flexMessages.js', 'src/utils/shareContent.js', 'src/components/CropModal.jsx', 'src/components/QrImage.jsx', 'src/components/QrScanModal.jsx']
 const skip = (f) => SKIP_FILES.some((s) => norm(f).endsWith(s)) || /\.test\.js$/.test(f)
 const walk = (d) => fs.statSync(d).isFile() ? [d] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(d, e.name)

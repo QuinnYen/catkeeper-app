@@ -3,6 +3,7 @@ import { Copy, ExternalLink, Check } from 'lucide-react'
 import liff from '../config/liff'
 import { getProvider, providerName, methodName, describeMethod } from '../config/paymentProviders'
 import { useI18n } from '../i18n/I18nProvider'
+import QrImage from './QrImage'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -12,6 +13,7 @@ export const PaymentMethodBody = ({ method, heading }) => {
   const provider = getProvider(method.providerId)
   const [copied, setCopied] = useState(false)
   const url = provider?.openUrl?.(method.value) ?? null
+  const canCopy = !!(url || method.value) // 只有 QR Code 沒有文字時沒有東西可複製
 
   const copy = async () => {
     try {
@@ -31,11 +33,17 @@ export const PaymentMethodBody = ({ method, heading }) => {
     <>
       {heading && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{heading}</div>}
       <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--cs-text)', marginBottom: 12 }}>{methodName(method, t)}{method.label ? `・${method.label}` : ''}</div>
-      <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-rc-owe)', wordBreak: 'break-all', marginBottom: 16 }}>{describeMethod(method, t)}</div>
+      {method.qr && (
+        <div style={{ marginBottom: 12 }}>
+          <QrImage text={method.qr} alt={t('pay.qr.alt', { name: methodName(method, t) })} />
+          <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', textAlign: 'center', marginTop: 6 }}>{t('pay.qr.showHint')}</div>
+        </div>
+      )}
+      {method.value && <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-rc-owe)', wordBreak: 'break-all', marginBottom: 16 }}>{describeMethod(method, t)}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <button onClick={copy} style={{ padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {canCopy && <button onClick={copy} style={{ padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           {copied ? <><Check size={16} />{t('pay.copied')}</> : <><Copy size={16} />{t('pay.copy')}</>}
-        </button>
+        </button>}
         {provider?.kind === 'app' && (
           <>
             <button onClick={open} disabled={!url} style={{ padding: '11px 0', borderRadius: 6, border: 'none', background: url ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: url ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>

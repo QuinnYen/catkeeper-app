@@ -60,3 +60,26 @@ test('別人不能寫我的收款方式', async () => {
   await assertFails(setDoc(methodDoc(dbAs('u2'), 'u1', 'x'), method()))
   await assertFails(deleteDoc(methodDoc(dbAs('u2'), 'u1', 'pub')))
 })
+
+test('收款方式結構：只收已知 providerId，value 必填且最長 200，order 要是數字', async () => {
+  const db = dbAs('u1')
+  await assertSucceeds(setDoc(methodDoc(db, 'u1', 'pp'), method({ providerId: 'paypal', value: 'catkeeper', order: 2 })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'bad1'), method({ providerId: 'line' })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'bad2'), method({ value: '' })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'bad3'), method({ value: 'x'.repeat(201) })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'bad4'), method({ order: 'first' })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'bad5'), method({ extra: 1 })))
+})
+
+test('自行輸入：要有名稱；有文字或 QR Code 其一即可；qr 只有自行輸入能用，最長 1000', async () => {
+  const db = dbAs('u1')
+  const custom = (over = {}) => ({ providerId: 'custom', customName: '支付寶', value: '', isPublic: true, ...over })
+  await assertSucceeds(setDoc(methodDoc(db, 'u1', 'c1'), custom({ value: 'abc@example.com' })))
+  await assertSucceeds(setDoc(methodDoc(db, 'u1', 'c2'), custom({ qr: 'https://qr.alipay.com/abc' })))
+  await assertSucceeds(setDoc(methodDoc(db, 'u1', 'c3'), custom({ qr: 'x'.repeat(1000) })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'c4'), custom()))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'c5'), custom({ customName: '', qr: 'x' })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'c6'), custom({ qr: 'x'.repeat(1001) })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'c7'), method({ qr: 'x' })))
+  await assertFails(setDoc(methodDoc(db, 'u1', 'c8'), method({ customName: '偷塞' })))
+})

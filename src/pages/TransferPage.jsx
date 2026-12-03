@@ -10,6 +10,7 @@ import GroupTabBar from '../components/GroupTabBar'
 import StickyFooter from '../components/StickyFooter'
 import ShareToLineToggle from '../components/ShareToLineToggle'
 import { PaymentMethodBody } from '../components/PaymentMethodModal'
+import { methodName } from '../config/paymentProviders'
 import { getCurrency } from '../config/currencies'
 import useExchangeRate from '../hooks/useExchangeRate'
 import { computeTransferAmounts } from '../utils/transferAmounts'
@@ -58,6 +59,12 @@ const TransferPage = () => {
 
   // 自行輸入的收款方式歸在「其他」底下
   const matchedMethods = payeeMethods.filter(m => m.providerId === 'custom' ? paymentMethod === 'other' : m.providerId === paymentMethod)
+  // 收款人有多筆自行輸入時，用選單挑一筆再顯示內容（只有一筆就直接顯示）；選到的筆被刪掉或換人後退回第一筆
+  const [customPickId, setCustomPickId] = useState('')
+  const customMethods = paymentMethod === 'other' ? matchedMethods : []
+  const shownMethods = customMethods.length > 1
+    ? [customMethods.find(m => m.id === customPickId) ?? customMethods[0]]
+    : matchedMethods
 
   const safeIsInClient = () => { try { return liffInstance?.isInClient() ?? false } catch { return false } }
 
@@ -223,7 +230,18 @@ const TransferPage = () => {
             ))}
           </select>
 
-          {matchedMethods.map(m => (
+          {customMethods.length > 1 && (
+            <select
+              value={shownMethods[0].id}
+              onChange={e => setCustomPickId(e.target.value)}
+              aria-label={t('transfer.pickCustom')}
+              style={{ width: '100%', marginTop: 12, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+            >
+              {customMethods.map(m => <option key={m.id} value={m.id}>{methodName(m, t)}{m.label ? `・${m.label}` : ''}</option>)}
+            </select>
+          )}
+
+          {shownMethods.map(m => (
             <div key={m.id} style={{ marginTop: 12, background: 'var(--cs-soft)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
               <PaymentMethodBody method={m} heading={t('transfer.payeeMethods', { name: toProfile?.name ?? t('transfer.counterparty') })} />
             </div>

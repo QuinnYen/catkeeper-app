@@ -1,6 +1,16 @@
 # P5 更多收款碼
 
-日期：2026-11-14　狀態：backlog（自 todo.md 搬入，尚未 brainstorm；動工前先走設計流程產出正式 spec）
+日期：2026-11-14　狀態：**已完成（2026-12-03）**，現行說明見 `docs/guides/payment-methods.md`。
+
+**實際做法與下面原規劃的差異**
+- **QR Code 不存圖片**：掃描（相機或相簿選圖）解碼後存文字（`qr` 欄位），顯示時用 `qrcode` 重畫，所以沒有 `qrPath`、Storage 與 `storage.rules`、`CropModal`、圖片壓縮。
+- QR 併入「自行輸入」，不是獨立的 provider；每個地區分頁最底下都是「自行輸入」。
+- 地區分頁：台灣、大陸（沒有專屬方式）、海外（PayPal）。
+- 排序：`order` 欄位，長按拖曳；**不設數量上限**（原本建議軟上限 10）；沒有「預設」標記。
+- rules 補了 `validPaymentMethod`（providerId 白名單、欄位長度、`order`、`qr`）。
+- 未做：LINE Pay、台灣 Pay、悠遊付（連結格式未知）、其他地區的支付 App。
+
+以下是原本的 backlog 內容（保留參考）。
 
 
 現況：`PROVIDERS` 只有 4 種（`richart`、`jkopay`、`bank`、`custom`，`src/config/paymentProviders.js`）；每人沒有數量上限、沒有排序、沒有 QR 圖片欄位。

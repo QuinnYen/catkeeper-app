@@ -76,6 +76,22 @@ service cloud.firestore {
         && p.name is string && p.name.size() >= 1 && p.name.size() <= 50
         && (!('avatar' in p) || p.avatar == null || (p.avatar is string && p.avatar.matches('^https://.*') && p.avatar.size() <= 1000));
     }
+    // 個人收款方式的結構檢查：providerId 只收已知的種類；value 上限 200（App 類儲存的是 parse 後的短值，與自訂欄位 maxLength=200 對齊）；
+    // 自行輸入（custom）要有名稱，收款資訊可以只有文字、只有掃描到的 QR Code 內容（qr，最長 1000 字）或兩者都有
+    function validPaymentMethod(d) {
+      return d.keys().hasOnly(['providerId', 'value', 'label', 'isPublic', 'bankCode', 'customName', 'qr', 'order', 'createdAt'])
+        && d.providerId in ['richart', 'jkopay', 'bank', 'paypal', 'custom']
+        && d.value is string && d.value.size() <= 200
+        && d.isPublic is bool
+        && (!('label' in d) || (d.label is string && d.label.size() <= 40))
+        && (!('bankCode' in d) || (d.bankCode is string && d.bankCode.size() <= 10))
+        && (!('order' in d) || d.order is number)
+        && (!('qr' in d) || (d.providerId == 'custom' && d.qr is string && d.qr.size() >= 1 && d.qr.size() <= 1000))
+        && (d.providerId != 'custom' || (
+             'customName' in d && d.customName is string && d.customName.size() >= 1 && d.customName.size() <= 40
+             && (d.value.size() >= 1 || 'qr' in d)))
+        && (d.providerId == 'custom' || (d.value.size() >= 1 && !('customName' in d)));
+    }
     function memberUpdateOk() {
       let d = request.resource.data;
       let changed = d.diff(resource.data).affectedKeys();
@@ -106,12 +122,7 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if isMember()
         && request.auth.uid == userId
-        && request.resource.data.providerId is string
-        && request.resource.data.value is string
-        && request.resource.data.value.size() >= 1
-        // 上限對齊自訂欄位 maxLength=200（size() 與 maxLength 同以 UTF-16 code unit 計數，已在模擬器實測）；App 類儲存的是 parse 後的短值
-        && request.resource.data.value.size() <= 200
-        && request.resource.data.isPublic is bool;
+        && validPaymentMethod(request.resource.data);
       allow delete: if isMember() && request.auth.uid == userId;
     }
 

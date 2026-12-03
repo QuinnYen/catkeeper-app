@@ -22,9 +22,19 @@ export const canReadPayeeMethods = ({ group, callerUid, payeeUid }) => {
 }
 
 // 回傳給前端的欄位（沒有 createdAt、isPublic 等內部欄位）；只留字串欄位
-const FIELDS = ['providerId', 'value', 'label', 'bankCode', 'customName']
+const FIELDS = ['providerId', 'value', 'label', 'bankCode', 'customName', 'qr']
 export const publicMethodView = (id, data) => {
   const out = { id }
   for (const k of FIELDS) if (typeof data?.[k] === 'string') out[k] = data[k]
+  if (typeof data?.order === 'number') out.order = data.order
   return out
 }
+
+// 依 order 排序，沒有 order 的（舊資料）排在後面，再依 id 讓順序穩定。只用 order，不回傳建立時間
+export const sortPublicMethods = (methods) =>
+  [...methods].sort((a, b) => {
+    const oa = typeof a.order === 'number' ? a.order : Infinity
+    const ob = typeof b.order === 'number' ? b.order : Infinity
+    if (oa !== ob) return oa < ob ? -1 : 1
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })

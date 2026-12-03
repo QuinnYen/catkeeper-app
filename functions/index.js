@@ -18,7 +18,7 @@ import { OAuth2Client } from 'google-auth-library'
 import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.js'
 import { previewText, escapeHtml, injectPreview } from './sharePreview.js'
 import { nextProfile } from './profile.js'
-import { isValidUid, canReadPayeeMethods, publicMethodView } from './payInfo.js'
+import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.js'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
 import { summarizeCspReport } from './cspReport.js'
@@ -688,7 +688,7 @@ export const getPayeeMethods = onRequest(
         return
       }
       const snap = await getFirestore().collection(`users/${payeeUid}/paymentMethods`).where('isPublic', '==', true).get()
-      res.json({ methods: snap.docs.map((d) => publicMethodView(d.id, d.data())) })
+      res.json({ methods: sortPublicMethods(snap.docs.map((d) => publicMethodView(d.id, d.data()))) })
     } catch (e) {
       console.error('getPayeeMethods error', e)
       res.status(500).json({ error: 'internal_error' })

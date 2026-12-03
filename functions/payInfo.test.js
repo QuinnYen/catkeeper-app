@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isValidUid, canReadPayeeMethods, publicMethodView } from './payInfo.js'
+import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.js'
 
 test('isValidUid：LINE userId 與內部 uid 可以，帶路徑符號或過長都不行', () => {
   assert.equal(isValidUid('U' + 'a'.repeat(32)), true)
@@ -27,4 +27,14 @@ test('canReadPayeeMethods：群組不存在、呼叫者不在群組、收款人�
 test('publicMethodView：只回傳需要的字串欄位，不帶 createdAt、isPublic 與其他欄位', () => {
   const view = publicMethodView('m1', { providerId: 'bank', value: '123', label: '主帳戶', bankCode: '004', isPublic: true, createdAt: { x: 1 }, secret: 'no', customName: 5 })
   assert.deepEqual(view, { id: 'm1', providerId: 'bank', value: '123', label: '主帳戶', bankCode: '004' })
+})
+
+test('publicMethodView：自行輸入的 qr 與 order 會帶出', () => {
+  const view = publicMethodView('m2', { providerId: 'custom', customName: '支付寶', value: '', qr: 'https://qr.alipay.com/x', order: 2, isPublic: true })
+  assert.deepEqual(view, { id: 'm2', providerId: 'custom', value: '', customName: '支付寶', qr: 'https://qr.alipay.com/x', order: 2 })
+})
+
+test('sortPublicMethods：依 order，沒有 order 的排後面，同順序依 id', () => {
+  const sorted = sortPublicMethods([{ id: 'z' }, { id: 'b', order: 1 }, { id: 'a' }, { id: 'c', order: 0 }])
+  assert.deepEqual(sorted.map(m => m.id), ['c', 'b', 'a', 'z'])
 })

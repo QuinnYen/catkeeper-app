@@ -6,9 +6,11 @@ import { translate } from '../i18n/core.js'
 // 沒傳 t 時用中文，讓測試與舊呼叫維持原本輸出
 const zhT = (key, params) => translate({ 'zh-TW': zhTW }, 'zh-TW', key, params)
 
-// 目前只有台灣；只剩一個分類時，管理頁不顯示分類選擇。要加地區就在這裡加一筆
+// 管理頁的地區分頁（只剩一個地區時不顯示）。大陸目前沒有專屬的收款方式，只有各地區共用的「自行輸入」
 export const REGIONS = [
   { id: 'tw', labelKey: 'region.tw' },
+  { id: 'cn', labelKey: 'region.cn' },
+  { id: 'intl', labelKey: 'region.intl' },
 ]
 
 // 名稱、說明文字存的是字典 key（nameKey、valueLabelKey…），畫面用 t() 取字；品牌名稱沒有翻譯就直接放 name
@@ -36,7 +38,16 @@ export const PROVIDERS = [
     openUrl: (account) => `https://service.jkopay.com/r/transfer?j=Transfer:${account}`,
   },
   { id: 'bank', region: 'tw', nameKey: 'payMethod.bank', kind: 'bank' },
-  // 清單裡沒有的收款方式：使用者自己填名稱與收款資訊，所有分類都會出現（region '*'）
+  {
+    id: 'paypal', region: 'intl', name: 'PayPal', kind: 'app',
+    valueLabelKey: 'provider.paypal.valueLabel', placeholder: 'https://paypal.me/...',
+    hintKey: 'provider.paypal.hint',
+    invalidKey: 'provider.paypal.invalid',
+    // PayPal.Me 使用者名稱：英數字，最長 20；接受整條連結（可帶金額）或只貼名稱
+    parse: (raw) => raw.match(/paypal\.me\/([A-Za-z0-9]{1,20})(?![A-Za-z0-9])/i)?.[1] ?? (/^[A-Za-z0-9]{1,20}$/.test(raw) ? raw : ''),
+    openUrl: (name) => `https://paypal.me/${name}`,
+  },
+  // 清單裡沒有的收款方式：使用者自己填名稱，收款資訊可以是文字、掃描 QR Code 的內容或兩者都有；所有地區都會出現（region '*'），排在最後
   { id: 'custom', region: '*', nameKey: 'provider.custom', kind: 'custom' },
 ]
 
@@ -72,13 +83,13 @@ export const formatValue = (provider, value, t = zhT) => provider?.displayKey ? 
 
 // 收款方式在畫面上的顯示文字
 export const describeMethod = (m, t = zhT) =>
-  m.providerId === 'custom' ? m.value : m.providerId === 'bank' ? `${getBankName(m.bankCode) ?? ''} (${m.bankCode}) ${m.value}`.trim() : formatValue(getProvider(m.providerId), m.value, t)
+  m.providerId === 'custom' ? (m.value || (m.qr ? t('pay.qrOnly') : '')) : m.providerId === 'bank' ? `${getBankName(m.bankCode) ?? ''} (${m.bankCode}) ${m.value}`.trim() : formatValue(getProvider(m.providerId), m.value, t)
 
 // 回傳錯誤訊息，通過則回傳空字串（value 為 normalizeValue 的結果）
-export const validatePayment = (provider, { value, bankCode, customName }, t = zhT) => {
+export const validatePayment = (provider, { value, bankCode, customName, qr }, t = zhT) => {
   if (provider.kind === 'custom') {
     if (!customName) return t('pay.err.customName')
-    return value ? '' : t('pay.err.customValue')
+    return value || qr ? '' : t('pay.err.customValue')
   }
   if (provider.kind === 'bank') {
     if (!getBankName(bankCode)) return t('pay.err.bank')
@@ -87,3 +98,10 @@ export const validatePayment = (provider, { value, bankCode, customName }, t = z
   }
   return value ? '' : t(provider.invalidKey)
 }
+
+// 依 order 排序；沒有 order 的（舊資料）排在後面，依建立時間（還沒寫入伺服器的排最後）。其餘維持傳入順序
+const rank = (v) => typeof v === 'number' ? v : Infinity
+export const sortMethods = (methods) =>
+  [...methods].sort((a, b) =>
+    (rank(a.order) < rank(b.order) ? -1 : rank(a.order) > rank(b.order) ? 1 : 0) ||
+    (rank(a.createdAt?.toMillis?.()) < rank(b.createdAt?.toMillis?.()) ? -1 : rank(a.createdAt?.toMillis?.()) > rank(b.createdAt?.toMillis?.()) ? 1 : 0))

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getProvider, normalizeValue, validatePayment, getBankName, searchBanks, describeMethod, methodName } from './paymentProviders.js'
+import { getProvider, normalizeValue, validatePayment, getBankName, searchBanks, describeMethod, methodName, sortMethods, PROVIDERS, REGIONS } from './paymentProviders.js'
 
 const jko = getProvider('jkopay')
 const richart = getProvider('richart')
@@ -48,4 +48,45 @@ test('自行輸入：名稱與收款資訊都必填，顯示用使用者填的�
   assert.notEqual(validatePayment(custom, { value: '', customName: '全支付' }), '')
   assert.equal(methodName({ providerId: 'custom', customName: '全支付' }), '全支付')
   assert.equal(describeMethod({ providerId: 'custom', value: 'abc123' }), 'abc123')
+})
+
+test('PayPal：接受 PayPal.Me 連結（可帶金額）或單獨的使用者名稱', () => {
+  const pp = getProvider('paypal')
+  assert.equal(normalizeValue(pp, 'https://paypal.me/CatKeeper'), 'CatKeeper')
+  assert.equal(normalizeValue(pp, 'https://www.paypal.me/CatKeeper/25TWD'), 'CatKeeper')
+  assert.equal(normalizeValue(pp, 'catkeeper'), 'catkeeper')
+  assert.equal(normalizeValue(pp, 'https://example.com/foo'), '')
+  assert.equal(normalizeValue(pp, 'a'.repeat(21)), '')
+  assert.equal(pp.openUrl('CatKeeper'), 'https://paypal.me/CatKeeper')
+  assert.notEqual(validatePayment(pp, { value: '' }), '')
+})
+
+test('地區：台灣、大陸、海外；大陸沒有專屬收款方式；PayPal 在海外；自行輸入各地區共用且排在最後', () => {
+  assert.deepEqual(REGIONS.map(r => r.id), ['tw', 'cn', 'intl'])
+  const inRegion = (id) => PROVIDERS.filter(p => p.region === id || p.region === '*').map(p => p.id)
+  assert.deepEqual(inRegion('cn'), ['custom'])
+  assert.deepEqual(inRegion('intl'), ['paypal', 'custom'])
+  assert.equal(inRegion('tw').at(-1), 'custom')
+})
+
+test('自行輸入：要有名稱；收款資訊與 QR Code 至少一個', () => {
+  const custom = getProvider('custom')
+  assert.notEqual(validatePayment(custom, { value: '', customName: '', qr: 'x' }), '')
+  assert.notEqual(validatePayment(custom, { value: '', customName: '支付寶', qr: '' }), '')
+  assert.equal(validatePayment(custom, { value: '', customName: '支付寶', qr: 'https://qr.alipay.com/abc' }), '')
+  assert.equal(validatePayment(custom, { value: 'abc@example.com', customName: '支付寶', qr: '' }), '')
+  assert.equal(describeMethod({ providerId: 'custom', customName: '支付寶', value: '', qr: 'x' }), '已儲存 QR Code')
+  assert.equal(describeMethod({ providerId: 'custom', customName: '支付寶', value: 'abc', qr: 'x' }), 'abc')
+})
+
+test('sortMethods：依 order，沒有 order 的排後面並依建立時間，不改動傳入的陣列', () => {
+  const ts = (ms) => ({ toMillis: () => ms })
+  const input = [
+    { id: 'old2', createdAt: ts(20) },
+    { id: 'b', order: 1, createdAt: ts(5) },
+    { id: 'old1', createdAt: ts(10) },
+    { id: 'a', order: 0, createdAt: ts(50) },
+  ]
+  assert.deepEqual(sortMethods(input).map(m => m.id), ['a', 'b', 'old1', 'old2'])
+  assert.equal(input[0].id, 'old2')
 })

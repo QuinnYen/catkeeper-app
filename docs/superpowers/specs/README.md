@@ -19,7 +19,7 @@
 
 | # | 項目 | 檔案 | 狀態 |
 |---|---|---|---|
-| P5 | 更多收款碼 | `2026-11-14-p5-payment-qr-backlog.md` | [ ] |
+| P5 | 更多收款碼（QR Code、PayPal、地區分頁、拖曳排序） | `2026-11-14-p5-payment-qr-backlog.md` | 已完成（2026-12-03）；現行說明見 [收款方式](../../guides/payment-methods.md) |
 | P7 | 逐項分帳 | `2026-11-14-p7-itemized-split-backlog.md` | [ ] |
 | P8 | 分類預算 | `2026-11-14-p8-category-budget-backlog.md` | [ ] |
 | P9 | 重複性支出 | `2026-11-14-p9-recurring-expense-backlog.md` | [ ] |

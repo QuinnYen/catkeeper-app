@@ -12,7 +12,7 @@ export const categoryLabel = (raw, t) => {
 }
 
 // 付款方式
-export const PAYMENT_METHOD_CODES = ['cash', 'jkopay', 'richart', 'bank', 'other']
+export const PAYMENT_METHOD_CODES = ['cash', 'jkopay', 'richart', 'bank', 'paypal', 'other']
 
 export const normalizePaymentMethod = (raw) => raw || 'cash'
 
