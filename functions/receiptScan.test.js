@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import {
   validateImageInput, sanitizeReceipt, parseGeminiResponse, callGemini, periodKeys, nextUsage, refundUsage,
   consumeQuota, refundQuota, QuotaError, LIMITS, IMAGE_MAX_BYTES, RECEIPT_MODEL,

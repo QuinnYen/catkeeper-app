@@ -118,6 +118,17 @@ node scripts/check-aggregates.mjs --project demo-catsplit
 5b. **LINE 內綁定 Google**：在 LINE 內的設定頁按「用 Google 綁定」，畫面應顯示「連結已產生」與「複製連結」。按「複製連結」後貼到手機瀏覽器（不限 Chrome）的網址列，顯示「正在登入…」後進入設定頁並提示「已用你的 LINE 帳號登入」，按 Google 按鈕完成綁定（瀏覽器沒登入 Google 就登入一次）；切回 LINE 後清單應出現 Google。同一個連結第二次開啟應顯示「無效或已經使用過」。
 6. **刪除我的資料**：合併後的帳號刪除資料，`identities`、`merges`、`mergeBackups` 都應清空。
 
+## 收據辨識（`parseReceipt`）
+
+逐項分帳編輯頁的「拍收據帶入」呼叫 `parseReceipt`（asia-east1）：前端縮圖（長邊 1600px、約 1MB 內、JPEG）→ base64 → 雲端函式 → Gemini（`gemini-3.5-flash-lite`，REST）→ 整理後回傳品項。設計與取捨見 `docs/superpowers/specs/2026-12-03-p7-itemized-split.md`。
+
+- **關卡（依序）**：登入且非訪客 → App Check（`X-Firebase-AppCheck`，**只在這支函式內驗證**，不要對 Firestore／Storage 開強制）→ 圖片檢查（jpeg/png/webp、解碼後 ≤2MB）→ 先扣額度（計數失敗就拒絕）→ 呼叫 Gemini → 輸出整理（模型回傳視為不可信）。
+- **額度**：每人每日 10 次、每月 100 次、全站每日 500 次，日／月界線用台灣時間（UTC+8）。計數存在 `aiUsage/u_{uid}` 與 `aiUsage/global`，rules 全拒絕客戶端，只有函式（Admin SDK）讀寫。額度數字在 `functions/receiptScan.js` 的 `LIMITS`。模型端錯誤（逾時、5xx）會退還額度；「讀不出內容」不退。
+- **Secret**：`GEMINI_API_KEY` 放在 Secret Manager（不是 GitHub Secrets，也不能進前端建置）。換金鑰：`firebase functions:secrets:set GEMINI_API_KEY --project catsplit-app` 後重新部署函式。部署用的服務帳戶要有 Secret Manager 權限，宣告 `defineSecret` 但 Secret 不存在時整個 functions 部署會失敗。
+- **App Check**：reCAPTCHA v3，site key 是 GitHub secret `VITE_APPCHECK_SITE_KEY`（前端公開值），secret key 填在 Firebase 控制台 App Check。本機開發用 debug token（主控台會印出，要到 Firebase 註冊）。
+- **費用與監控**：log 只留 uid、token 用量與估算費用（`parseReceipt` 開頭的 JSON），不記圖片與辨識內容；單價 `MODEL_PRICE` 是估算，請對照官方價格頁。Google Cloud 要設預算警示與 Gemini API 配額上限作第二道保險。
+- **隱私**：圖片只在記憶體經手，不存 Storage／Firestore；`public/privacy.html` 第 4 節已註明送交 Gemini 付費服務。
+
 ## Google 登入設定
 
 Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` 驗證，**不使用 Firebase Authentication 的 Google 提供者**，所以不需要在 Firebase Console 開啟 Google 登入，也不需要用戶端密鑰。

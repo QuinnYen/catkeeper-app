@@ -1,12 +1,15 @@
 // 逐項分帳的全螢幕品項編輯頁：一項一張卡（名稱、金額、點頭像切換誰分攤），底部顯示合計與每人應付。
 // 狀態由父層（新增／編輯支出頁）持有，這裡直接改動；返回鍵只關這一頁（BackClose）。
-import { useEffect } from 'react'
-import { X, Trash2, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { X, Trash2, Plus, Camera, Loader2 } from 'lucide-react'
 import Avatar from './Avatar'
 import BackClose from './BackClose'
 import RequiredMark from './RequiredMark'
 import { getCurrency } from '../config/currencies'
 import { useI18n } from '../i18n/I18nProvider'
+import { useApp } from '../context/AppContext'
+import { canScanReceipt, scanReceipt } from '../utils/receiptApi'
+import { receiptToForm } from '../utils/receiptImport'
 import { ITEMS_MAX, ITEM_NAME_MAX, makeItem, computeItemSplits, validateItems, excludeFromItems } from '../utils/expenseHelpers'
 
 const inputStyle = {
@@ -22,6 +25,12 @@ const ItemsEditorSheet = ({
   members, excludedUid, currency, onClose,
 }) => {
   const { t, fmt } = useI18n()
+  const { user } = useApp()
+  const fileRef = useRef(null)
+  const [scanning, setScanning] = useState(false)
+  const [scanError, setScanError] = useState('')
+  const [scanNotes, setScanNotes] = useState([])
+  const canScan = canScanReceipt() && !!user && !user.guest
   const symbol = getCurrency(currency).symbol
   // 貨幣符號寬度不一（¥、NT$、CHF…），輸入欄左側留的空間隨符號長度增加，數字才不會貼住符號
   const symbolPad = 28 + symbol.length * 9
@@ -40,6 +49,40 @@ const ItemsEditorSheet = ({
     if (it.id !== id) return it
     return { ...it, uids: it.uids.includes(uid) ? it.uids.filter(u => u !== uid) : [...it.uids, uid] }
   }))
+
+  // 拍收據帶入：照片交給雲端辨識，結果直接填進品項。已有內容時先確認，避免誤蓋掉手動輸入
+  const handleScanFile = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || scanning) return
+    setScanError('')
+    setScanNotes([])
+    setScanning(true)
+    try {
+      const { receipt, remaining } = await scanReceipt(file)
+      const form = receiptToForm(receipt)
+      const hasContent = items.some(it => it.name.trim() || it.amount) || !!feeAmount
+      if (form.items.length === 0 || (hasContent && !window.confirm(t('items.scan.confirmReplace')))) {
+        if (form.items.length === 0) setScanError('unreadable')
+        return
+      }
+      setItems(form.items.map(it => makeItem({ ...it, uids: selectable })))
+      setFeeAmount(form.feeAmount)
+      setFeeMode('proportional')
+      const notes = []
+      if (form.currency && form.currency !== currency) notes.push(t('items.scan.currencyDiff', { detected: form.currency, current: currency }))
+      if (form.droppedNegative > 0) notes.push(t('items.scan.droppedNegative', { n: form.droppedNegative }))
+      if (form.truncated) notes.push(t('items.scan.truncated', { max: ITEMS_MAX }))
+      if (form.mismatch) notes.push(t('items.scan.mismatch'))
+      notes.push(t('items.scan.checkHint'))
+      if (remaining) notes.push(t('items.scan.remaining', { day: remaining.day, month: remaining.month }))
+      setScanNotes(notes)
+    } catch (err) {
+      setScanError(err?.kind || 'busy')
+    } finally {
+      setScanning(false)
+    }
+  }
 
   // 不分攤的付款人當作沒被選，畫面、計算、驗證都用同一份
   const effective = excludeFromItems(items, excludedUid)
@@ -61,6 +104,28 @@ const ItemsEditorSheet = ({
           </div>
 
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {canScan && (
+              <div style={cardStyle}>
+                <input ref={fileRef} type="file" accept="image/*" onChange={handleScanFile} style={{ display: 'none' }} />
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  disabled={scanning}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 0', borderRadius: 6,
+                    border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
+                    cursor: scanning ? 'wait' : 'pointer', opacity: scanning ? 0.7 : 1,
+                  }}
+                >
+                  {scanning ? <Loader2 size={16} className="cs-spin" /> : <Camera size={16} />}
+                  {scanning ? t('items.scan.loading') : t('items.scan.button')}
+                </button>
+                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('items.scan.hint')}</div>
+                {scanError && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-danger)' }}>{t(`items.scan.err.${scanError}`)}</div>}
+                {scanNotes.map((n, i) => (
+                  <div key={i} style={{ marginTop: 6, fontSize: 12, color: 'var(--cs-text-2)' }}>{n}</div>
+                ))}
+              </div>
+            )}
             {items.map((it, index) => (
               <div key={it.id} style={cardStyle}>
                 {/* 名稱與金額：寬度夠就並排，窄螢幕自動換行（金額掉到名稱下面），各自帶標題 */}

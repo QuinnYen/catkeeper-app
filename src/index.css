@@ -287,3 +287,6 @@
   .cs-ticket-text { flex: none; width: 100%; }
   .cs-ticket-stamp { width: 60px; height: 60px; }
 }
+
+@keyframes cs-spin { to { transform: rotate(360deg); } }
+.cs-spin { animation: cs-spin 1s linear infinite; }

@@ -1,6 +1,6 @@
 # P21 改名「貓掌櫃 CatKeeper」、自訂網域與 Google OAuth 品牌驗證
 
-日期：2026-11-30　狀態：**已完成並送審**（程式碼、網域、外部設定都已完成；等 Google 驗證團隊審核，信件通知結果）
+日期：2026-11-30　狀態：**已完成，Google 審核已通過**（2026-12-03 確認；審核期間的「不要改隱私權政策」限制已解除）
 
 目標：通過 Google OAuth 品牌驗證，並提高 SEO。**驗證卡在網域**：首頁與隱私權政策放在 `catsplit-app.web.app`，這是 Firebase 提供的子網域，Google 認定為第三方代管平台，無法證明網域屬於我們。同時因為已有四大功能（記帳、分帳、目標、匯率），「貓咪分帳」名稱只涵蓋其中之一，趁還沒送審一起改名。
 
@@ -121,9 +121,9 @@ LINE Login 頻道、LIFF 應用程式、官方帳號名稱與歡迎訊息（`doc
 - 實測：Google 登入、LINE 登入（外部瀏覽器與 LINE App 內）皆正常。
 - OAuth 同意畫面已更新（名稱、首頁、隱私權政策、服務條款、已授權網域）並送出驗證，同時回信給驗證團隊。
 
-## 待辦（審核通過後）
+## 待辦（審核已通過）
 
-- 等 Google 驗證團隊信件；**審核期間不要改首頁、隱私權政策網址與應用程式名稱**，改了會重新審核。
+- ~~等 Google 驗證團隊信件~~ 已通過。之後改首頁、隱私權政策**網址**或應用程式名稱仍可能觸發重新驗證，內容更新（如 P7 加註收據辨識）不受影響，但仍建議避免大幅改動 OAuth 同意畫面上列出的資訊。
 - **（2026-12 已做程式碼部分：`ALLOWED_ORIGINS`、`storage-cors.json`、`bind.test.js`、`index.html` 導向；Storage CORS 重新套用與 Google／Firebase／LINE 外部設定的移除由使用者做，見 `docs/guides/operations.md`）** 審核通過後清理 `catsplit-app.web.app`（預設網址無法刪除，只清設定）：
   - `functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`（再重新套用）、`functions/bind.test.js` 的舊網址案例。
   - Firebase 網頁 API 金鑰的 HTTP 參照網址、Google OAuth JavaScript 來源、Firebase Auth 授權網域、LINE Callback URL 中的舊網址。

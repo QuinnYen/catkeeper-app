@@ -71,6 +71,7 @@ const MAX_ITEMS = 50
 const MAX_AMOUNT = 10_000_000
 const round2 = (v) => Math.round(v * 100) / 100
 const money = (v) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= MAX_AMOUNT ? round2(v) : null)
+// eslint-disable-next-line no-control-regex -- 刻意移除控制字元
 const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '')
 
 /**
