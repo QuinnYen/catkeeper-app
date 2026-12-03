@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider, getToken } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
@@ -15,12 +15,12 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// App Check：有設定 reCAPTCHA v3 site key 才啟用；本機開發用 debug token（主控台會印出，需到 Firebase 註冊）
+// App Check：有設定 reCAPTCHA Enterprise（Fraud Defense）site key 才啟用；本機開發用 debug token（主控台會印出，需到 Firebase 註冊）
 const appCheckSiteKey = import.meta.env.VITE_APPCHECK_SITE_KEY;
 let appCheck = null;
 if (appCheckSiteKey) {
   if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-  appCheck = initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  appCheck = initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
 }
 // 取得 App Check token（給 parseReceipt 等強制驗證的雲端函式）；沒設定 site key 或取不到時回傳 null，原因印在 console 方便排查
 export const getAppCheckToken = async () => {
