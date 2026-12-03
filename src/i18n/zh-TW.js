@@ -697,6 +697,7 @@ export default {
   'items.title': '逐項分帳',
   'items.add': '新增品項',
   'items.namePlaceholder': '品項名稱',
+  'items.nameLabel': '品項名稱',
   'items.amountPlaceholder': '金額',
   'items.who': '誰分攤（點頭像切換）',
   'items.selectAll': '全選',

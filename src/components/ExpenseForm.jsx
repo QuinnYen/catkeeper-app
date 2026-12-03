@@ -6,6 +6,7 @@ import DateTimeField from './DateTimeField'
 import CalculatorSheet from './calculator/CalculatorSheet'
 import CollapsibleCard from './CollapsibleCard'
 import ItemsEditorSheet from './ItemsEditorSheet'
+import RequiredMark from './RequiredMark'
 import { getCurrency, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from './CurrencySelect'
 import { useStorageImage } from '../hooks/useStorageImage'
@@ -200,11 +201,12 @@ const ExpenseForm = ({
             </select>
           </div>
           <div style={{ flex: 2, minWidth: 0 }}>
-            <div style={labelStyle}>{t('form.itemName')}</div>
+            <div style={labelStyle}>{t('form.itemName')}<RequiredMark /></div>
             <input
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
+              aria-required="true"
               placeholder={t(L.titlePlaceholder)}
               maxLength={20}
               style={inputStyle}
@@ -224,7 +226,7 @@ const ExpenseForm = ({
         )}
 
         <div style={{ marginTop: 12 }}>
-          <div style={labelStyle}>{isItems ? t('items.currencyLabel') : t('form.amount')}</div>
+          <div style={labelStyle}>{isItems ? t('items.currencyLabel') : <>{t('form.amount')}<RequiredMark /></>}</div>
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <CurrencySelect value={currency} onChange={setCurrency} compact pinned={[baseCurrency, ...PINNED_CURRENCIES]} style={{ ...inputStyle, height: '100%' }} />
@@ -237,6 +239,7 @@ const ExpenseForm = ({
                 type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
+                aria-required="true"
                 placeholder="0"
                 style={{ ...inputStyle, padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
               />
@@ -307,7 +310,7 @@ const ExpenseForm = ({
         {currency !== baseCurrency && (
           <div style={{ marginTop: 10, padding: 10, borderRadius: 6, background: 'var(--cs-bg)', border: '0.5px solid var(--cs-border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('form.rate', { currency })}</span>
+              <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('form.rate', { currency })}<RequiredMark /></span>
               {rateLoading ? (
                 <span style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('form.rateLoading')}</span>
               ) : (
@@ -343,7 +346,7 @@ const ExpenseForm = ({
         return (
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-              <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
+              <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}<RequiredMark />{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
               <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(amountNum, currency)}</div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { X, Trash2, Plus } from 'lucide-react'
 import Avatar from './Avatar'
 import BackClose from './BackClose'
+import RequiredMark from './RequiredMark'
 import { getCurrency } from '../config/currencies'
 import { useI18n } from '../i18n/I18nProvider'
 import { ITEMS_MAX, ITEM_NAME_MAX, makeItem, computeItemSplits, validateItems, excludeFromItems } from '../utils/expenseHelpers'
@@ -59,6 +60,12 @@ const ItemsEditorSheet = ({
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {items.map((it, index) => (
               <div key={it.id} style={cardStyle}>
+                {/* 欄位標題（必填）：寬度與下方輸入欄對齊，最右留出刪除鈕的位置 */}
+                <div style={{ display: 'flex', gap: 8, marginBottom: 6, fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>
+                  <span style={{ flex: 2, minWidth: 0 }}>{t('items.nameLabel')}<RequiredMark /></span>
+                  <span style={{ flex: 1.2, minWidth: 0 }}>{t('items.amountPlaceholder')}<RequiredMark /></span>
+                  <span style={{ width: 30, flexShrink: 0 }} />
+                </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input
                     type="text"
@@ -66,6 +73,7 @@ const ItemsEditorSheet = ({
                     onChange={e => patchItem(it.id, { name: e.target.value })}
                     placeholder={t('items.namePlaceholder')}
                     maxLength={ITEM_NAME_MAX}
+                    aria-required="true"
                     autoFocus={index === items.length - 1 && !it.name && !it.amount}
                     style={{ ...inputStyle, flex: 2, minWidth: 0 }}
                   />
@@ -80,6 +88,7 @@ const ItemsEditorSheet = ({
                       onChange={e => patchItem(it.id, { amount: e.target.value })}
                       placeholder={t('items.amountPlaceholder')}
                       aria-label={t('items.amountPlaceholder')}
+                      aria-required="true"
                       style={{ ...inputStyle, padding: '10px 8px 10px 30px', fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                     />
                   </div>
@@ -93,7 +102,7 @@ const ItemsEditorSheet = ({
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 8px' }}>
-                  <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}</span>
+                  <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}<RequiredMark /></span>
                   <button
                     onClick={() => patchItem(it.id, { uids: selectable })}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500, padding: 0 }}

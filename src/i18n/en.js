@@ -702,6 +702,7 @@ export default {
   'items.title': 'Split by item',
   'items.add': 'Add item',
   'items.namePlaceholder': 'Item name',
+  'items.nameLabel': 'Item name',
   'items.amountPlaceholder': 'Amount',
   'items.who': 'Shared by (tap avatars)',
   'items.selectAll': 'Select all',
