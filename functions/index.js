@@ -3,6 +3,7 @@ import { onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/fire
 import { defineSecret } from 'firebase-functions/params'
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
+import { getAppCheck } from 'firebase-admin/app-check'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import { randomBytes } from 'node:crypto'
@@ -21,6 +22,7 @@ import { nextProfile } from './profile.js'
 import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.js'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
+import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError } from './receiptScan.js'
 import { summarizeCspReport } from './cspReport.js'
 
 initializeApp()
@@ -30,6 +32,8 @@ const LINE_CHANNEL_ID = '2010062826'
 const GOOGLE_CLIENT_ID = '210729139240-84a2bkkvtklu8qkj0fqhrgh9qu8l8goi.apps.googleusercontent.com'
 const googleClient = new OAuth2Client()
 const LINE_CHANNEL_SECRET = defineSecret('LINE_CHANNEL_SECRET')
+// 收據辨識（Gemini）的金鑰：要用「有開帳單的付費金鑰」（免費層的內容 Google 可能用來改進產品），建立方式見 docs/guides/operations.md
+const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY')
 
 // catsplit-app.firebaseapp.com 是 Firebase Auth 的登入網域（VITE_FIREBASE_AUTH_DOMAIN），不能刪；localhost 給本機模擬器（同一份函式程式碼）用。
 // 舊網域 catsplit-app.web.app 已移除（2026-12）：index.html 會把舊網域的連結導到 catkeeper.org
@@ -46,7 +50,7 @@ const setCors = (req, res) => {
     res.set('Vary', 'Origin')
   }
   res.set('Access-Control-Allow-Methods', 'POST, OPTIONS')
-  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Firebase-AppCheck')
   res.set('Access-Control-Max-Age', '3600')
 }
 
@@ -694,6 +698,49 @@ export const getPayeeMethods = onRequest(
       res.status(500).json({ error: 'internal_error' })
     }
   }
+)
+
+/**
+ * 收據辨識（P7 第二階段）。關卡依序：登入且非訪客（authedPost）→ App Check（強制）→ 圖片檢查 → 先扣額度（個人每日／每月＋全站每日，
+ * 計數失敗就拒絕）→ 呼叫 Gemini → 整理並驗證輸出。模型端錯誤（逾時、5xx）才退還額度；讀不出內容不退（已產生費用，退了會被拿來無限試）。
+ * 圖片只在記憶體經手，不存 Storage／Firestore；log 只留 uid 與 token 用量，不記圖片與辨識內容。
+ */
+export const parseReceipt = onRequest(
+  { secrets: [GEMINI_API_KEY], cors: false, region: 'asia-east1', maxInstances: 5, timeoutSeconds: 60, memory: '512MiB' },
+  authedPost(async ({ req, caller }) => {
+    const appCheckToken = req.header('X-Firebase-AppCheck')
+    if (!appCheckToken) throw new MergeError('app_check_required', 401)
+    try {
+      await getAppCheck().verifyToken(appCheckToken)
+    } catch {
+      throw new MergeError('app_check_invalid', 401)
+    }
+
+    const { mimeType, data } = req.body || {}
+    const invalid = validateImageInput({ mimeType, data })
+    if (invalid) throw new MergeError(invalid, 400)
+
+    const db = getFirestore()
+    let remaining
+    try {
+      remaining = await consumeQuota(db, { uid: caller.uid })
+    } catch (e) {
+      if (e instanceof QuotaError) throw new MergeError(e.code, e.code === 'quota_unavailable' ? 503 : 429)
+      throw e
+    }
+
+    let result
+    try {
+      result = await callGemini({ apiKey: GEMINI_API_KEY.value(), mimeType, data })
+    } catch (e) {
+      console.error('parseReceipt upstream error', e?.message)
+      await refundQuota(db, { uid: caller.uid })
+      throw new MergeError('upstream_error', 502)
+    }
+    console.log('parseReceipt', JSON.stringify({ uid: caller.uid, inTok: result.inTok, outTok: result.outTok, cost: result.cost, ok: !!result.receipt, blocked: result.blocked }))
+    if (!result.receipt) throw new MergeError(result.blocked ? 'blocked' : 'unreadable', 422)
+    return { receipt: result.receipt, remaining }
+  })
 )
 
 /**

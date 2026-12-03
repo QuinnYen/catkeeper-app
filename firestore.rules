@@ -33,6 +33,10 @@ service cloud.firestore {
     match /rateLimits/{id} {
       allow read, write: if false;
     }
+    // 收據辨識的用量計數（個人每日／每月與全站每日，見 functions/receiptScan.js）。客戶端不能讀寫：能改就能繞過額度
+    match /aiUsage/{id} {
+      allow read, write: if false;
+    }
 
     // 成員新增一位虛擬成員：members 只多一人（arrayUnion 會加在最後），id 以 p_ 開頭
     // （LINE userId 不含底線，不會撞號），且 memberProfiles 只多這一筆並標記 placeholder
