@@ -13,6 +13,7 @@ import { normalizeCategory, categoryLabel, paymentMethodLabel } from '../i18n/co
 import { EMPTY_FILTERS, isFiltering, applyFilters } from '../utils/searchFilter'
 import GuestJoin from '../components/GuestJoin'
 import InviteModal from '../components/InviteModal'
+import BackClose from '../components/BackClose'
 import { buildShareContent } from '../utils/shareContent'
 import GroupTabBar from '../components/GroupTabBar'
 import Avatar from '../components/Avatar'
@@ -958,6 +959,7 @@ const GroupPage = () => {
           onClick={() => setDetailSettlementId(null)}
           style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
         >
+          <BackClose onClose={() => setDetailSettlementId(null)} />
           <div
             onClick={e => e.stopPropagation()}
             style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}

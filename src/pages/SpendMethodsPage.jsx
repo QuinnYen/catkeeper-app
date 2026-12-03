@@ -6,6 +6,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
+import BackClose from '../components/BackClose'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { SPEND_TYPES, DEFAULT_LIST_TYPE, normalizeSpendType, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
@@ -86,6 +87,7 @@ const SpendMethodsPage = () => {
 
         {form && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <BackClose onClose={() => setForm(null)} />
             <div style={{ ...card, width: '100%', maxWidth: 360, padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{form.id ? t('spend.editTitle') : t('spend.addTitle')}</div>
               <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} style={input} />

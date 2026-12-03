@@ -1,6 +1,7 @@
 // 選月份的小視窗：上方切年份，下方 12 個月份按鈕；選了就回傳 'YYYY-MM'。min、max（'YYYY-MM'）以外的月份與年份不能選。
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
+import BackClose from './BackClose'
 import { isMonthInRange } from '../utils/monthRange'
 
 const navBtn = { background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '0 10px', cursor: 'pointer', color: 'var(--cs-text-sub)' }
@@ -13,6 +14,7 @@ const MonthPicker = ({ value, min, max, onPick, onClose }) => {
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <BackClose onClose={onClose} />
       <div onClick={e => e.stopPropagation()} style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', width: '100%', maxWidth: 320, padding: 16, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <button onClick={() => setYear(y => y - 1)} disabled={!!min && year <= Number(min.split('-')[0])} aria-label={t('month.prevYear')} style={{ ...navBtn, opacity: min && year <= Number(min.split('-')[0]) ? 0.3 : 1 }}>‹</button>

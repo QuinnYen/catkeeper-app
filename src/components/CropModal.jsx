@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Cropper from 'react-easy-crop'
 import { getCroppedBlob } from '../utils/cropImage'
 import { useI18n } from '../i18n/I18nProvider'
+import BackClose from './BackClose'
 
 export const COVER_ASPECT = 1.6
 
@@ -31,6 +32,7 @@ const CropModal = ({ imageSrc, aspect = COVER_ASPECT, onCancel, onConfirm }) => 
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#1a1a1a', display: 'flex', flexDirection: 'column' }}>
+      <BackClose onClose={onCancel} />
       <div style={{ position: 'relative', flex: 1 }}>
         <Cropper
           image={imageSrc}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
 import { todayStr } from '../utils/expenseHelpers'
 import { isValidAmount } from '../utils/savings'
+import BackClose from './BackClose'
 
 const input = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 const label = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
@@ -50,6 +51,7 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }) => {
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <BackClose onClose={onClose} />
       <div onClick={e => e.stopPropagation()} style={{ background: 'var(--cs-card)', borderRadius: 6, padding: 16, width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--cs-text)' }}>{entry ? t('savings.editEntry') : t('savings.addEntry')}</div>
         <div>

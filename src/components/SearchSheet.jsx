@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../i18n/codes'
 import { EMPTY_FILTERS } from '../utils/searchFilter'
+import BackClose from './BackClose'
 
 const RANGES = [
   ['all', 'search.range.all'], ['days30', 'search.range.days30'], ['days45', 'search.range.days45'],
@@ -61,6 +62,7 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }) => {
 
   return (
     <>
+      <BackClose onClose={onClose} />
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(0,0,0,0.35)', touchAction: 'none' }} />
       <div style={{
         position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61, maxHeight: '88vh', display: 'flex', flexDirection: 'column',

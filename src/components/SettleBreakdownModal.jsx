@@ -2,6 +2,7 @@
 // rows：[{ uid, name, avatar, paid, owes, settled, income, sponsor, net }]，金額皆為群組基準幣別，fmt 負責換算與格式化。
 import { X } from 'lucide-react'
 import Avatar from './Avatar'
+import BackClose from './BackClose'
 import { useI18n } from '../i18n/I18nProvider'
 
 const BreakdownModal = ({ rows, amount, fmt, onClose }) => {
@@ -14,6 +15,7 @@ const BreakdownModal = ({ rows, amount, fmt, onClose }) => {
       onClick={onClose}
       style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
     >
+      <BackClose onClose={onClose} />
       <div
         onClick={e => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28, maxHeight: '85vh', overflowY: 'auto' }}

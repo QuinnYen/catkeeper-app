@@ -6,6 +6,7 @@ import { getCurrency } from '../../config/currencies'
 import { applyKey, evaluateExpression, commitExpression, hasOperator } from './expression'
 import { useCalcKeyboard } from './useCalcKeyboard'
 import Keypad from './Keypad'
+import BackClose from '../BackClose'
 
 const CalculatorSheet = ({ initial, currency, onConfirm, onClose }) => {
   const { t } = useI18n()
@@ -21,6 +22,7 @@ const CalculatorSheet = ({ initial, currency, onConfirm, onClose }) => {
   const ready = committed !== ''
   return (
     <>
+      <BackClose onClose={onClose} />
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--cs-overlay)', zIndex: 100 }} />
       <div
         ref={sheetRef} role="dialog" aria-modal="true" aria-label={t('form.calculator')}

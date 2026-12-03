@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BackClose from './BackClose'
 import { ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react'
 import { toLocalDateStr } from '../utils/expenseHelpers'
 import { useI18n } from '../i18n/I18nProvider'
@@ -190,6 +191,7 @@ const DateTimeField = ({ value, onChange }) => {
           onClick={close}
           style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
         >
+          <BackClose onClose={close} />
           <div onClick={e => e.stopPropagation()} style={{ background: 'var(--cs-card)', borderRadius: 6, padding: 14, width: '100%', maxWidth: 320 }}>
             {popup === 'date' ? (
               <CalendarPopup datePart={datePart} onPick={d => { onChange(`${d}T${timePart}`); close() }} />

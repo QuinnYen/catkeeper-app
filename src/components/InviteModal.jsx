@@ -4,6 +4,7 @@ import { X, Copy, Check, Pin } from 'lucide-react'
 import LineIcon from './LineIcon'
 import { useI18n } from '../i18n/I18nProvider'
 import { buildLineMessages } from '../utils/shareContent'
+import BackClose from './BackClose'
 
 const InviteModal = ({ content, text, liff, onClose }) => {
   const { t } = useI18n()
@@ -68,6 +69,7 @@ const InviteModal = ({ content, text, liff, onClose }) => {
       onClick={onClose}
       style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
     >
+      <BackClose onClose={onClose} />
       <div
         onClick={e => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}
