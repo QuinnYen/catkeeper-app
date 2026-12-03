@@ -3,13 +3,23 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
+import { GoogleGenAI } from '@google/genai'
 
-// 單價（美元 / 每百萬 token），2026-11-03 的價目表；價格有變就改這裡
+// 單價（美元 / 每百萬 token）；價格有變就改這裡
+// claude：2026-11-03 的價目表。
+// gemini：2026-12-03 只查到網路上彼此矛盾的整理，模型代號與價格「請對照 Google 官方頁面再確認」：
+//   價格 https://ai.google.dev/gemini-api/docs/pricing　模型清單 https://ai.google.dev/gemini-api/docs/models
+// Gemini 的「思考 token」要按輸出價計費，腳本已算進去。
 const MODELS = {
-  haiku: { id: 'claude-haiku-5-5', input: 0.10, output: 0.50 },
-  sonnet: { id: 'claude-sonnet-5-5', input: 2, output: 10 },
-  opus: { id: 'claude-opus-5-5', input: 4, output: 20 },
+  haiku: { provider: 'claude', id: 'claude-haiku-5-5', input: 0.10, output: 0.50 },
+  sonnet: { provider: 'claude', id: 'claude-sonnet-5-5', input: 2, output: 10 },
+  opus: { provider: 'claude', id: 'claude-opus-5-5', input: 4, output: 20 },
+  'gemini-lite': { provider: 'gemini', id: 'gemini-2.5-flash-lite', input: 0.10, output: 0.40 },
+  'gemini-flash': { provider: 'gemini', id: 'gemini-2.5-flash', input: 0.30, output: 2.50 },
+  'gemini-3-lite': { provider: 'gemini', id: 'gemini-3.1-flash-lite', input: 0.25, output: 1.50 },
 }
+// 預設只跑 Claude 三個，Gemini 要用 --models 指定，避免沒設金鑰就失敗
+const DEFAULT_MODELS = 'haiku,sonnet,opus'
 const MEDIA = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
 const MAX_BYTES = 5 * 1024 * 1024 // API 單張圖片上限
 
@@ -34,13 +44,13 @@ const flag = (name, def) => {
 }
 const dir = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
 if (!dir || !fs.existsSync(dir)) {
-  console.error('用法：node eval.mjs <收據資料夾> [--models haiku,sonnet,opus] [--effort low|medium|high]')
+  console.error('用法：node eval.mjs <收據資料夾> [--models haiku,sonnet,opus,gemini-lite,gemini-flash,gemini-3-lite] [--effort low|medium|high]')
   process.exit(1)
 }
-const modelKeys = flag('models', 'haiku,sonnet,opus').split(',').map(s => s.trim()).filter(k => MODELS[k])
+const modelKeys = flag('models', DEFAULT_MODELS).split(',').map(s => s.trim()).filter(k => MODELS[k])
 const effort = flag('effort', 'low')
 if (!modelKeys.length) {
-  console.error('--models 至少要有 haiku、sonnet、opus 其中一個')
+  console.error('--models 至少要有一個有效的模型：' + Object.keys(MODELS).join('、'))
   process.exit(1)
 }
 
@@ -50,7 +60,51 @@ if (!files.length) {
   process.exit(1)
 }
 
-const client = new Anthropic() // 讀 ANTHROPIC_API_KEY，或 ant auth login 的登入
+// 只在用到時才建立，沒要比的家不需要金鑰
+const needs = (provider) => modelKeys.some(k => MODELS[k].provider === provider)
+const claude = needs('claude') ? new Anthropic() : null // 讀 ANTHROPIC_API_KEY，或 ant auth login 的登入
+const gemini = needs('gemini') ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null // 讀 GEMINI_API_KEY
+if (gemini && !process.env.GEMINI_API_KEY) {
+  console.error('要比 Gemini 請先設定 GEMINI_API_KEY（Google AI Studio 取得）')
+  process.exit(1)
+}
+
+// 統一回傳 { text, inTok, outTok, refused }，後面的流程不用管是哪一家
+const callModel = async (m, mediaType, data) => {
+  if (m.provider === 'claude') {
+    const res = await claude.messages.create({
+      model: m.id,
+      max_tokens: 8000,
+      output_config: { effort },
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
+          { type: 'text', text: PROMPT },
+        ],
+      }],
+    })
+    return {
+      text: res.content.filter(b => b.type === 'text').map(b => b.text).join(''),
+      inTok: res.usage.input_tokens,
+      outTok: res.usage.output_tokens,
+      refused: res.stop_reason === 'refusal',
+    }
+  }
+  const res = await gemini.models.generateContent({
+    model: m.id,
+    contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mediaType, data } }, { text: PROMPT }] }],
+    config: { responseMimeType: 'application/json' },
+  })
+  const u = res.usageMetadata ?? {}
+  return {
+    text: res.text ?? '',
+    inTok: u.promptTokenCount ?? 0,
+    // 思考 token 與輸出同價，一起算
+    outTok: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+    refused: !res.text && res.promptFeedback?.blockReason != null,
+  }
+}
 
 const parseJson = (text) => {
   const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
@@ -93,24 +147,13 @@ for (const key of modelKeys) {
     const data = fs.readFileSync(full).toString('base64')
     const t0 = Date.now()
     try {
-      const res = await client.messages.create({
-        model: m.id,
-        max_tokens: 8000,
-        output_config: { effort },
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: MEDIA[path.extname(file).toLowerCase()], data } },
-            { type: 'text', text: PROMPT },
-          ],
-        }],
-      })
+      const res = await callModel(m, MEDIA[path.extname(file).toLowerCase()], data)
       row.ms = Date.now() - t0
-      row.inTok = res.usage.input_tokens
-      row.outTok = res.usage.output_tokens
+      row.inTok = res.inTok
+      row.outTok = res.outTok
       row.cost = (row.inTok * m.input + row.outTok * m.output) / 1e6
-      if (res.stop_reason === 'refusal') { row.error = '模型拒絕處理'; continue }
-      const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('')
+      if (res.refused) { row.error = '模型拒絕處理'; continue }
+      const text = res.text
       const parsed = parseJson(text)
       if (!parsed) {
         row.error = '回傳不是有效的 JSON'

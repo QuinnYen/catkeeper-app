@@ -23,6 +23,14 @@ ant auth login
 $env:ANTHROPIC_API_KEY = "你的金鑰"
 ```
 
+   要比 Gemini 的話，到 [Google AI Studio](https://aistudio.google.com/apikey) 取得金鑰再設定（只在這個視窗有效）：
+
+```powershell
+$env:GEMINI_API_KEY = "你的金鑰"
+```
+
+   Gemini 與 Firebase AI Logic 用的是同一批模型，這裡直接呼叫 Gemini API 來比較準確度與費用，結果可以直接當作選 Firebase AI Logic 的依據。
+
 3. 建立 `receipts` 資料夾，放入 15～20 張真實收據的照片（jpg、png、webp，單張不超過 5MB）。盡量涵蓋：中文、日文、熱感紙褪色、皺褶、手寫、有折扣、有服務費。`receipts/` 與 `results/` 已加入 `.gitignore`，不會被提交。
 
 ## 執行
@@ -35,10 +43,18 @@ node eval.mjs ./receipts
 
 | 參數 | 說明 | 預設 |
 |---|---|---|
-| `--models haiku,sonnet,opus` | 要比較的模型，可只挑一兩個 | 三個都跑 |
+| `--models haiku,sonnet,opus,gemini-lite,gemini-flash,gemini-3-lite` | 要比較的模型，可只挑幾個（逗號分隔） | `haiku,sonnet,opus` |
 | `--effort low` | 思考強度（`low`、`medium`、`high`）；收據擷取不需要太高 | `low` |
 
 例如先用最便宜的兩張試跑：把兩張照片放進一個小資料夾，再執行 `node eval.mjs ./receipts-small --models haiku`。
+
+Claude 與 Gemini 一起比：
+
+```powershell
+node eval.mjs ./receipts --models haiku,sonnet,gemini-lite,gemini-flash
+```
+
+`--effort` 只對 Claude 有效；Gemini 用預設的思考設定，思考 token 會照輸出價算進費用。
 
 ## 看結果
 
@@ -65,5 +81,5 @@ node eval.mjs ./receipts
 
 - 先看「加總一致」與「成功」：這兩個最能反映能不能直接用。
 - 便宜模型的準確度與貴的差不多，就選便宜的；差距明顯，才考慮升級。
-- 單價在 `eval.mjs` 最上面的 `MODELS`，價格有變要自己更新。
+- 單價與模型代號在 `eval.mjs` 最上面的 `MODELS`。Gemini 的價格與代號我當時只查到彼此矛盾的整理，**跑之前請對照 [官方價格頁](https://ai.google.dev/gemini-api/docs/pricing) 與 [模型清單](https://ai.google.dev/gemini-api/docs/models) 更新**；Claude 部分是 2026-11-03 的價目。
 - 圖片的寬高會影響 token 與費用。App 實際上傳前會縮到約 1600～2000px，若原圖很大，費用會比這裡估的高。
