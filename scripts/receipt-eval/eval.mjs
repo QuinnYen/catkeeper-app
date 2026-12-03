@@ -14,9 +14,8 @@ const MODELS = {
   haiku: { provider: 'claude', id: 'claude-haiku-5-5', input: 0.10, output: 0.50 },
   sonnet: { provider: 'claude', id: 'claude-sonnet-5-5', input: 2, output: 10 },
   opus: { provider: 'claude', id: 'claude-opus-5-5', input: 4, output: 20 },
-  'gemini-lite': { provider: 'gemini', id: 'gemini-2.5-flash-lite', input: 0.10, output: 0.40 },
-  'gemini-flash': { provider: 'gemini', id: 'gemini-2.5-flash', input: 0.30, output: 2.50 },
-  'gemini-3-lite': { provider: 'gemini', id: 'gemini-3.1-flash-lite', input: 0.25, output: 1.50 },
+  // 2.5 系列對新帳號已下架（API 回 404），Google 建議改用 3.5 flash-lite；價格仍需對照官方頁面確認
+  'gemini-lite': { provider: 'gemini', id: 'gemini-3.5-flash-lite', input: 0.30, output: 2.50 },
 }
 // 預設只跑 Claude 三個，Gemini 要用 --models 指定，避免沒設金鑰就失敗
 const DEFAULT_MODELS = 'haiku,sonnet,opus'
@@ -44,7 +43,7 @@ const flag = (name, def) => {
 }
 const dir = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
 if (!dir || !fs.existsSync(dir)) {
-  console.error('用法：node eval.mjs <收據資料夾> [--models haiku,sonnet,opus,gemini-lite,gemini-flash,gemini-3-lite] [--effort low|medium|high]')
+  console.error('用法：node eval.mjs <收據資料夾> [--models haiku,sonnet,opus,gemini-lite] [--effort low|medium|high]')
   process.exit(1)
 }
 const modelKeys = flag('models', DEFAULT_MODELS).split(',').map(s => s.trim()).filter(k => MODELS[k])
@@ -167,6 +166,7 @@ for (const key of modelKeys) {
       const sum = items.reduce((s, i) => s + (num(i.amount) ?? 0), 0)
       const total = num(parsed.total)
       row.itemCount = items.length
+      row.itemSum = sum
       // 內部一致：品項加總（或加上稅與服務費）要接近總計，差距在 1 元或 1% 內算一致
       const withFees = sum + (num(parsed.tax) ?? 0) + (num(parsed.serviceFee) ?? 0)
       const tol = total === null ? 1 : Math.max(1, total * 0.01)
@@ -207,9 +207,48 @@ for (const key of modelKeys) {
 console.log(`\n${lines.join('\n')}\n`)
 console.log('「總計正確」「品項金額召回」只有放了標準答案 .json 的圖片才會算；沒有的顯示 -。')
 
+// 人工核對用的明細：總覽表 + 每張收據每個模型的品項表，輸出成 .md 方便對著原圖檢查
+const fmt = (v) => (v === null || v === undefined ? '-' : Number.isInteger(v) ? String(v) : v.toFixed(2))
+const esc = (v) => String(v ?? '-').replaceAll('|', '\\|').replaceAll('\n', ' ')
+const detail = []
+
+detail.push('## 總覽（先看「差額」不是 0 的）', '')
+detail.push('| 收據 | 模型 | 狀態 | 品項數 | 品項加總 | 稅 | 服務費 | 收據總計 | 差額（總計 - 品項 - 稅 - 服務費） | 加總一致 |')
+detail.push('|---|---|---|---|---|---|---|---|---|---|')
+for (const file of files) {
+  for (const key of modelKeys) {
+    const r = rows.find(x => x.file === file && x.model === key)
+    if (!r) continue
+    if (!r.ok) { detail.push(`| ${esc(file)} | ${key} | 失敗：${esc(r.error)} | | | | | | | |`); continue }
+    const t = num(r.parsed.total)
+    const diff = t === null ? null : t - r.itemSum - (num(r.parsed.tax) ?? 0) - (num(r.parsed.serviceFee) ?? 0)
+    detail.push(`| ${esc(file)} | ${key} | 成功 | ${r.itemCount} | ${fmt(r.itemSum)} | ${fmt(num(r.parsed.tax))} | ${fmt(num(r.parsed.serviceFee))} | ${fmt(t)} | ${fmt(diff)} | ${r.consistent ? '是' : '**否**'} |`)
+  }
+}
+
+detail.push('', '## 逐張明細（對著原圖逐項核對）', '')
+for (const file of files) {
+  detail.push(`### ${file}`, '')
+  for (const key of modelKeys) {
+    const r = rows.find(x => x.file === file && x.model === key)
+    if (!r) continue
+    if (!r.ok) { detail.push(`**${key}**：失敗，${esc(r.error)}`, ''); continue }
+    const d = r.parsed
+    detail.push(`**${key}**　店名：${esc(d.merchant)}　日期：${esc(d.date)}　幣別：${esc(d.currency)}　${(r.ms / 1000).toFixed(1)} 秒　$${r.cost.toFixed(4)}`, '')
+    detail.push('| # | 品項 | 數量 | 金額 |', '|---|---|---|---|')
+    const items = Array.isArray(d.items) ? d.items : []
+    items.forEach((it, i) => detail.push(`| ${i + 1} | ${esc(it.name)} | ${fmt(num(it.quantity))} | ${fmt(num(it.amount))} |`))
+    detail.push(`| | **品項加總** | | **${fmt(r.itemSum)}** |`)
+    detail.push(`| | 小計（收據上） | | ${fmt(num(d.subtotal))} |`)
+    detail.push(`| | 稅 | | ${fmt(num(d.tax))} |`)
+    detail.push(`| | 服務費 | | ${fmt(num(d.serviceFee))} |`)
+    detail.push(`| | **收據總計** | | **${fmt(num(d.total))}** |`, '')
+  }
+}
+
 const out = path.resolve('results')
 fs.mkdirSync(out, { recursive: true })
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 fs.writeFileSync(path.join(out, `${stamp}.json`), JSON.stringify({ effort, models: modelKeys, rows }, null, 2))
-fs.writeFileSync(path.join(out, `${stamp}.md`), `# 收據辨識比較（effort=${effort}）\n\n${lines.join('\n')}\n`)
-console.log(`詳細結果已存到 ${path.join(out, stamp)}.json／.md`)
+fs.writeFileSync(path.join(out, `${stamp}.md`), `# 收據辨識比較（effort=${effort}）\n\n## 模型彙總\n\n${lines.join('\n')}\n\n${detail.join('\n')}\n`)
+console.log(`詳細結果已存到 ${path.join(out, stamp)}.json／.md（.md 內有逐張逐項的對照表）`)

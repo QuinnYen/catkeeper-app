@@ -43,7 +43,7 @@ node eval.mjs ./receipts
 
 | 參數 | 說明 | 預設 |
 |---|---|---|
-| `--models haiku,sonnet,opus,gemini-lite,gemini-flash,gemini-3-lite` | 要比較的模型，可只挑幾個（逗號分隔） | `haiku,sonnet,opus` |
+| `--models haiku,sonnet,opus,gemini-lite` | 要比較的模型，可只挑幾個（逗號分隔） | `haiku,sonnet,opus` |
 | `--effort low` | 思考強度（`low`、`medium`、`high`）；收據擷取不需要太高 | `low` |
 
 例如先用最便宜的兩張試跑：把兩張照片放進一個小資料夾，再執行 `node eval.mjs ./receipts-small --models haiku`。
@@ -51,14 +51,14 @@ node eval.mjs ./receipts
 Claude 與 Gemini 一起比：
 
 ```powershell
-node eval.mjs ./receipts --models haiku,sonnet,gemini-lite,gemini-flash
+node eval.mjs ./receipts --models haiku,sonnet,gemini-lite
 ```
 
 `--effort` 只對 Claude 有效；Gemini 用預設的思考設定，思考 token 會照輸出價算進費用。
 
 ## 看結果
 
-終端機最後會印出比較表，同樣的內容與每張收據的詳細結果存在 `results/`（`.md` 與 `.json`）：
+終端機最後會印出比較表。`results/` 底下的 `.md` 除了彙總表，還有「總覽」（每張收據的品項加總、稅、總計與差額）與「逐張明細」（每項品名、數量、金額），可以對著原圖逐項核對；`.json` 是原始資料。彙總表欄位：
 
 | 欄位 | 意思 |
 |---|---|
