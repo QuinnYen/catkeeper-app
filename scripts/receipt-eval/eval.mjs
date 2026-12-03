@@ -27,13 +27,14 @@ const PROMPT = `這是一張消費收據的照片。請讀出內容，只回傳�
   "merchant": 店名或 null,
   "date": "YYYY-MM-DD" 或 null,
   "currency": 三碼貨幣代碼（例如 TWD、JPY、USD），看不出來就 null,
-  "items": [{ "name": 品項名稱（照收據原文）, "quantity": 數量（看不出來填 1）, "amount": 該行小計（數字，不是單價） }],
+  "items": [{ "name": 品項名稱（照收據原文）, "nameZh": 品項名稱翻成繁體中文（原文已是繁體中文就填一樣的字）, "quantity": 數量（看不出來填 1）, "amount": 該行小計（數字，不是單價） }],
   "subtotal": 品項小計或 null,
   "tax": 稅金或 null,
   "serviceFee": 服務費或 null,
   "total": 收據上的總計
 }
-規則：金額一律是數字，不含貨幣符號與千分位逗號；折扣或優惠用負數放進 items；看不清楚的欄位填 null，不要猜。`
+規則：金額一律是數字，不含貨幣符號與千分位逗號；消費明細中的折扣或優惠用負數放進 items；看不清楚的欄位填 null，不要猜。
+結帳「合計」之後才出現的內容（點數回饋、還元、付款方式、找零等）不是品項，不要放進 items，也不要影響 total。`
 
 // 參數：第一個不帶 -- 的是資料夾；--models haiku,sonnet,opus；--effort low|medium|high
 const args = process.argv.slice(2)
@@ -235,14 +236,14 @@ for (const file of files) {
     if (!r.ok) { detail.push(`**${key}**：失敗，${esc(r.error)}`, ''); continue }
     const d = r.parsed
     detail.push(`**${key}**　店名：${esc(d.merchant)}　日期：${esc(d.date)}　幣別：${esc(d.currency)}　${(r.ms / 1000).toFixed(1)} 秒　$${r.cost.toFixed(4)}`, '')
-    detail.push('| # | 品項 | 數量 | 金額 |', '|---|---|---|---|')
+    detail.push('| # | 品項（原文） | 翻譯 | 數量 | 金額 |', '|---|---|---|---|---|')
     const items = Array.isArray(d.items) ? d.items : []
-    items.forEach((it, i) => detail.push(`| ${i + 1} | ${esc(it.name)} | ${fmt(num(it.quantity))} | ${fmt(num(it.amount))} |`))
-    detail.push(`| | **品項加總** | | **${fmt(r.itemSum)}** |`)
-    detail.push(`| | 小計（收據上） | | ${fmt(num(d.subtotal))} |`)
-    detail.push(`| | 稅 | | ${fmt(num(d.tax))} |`)
-    detail.push(`| | 服務費 | | ${fmt(num(d.serviceFee))} |`)
-    detail.push(`| | **收據總計** | | **${fmt(num(d.total))}** |`, '')
+    items.forEach((it, i) => detail.push(`| ${i + 1} | ${esc(it.name)} | ${esc(it.nameZh)} | ${fmt(num(it.quantity))} | ${fmt(num(it.amount))} |`))
+    detail.push(`| | **品項加總** | | | **${fmt(r.itemSum)}** |`)
+    detail.push(`| | 小計（收據上） | | | ${fmt(num(d.subtotal))} |`)
+    detail.push(`| | 稅 | | | ${fmt(num(d.tax))} |`)
+    detail.push(`| | 服務費 | | | ${fmt(num(d.serviceFee))} |`)
+    detail.push(`| | **收據總計** | | | **${fmt(num(d.total))}** |`, '')
   }
 }
 
