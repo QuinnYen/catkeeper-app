@@ -25,7 +25,7 @@ h1{font-size:18px;margin:20px 16px 4px}p.n{margin:0 16px 16px;font-size:13px;col
 .foot .s{display:flex;justify-content:space-between;padding:2px 0}.foot .tot{font-weight:600;font-size:15px}
 .seg{display:flex;border:.5px solid var(--border);border-radius:6px;overflow:hidden;font-size:12px}.seg div{flex:1;padding:7px;text-align:center}.seg .on{background:var(--soft);color:var(--owe);font-weight:600}
 .scan{border:.5px dashed var(--stamp);border-radius:6px;padding:10px;text-align:center;font-size:13px;color:var(--owe);background:var(--soft)}
-.ok{color:var(--get)}
+.ok{color:var(--get)}.chip{font-size:12px;padding:3px 10px;border-radius:6px;background:#f1e7df;color:var(--sub)}.chip.on{background:var(--soft);color:var(--owe);font-weight:600}.pay{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:5px 0}.pay .in{width:110px;padding:6px 8px;font-size:13px}
 </style></head><body>
 <h1>P7 逐項分帳：版面示意</h1>
 <p class="n">這是靜態示意圖，只用來看版面與流程，不是實際功能。人物與金額為假資料。</p>
@@ -36,7 +36,7 @@ h1{font-size:18px;margin:20px 16px 4px}p.n{margin:0 16px 16px;font-size:13px;col
 <div class="card"><div class="lb">項目名稱</div><div class="in"><span>壽喜燒晚餐</span></div></div>
 <div class="card"><div class="lb">金額（由品項自動計算）</div>
 <div class="in dim"><span>JPY</span><span style="font-size:18px">¥ 8,360</span></div><div class="tag" style="margin-top:6px">逐項模式下不能直接改，要到品項頁調整</div></div>
-<div class="card"><div class="lb">誰付錢</div><div class="in"><span>小安</span><span>▾</span></div></div>
+<div class="card"><div class="lb" style="display:flex;justify-content:space-between;align-items:center"><span>誰付錢</span><span class="chip">多人付款</span></div><div class="in"><span>小安</span><span>▾</span></div></div>
 <div class="card"><div class="lb">分帳方式</div><div class="in" style="margin-bottom:10px"><span>逐項分帳</span><span>▾</span></div>
 <div class="who"><span>小安</span><b>¥ 3,180</b></div><div class="who"><span>阿明</span><b>¥ 2,590</b></div><div class="who"><span>小華</span><b>¥ 2,590</b></div>
 <div class="btn o" style="margin-top:8px">編輯品項（5 項）</div></div>
@@ -66,6 +66,18 @@ h1{font-size:18px;margin:20px 16px 4px}p.n{margin:0 16px 16px;font-size:13px;col
 <div class="who" style="margin-top:6px"><span>阿明</span><b>¥ 2,590</b></div><div class="tag">品項 ¥1,950 ＋ 稅服務費 ¥640</div>
 <div class="who" style="margin-top:6px"><span>小華</span><b>¥ 2,590</b></div><div class="tag">品項 ¥2,000 ＋ 稅服務費 ¥590</div></div>
 <div class="card" style="font-size:13px"><span class="ok">✓ 各人加總 ¥8,360 ＝ 合計</span><div class="tag" style="margin-top:4px">若與收據總計不同，這裡會標紅色提醒</div></div>
+</div></div></div>
+
+<div class="col"><p class="cap">④ 多人付款打開時<small>付款與分帳互相獨立；付款加總要等於品項算出的合計</small></p>
+<div class="phone"><div class="head">‹ 新增支出</div><div class="body">
+<div class="card"><div class="lb">金額（由品項自動計算）</div><div class="in dim"><span>JPY</span><span style="font-size:18px">¥ 8,360</span></div></div>
+<div class="card"><div class="lb" style="display:flex;justify-content:space-between;align-items:center"><span>誰付錢</span><span class="chip on">多人付款</span></div>
+<div class="tag" style="margin-bottom:6px">填每個人實際付了多少</div>
+<div class="pay"><span>小安</span><div class="in"><span>¥</span><span>5,000</span></div></div>
+<div class="pay"><span>阿明</span><div class="in"><span>¥</span><span>3,360</span></div></div>
+<div class="pay"><span>小華</span><div class="in"><span>¥</span><span>0</span></div></div>
+<div style="text-align:right;font-size:12px;font-weight:500;margin-top:4px" class="ok">已付 ¥8,360 / ¥8,360</div></div>
+<div class="card"><div class="lb">分帳方式</div><div class="in"><span>逐項分帳</span><span>▾</span></div><div class="tag" style="margin-top:6px">每人分攤同畫面①，與誰付錢無關</div></div>
 </div></div></div>
 
 </div></body></html>
