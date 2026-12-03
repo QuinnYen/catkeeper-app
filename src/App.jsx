@@ -11,6 +11,7 @@ import useMyGroups from './hooks/useMyGroups'
 import useSyncMemberProfile from './hooks/useSyncMemberProfile'
 import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
 import { pageTitleKey } from './utils/pageTitle'
+import { learnUrl } from './utils/learnUrl'
 import UpdateBanner from './components/UpdateBanner'
 
 // 首頁與群組頁是主要落地頁（含邀請連結），直接載入；其餘頁面用到才下載
@@ -129,7 +130,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
 
     {/* 「使用說明」固定在畫面最下面（條款與隱私權在上方的同意句裡），連到 public/learn/ 的靜態說明網站（另開分頁）。底部留出 iPhone 的安全區域 */}
     <div style={{ width: '100%', display: 'flex', justifyContent: 'center', fontSize: 12, padding: '12px 24px calc(16px + env(safe-area-inset-bottom))' }}>
-      <a href="/learn/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cs-text-sub)' }}>{t('login.about')}</a>
+      <a href={learnUrl(lang)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cs-text-sub)' }}>{t('login.about')}</a>
     </div>
   </div>
   )

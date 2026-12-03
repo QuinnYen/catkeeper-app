@@ -5,11 +5,12 @@ import { OFFICIAL_ACCOUNT_URL } from '../config/liff'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import LineIcon from './LineIcon'
+import { learnUrl } from '../utils/learnUrl'
 import { ROUTES } from '../routes'
 
 export const useAccountMenu = (close) => {
   const { user, logout } = useApp()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const navigate = useNavigate()
   const handleLogout = () => {
     close()
@@ -18,7 +19,7 @@ export const useAccountMenu = (close) => {
   return [
     { Icon: Settings, label: t('group.settings'), onClick: () => { close(); navigate(ROUTES.settings) } },
     // 說明網站是 public/learn/ 的靜態頁，不在 SPA 路由內；另開分頁，使用者不會離開正在記的帳。選單項目用 onClick 而不是 href，才能指定另開分頁（不改 UserHeader）
-    { Icon: BookOpen, label: t('group.menu.help'), onClick: () => { close(); window.open('/learn/', '_blank', 'noopener,noreferrer') } },
+    { Icon: BookOpen, label: t('group.menu.help'), onClick: () => { close(); window.open(learnUrl(lang), '_blank', 'noopener,noreferrer') } },
     { Icon: LineIcon, label: t('group.menu.official'), href: OFFICIAL_ACCOUNT_URL },
     { Icon: LogOut, label: t('home.menu.logout'), onClick: handleLogout },
   ]

@@ -11,6 +11,10 @@
 - [結算建議怎麼算](https://catkeeper.org/learn/min-transfers/): 算出誰該轉給誰的方式
 - [常見問題](https://catkeeper.org/learn/faq/): 費用、資料與隱私
 
+## English
+
+- [CatKeeper user guide](https://catkeeper.org/learn/en/): the same guide in English
+
 ## 其他
 
 - [使用條款](https://catkeeper.org/terms.html)

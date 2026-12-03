@@ -1,10 +1,34 @@
-/* /learn/ 的導覽行為：說明首頁是根頁，子頁之間切換不累積瀏覽紀錄，按返回一律回到說明首頁。
+/* /learn/ 的導覽行為：
+   1) 說明首頁是根頁，子頁之間切換不累積瀏覽紀錄，按返回一律回到說明首頁。
+   2) 預設語言的首頁，第一次進來時依瀏覽器語言導向有對應版本的語言（手動切換過就記住、不再自動導）。
    沒有這支腳本時，所有連結仍然是一般連結，照常可以瀏覽。 */
 (function () {
-  var HOME = '/learn/';
+  var root = document.documentElement;
+  var HOME = root.getAttribute('data-home') || '/learn/';
   var KEY = 'learn-from-home';
+  var LANG_KEY = 'learn-lang';
   var path = location.pathname.replace(/\/index\.html$/, '/');
-  var isHome = path === HOME || path === '/learn';
+  var isHome = path === HOME || path === HOME.replace(/\/$/, '');
+
+  // 依瀏覽器語言導向：只在預設語言的首頁（html 有 data-autolang）、沒手動選過語言、不是爬蟲或效能檢測時。
+  // 候選語言取自 <link rel="alternate" hreflang>，新增語言版本不用改這裡；偏好清單依序比對，先遇到目前這一頁的語言就留下
+  function autoLang() {
+    if (!root.hasAttribute('data-autolang')) return;
+    if (/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent)) return;
+    try { if (localStorage.getItem(LANG_KEY)) return; } catch (e) { /* 讀不到就當作沒選過 */ }
+    var prim = function (t) { return String(t).toLowerCase().split('-')[0]; };
+    var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+    var alts = document.querySelectorAll('link[rel="alternate"][hreflang]');
+    for (var i = 0; i < prefs.length; i++) {
+      var p = prim(prefs[i]);
+      if (p === prim(root.lang)) return;
+      for (var j = 0; j < alts.length; j++) {
+        var h = alts[j].getAttribute('hreflang');
+        if (h !== 'x-default' && prim(h) === p) { location.replace(new URL(alts[j].href).pathname); return; }
+      }
+    }
+  }
+  autoLang();
 
   function fromHome() {
     try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; }
@@ -22,7 +46,12 @@
     if (!a || (a.target && a.target !== '_self')) return;
     var u = new URL(a.href, location.href);
     if (u.origin !== location.origin || u.pathname.indexOf('/learn') !== 0) return;
-    var toHome = u.pathname === HOME || u.pathname === '/learn';
+    // 語言切換連結：記住選擇（之後不再自動導向），照一般連結前進
+    if (a.hasAttribute('data-lang')) {
+      try { localStorage.setItem(LANG_KEY, a.getAttribute('data-lang')); } catch (e) { /* 存不了就算了 */ }
+      return;
+    }
+    var toHome = u.pathname === HOME || u.pathname === HOME.replace(/\/$/, '');
     if (u.pathname === path && !u.hash) return;
 
     if (isHome) {
