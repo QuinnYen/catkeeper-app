@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P7 逐項分帳版面示意（靜態，非實作）</title>
+<style>
+:root{--bg:#fff8f4;--card:#fff;--border:#ecd9cc;--text:#3b2a1e;--sub:#8a6f5c;--stamp:#ff6b1a;--soft:#ffeee2;--owe:#d4541a;--get:#2e9e5b}
+*{box-sizing:border-box}body{margin:0;background:#e9e2dc;font-family:system-ui,"Noto Sans TC",sans-serif;color:var(--text)}
+h1{font-size:18px;margin:20px 16px 4px}p.n{margin:0 16px 16px;font-size:13px;color:#6b5646}
+.row{display:flex;gap:24px;padding:0 16px 40px;overflow-x:auto;align-items:flex-start}
+.col{flex:0 0 auto}.cap{font-size:13px;font-weight:600;margin:0 0 8px}.cap small{font-weight:400;color:#6b5646;display:block}
+.phone{width:360px;height:700px;background:var(--bg);border-radius:22px;border:8px solid #2b2118;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.head{background:var(--stamp);color:#fff;padding:14px 14px;font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center}
+.body{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:.5px solid var(--border);border-radius:6px;padding:12px}
+.lb{font-size:12px;color:var(--sub);margin-bottom:6px}
+.in{border:.5px solid var(--border);border-radius:6px;padding:9px 10px;font-size:14px;background:var(--bg);display:flex;justify-content:space-between}
+.dim{opacity:.55}.tag{font-size:11px;color:var(--sub)}
+.who{display:flex;justify-content:space-between;font-size:13px;padding:5px 0}.who b{color:var(--owe);font-weight:500}
+.btn{border:none;border-radius:6px;padding:10px;font-size:14px;text-align:center;background:var(--stamp);color:#fff;font-weight:500}
+.btn.o{background:var(--card);color:var(--text);border:.5px solid var(--border)}
+.item{background:var(--card);border:.5px solid var(--border);border-radius:6px;padding:10px}
+.item .t{display:flex;gap:8px;margin-bottom:8px}.item .t .nm{flex:2}.item .t .am{flex:1;text-align:right}
+.chips{display:flex;gap:6px}.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:#eee;color:#9b8a7c;border:1.5px solid transparent}
+.av.on{background:var(--soft);color:var(--owe);border-color:var(--stamp)}
+.foot{border-top:.5px solid var(--border);background:var(--card);padding:10px 12px;font-size:13px}
+.foot .s{display:flex;justify-content:space-between;padding:2px 0}.foot .tot{font-weight:600;font-size:15px}
+.seg{display:flex;border:.5px solid var(--border);border-radius:6px;overflow:hidden;font-size:12px}.seg div{flex:1;padding:7px;text-align:center}.seg .on{background:var(--soft);color:var(--owe);font-weight:600}
+.scan{border:.5px dashed var(--stamp);border-radius:6px;padding:10px;text-align:center;font-size:13px;color:var(--owe);background:var(--soft)}
+.ok{color:var(--get)}
+</style></head><body>
+<h1>P7 逐項分帳：版面示意</h1>
+<p class="n">這是靜態示意圖，只用來看版面與流程，不是實際功能。人物與金額為假資料。</p>
+<div class="row">
+
+<div class="col"><p class="cap">① 新增支出（選「逐項」後）<small>表單仍是原本的卡片；分帳卡片只顯示摘要與按鈕</small></p>
+<div class="phone"><div class="head">‹ 新增支出</div><div class="body">
+<div class="card"><div class="lb">項目名稱</div><div class="in"><span>壽喜燒晚餐</span></div></div>
+<div class="card"><div class="lb">金額（由品項自動計算）</div>
+<div class="in dim"><span>JPY</span><span style="font-size:18px">¥ 8,360</span></div><div class="tag" style="margin-top:6px">逐項模式下不能直接改，要到品項頁調整</div></div>
+<div class="card"><div class="lb">誰付錢</div><div class="in"><span>小安</span><span>▾</span></div></div>
+<div class="card"><div class="lb">分帳方式</div><div class="in" style="margin-bottom:10px"><span>逐項分帳</span><span>▾</span></div>
+<div class="who"><span>小安</span><b>¥ 3,180</b></div><div class="who"><span>阿明</span><b>¥ 2,590</b></div><div class="who"><span>小華</span><b>¥ 2,590</b></div>
+<div class="btn o" style="margin-top:8px">編輯品項（5 項）</div></div>
+</div></div></div>
+
+<div class="col"><p class="cap">② 全螢幕「品項編輯頁」<small>按「編輯品項」後蓋滿整個畫面；返回鍵只關這一頁</small></p>
+<div class="phone"><div class="head">‹ 逐項分帳</div><div class="body" style="gap:8px">
+<div class="scan">📷 拍收據自動帶入（第二階段）</div>
+<div class="item"><div class="t"><div class="in nm"><span>和牛壽喜燒 ×3</span></div><div class="in am"><span>¥4,500</span></div></div>
+<div class="chips"><div class="av on">安</div><div class="av on">明</div><div class="av on">華</div><span class="tag" style="margin-left:6px;align-self:center">3 人均分</span></div></div>
+<div class="item"><div class="t"><div class="in nm"><span>生啤酒</span></div><div class="in am"><span>¥1,200</span></div></div>
+<div class="chips"><div class="av on">安</div><div class="av on">明</div><div class="av">華</div><span class="tag" style="margin-left:6px;align-self:center">2 人均分</span></div></div>
+<div class="item"><div class="t"><div class="in nm"><span>冰淇淋</span></div><div class="in am"><span>¥600</span></div></div>
+<div class="chips"><div class="av">安</div><div class="av">明</div><div class="av on">華</div><span class="tag" style="margin-left:6px;align-self:center">華</span></div></div>
+<div class="btn o">＋ 新增品項</div>
+</div>
+<div class="foot"><div class="s"><span>品項小計</span><span>¥6,300</span></div><div class="s"><span>服務費 10% ＋ 稅</span><span>¥2,060</span></div><div class="s tot"><span>合計</span><span>¥8,360</span></div></div>
+<div style="padding:0 12px 12px;background:var(--card)"><div class="btn">完成</div></div></div></div>
+
+<div class="col"><p class="cap">③ 稅金與服務費、每人小計<small>在品項頁往下，或點合計列展開</small></p>
+<div class="phone"><div class="head">‹ 逐項分帳</div><div class="body">
+<div class="card"><div class="lb">稅金與服務費</div><div class="in" style="margin-bottom:8px"><span>金額</span><span>¥2,060</span></div>
+<div class="seg"><div class="on">依品項比例分攤</div><div>平均分</div></div>
+<div class="tag" style="margin-top:6px">吃得多的人，稅與服務費也分得多（預設）</div></div>
+<div class="card"><div class="lb">每人應付</div>
+<div class="who"><span>小安</span><b>¥ 3,180</b></div><div class="tag">品項 ¥2,350 ＋ 稅服務費 ¥830</div>
+<div class="who" style="margin-top:6px"><span>阿明</span><b>¥ 2,590</b></div><div class="tag">品項 ¥1,950 ＋ 稅服務費 ¥640</div>
+<div class="who" style="margin-top:6px"><span>小華</span><b>¥ 2,590</b></div><div class="tag">品項 ¥2,000 ＋ 稅服務費 ¥590</div></div>
+<div class="card" style="font-size:13px"><span class="ok">✓ 各人加總 ¥8,360 ＝ 合計</span><div class="tag" style="margin-top:4px">若與收據總計不同，這裡會標紅色提醒</div></div>
+</div></div></div>
+
+</div></body></html>
