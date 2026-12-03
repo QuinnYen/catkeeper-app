@@ -53,6 +53,7 @@ export const scanReceipt = async (file) => {
     throw new ReceiptScanError('image')
   }
   const [idToken, appCheckToken] = await Promise.all([auth.currentUser.getIdToken(), getAppCheckToken()])
+  if (!appCheckToken) throw new ReceiptScanError('appCheckClient') // 這台裝置拿不到 App Check token，不用送出去
   let res
   try {
     res = await fetch(PARSE_RECEIPT_URL, {
@@ -60,7 +61,7 @@ export const scanReceipt = async (file) => {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${idToken}`,
-        ...(appCheckToken && { 'X-Firebase-AppCheck': appCheckToken }),
+        'X-Firebase-AppCheck': appCheckToken,
       },
       body: JSON.stringify({ mimeType: 'image/jpeg', data }),
       signal: AbortSignal.timeout(60000),

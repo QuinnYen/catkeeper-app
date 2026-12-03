@@ -712,7 +712,8 @@ export const parseReceipt = onRequest(
     if (!appCheckToken) throw new MergeError('app_check_required', 401)
     try {
       await getAppCheck().verifyToken(appCheckToken)
-    } catch {
+    } catch (e) {
+      console.warn('parseReceipt app check rejected', e?.code, e?.message)
       throw new MergeError('app_check_invalid', 401)
     }
 

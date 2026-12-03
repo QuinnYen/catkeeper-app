@@ -22,12 +22,16 @@ if (appCheckSiteKey) {
   if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   appCheck = initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
 }
-// 取得 App Check token（給 parseReceipt 等強制驗證的雲端函式）；沒設定 site key 或取不到時回傳 null
+// 取得 App Check token（給 parseReceipt 等強制驗證的雲端函式）；沒設定 site key 或取不到時回傳 null，原因印在 console 方便排查
 export const getAppCheckToken = async () => {
-  if (!appCheck) return null;
+  if (!appCheck) {
+    console.warn('[AppCheck] not initialized: VITE_APPCHECK_SITE_KEY missing at build time');
+    return null;
+  }
   try {
     return (await getToken(appCheck)).token;
-  } catch {
+  } catch (e) {
+    console.warn('[AppCheck] getToken failed', e?.code || e?.message || e);
     return null;
   }
 };
