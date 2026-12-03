@@ -10,6 +10,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import BankPicker from '../components/BankPicker'
 import PaymentMethodModal from '../components/PaymentMethodModal'
+import BackClose from '../components/BackClose'
 import QrImage from '../components/QrImage'
 import QrScanModal from '../components/QrScanModal'
 import { REGIONS, PROVIDERS, getProvider, providerName, methodName, normalizeValue, describeMethod, validatePayment, sortMethods } from '../config/paymentProviders'
@@ -210,6 +211,7 @@ const PaymentMethodsPage = () => {
 
         {form && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <BackClose onClose={() => setForm(null)} />
           <div style={{ ...card, width: '100%', maxWidth: 360, maxHeight: '90vh', overflowY: 'auto', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{editingId ? t('pay.editTitle') : t('pay.addTitle')}</div>
 

@@ -3,6 +3,7 @@ import { Copy, ExternalLink, Check } from 'lucide-react'
 import liff from '../config/liff'
 import { getProvider, providerName, methodName, describeMethod } from '../config/paymentProviders'
 import { useI18n } from '../i18n/I18nProvider'
+import BackClose from './BackClose'
 import QrImage from './QrImage'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
@@ -60,6 +61,7 @@ export const PaymentMethodBody = ({ method, heading }) => {
 // 管理頁預覽用的彈窗
 const PaymentMethodModal = ({ method, heading, onClose }) => (
   <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <BackClose onClose={onClose} />
     <div onClick={e => e.stopPropagation()} style={{ ...card, width: '100%', maxWidth: 320, padding: 20 }}>
       <PaymentMethodBody method={method} heading={heading} />
     </div>

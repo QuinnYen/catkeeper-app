@@ -1,6 +1,7 @@
 // 掃描收款 QR Code：開相機即時辨識，也可以從相簿選圖（相機被拒、LINE 內建瀏覽器不支援時的備案）。解出文字後呼叫 onResult(text)。
 import { useEffect, useRef, useState } from 'react'
 import { Image as ImageIcon, X } from 'lucide-react'
+import BackClose from './BackClose'
 import { useI18n } from '../i18n/I18nProvider'
 import { decodeQrFromImageFile, decodeQrFromSource, QR_MAX_LENGTH } from '../utils/qrDecode'
 
@@ -27,12 +28,17 @@ const QrScanModal = ({ onResult, onClose }) => {
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) { setError(t('pay.qr.noCamera')); return }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+        // 解析度太低（預設常是 640x480）時小字的收款碼看不清楚、也不容易對焦，所以要求 720p 以上
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
       } catch {
         setError(t('pay.qr.noCamera'))
         return
       }
       if (stopped) { stream.getTracks().forEach(tr => tr.stop()); return }
+      // 有支援的裝置要求連續自動對焦（Android Chrome）；不支援就維持預設
+      const track = stream.getVideoTracks()[0]
+      const caps = track?.getCapabilities?.() ?? {}
+      if (caps.focusMode?.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
       const video = videoRef.current
       video.srcObject = stream
       await video.play().catch(() => {})
@@ -74,6 +80,7 @@ const QrScanModal = ({ onResult, onClose }) => {
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <BackClose onClose={onClose} />
       <div style={{ background: 'var(--cs-card)', borderRadius: 6, width: '100%', maxWidth: 360, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1, fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('pay.qr.scanTitle')}</div>
