@@ -27,5 +27,5 @@
 | P19 | 離線使用（個人記帳優先；Firestore 離線快取、Service Worker 外殼） | `2026-11-26-p19-offline-backlog.md` | [ ] |
 | P20 | App 化：上架 Google Play（TWA） | `2026-11-26-p20-app-packaging-backlog.md` | [ ] |
 | P21 | 改名「貓掌櫃 CatKeeper」、自訂網域 `catkeeper.org` 與 Google OAuth 品牌驗證（已完成並送審，等 Google 審核；通過後清理舊網域設定） | `2026-11-30-p21-custom-domain-oauth-backlog.md` | 已完成（待審核） |
-| P22 | 強化搜尋排名：`/learn/` 說明與教學靜態網站（取代 `about.html`；情境教學、功能說明、FAQ）、App 內入口、分享圖、效能 | `2026-12-01-p22-seo-ranking-backlog.md` | [ ] |
+| P22 | 強化搜尋排名：`/learn/` 說明與教學靜態網站（取代 `about.html`；情境教學、功能說明、FAQ）、App 內入口、分享圖、效能 | `2026-12-01-p22-seo-ranking-backlog.md` | [~] 進行中，暫停（中英文說明網站已上線，待辦見該檔末段） |
 | P23 | 結算建議改成真正的最少轉帳次數（現行算法在少數情況會多一筆；選項：修算法或改文字） | `2026-12-02-p23-settle-min-transfers-backlog.md` | [ ] |
