@@ -6,6 +6,7 @@ import DateTimeField from './DateTimeField'
 import CalculatorSheet from './calculator/CalculatorSheet'
 import CollapsibleCard from './CollapsibleCard'
 import ItemsEditorSheet from './ItemsEditorSheet'
+import ReceiptScanButton from './ReceiptScanButton'
 import RequiredMark from './RequiredMark'
 import { getCurrency, PINNED_CURRENCIES, CURRENCIES } from '../config/currencies'
 import CurrencySelect from './CurrencySelect'
@@ -166,6 +167,18 @@ const ExpenseForm = ({
   const { t, fmt } = useI18n()
   const [showCalc, setShowCalc] = useState(false)
   const [showItems, setShowItems] = useState(false)
+  const [scanNotes, setScanNotes] = useState([]) // 收據辨識完成後的提示，顯示在品項編輯頁
+  // 依辨識結果填上方欄位（店名、日期、幣別）；回傳實際填了哪些，給辨識提示用
+  const applyScanFields = (detected) => {
+    const plan = planScanFields(detected, {
+      title, expenseDate, currency, supportedCurrencies: CURRENCIES.map(c => c.code),
+      today: nowStr().slice(0, 10), overwriteDateCurrency: scanOverwriteDateCurrency,
+    })
+    if (plan.title !== undefined) setTitle(plan.title)
+    if (plan.expenseDate !== undefined) setExpenseDate(plan.expenseDate)
+    if (plan.currency !== undefined) setCurrency(plan.currency)
+    return Object.keys(plan)
+  }
   const isItems = splitType === 'items'
   const L = LABELS[kind]
   const categories = kind === 'sponsorship' ? DEFAULT_SPONSOR_CATEGORIES : kind === 'income' ? DEFAULT_INCOME_CATEGORIES : DEFAULT_CATEGORIES
@@ -351,6 +364,14 @@ const ExpenseForm = ({
               <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}<RequiredMark />{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
               <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(amountNum, currency)}</div>
             </div>
+            <ReceiptScanButton
+              items={items} setItems={setItems}
+              feeAmount={feeAmount} setFeeAmount={setFeeAmount} setFeeMode={setFeeMode}
+              memberUids={members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy))}
+              currency={currency}
+              onScanFields={applyScanFields}
+              onImported={(notes) => { setScanNotes(notes); setShowItems(true) }}
+            />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {items.length === 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.summaryHint')}</div>}
               {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
@@ -382,18 +403,8 @@ const ExpenseForm = ({
                   members={members}
                   excludedUid={payerExcluded ? paidBy : undefined}
                   currency={currency}
-                  onScanFields={(detected) => {
-                    // 依辨識結果填上方欄位；回傳實際填了哪些，給品項頁顯示提示
-                    const plan = planScanFields(detected, {
-                      title, expenseDate, currency, supportedCurrencies: CURRENCIES.map(c => c.code),
-                      today: nowStr().slice(0, 10), overwriteDateCurrency: scanOverwriteDateCurrency,
-                    })
-                    if (plan.title !== undefined) setTitle(plan.title)
-                    if (plan.expenseDate !== undefined) setExpenseDate(plan.expenseDate)
-                    if (plan.currency !== undefined) setCurrency(plan.currency)
-                    return Object.keys(plan)
-                  }}
-                  onClose={() => setShowItems(false)}
+                  notes={scanNotes}
+                  onClose={() => { setShowItems(false); setScanNotes([]) }}
                 />
               )}
             </div>
