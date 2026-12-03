@@ -155,12 +155,6 @@ const PaymentMethodsPage = () => {
     }
   }
 
-  const togglePublic = (m, isPublic) =>
-    updateDoc(doc(colRef, m.id), { isPublic }).catch(err => {
-      console.error('Failed to update', err)
-      alert(t('pay.updateFailed'))
-    })
-
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
@@ -191,17 +185,15 @@ const PaymentMethodsPage = () => {
                 <SortableCard key={m.id} id={m.id}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{methodName(m, t)}{m.label ? `・${m.label}` : ''}</div>
+                      <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {m.qr && <ScanLine size={15} color="var(--cs-text-sub)" aria-label={t('pay.qr.badge')} style={{ flexShrink: 0 }} />}
+                        <span>{methodName(m, t)}{m.label ? `・${m.label}` : ''}</span>
+                      </div>
                       <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describeMethod(m, t)}</div>
                     </div>
-                    {m.qr && <ScanLine size={16} color="var(--cs-text-mute)" aria-label={t('pay.qr.badge')} />}
                     <button onClick={() => setPreview(m)} aria-label={t('pay.preview')} style={iconBtn}><Eye size={18} color="var(--cs-text-sub)" /></button>
                     <button onClick={() => startEdit(m)} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
                     <button onClick={() => handleDelete(m)} aria-label={t('common.delete')} style={iconBtn}><Trash2 size={18} color="var(--cs-danger)" /></button>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTop: '0.5px solid var(--cs-border)' }}>
-                    <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{m.isPublic ? t('pay.visible') : t('pay.private')}</span>
-                    <Switch checked={m.isPublic} onChange={v => togglePublic(m, v)} />
                   </div>
                 </SortableCard>
               ))}
