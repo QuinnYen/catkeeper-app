@@ -19,7 +19,7 @@
 
 | # | 項目 | 檔案 | 狀態 |
 |---|---|---|---|
-| P7 | 逐項分帳 | `2026-11-14-p7-itemized-split-backlog.md` | [ ] |
+| P7 | 逐項分帳（第一階段手動逐項、第二階段收據辨識） | `2026-12-03-p7-itemized-split.md`；版面示意 `docs/superpowers/design/p7-mockups/`；辨識模型比較腳本 `scripts/receipt-eval/` | [ ] 設計已確認，未開始 |
 | P8 | 分類預算 | `2026-11-14-p8-category-budget-backlog.md` | [ ] |
 | P9 | 重複性支出 | `2026-11-14-p9-recurring-expense-backlog.md` | [ ] |
 | P17 | 群組 Bot 與 LINE 群組綁定 | `2026-11-14-p17-line-group-bot-backlog.md` | [ ] |

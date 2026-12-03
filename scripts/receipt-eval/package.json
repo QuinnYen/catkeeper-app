@@ -1,0 +1,9 @@
+{
+  "name": "receipt-eval",
+  "private": true,
+  "type": "module",
+  "description": "收據辨識模型比較腳本（P7 第二階段的前置評估），與 App 本身無關，只在開發者電腦上跑",
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}
