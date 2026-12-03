@@ -11,6 +11,8 @@ a{color:var(--link);font-weight:700}
 .skip:focus{left:8px}
 
 .layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+.side{grid-column:1;grid-row:1}
+.main{grid-column:2;grid-row:1}
 .side{position:sticky;top:0;height:100vh;overflow:auto;background:var(--navy);color:#f3e7df;padding:28px 18px}
 .brand{display:flex;gap:12px;align-items:center;color:#fff;text-decoration:none;margin:0 6px 12px;font-weight:400}
 .brand img{border-radius:12px}
@@ -84,27 +86,33 @@ details.faq p{margin:0;padding:0 18px 14px}
 .foot{max-width:50rem;margin-top:72px;padding-top:16px;border-top:3px solid var(--navy);font-size:14px}
 .foot a{margin-right:20px;font-weight:400}
 
+/* 寬螢幕：目錄直接顯示在左邊，沒有展開鈕 */
 .topbar,#menu,.scrim,.close{display:none}
+
+/* 窄螢幕：目錄收進抽屜，點左上角的分頁圖示展開 */
 @media (max-width:860px){
  .hero{grid-template-columns:1fr;gap:32px}
  .receipt{max-width:320px}
  .entries{grid-template-columns:1fr}
  .layout{display:block}
- .topbar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;background:var(--navy);color:#fff;padding:10px 16px}
- .top-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:400}
+ .main{padding-top:32px}
+
+ .topbar{display:flex;position:sticky;top:0;z-index:20;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 16px}
+ .menu-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:10px;background:var(--orange);color:var(--navy);cursor:pointer}
+ .top-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:400;min-width:0}
  .top-brand img{border-radius:8px}
+ .top-brand b{font-size:18px}
  .top-brand:focus-visible{outline-color:#fff}
- .topbar b{font-size:18px}
- .menu-btn{background:var(--orange);color:var(--navy);font-weight:900;padding:6px 16px;border-radius:10px;cursor:pointer}
+
  #menu{display:block;position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
- #menu:focus-visible ~ .topbar .menu-btn{outline:3px solid #fff}
- /* 目錄：從左側滑出的抽屜，不管捲到哪裡都在眼前，不會把人帶回頁面最上面 */
- .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);height:auto;z-index:30;padding-top:20px;
+ #menu:focus-visible ~ .topbar .menu-btn{outline:3px solid #fff;outline-offset:2px}
+
+ /* 抽屜：從左側滑出，捲到哪裡都在眼前，不會把人帶回頁面最上面 */
+ .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);height:auto;z-index:40;padding-top:64px;
   transform:translateX(-104%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:6px 0 0 rgba(0,0,0,.25)}
  #menu:checked ~ .layout .side{transform:none;visibility:visible;transition:transform .22s ease}
- .scrim{display:block;position:fixed;inset:0;z-index:25;background:rgba(14,23,38,.6);opacity:0;pointer-events:none;transition:opacity .22s ease}
- #menu:checked ~ .layout .scrim{opacity:1;pointer-events:auto}
- .close{display:block;margin:0 6px 10px;padding:6px 12px;border:2px solid #b9c3d3;border-radius:10px;color:#fff;font-size:14px;text-align:center;cursor:pointer}
- .main{padding-top:32px}
+ .scrim{display:block;position:fixed;inset:0;z-index:30;background:rgba(14,23,38,.6);opacity:0;pointer-events:none;transition:opacity .22s ease}
+ #menu:checked ~ .scrim{opacity:1;pointer-events:auto}
+ .close{display:grid;place-items:center;position:absolute;top:12px;right:12px;width:44px;height:44px;border:2px solid #b9c3d3;border-radius:10px;color:#fff;cursor:pointer}
 }
 @media (max-width:860px) and (prefers-reduced-motion:reduce){.side,.scrim{transition:none}}
