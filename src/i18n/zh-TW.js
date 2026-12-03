@@ -814,6 +814,7 @@ export default {
   'pay.mine': '我的收款方式',
   'pay.empty': '還沒有收款方式，新增後朋友結算時就能直接轉給你',
   'pay.preview': '預覽',
+  'pay.private': '僅自己可見',
   'pay.editTitle': '編輯收款方式',
   'pay.addTitle': '新增收款方式',
   'pay.region': '地區',

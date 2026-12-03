@@ -4,7 +4,7 @@ import { useGoRoot } from '../hooks/useGoRoot'
 import { collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, deleteField } from 'firebase/firestore'
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
-import { Pencil, Trash2, Eye, ScanLine } from 'lucide-react'
+import { Pencil, Trash2, Eye, ScanLine, Lock } from 'lucide-react'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
@@ -189,7 +189,10 @@ const PaymentMethodsPage = () => {
                         {m.qr && <ScanLine size={15} color="var(--cs-text-sub)" aria-label={t('pay.qr.badge')} style={{ flexShrink: 0 }} />}
                         <span>{methodName(m, t)}{m.label ? `・${m.label}` : ''}</span>
                       </div>
-                      <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describeMethod(m, t)}</div>
+                      <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                        {!m.isPublic && <Lock size={12} color="var(--cs-text-sub)" aria-label={t('pay.private')} style={{ flexShrink: 0 }} />}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describeMethod(m, t)}</span>
+                      </div>
                     </div>
                     <button onClick={() => setPreview(m)} aria-label={t('pay.preview')} style={iconBtn}><Eye size={18} color="var(--cs-text-sub)" /></button>
                     <button onClick={() => startEdit(m)} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>

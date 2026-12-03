@@ -819,6 +819,7 @@ export default {
   'pay.mine': 'My payment methods',
   'pay.empty': 'No payment methods yet. Add one so friends can pay you directly when settling up',
   'pay.preview': 'Preview',
+  'pay.private': 'Only visible to you',
   'pay.editTitle': 'Edit payment method',
   'pay.addTitle': 'Add payment method',
   'pay.region': 'Region',
