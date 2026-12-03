@@ -22,8 +22,6 @@ const ItemsEditorSheet = ({
 }) => {
   const { t, fmt } = useI18n()
   const symbol = getCurrency(currency).symbol
-  // 貨幣符號寬度不一（¥、NT$、CHF…），輸入欄左側留的空間隨符號長度增加，數字才不會貼住符號
-  const symbolPad = 28 + symbol.length * 9
   const memberOrder = members.map(([uid]) => uid)
   const selectable = memberOrder.filter(uid => uid !== excludedUid)
 
@@ -65,7 +63,7 @@ const ItemsEditorSheet = ({
                 {/* 欄位標題（必填）：寬度與下方輸入欄對齊，最右留出刪除鈕的位置 */}
                 <div style={{ display: 'flex', gap: 8, marginBottom: 6, fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>
                   <span style={{ flex: 2, minWidth: 0 }}>{t('items.nameLabel')}<RequiredMark /></span>
-                  <span style={{ flex: 1.2, minWidth: 0 }}><RequiredMark /></span>
+                  <span style={{ flex: 1.2, minWidth: 0 }}>{t('items.amountPlaceholder')}<RequiredMark /></span>
                   <span style={{ width: 30, flexShrink: 0 }} />
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -80,7 +78,7 @@ const ItemsEditorSheet = ({
                     style={{ ...inputStyle, flex: 2, minWidth: 0 }}
                   />
                   <div style={{ position: 'relative', flex: 1.2, minWidth: 0 }}>
-                    <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                    <span style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
                     <input
                       type="number"
                       inputMode="decimal"
@@ -88,10 +86,9 @@ const ItemsEditorSheet = ({
                       min="0"
                       value={it.amount}
                       onChange={e => patchItem(it.id, { amount: e.target.value })}
-                      placeholder={t('items.amountPlaceholder')}
                       aria-label={t('items.amountPlaceholder')}
                       aria-required="true"
-                      style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px`, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
+                      style={{ ...inputStyle, padding: '10px 8px 10px 40px', fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                     />
                   </div>
                   <button
@@ -154,7 +151,7 @@ const ItemsEditorSheet = ({
               <div style={labelStyle}>{t('items.fee')}</div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                  <span style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -164,7 +161,7 @@ const ItemsEditorSheet = ({
                     onChange={e => setFeeAmount(e.target.value)}
                     placeholder="0"
                     aria-label={t('items.feeAmount')}
-                    style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px` }}
+                    style={{ ...inputStyle, padding: '10px 8px 10px 40px' }}
                   />
                 </div>
                 <div style={{ display: 'flex', border: '1px solid var(--cs-border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
