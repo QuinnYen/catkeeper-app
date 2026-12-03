@@ -13,6 +13,7 @@ const inputStyle = {
   width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6,
   padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)',
 }
+const fieldLabel = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 const cardStyle = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const labelStyle = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
@@ -22,6 +23,8 @@ const ItemsEditorSheet = ({
 }) => {
   const { t, fmt } = useI18n()
   const symbol = getCurrency(currency).symbol
+  // 貨幣符號寬度不一（¥、NT$、CHF…），輸入欄左側留的空間隨符號長度增加，數字才不會貼住符號
+  const symbolPad = 28 + symbol.length * 9
   const memberOrder = members.map(([uid]) => uid)
   const selectable = memberOrder.filter(uid => uid !== excludedUid)
 
@@ -60,54 +63,57 @@ const ItemsEditorSheet = ({
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {items.map((it, index) => (
               <div key={it.id} style={cardStyle}>
-                {/* 欄位標題（必填）：寬度與下方輸入欄對齊，最右留出刪除鈕的位置 */}
-                <div style={{ display: 'flex', gap: 8, marginBottom: 6, fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>
-                  <span style={{ flex: 2, minWidth: 0 }}>{t('items.nameLabel')}<RequiredMark /></span>
-                  <span style={{ flex: 1.2, minWidth: 0 }}>{t('items.amountPlaceholder')}<RequiredMark /></span>
-                  <span style={{ width: 30, flexShrink: 0 }} />
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="text"
-                    value={it.name}
-                    onChange={e => patchItem(it.id, { name: e.target.value })}
-                    placeholder={t('items.namePlaceholder')}
-                    maxLength={ITEM_NAME_MAX}
-                    aria-required="true"
-                    autoFocus={index === items.length - 1 && !it.name && !it.amount}
-                    style={{ ...inputStyle, flex: 2, minWidth: 0 }}
-                  />
-                  <div style={{ position: 'relative', flex: 1.2, minWidth: 0 }}>
-                    <span style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                {/* 名稱與金額：寬度夠就並排，窄螢幕自動換行（金額掉到名稱下面），各自帶標題 */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  <div style={{ flex: '2 1 170px', minWidth: 0 }}>
+                    <div style={fieldLabel}>{t('items.nameLabel')}<RequiredMark /></div>
                     <input
-                      type="number"
-                      inputMode="decimal"
-                      step="any"
-                      min="0"
-                      value={it.amount}
-                      onChange={e => patchItem(it.id, { amount: e.target.value })}
-                      aria-label={t('items.amountPlaceholder')}
+                      type="text"
+                      value={it.name}
+                      onChange={e => patchItem(it.id, { name: e.target.value })}
+                      placeholder={t('items.namePlaceholder')}
+                      maxLength={ITEM_NAME_MAX}
                       aria-required="true"
-                      style={{ ...inputStyle, padding: '10px 8px 10px 40px', fontWeight: 500, color: 'var(--cs-rc-owe)' }}
+                      autoFocus={index === items.length - 1 && !it.name && !it.amount}
+                      style={inputStyle}
                     />
                   </div>
-                  <button
-                    onClick={() => setItems(prev => prev.filter(x => x.id !== it.id))}
-                    aria-label={t('items.remove')}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cs-text-sub)', padding: 6, display: 'flex' }}
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                  <div style={{ flex: '1 1 130px', minWidth: 0 }}>
+                    <div style={fieldLabel}>{t('items.amountPlaceholder')}<RequiredMark /></div>
+                    <div style={{ position: 'relative' }}>
+                      <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        step="any"
+                        min="0"
+                        value={it.amount}
+                        onChange={e => patchItem(it.id, { amount: e.target.value })}
+                        aria-label={t('items.amountPlaceholder')}
+                        aria-required="true"
+                        style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px`, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 8px' }}>
                   <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}<RequiredMark /></span>
-                  <button
-                    onClick={() => patchItem(it.id, { uids: selectable })}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500, padding: 0 }}
-                  >
-                    {t('items.selectAll')}
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <button
+                      onClick={() => patchItem(it.id, { uids: selectable })}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500, padding: 0 }}
+                    >
+                      {t('items.selectAll')}
+                    </button>
+                    <button
+                      onClick={() => setItems(prev => prev.filter(x => x.id !== it.id))}
+                      aria-label={t('items.remove')}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cs-text-sub)', padding: 4, display: 'flex' }}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                   {members.map(([uid, profile]) => {
@@ -151,7 +157,7 @@ const ItemsEditorSheet = ({
               <div style={labelStyle}>{t('items.fee')}</div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                  <span style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -161,7 +167,7 @@ const ItemsEditorSheet = ({
                     onChange={e => setFeeAmount(e.target.value)}
                     placeholder="0"
                     aria-label={t('items.feeAmount')}
-                    style={{ ...inputStyle, padding: '10px 8px 10px 40px' }}
+                    style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px` }}
                   />
                 </div>
                 <div style={{ display: 'flex', border: '1px solid var(--cs-border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
