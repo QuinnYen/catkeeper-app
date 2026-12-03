@@ -187,6 +187,19 @@ const ExpenseForm = ({
 
   return (
     <>
+      {/* 逐項分帳：收據帶入放最上面，先匯入再看其他欄位 */}
+      {isItems && (
+        <ReceiptScanButton
+          wrapStyle={cardStyle}
+          items={items} setItems={setItems}
+          feeAmount={feeAmount} setFeeAmount={setFeeAmount} setFeeMode={setFeeMode}
+          memberUids={members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy))}
+          currency={currency}
+          onScanFields={applyScanFields}
+          onImported={(notes) => { setScanNotes(notes); setShowItems(true) }}
+          />
+      )}
+
       {/* 日期與時間 */}
       <div style={cardStyle}>
         <DateTimeField value={expenseDate} onChange={setExpenseDate} />
@@ -246,6 +259,7 @@ const ExpenseForm = ({
             <div style={{ flex: 1, minWidth: 0 }}>
               <CurrencySelect value={currency} onChange={setCurrency} compact pinned={[baseCurrency, ...PINNED_CURRENCIES]} style={{ ...inputStyle, height: '100%' }} />
             </div>
+            {isItems && <div style={{ flex: 2, minWidth: 0 }} />}
             {!isItems && <div style={{ flex: 2, minWidth: 0, position: 'relative' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 13 }}>
                 {getCurrency(currency).symbol}
@@ -364,14 +378,6 @@ const ExpenseForm = ({
               <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}<RequiredMark />{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
               <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(amountNum, currency)}</div>
             </div>
-            <ReceiptScanButton
-              items={items} setItems={setItems}
-              feeAmount={feeAmount} setFeeAmount={setFeeAmount} setFeeMode={setFeeMode}
-              memberUids={members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy))}
-              currency={currency}
-              onScanFields={applyScanFields}
-              onImported={(notes) => { setScanNotes(notes); setShowItems(true) }}
-            />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {items.length === 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.summaryHint')}</div>}
               {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (

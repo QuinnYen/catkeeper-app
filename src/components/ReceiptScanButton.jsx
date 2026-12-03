@@ -9,7 +9,7 @@ import { canScanReceipt, scanReceipt } from '../utils/receiptApi'
 import { receiptToForm } from '../utils/receiptImport'
 import { ITEMS_MAX, makeItem } from '../utils/expenseHelpers'
 
-const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMode, memberUids, currency, onScanFields, onImported }) => {
+const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMode, memberUids, currency, onScanFields, onImported, wrapStyle = { marginBottom: 12 } }) => {
   const { t } = useI18n()
   const { user } = useApp()
   const fileRef = useRef(null)
@@ -52,7 +52,7 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
   }
 
   return (
-    <div style={{ marginBottom: 12 }}>
+    <div style={wrapStyle}>
       <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
         <button
