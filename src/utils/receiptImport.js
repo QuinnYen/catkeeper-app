@@ -1,6 +1,26 @@
 // 收據辨識結果 → 逐項分帳表單：純函式，方便單元測試。辨識結果（receipt）已由雲端函式整理過格式，這裡再依表單限制處理。
 import { ITEMS_MAX, ITEM_NAME_MAX } from './expenseHelpers.js'
 
+/**
+ * 辨識出的店名、日期、幣別要填到表單上方欄位時的決策（純函式，方便測試）。
+ * - 項目名稱：只在目前是空白時填店名（截到 maxTitle 字），不蓋掉使用者輸入
+ * - 日期：只在 overwriteDateCurrency 且收據日期有效、不是未來時才換；保留原本的時間部分
+ * - 幣別：只在 overwriteDateCurrency、收據幣別在支援清單且與目前不同時才切換
+ * 回傳要設定的值（沒有要改的欄位就沒有該 key）。
+ */
+export const planScanFields = ({ merchant, date, currency: detected }, { title, expenseDate, currency, supportedCurrencies, today, maxTitle = 20, overwriteDateCurrency = true }) => {
+  const plan = {}
+  const name = (merchant || '').trim()
+  if (name && !(title || '').trim()) plan.title = name.slice(0, maxTitle)
+  if (overwriteDateCurrency) {
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today && date !== (expenseDate || '').slice(0, 10)) {
+      plan.expenseDate = `${date}${(expenseDate || '').slice(10)}`
+    }
+    if (detected && detected !== currency && supportedCurrencies.includes(detected)) plan.currency = detected
+  }
+  return plan
+}
+
 const cents = (v) => Math.round((Number(v) || 0) * 100)
 
 /**
@@ -31,5 +51,7 @@ export const receiptToForm = (receipt) => {
     truncated,
     mismatch,
     currency: receipt?.currency ?? null,
+    merchant: receipt?.merchant ?? null,
+    date: receipt?.date ?? null,
   }
 }

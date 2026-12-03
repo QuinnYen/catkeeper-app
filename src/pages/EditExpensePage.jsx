@@ -328,6 +328,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       >
         <ExpenseForm
           kind={isSponsorship ? 'sponsorship' : kind}
+          scanOverwriteDateCurrency={false}
           title={title} setTitle={setTitle}
           category={category} setCategory={setCategory}
           customCategory={customCategory} setCustomCategory={setCustomCategory}

@@ -7,13 +7,14 @@ import CalculatorSheet from './calculator/CalculatorSheet'
 import CollapsibleCard from './CollapsibleCard'
 import ItemsEditorSheet from './ItemsEditorSheet'
 import RequiredMark from './RequiredMark'
-import { getCurrency, PINNED_CURRENCIES } from '../config/currencies'
+import { getCurrency, PINNED_CURRENCIES, CURRENCIES } from '../config/currencies'
 import CurrencySelect from './CurrencySelect'
 import { useStorageImage } from '../hooks/useStorageImage'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel, normalizeCategory } from '../i18n/codes'
 import { SPEND_TYPES, spendTypeLabel, normalizeSpendType } from '../utils/spendMethods'
-import { makeItem, computeItemSplits, excludeFromItems } from '../utils/expenseHelpers'
+import { makeItem, computeItemSplits, excludeFromItems, nowStr } from '../utils/expenseHelpers'
+import { planScanFields } from '../utils/receiptImport'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES, SPLIT_TYPES, NOTE_MAX_LENGTH } from '../config/expenseForm'
 
 const inputStyle = {
@@ -116,6 +117,7 @@ const PayerSelect = ({ members, value, onChange, placeholder }) => {
 
 const ExpenseForm = ({
   kind = 'expense',
+  scanOverwriteDateCurrency = true, // 拍收據帶入時是否可改日期與幣別（編輯既有支出時為 false）
   // 欄位值
   title, setTitle,
   category, setCategory,
@@ -380,6 +382,17 @@ const ExpenseForm = ({
                   members={members}
                   excludedUid={payerExcluded ? paidBy : undefined}
                   currency={currency}
+                  onScanFields={(detected) => {
+                    // 依辨識結果填上方欄位；回傳實際填了哪些，給品項頁顯示提示
+                    const plan = planScanFields(detected, {
+                      title, expenseDate, currency, supportedCurrencies: CURRENCIES.map(c => c.code),
+                      today: nowStr().slice(0, 10), overwriteDateCurrency: scanOverwriteDateCurrency,
+                    })
+                    if (plan.title !== undefined) setTitle(plan.title)
+                    if (plan.expenseDate !== undefined) setExpenseDate(plan.expenseDate)
+                    if (plan.currency !== undefined) setCurrency(plan.currency)
+                    return Object.keys(plan)
+                  }}
                   onClose={() => setShowItems(false)}
                 />
               )}

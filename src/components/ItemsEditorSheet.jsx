@@ -1,7 +1,7 @@
 // 逐項分帳的全螢幕品項編輯頁：一項一張卡（名稱、金額、點頭像切換誰分攤），底部顯示合計與每人應付。
 // 狀態由父層（新增／編輯支出頁）持有，這裡直接改動；返回鍵只關這一頁（BackClose）。
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Plus, Camera, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { X, Trash2, Plus, Camera, Loader2 } from 'lucide-react'
 import Avatar from './Avatar'
 import BackClose from './BackClose'
 import RequiredMark from './RequiredMark'
@@ -22,13 +22,11 @@ const labelStyle = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)',
 
 const ItemsEditorSheet = ({
   items, setItems, feeAmount, setFeeAmount, feeMode, setFeeMode,
-  members, excludedUid, currency, onClose,
+  members, excludedUid, currency, onScanFields, onClose,
 }) => {
   const { t, fmt } = useI18n()
   const { user } = useApp()
-  const cameraRef = useRef(null)
-  const galleryRef = useRef(null)
-  const [scanSource, setScanSource] = useState('camera')
+  const fileRef = useRef(null)
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
   const [scanNotes, setScanNotes] = useState([])
@@ -71,8 +69,11 @@ const ItemsEditorSheet = ({
       setItems(form.items.map(it => makeItem({ ...it, uids: selectable })))
       setFeeAmount(form.feeAmount)
       setFeeMode('proportional')
+      // 先填上方欄位（店名、日期、幣別），回傳實際填了哪些
+      const filled = onScanFields?.({ merchant: form.merchant, date: form.date, currency: form.currency }) ?? []
       const notes = []
-      if (form.currency && form.currency !== currency) notes.push(t('items.scan.currencyDiff', { detected: form.currency, current: currency }))
+      if (filled.length > 0) notes.push(t('items.scan.filled', { fields: filled.map(k => t(`items.scan.field.${k}`)).join(t('items.scan.sep')) }))
+      if (form.currency && form.currency !== currency && !filled.includes('currency')) notes.push(t('items.scan.currencyDiff', { detected: form.currency, current: currency }))
       if (form.droppedNegative > 0) notes.push(t('items.scan.droppedNegative', { n: form.droppedNegative }))
       if (form.truncated) notes.push(t('items.scan.truncated', { max: ITEMS_MAX }))
       if (form.mismatch) notes.push(t('items.scan.mismatch'))
@@ -108,30 +109,23 @@ const ItemsEditorSheet = ({
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {canScan && (
               <div style={cardStyle}>
-                {/* 兩個隱藏的檔案輸入：相簿（系統相簿選擇）與拍照（直接開後置相機）。拍照吃記憶體，手機可能把網頁回收，所以兩個入口都留 */}
-                <input ref={galleryRef} type="file" accept="image/*" onChange={handleScanFile} style={{ display: 'none' }} />
-                <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleScanFile} style={{ display: 'none' }} />
-                <div style={{ display: 'flex', gap: 10 }}>
-                  {[
-                    { key: 'camera', ref: cameraRef, Icon: Camera, label: t('items.scan.camera') },
-                    { key: 'gallery', ref: galleryRef, Icon: ImageIcon, label: t('items.scan.gallery') },
-                  ].map(({ key, ref, Icon, label }) => (
-                    <button
-                      key={key}
-                      onClick={() => { setScanSource(key); ref.current?.click() }}
-                      disabled={scanning}
-                      style={{
-                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 0', borderRadius: 6,
-                        border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
-                        cursor: scanning ? 'wait' : 'pointer', opacity: scanning ? 0.7 : 1,
-                      }}
-                    >
-                      {scanning && scanSource === key ? <Loader2 size={16} className="cs-spin" /> : <Icon size={16} />}
-                      {scanning && scanSource === key ? t('items.scan.loading') : label}
-                    </button>
-                  ))}
+                {/* 左邊按鈕、右邊說明；窄螢幕放不下時說明換到按鈕下方。不加 capture：由系統選單決定拍照或選相簿 */}
+                <input ref={fileRef} type="file" accept="image/*" onChange={handleScanFile} style={{ display: 'none' }} />
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    disabled={scanning}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 6, padding: '10px 14px', borderRadius: 6, flexShrink: 0,
+                      border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
+                      cursor: scanning ? 'wait' : 'pointer', opacity: scanning ? 0.7 : 1,
+                    }}
+                  >
+                    {scanning ? <Loader2 size={16} className="cs-spin" /> : <Camera size={16} />}
+                    {scanning ? t('items.scan.loading') : t('items.scan.button')}
+                  </button>
+                  <div style={{ flex: '1 1 150px', minWidth: 0, fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('items.scan.hint')}</div>
                 </div>
-                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('items.scan.hint')}</div>
                 {scanError && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-danger)' }}>{t(`items.scan.err.${scanError}`)}</div>}
                 {scanNotes.map((n, i) => (
                   <div key={i} style={{ marginTop: 6, fontSize: 12, color: 'var(--cs-text-2)' }}>{n}</div>

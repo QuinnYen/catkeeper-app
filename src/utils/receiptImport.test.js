@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { receiptToForm } from './receiptImport.js'
+import { receiptToForm, planScanFields } from './receiptImport.js'
 
 const base = { merchant: 'X', date: null, currency: 'JPY', subtotal: null, tax: null, serviceFee: null }
 
@@ -36,4 +36,26 @@ test('超過品項上限時截斷並標記', () => {
   const r = receiptToForm({ ...base, items, total: 55 })
   assert.equal(r.items.length, 50)
   assert.equal(r.truncated, true)
+})
+
+const ctx = { title: '', expenseDate: '2026-12-03T09:30', currency: 'TWD', supportedCurrencies: ['TWD', 'JPY'], today: '2026-12-03' }
+
+test('planScanFields：店名只填空白標題，日期保留時間，幣別切換', () => {
+  const plan = planScanFields({ merchant: '全家便利商店', date: '2026-12-01', currency: 'JPY' }, ctx)
+  assert.deepEqual(plan, { title: '全家便利商店', expenseDate: '2026-12-01T09:30', currency: 'JPY' })
+})
+
+test('planScanFields：已有標題不蓋掉，店名截到上限', () => {
+  assert.equal(planScanFields({ merchant: '店', date: null, currency: null }, { ...ctx, title: '午餐' }).title, undefined)
+  assert.equal(planScanFields({ merchant: 'x'.repeat(40), date: null, currency: null }, ctx).title.length, 20)
+})
+
+test('planScanFields：未來日期、同一天、不支援的幣別都不改', () => {
+  assert.deepEqual(planScanFields({ merchant: null, date: '2027-01-01', currency: 'XXX' }, ctx), {})
+  assert.deepEqual(planScanFields({ merchant: null, date: '2026-12-03', currency: 'TWD' }, ctx), {})
+})
+
+test('planScanFields：overwriteDateCurrency 為 false（編輯）時只填空白標題', () => {
+  const plan = planScanFields({ merchant: 'A', date: '2026-12-01', currency: 'JPY' }, { ...ctx, overwriteDateCurrency: false })
+  assert.deepEqual(plan, { title: 'A' })
 })
