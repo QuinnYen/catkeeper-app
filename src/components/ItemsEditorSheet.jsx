@@ -1,7 +1,7 @@
 // 逐項分帳的全螢幕品項編輯頁：一項一張卡（名稱、金額、點頭像切換誰分攤），底部顯示合計與每人應付。
 // 狀態由父層（新增／編輯支出頁）持有，這裡直接改動；返回鍵只關這一頁（BackClose）。
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Plus, Camera, Loader2 } from 'lucide-react'
+import { X, Trash2, Plus, Camera, Image as ImageIcon, Loader2 } from 'lucide-react'
 import Avatar from './Avatar'
 import BackClose from './BackClose'
 import RequiredMark from './RequiredMark'
@@ -26,7 +26,9 @@ const ItemsEditorSheet = ({
 }) => {
   const { t, fmt } = useI18n()
   const { user } = useApp()
-  const fileRef = useRef(null)
+  const cameraRef = useRef(null)
+  const galleryRef = useRef(null)
+  const [scanSource, setScanSource] = useState('camera')
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
   const [scanNotes, setScanNotes] = useState([])
@@ -106,19 +108,29 @@ const ItemsEditorSheet = ({
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {canScan && (
               <div style={cardStyle}>
-                <input ref={fileRef} type="file" accept="image/*" onChange={handleScanFile} style={{ display: 'none' }} />
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  disabled={scanning}
-                  style={{
-                    width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 0', borderRadius: 6,
-                    border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
-                    cursor: scanning ? 'wait' : 'pointer', opacity: scanning ? 0.7 : 1,
-                  }}
-                >
-                  {scanning ? <Loader2 size={16} className="cs-spin" /> : <Camera size={16} />}
-                  {scanning ? t('items.scan.loading') : t('items.scan.button')}
-                </button>
+                {/* 兩個隱藏的檔案輸入：相簿（系統相簿選擇）與拍照（直接開後置相機）。拍照吃記憶體，手機可能把網頁回收，所以兩個入口都留 */}
+                <input ref={galleryRef} type="file" accept="image/*" onChange={handleScanFile} style={{ display: 'none' }} />
+                <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleScanFile} style={{ display: 'none' }} />
+                <div style={{ display: 'flex', gap: 10 }}>
+                  {[
+                    { key: 'camera', ref: cameraRef, Icon: Camera, label: t('items.scan.camera') },
+                    { key: 'gallery', ref: galleryRef, Icon: ImageIcon, label: t('items.scan.gallery') },
+                  ].map(({ key, ref, Icon, label }) => (
+                    <button
+                      key={key}
+                      onClick={() => { setScanSource(key); ref.current?.click() }}
+                      disabled={scanning}
+                      style={{
+                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 0', borderRadius: 6,
+                        border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
+                        cursor: scanning ? 'wait' : 'pointer', opacity: scanning ? 0.7 : 1,
+                      }}
+                    >
+                      {scanning && scanSource === key ? <Loader2 size={16} className="cs-spin" /> : <Icon size={16} />}
+                      {scanning && scanSource === key ? t('items.scan.loading') : label}
+                    </button>
+                  ))}
+                </div>
                 <div style={{ marginTop: 8, fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('items.scan.hint')}</div>
                 {scanError && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-danger)' }}>{t(`items.scan.err.${scanError}`)}</div>}
                 {scanNotes.map((n, i) => (
