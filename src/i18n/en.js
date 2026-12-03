@@ -987,7 +987,7 @@ export default {
   'group.statsLink': 'Stats',
   'stats.byMethod': 'By payment method',
   'form.spendMethod': 'Payment method',
-  'form.spendNote': 'Note',
+  'form.spendNote': 'Payment note',
   'form.spendNoteNone': 'None',
   'home.menu.spend': 'Payment methods used',
   'spend.title': 'Payment methods used',

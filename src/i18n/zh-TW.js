@@ -981,7 +981,7 @@ export default {
   'group.statsLink': '統計',
   'stats.byMethod': '付款方式',
   'form.spendMethod': '付款方式',
-  'form.spendNote': '備註',
+  'form.spendNote': '付款備註',
   'form.spendNoteNone': '不指定',
   'home.menu.spend': '付款方式',
   'spend.title': '付款方式',
