@@ -32,6 +32,8 @@ const GroupTabBar = ({ groupId, active = null }) => {
         // 群組（分帳根頁）、匯率是別的根頁：用 goRoot 換掉整個記錄，返回鍵才不會繞回群組內頁
         const go = () => !isActive && (tab.id === 'groups' || tab.id === 'fx' ? goRoot(tab.to) : navigate(tab.to))
         if (tab.id === 'add') {
+          // 已在新增頁就不再顯示凸起的新增鈕（留空格維持其他分頁的位置）
+          if (isActive) return <span key={tab.id} aria-hidden="true" />
           return (
             <button
               key={tab.id}
