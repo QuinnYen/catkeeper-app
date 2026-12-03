@@ -27,7 +27,7 @@ a{color:var(--link);font-weight:700}
 .soon small{margin-left:8px;font-size:12px}
 
 .main{padding:56px clamp(20px,5vw,72px) 40px}
-.content{max-width:50rem}
+.content{max-width:50rem;margin:0 auto}
 h1{font-size:clamp(30px,5vw,54px);line-height:1.25;font-weight:900;margin:0 0 20px;letter-spacing:-.01em}
 h2{font-size:26px;line-height:1.4;font-weight:900;margin:56px 0 14px;padding-left:14px;border-left:10px solid var(--orange);scroll-margin-top:24px}
 p{margin:0 0 16px}
@@ -83,22 +83,26 @@ details.faq[open] summary::after{content:"−"}
 details.faq p{margin:0;padding:0 18px 14px}
 
 .next{margin-top:40px}
-.foot{max-width:50rem;margin-top:72px;padding-top:16px;border-top:3px solid var(--navy);font-size:14px}
+.foot{max-width:50rem;margin:72px auto 0;padding-top:16px;border-top:3px solid var(--navy);font-size:14px}
 .foot a{margin-right:20px;font-weight:400}
 
 /* 寬螢幕：目錄直接顯示在左邊，沒有展開鈕 */
-.topbar,#menu,.scrim,.close{display:none}
+.topbar,#menu,.scrim{display:none}
 
-/* 窄螢幕：目錄收進抽屜，點左上角的分頁圖示展開 */
+/* 窄螢幕：目錄收進抽屜，點左上角的圖示展開；展開後同一個位置變成 ×，不用移動滑鼠就能關閉 */
 @media (max-width:860px){
+ :root{--bar:60px}
  .hero{grid-template-columns:1fr;gap:32px}
  .receipt{max-width:320px}
  .entries{grid-template-columns:1fr}
  .layout{display:block}
  .main{padding-top:32px}
 
- .topbar{display:flex;position:sticky;top:0;z-index:20;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 16px}
+ .topbar{display:flex;position:sticky;top:0;z-index:50;height:var(--bar);align-items:center;gap:12px;background:var(--navy);color:#fff;padding:0 16px}
  .menu-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:10px;background:var(--orange);color:var(--navy);cursor:pointer}
+ .menu-btn .i-x{display:none}
+ #menu:checked ~ .topbar .menu-btn .i-menu{display:none}
+ #menu:checked ~ .topbar .menu-btn .i-x{display:block}
  .top-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:400;min-width:0}
  .top-brand img{border-radius:8px}
  .top-brand b{font-size:18px}
@@ -107,12 +111,12 @@ details.faq p{margin:0;padding:0 18px 14px}
  #menu{display:block;position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
  #menu:focus-visible ~ .topbar .menu-btn{outline:3px solid #fff;outline-offset:2px}
 
- /* 抽屜：從左側滑出，捲到哪裡都在眼前，不會把人帶回頁面最上面 */
- .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);height:auto;z-index:40;padding-top:64px;
+ /* 抽屜：從頂端列下方滑出，捲到哪裡都在眼前，不會把人帶回頁面最上面 */
+ .side{position:fixed;top:var(--bar);left:0;bottom:0;width:min(300px,84vw);height:auto;z-index:40;padding-top:12px;
   transform:translateX(-104%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:6px 0 0 rgba(0,0,0,.25)}
  #menu:checked ~ .layout .side{transform:none;visibility:visible;transition:transform .22s ease}
- .scrim{display:block;position:fixed;inset:0;z-index:30;background:rgba(14,23,38,.6);opacity:0;pointer-events:none;transition:opacity .22s ease}
+ .brand{display:none}
+ .scrim{display:block;position:fixed;inset:var(--bar) 0 0 0;z-index:30;background:rgba(14,23,38,.6);opacity:0;pointer-events:none;transition:opacity .22s ease}
  #menu:checked ~ .scrim{opacity:1;pointer-events:auto}
- .close{display:grid;place-items:center;position:absolute;top:12px;right:12px;width:44px;height:44px;border:2px solid #b9c3d3;border-radius:10px;color:#fff;cursor:pointer}
 }
 @media (max-width:860px) and (prefers-reduced-motion:reduce){.side,.scrim{transition:none}}
