@@ -22,6 +22,7 @@ const SPLIT_LABEL = {
   shares: 'detail.split.shares',
   percentage: 'detail.split.percentage',
   custom: 'detail.split.custom',
+  items: 'detail.split.items',
 }
 
 const ExpenseDetailPage = ({ kind = 'expense' }) => {
@@ -229,6 +230,35 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
             })}
           </div>
         </div>
+
+        {/* 逐項分帳：品項明細（原幣金額）與稅服務費 */}
+        {expense.splitType === 'items' && expense.items?.length > 0 && (
+          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }}>{t('items.detail.items')}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {expense.items.map((it, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)', wordBreak: 'break-word' }}>{it.name}</div>
+                    <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>
+                      {(it.uids || []).map(uid => group.memberProfiles?.[uid]?.name).filter(Boolean).join(', ')}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)', flexShrink: 0 }}>{fmt.money(it.amount, expCurr.code)}</div>
+                </div>
+              ))}
+              {expense.fee?.amount > 0 && (
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, paddingTop: 10, borderTop: '0.5px solid var(--cs-border)' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)' }}>{t('items.detail.fee')}</div>
+                    <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>{t(expense.fee.mode === 'equal' ? 'items.feeEqual' : 'items.feeProportional')}</div>
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)', flexShrink: 0 }}>{fmt.money(expense.fee.amount, expCurr.code)}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* 備註 */}
         {expense.note && (

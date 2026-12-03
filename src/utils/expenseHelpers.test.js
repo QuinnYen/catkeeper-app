@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeSplits, applyExchangeRate, computeMemberBalances, computeMemberExpenseCounts, computeGroupAggregates, primaryPayer, payerLabel, buildPayments, matchExpense, buildHomeRef, savedHomeRate } from './expenseHelpers.js'
+import { computeSplits, applyExchangeRate, computeMemberBalances, computeMemberExpenseCounts, computeGroupAggregates, primaryPayer, payerLabel, buildPayments, matchExpense, buildHomeRef, savedHomeRate, computeItemSplits, validateItems, excludeFromItems } from './expenseHelpers.js'
 
 test('buildHomeRef：有母國幣就存當下匯率與幣別', async () => {
   const fetchRate = async (from, to) => (from === 'JPY' && to === 'TWD' ? 0.22 : 0)
@@ -311,4 +311,140 @@ test('computeMemberBalances／computeGroupAggregates：贊助照收入算餘額�
   const agg = computeGroupAggregates(['a', 'b', 'c'], [], [], [sponsorship])
   assert.equal(agg.totalIncome, 0)
   assert.equal(agg.incomeCount, 0)
+})
+
+// ── 逐項分帳 ──────────────────────────────────────────────
+
+const sumValues = (o) => Math.round(Object.values(o).reduce((s, v) => s + v, 0) * 100) / 100
+const ORDER = ['a', 'b', 'c', 'd']
+
+test('computeItemSplits：每項平均分給分攤者，各人加總等於總額', () => {
+  const r = computeItemSplits({
+    items: [
+      { amount: 600, uids: ['a', 'b', 'c'] },
+      { amount: 300, uids: ['a'] },
+      { amount: 90, uids: ['b', 'c'] },
+    ],
+    memberOrder: ORDER,
+  })
+  assert.deepEqual(r.splits, { a: 500, b: 245, c: 245 })
+  assert.equal(r.itemsTotal, 990)
+  assert.equal(r.total, 990)
+  assert.equal(sumValues(r.splits), r.total)
+})
+
+test('computeItemSplits：無法整除時尾差給成員順序最前的人（100 分 3 人）', () => {
+  const r = computeItemSplits({ items: [{ amount: 100, uids: ['c', 'b', 'a'] }], memberOrder: ORDER })
+  assert.deepEqual(r.splits, { a: 33.34, b: 33.33, c: 33.33 })
+  assert.equal(sumValues(r.splits), 100)
+})
+
+test('computeItemSplits：單項只有一人、沒分到任何品項的人不在 splits', () => {
+  const r = computeItemSplits({ items: [{ amount: 250.5, uids: ['b'] }], memberOrder: ORDER })
+  assert.deepEqual(r.splits, { b: 250.5 })
+})
+
+test('computeItemSplits：稅服務費依小計比例分攤，尾差給小計最大的人', () => {
+  // 小計 a=700、b=300，10% 服務費 100 → a 70、b 30
+  const r = computeItemSplits({
+    items: [{ amount: 700, uids: ['a'] }, { amount: 300, uids: ['b'] }],
+    fee: { amount: 100, mode: 'proportional' },
+    memberOrder: ORDER,
+  })
+  assert.deepEqual(r.splits, { a: 770, b: 330 })
+  assert.equal(r.feeTotal, 100)
+  assert.equal(r.total, 1100)
+})
+
+test('computeItemSplits：比例分攤無法整除時加總仍等於總額', () => {
+  const r = computeItemSplits({
+    items: [{ amount: 100, uids: ['a'] }, { amount: 100, uids: ['b'] }, { amount: 100, uids: ['c'] }],
+    fee: { amount: 10, mode: 'proportional' },
+    memberOrder: ORDER,
+  })
+  assert.equal(sumValues(r.splits), 310)
+  assert.equal(r.total, 310)
+  // 三人小計相同，尾差 0.01 給成員順序最前的人
+  assert.deepEqual(r.splits, { a: 103.34, b: 103.33, c: 103.33 })
+})
+
+test('computeItemSplits：equal 模式只分給有分到品項的人', () => {
+  const r = computeItemSplits({
+    items: [{ amount: 900, uids: ['a'] }, { amount: 100, uids: ['b'] }],
+    fee: { amount: 100, mode: 'equal' },
+    memberOrder: ORDER,
+  })
+  assert.deepEqual(r.splits, { a: 950, b: 150 })
+  assert.equal(sumValues(r.splits), 1100)
+})
+
+test('computeItemSplits：equal 模式無法整除，尾差給小計最大的人', () => {
+  const r = computeItemSplits({
+    items: [{ amount: 500, uids: ['a'] }, { amount: 100, uids: ['b'] }, { amount: 100, uids: ['c'] }],
+    fee: { amount: 10, mode: 'equal' },
+    memberOrder: ORDER,
+  })
+  assert.equal(sumValues(r.splits), 710)
+  assert.deepEqual(r.splits, { a: 503.34, b: 103.33, c: 103.33 })
+})
+
+test('computeItemSplits：沒有 fee 或 fee 為 0／空字串時總額就是品項加總', () => {
+  const items = [{ amount: 120, uids: ['a', 'b'] }]
+  for (const fee of [undefined, { amount: 0, mode: 'proportional' }, { amount: '', mode: 'equal' }]) {
+    const r = computeItemSplits({ items, fee, memberOrder: ORDER })
+    assert.equal(r.total, 120)
+    assert.deepEqual(r.splits, { a: 60, b: 60 })
+  }
+})
+
+test('computeItemSplits：金額可為字串與小數（浮點不會讓加總偏差）', () => {
+  const r = computeItemSplits({
+    items: [{ amount: '0.1', uids: ['a'] }, { amount: '0.2', uids: ['a'] }, { amount: '19.99', uids: ['b', 'c'] }],
+    fee: { amount: '1.01', mode: 'proportional' },
+    memberOrder: ORDER,
+  })
+  assert.equal(r.itemsTotal, 20.29)
+  assert.equal(r.total, 21.3)
+  assert.equal(sumValues(r.splits), 21.3)
+})
+
+test('computeItemSplits：結果交給 applyExchangeRate，基準幣加總仍等於總額', () => {
+  const { splits, total } = computeItemSplits({
+    items: [{ amount: 1000, uids: ['a', 'b', 'c'] }, { amount: 500, uids: ['a'] }],
+    fee: { amount: 150, mode: 'proportional' },
+    memberOrder: ORDER,
+  })
+  const { baseAmount, baseSplits } = applyExchangeRate({ totalAmount: total, splits, payments: { a: total }, currency: 'JPY', baseCurrency: 'TWD', exchangeRate: 0.2143 })
+  assert.equal(sumValues(baseSplits), baseAmount)
+})
+
+test('computeItemSplits：成員不在 memberOrder 時排在最後但仍會分到', () => {
+  const r = computeItemSplits({ items: [{ amount: 100, uids: ['x', 'a', 'y'] }], memberOrder: ORDER })
+  assert.equal(sumValues(r.splits), 100)
+  assert.equal(r.splits.a, 33.34)
+})
+
+test('validateItems：各種不合格的輸入', () => {
+  const ok = { name: '拉麵', amount: 200, uids: ['a'] }
+  assert.equal(validateItems([ok], { amount: 10, mode: 'equal' }), null)
+  assert.equal(validateItems([], null), 'empty')
+  assert.equal(validateItems([{ ...ok, name: '  ' }], null), 'name')
+  assert.equal(validateItems([{ ...ok, name: 'x'.repeat(31) }], null), 'name')
+  assert.equal(validateItems([{ ...ok, amount: 0 }], null), 'amount')
+  assert.equal(validateItems([{ ...ok, amount: '' }], null), 'amount')
+  assert.equal(validateItems([{ ...ok, amount: -5 }], null), 'amount')
+  assert.equal(validateItems([{ ...ok, uids: [] }], null), 'uids')
+  assert.equal(validateItems(Array.from({ length: 51 }, () => ok), null), 'tooMany')
+  assert.equal(validateItems(Array.from({ length: 50 }, () => ok), null), null)
+  assert.equal(validateItems([ok], { amount: -1, mode: 'equal' }), 'fee')
+  assert.equal(validateItems([ok], { amount: '', mode: 'equal' }), null)
+})
+
+test('excludeFromItems：付款人不分攤時從每項移除，不改原資料；沒有 uid 時原樣回傳', () => {
+  const items = [{ name: 'a', amount: 1, uids: ['a', 'b'] }, { name: 'b', amount: 1, uids: ['a'] }]
+  const out = excludeFromItems(items, 'a')
+  assert.deepEqual(out.map(i => i.uids), [['b'], []])
+  assert.deepEqual(items[0].uids, ['a', 'b'])
+  assert.equal(excludeFromItems(items, undefined), items)
+  assert.equal(validateItems(out.map(i => ({ ...i, name: 'n', amount: 1 })), null), 'uids')
 })

@@ -120,9 +120,11 @@
 | `homeCurrency`、`homeRate` | 選填，記帳當下的母國幣匯率快照 |
 | `payments` | `{ uid: 金額 }`，付款人與各自出資（基準幣） |
 | `paymentMethod`、`paymentNote` | 付款方式類型與備註 |
-| `splitType` | `equal`、`subset`、`shares`、`percentage`、`custom` |
+| `splitType` | `equal`、`subset`、`shares`、`percentage`、`custom`、`items`（逐項，僅支出） |
 | `splits` | `{ uid: 金額 }`，各人應分攤（基準幣） |
 | `shares` | 選填，份數分帳時各人的份數 |
+| `items` | 選填，只有 `splitType: 'items'`：`[{ name, amount, uids }]`，**原幣**金額，`uids` 為分攤該項的成員（已排除「不分攤」的付款人）；上限 50 項、名稱 30 字。結算與統計只讀 `splits`，不讀這個 |
+| `fee` | 選填，只有逐項分帳：`{ amount, mode: 'proportional' \| 'equal' }`，稅金與服務費合計（原幣）。`originalAmount` ＝品項加總＋`fee.amount`。改成別的分帳方式時 `items`、`fee` 會用 `deleteField` 清掉。群組帳目規則是信任模型，新增這兩個欄位不需要改 `firestore.rules` |
 | `createdBy` | 記帳的人 |
 | `createdAt` | **消費時間**（使用者可改；排序與月份篩選用它） |
 | `hasTime` | 是否有真實時間（舊資料只有日期） |

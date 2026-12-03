@@ -13,4 +13,6 @@ export const SPLIT_TYPES = [
   { key: 'shares',     labelKey: 'split.shares' },
   { key: 'percentage', labelKey: 'split.percentage' },
   { key: 'custom',     labelKey: 'split.custom' },
+  // 逐項分帳只有支出才有（收入、贊助不做），ExpenseForm 依 kind 過濾
+  { key: 'items',      labelKey: 'split.items' },
 ]

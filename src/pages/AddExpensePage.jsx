@@ -10,7 +10,7 @@ import GroupTabBar from '../components/GroupTabBar'
 import StickyFooter from '../components/StickyFooter'
 import ExpenseForm from '../components/ExpenseForm'
 import useExchangeRate from '../hooks/useExchangeRate'
-import { nowStr, scrollFocusedIntoView, computeSplits, applyExchangeRate, buildPayments, payerLabel, computeMemberBalances, buildHomeRef } from '../utils/expenseHelpers'
+import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, validateItems, excludeFromItems, itemsForSave, feeForSave, applyExchangeRate, buildPayments, payerLabel, computeMemberBalances, buildHomeRef } from '../utils/expenseHelpers'
 import { getCurrency, fetchExchangeRate } from '../config/currencies'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES } from '../config/expenseForm'
 import { useI18n } from '../i18n/I18nProvider'
@@ -20,6 +20,9 @@ import { CASH } from '../utils/spendMethods'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
 import { ROUTES } from '../routes'
 import { markGroupChanged } from '../features/ledger/syncInterval'
+
+// 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
+const receiptStamp = () => Date.now()
 
 const AddExpensePage = () => {
   const { id } = useParams()
@@ -33,7 +36,7 @@ const AddExpensePage = () => {
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0])
   const [customCategory, setCustomCategory] = useState('')
   const [isEditingCategory, setIsEditingCategory] = useState(false)
-  const [amount, setAmount] = useState('')
+  const [typedAmount, setAmount] = useState('')
   const [paidBy, setPaidBy] = useState(user?.uid)
   const [multiPayer, setMultiPayer] = useState(false)
   const [payerAmounts, setPayerAmounts] = useState({})
@@ -43,6 +46,10 @@ const AddExpensePage = () => {
   const [percentages, setPercentages] = useState({})
   const [shares, setShares] = useState({})
   const [subsetMembers, setSubsetMembers] = useState({})
+  // 逐項分帳：品項、稅服務費（金額欄在這個模式下由它們算出，唯讀）
+  const [items, setItems] = useState([])
+  const [feeAmount, setFeeAmount] = useState('')
+  const [feeMode, setFeeMode] = useState('proportional')
   const [currency, setCurrency] = useState('TWD')
   const [baseCurrency, setBaseCurrency] = useState('TWD')
   const [expenseDate, setExpenseDate] = useState(nowStr)
@@ -94,6 +101,12 @@ const AddExpensePage = () => {
   const customTotal = Object.values(customAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const payerTotal = Object.values(payerAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
 
+  // 逐項分帳：不分攤的付款人從每項移除；金額由品項加稅服務費算出
+  const isItems = splitType === 'items' && kind === 'expense'
+  const effectiveItems = excludeFromItems(items, payerExcluded ? paidBy : undefined)
+  const itemsCalc = computeItemSplits({ items: effectiveItems, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
+  const amount = isItems ? (itemsCalc.total > 0 ? String(itemsCalc.total) : '') : typedAmount
+
   // 預算提示：用群組彙總欄位（頁面讀一次）；外幣在匯率就緒前不顯示；收入讓淨額減少
   const amountNum = parseFloat(amount) || 0
   const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate > 0 ? amountNum * exchangeRate : 0)
@@ -122,6 +135,7 @@ const AddExpensePage = () => {
       if (payerExcluded && selected === 1 && subsetMembers[paidBy]) return false
     }
     if (splitType === 'shares' && sharesTotal <= 0) return false
+    if (isItems && validateItems(effectiveItems, { amount: feeAmount })) return false
     return true
   }
 
@@ -130,7 +144,7 @@ const AddExpensePage = () => {
     const { default: imageCompression } = await import('browser-image-compression')
     const compressed = await imageCompression(receiptFile, { maxSizeMB: 0.3, maxWidthOrHeight: 1200, useWebWorker: true })
     const ext = receiptFile.type === 'image/png' ? 'png' : 'jpg'
-    const storageRef = ref(storage, `receipts/${id}/${expenseId}/${Date.now()}.${ext}`)
+    const storageRef = ref(storage, `receipts/${id}/${expenseId}/${receiptStamp()}.${ext}`)
     const snapshot = await uploadBytes(storageRef, compressed, { contentType: compressed.type || 'image/jpeg' })
     return snapshot.ref.fullPath
   }
@@ -138,6 +152,7 @@ const AddExpensePage = () => {
   const switchKind = (next) => {
     if (next === kind) return
     setKind(next)
+    if (next !== 'expense' && splitType === 'items') setSplitType('equal') // 逐項分帳只有支出
     setCategory((next === 'sponsorship' ? DEFAULT_SPONSOR_CATEGORIES : next === 'income' ? DEFAULT_INCOME_CATEGORIES : DEFAULT_CATEGORIES)[0])
     setPayerExcluded(next === 'sponsorship') // 贊助人通常不分給自己
     setIsEditingCategory(false)
@@ -149,7 +164,9 @@ const AddExpensePage = () => {
     setLoading(true)
     try {
       const totalAmount = parseFloat(amount)
-      const splits = computeSplits({ splitType, totalAmount, effectiveUids, allMemberEntries: members, shares, percentages, customAmounts })
+      const splits = isItems
+        ? itemsCalc.splits
+        : computeSplits({ splitType, totalAmount, effectiveUids, allMemberEntries: members, shares, percentages, customAmounts })
       const payments = buildPayments({ multiPayer, paidBy, payerAmounts, totalAmount })
       const { rate, baseAmount, baseSplits, basePayments } = applyExchangeRate({ totalAmount, splits, payments, currency, baseCurrency, exchangeRate })
       const homeRef = await buildHomeRef({ homeCurrency: group?.homeCurrency, baseCurrency, currency, fetchRate: fetchExchangeRate })
@@ -207,6 +224,7 @@ const AddExpensePage = () => {
         splitType,
         splits: baseSplits,
         ...(splitType === 'shares' && { shares }),
+        ...(isItems && { items: itemsForSave(effectiveItems), ...(feeForSave(feeAmount, feeMode) && { fee: feeForSave(feeAmount, feeMode) }) }),
         ...(note.trim() && { note: note.trim() }),
         createdBy: user.uid,
         createdAt: Timestamp.fromDate(new Date(expenseDate)),
@@ -257,7 +275,8 @@ const AddExpensePage = () => {
             amount: fmt.money(parseFloat(amount), currency),
             rows: [
               [t('flex.payer'), payerName],
-              [t('flex.perPerson'), fmt.money(perPerson, currency)],
+              // 逐項分帳每人金額不同，不顯示平均值
+              ...(isItems ? [] : [[t('flex.perPerson'), fmt.money(perPerson, currency)]]),
               [t('flex.group'), group.name],
             ],
             openLabel: t('flex.openGroup'),
@@ -334,6 +353,9 @@ const AddExpensePage = () => {
           shares={shares} setShares={setShares}
           percentages={percentages} setPercentages={setPercentages}
           customAmounts={customAmounts} setCustomAmounts={setCustomAmounts}
+          items={items} setItems={setItems}
+          feeAmount={feeAmount} setFeeAmount={setFeeAmount}
+          feeMode={feeMode} setFeeMode={setFeeMode}
           members={members}
           sharesTotal={sharesTotal}
           percentageTotal={percentageTotal}

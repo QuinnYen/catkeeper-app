@@ -127,6 +127,104 @@ export const computeSplits = ({ splitType, totalAmount, effectiveUids, allMember
   return splits
 }
 
+// 逐項分帳的限制（見 docs/superpowers/specs/2026-12-03-p7-itemized-split.md）
+export const ITEMS_MAX = 50
+export const ITEM_NAME_MAX = 30
+
+// 金額以「分」（整數）計算，避免浮點誤差讓各人加總對不上總額
+const toCents = (v) => Math.round((parseFloat(v) || 0) * 100)
+const fromCents = (c) => c / 100
+
+/**
+ * 逐項分帳：由品項與稅服務費算出每人應付（原幣）
+ * 1. 每項金額平均分給該項的 uids，分不盡的尾差給 memberOrder 中最前面的人
+ * 2. 稅服務費依 fee.mode：proportional 依各人品項小計比例、equal 平均分給「有分到品項」的人，尾差給品項小計最大的人
+ * 3. 各人應付＝品項小計＋稅服務費，加總剛好等於 itemsTotal + feeTotal
+ * @param {object} params
+ * @param {{ amount: number|string, uids: string[] }[]} params.items
+ * @param {{ amount: number|string, mode: 'proportional'|'equal' }} [params.fee]
+ * @param {string[]} params.memberOrder 成員順序（決定尾差歸誰）
+ * @returns {{ splits: object, itemsTotal: number, feeTotal: number, total: number }}
+ */
+export const computeItemSplits = ({ items, fee, memberOrder }) => {
+  const order = (uid) => { const i = memberOrder.indexOf(uid); return i < 0 ? Infinity : i }
+  const subtotal = {}
+  let itemsCents = 0
+
+  for (const item of items) {
+    const cents = toCents(item.amount)
+    const uids = [...new Set(item.uids)].sort((a, b) => order(a) - order(b))
+    itemsCents += cents
+    if (uids.length === 0) continue
+    const each = Math.floor(cents / uids.length)
+    uids.forEach((uid, i) => {
+      subtotal[uid] = (subtotal[uid] || 0) + each + (i === 0 ? cents - each * uids.length : 0)
+    })
+  }
+
+  const feeCents = Math.max(0, toCents(fee?.amount))
+  const shareUids = Object.keys(subtotal).sort((a, b) => order(a) - order(b))
+  const feeShare = {}
+  if (feeCents > 0 && shareUids.length > 0) {
+    const base = shareUids.reduce((s, uid) => s + subtotal[uid], 0)
+    const proportional = fee?.mode !== 'equal' && base > 0
+    shareUids.forEach(uid => {
+      feeShare[uid] = proportional
+        ? Math.floor((feeCents * subtotal[uid]) / base)
+        : Math.floor(feeCents / shareUids.length)
+    })
+    const remainder = feeCents - shareUids.reduce((s, uid) => s + feeShare[uid], 0)
+    if (remainder !== 0) {
+      // 尾差給品項小計最大的人（相同取成員順序在前者）
+      const target = shareUids.reduce((best, uid) => (subtotal[uid] > subtotal[best] ? uid : best), shareUids[0])
+      feeShare[target] += remainder
+    }
+  }
+
+  const splits = {}
+  shareUids.forEach(uid => { splits[uid] = fromCents(subtotal[uid] + (feeShare[uid] || 0)) })
+  const feeApplied = shareUids.length > 0 ? feeCents : 0
+  return { splits, itemsTotal: fromCents(itemsCents), feeTotal: fromCents(feeApplied), total: fromCents(itemsCents + feeApplied) }
+}
+
+/**
+ * 逐項分帳的輸入檢查：回傳錯誤代碼，沒問題回傳 null
+ * 'empty' 沒有品項、'tooMany' 超過上限、'name' 名稱為空或太長、'amount' 金額不是大於 0 的數字、'uids' 沒有人分攤、'fee' 稅服務費小於 0
+ */
+export const validateItems = (items, fee) => {
+  if (!items?.length) return 'empty'
+  if (items.length > ITEMS_MAX) return 'tooMany'
+  for (const it of items) {
+    const name = String(it.name ?? '').trim()
+    if (!name || name.length > ITEM_NAME_MAX) return 'name'
+    if (!(toCents(it.amount) > 0)) return 'amount'
+    if (!it.uids?.length) return 'uids'
+  }
+  if (fee && String(fee.amount ?? '').trim() !== '' && toCents(fee.amount) < 0) return 'fee'
+  return null
+}
+
+let itemSeq = 0
+/** 表單用的品項（id 只給 React 當 key，存檔時會拿掉）；金額用字串，方便輸入框直接綁定 */
+export const makeItem = ({ name = '', amount = '', uids = [] } = {}) => ({ id: `item-${Date.now()}-${++itemSeq}`, name, amount, uids })
+
+/** 由存檔的 items 還原成表單狀態（編輯用） */
+export const itemsToForm = (items) => (items || []).map(it => makeItem({ name: it.name, amount: String(it.amount), uids: it.uids || [] }))
+
+/** 表單狀態轉成要存的 items：名稱去頭尾空白、金額轉數字、拿掉 id；uids 已排除不分攤的付款人 */
+export const itemsForSave = (items) => items.map(it => ({ name: it.name.trim(), amount: parseFloat((parseFloat(it.amount) || 0).toFixed(2)), uids: it.uids }))
+
+/** 表單的稅服務費轉成要存的 fee；沒填或為 0 回傳 undefined（不存） */
+export const feeForSave = (feeAmount, feeMode) => {
+  const amount = parseFloat((parseFloat(feeAmount) || 0).toFixed(2))
+  return amount > 0 ? { amount, mode: feeMode === 'equal' ? 'equal' : 'proportional' } : undefined
+}
+
+/**
+ * 「付款人不分攤」時，把付款人從每一項的分攤名單移除（回傳新陣列，不改原資料）
+ */
+export const excludeFromItems = (items, uid) => (uid ? items.map(it => ({ ...it, uids: it.uids.filter(u => u !== uid) })) : items)
+
 /**
  * 套用匯率，回傳 baseAmount、baseSplits 與 basePayments
  * 各人金額四捨五入後總和可能與總額差幾分錢，尾差歸最大出資者（不在分攤名單時歸第一位成員）；

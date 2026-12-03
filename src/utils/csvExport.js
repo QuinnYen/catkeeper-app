@@ -30,7 +30,7 @@ export const buildCsv = ({ expenses, incomes, settlements, group, uid, t }) => {
   const people = (amounts) => Object.entries(amounts || {}).map(([id, amt]) => `${nameOf(id)}(${amt})`).join('; ')
   const splitTypes = {
     equal: t('csv.split.equal'), subset: t('csv.split.subset'), shares: t('csv.split.shares'),
-    percentage: t('csv.split.percentage'), custom: t('csv.split.custom'),
+    percentage: t('csv.split.percentage'), custom: t('csv.split.custom'), items: t('csv.split.items'),
   }
 
   const header = [

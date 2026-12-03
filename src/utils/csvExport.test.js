@@ -65,3 +65,9 @@ test('escapeCell：公式開頭補單引號、雙引號跳脫、數字不處理'
   assert.equal(escapeCell('a"b'), '"a""b"')
   assert.equal(escapeCell(-5), '"-5"')
 })
+
+test('逐項分帳的支出：分帳方式欄顯示「逐項」（中英文）', () => {
+  const itemized = [{ id: 'e9', title: '燒肉', category: 'food', amount: 1200, payments: { me: 1200 }, splits: { me: 800, u2: 400 }, splitType: 'items', items: [{ name: '牛舌', amount: 800, uids: ['me'] }, { name: '啤酒', amount: 400, uids: ['u2'] }], createdAt: at(2026, 10, 7, 19, 0), hasTime: true }]
+  assert.equal(parse(buildCsv({ expenses: itemized, incomes: [], settlements: [], group, uid: 'me', t: tz }))[1][8], '逐項')
+  assert.equal(parse(buildCsv({ expenses: itemized, incomes: [], settlements: [], group, uid: 'me', t: te }))[1][8], 'Itemized')
+})

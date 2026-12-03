@@ -1,6 +1,6 @@
 # P7 逐項分帳（含收據辨識）
 
-日期：2026-12-03　狀態：**[ ] 未開始，設計已確認**（版面示意 [`items-split.html`](../design/p7-mockups/items-split.html)；模型比較腳本 [`scripts/receipt-eval/`](../../../scripts/receipt-eval/README.md)）。分兩個階段：**第一階段手動逐項分帳**，**第二階段收據辨識**。第一階段上線、看到實際使用情況後，才決定要不要做第二階段。
+日期：2026-12-03　狀態：**第一階段已實作（待實機驗收），第二階段未開始**（版面示意 [`items-split.html`](../design/p7-mockups/items-split.html)；模型比較腳本 [`scripts/receipt-eval/`](../../../scripts/receipt-eval/README.md)）。分兩個階段：**第一階段手動逐項分帳**，**第二階段收據辨識**。第一階段上線、看到實際使用情況後，才決定要不要做第二階段。
 
 目標：聚餐、旅遊這類「大家點的東西不同」的支出，可以對照收據逐項記錄、指定誰分攤，系統算出每人應付，不必再用「自訂金額」自己拆。
 
@@ -66,15 +66,15 @@
 
 ### 工作項目
 
-- [ ] `src/config/expenseForm.js`：`SPLIT_TYPES` 加 `items`；i18n 加 `split.items`、品項頁文字、`detail.split.items`、`csv.split.items`（中英文）。
-- [ ] `src/utils/expenseHelpers.js`：`computeItemSplits`、品項與總額的驗證（每項至少一人、金額大於 0、名稱非空、上限）。
-- [ ] `src/components/ItemsEditorSheet.jsx`：品項編輯頁（接 `BackClose`、鎖背景捲動、用 `var(--cs-*)` 色彩變數）。
-- [ ] `ExpenseForm.jsx`：選「逐項」時的摘要卡片與金額欄唯讀。
-- [ ] `AddExpensePage.jsx`、`EditExpensePage.jsx`：品項狀態、驗證、寫入 `items`／`fee`／`splits`、編輯還原、換分帳方式時清除。
-- [ ] `ExpenseDetailPage.jsx`、`csvExport.js`：顯示與匯出。
-- [ ] 測試：`expenseHelpers.test.js`（見下）、`csvExport.test.js`。
-- [ ] 文件：`docs/guides/data-model.md`（欄位表）、`README.md` 功能清單、本檔與 `specs/README.md` 的狀態。
-- [ ] 不需要改 `firestore.rules`（信任模型），但要在文件註明。
+- [x] `src/config/expenseForm.js`：`SPLIT_TYPES` 加 `items`；i18n 加 `split.items`、品項頁文字、`detail.split.items`、`csv.split.items`（中英文）。
+- [x] `src/utils/expenseHelpers.js`：`computeItemSplits`、品項與總額的驗證（每項至少一人、金額大於 0、名稱非空、上限）。
+- [x] `src/components/ItemsEditorSheet.jsx`：品項編輯頁（接 `BackClose`、鎖背景捲動、用 `var(--cs-*)` 色彩變數）。
+- [x] `ExpenseForm.jsx`：選「逐項」時的摘要卡片與金額欄唯讀。
+- [x] `AddExpensePage.jsx`、`EditExpensePage.jsx`：品項狀態、驗證、寫入 `items`／`fee`／`splits`、編輯還原、換分帳方式時清除。
+- [x] `ExpenseDetailPage.jsx`、`csvExport.js`：顯示與匯出。
+- [x] 測試：`expenseHelpers.test.js`（見下）、`csvExport.test.js`。
+- [x] 文件：`docs/guides/data-model.md`（欄位表，已更新；README 為宣傳文案，不列細項功能）、本檔與 `specs/README.md` 的狀態。
+- [x] 不需要改 `firestore.rules`（信任模型），但要在文件註明。
 
 ### 驗收
 

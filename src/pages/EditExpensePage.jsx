@@ -11,7 +11,7 @@ import StickyFooter from '../components/StickyFooter'
 import ExpenseForm from '../components/ExpenseForm'
 import { DEFAULT_CATEGORIES, EDIT_EXPENSE_CATEGORIES, EDIT_INCOME_CATEGORIES } from '../config/expenseForm'
 import useExchangeRate from '../hooks/useExchangeRate'
-import { toLocalDateTimeStr, scrollFocusedIntoView, computeSplits, applyExchangeRate, buildPayments, primaryPayer, buildHomeRef, savedHomeRate } from '../utils/expenseHelpers'
+import { toLocalDateTimeStr, scrollFocusedIntoView, computeSplits, computeItemSplits, validateItems, excludeFromItems, itemsForSave, feeForSave, itemsToForm, applyExchangeRate, buildPayments, primaryPayer, buildHomeRef, savedHomeRate } from '../utils/expenseHelpers'
 import { fetchExchangeRate } from '../config/currencies'
 import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
@@ -21,6 +21,9 @@ import { computeBudgetStatus } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH, normalizeSpendType } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
+
+// 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
+const receiptStamp = () => Date.now()
 
 const EditExpensePage = ({ kind = 'expense' }) => {
   const { t } = useI18n()
@@ -39,7 +42,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0])
   const [customCategory, setCustomCategory] = useState('')
   const [isEditingCategory, setIsEditingCategory] = useState(false)
-  const [amount, setAmount] = useState('')
+  const [typedAmount, setAmount] = useState('')
   const [paidBy, setPaidBy] = useState('')
   const [multiPayer, setMultiPayer] = useState(false)
   const [payerAmounts, setPayerAmounts] = useState({})
@@ -49,6 +52,10 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const [percentages, setPercentages] = useState({})
   const [shares, setShares] = useState({})
   const [subsetMembers, setSubsetMembers] = useState({})
+  // 逐項分帳：品項、稅服務費（金額欄在這個模式下由它們算出，唯讀）
+  const [items, setItems] = useState([])
+  const [feeAmount, setFeeAmount] = useState('')
+  const [feeMode, setFeeMode] = useState('proportional')
   const [currency, setCurrency] = useState('TWD')
   const [baseCurrency, setBaseCurrency] = useState('TWD')
   const [expenseDate, setExpenseDate] = useState('')
@@ -148,6 +155,13 @@ const EditExpensePage = ({ kind = 'expense' }) => {
 
       setPercentages({ ...initEmpty })
 
+      // 逐項分帳：品項與稅服務費是原幣金額，直接還原
+      if (expense.splitType === 'items') {
+        setItems(itemsToForm(expense.items))
+        setFeeAmount(expense.fee?.amount ? String(expense.fee.amount) : '')
+        setFeeMode(expense.fee?.mode === 'equal' ? 'equal' : 'proportional')
+      }
+
       if (expense.splitType === 'subset') {
         const subsetInit = {}
         groupData.members.forEach(uid => { subsetInit[uid] = uid in existingSplits })
@@ -165,6 +179,12 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const percentageTotal = Object.values(percentages).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const customTotal = Object.values(customAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const payerTotal = Object.values(payerAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
+
+  // 逐項分帳：不分攤的付款人從每項移除；金額由品項加稅服務費算出
+  const isItems = splitType === 'items' && !isIncome
+  const effectiveItems = excludeFromItems(items, payerExcluded ? paidBy : undefined)
+  const itemsCalc = computeItemSplits({ items: effectiveItems, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
+  const amount = isItems ? (itemsCalc.total > 0 ? String(itemsCalc.total) : '') : typedAmount
 
   // 預算提示：用群組彙總欄位（頁面讀一次），以新金額替換原帳目；外幣在匯率就緒前不顯示；收入讓淨額減少
   const sign = isIncome ? -1 : 1
@@ -195,6 +215,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       if (payerExcluded && selected === 1 && subsetMembers[paidBy]) return false
     }
     if (splitType === 'shares' && sharesTotal <= 0) return false
+    if (isItems && validateItems(effectiveItems, { amount: feeAmount })) return false
     return true
   }
 
@@ -203,7 +224,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       const { default: imageCompression } = await import('browser-image-compression')
       const compressed = await imageCompression(receiptFile, { maxSizeMB: 0.3, maxWidthOrHeight: 1200, useWebWorker: true })
       const ext = receiptFile.type === 'image/png' ? 'png' : 'jpg'
-      const storageRef = ref(storage, `receipts/${id}/${expenseId}/${Date.now()}.${ext}`)
+      const storageRef = ref(storage, `receipts/${id}/${expenseId}/${receiptStamp()}.${ext}`)
       const snapshot = await uploadBytes(storageRef, compressed, { contentType: compressed.type || 'image/jpeg' })
       await deleteFileByPath(existingReceiptPath)
       return { receiptPath: snapshot.ref.fullPath }
@@ -220,7 +241,9 @@ const EditExpensePage = ({ kind = 'expense' }) => {
     setLoading(true)
     try {
       const totalAmount = parseFloat(amount)
-      const splits = computeSplits({ splitType, totalAmount, effectiveUids, allMemberEntries: members, shares, percentages, customAmounts })
+      const splits = isItems
+        ? itemsCalc.splits
+        : computeSplits({ splitType, totalAmount, effectiveUids, allMemberEntries: members, shares, percentages, customAmounts })
       const payments = buildPayments({ multiPayer, paidBy, payerAmounts, totalAmount })
       const { rate, baseAmount, baseSplits, basePayments } = applyExchangeRate({ totalAmount, splits, payments, currency, baseCurrency, exchangeRate })
       // 已存過（且母國幣沒改）就沿用記帳時的匯率；舊帳目或母國幣改過才補存當下匯率
@@ -239,6 +262,11 @@ const EditExpensePage = ({ kind = 'expense' }) => {
         splitType,
         splits: baseSplits,
         ...(splitType === 'shares' && { shares }),
+        // 逐項分帳存 items／fee；改成別的分帳方式要清掉，避免殘留
+        ...(!isIncome && {
+          items: isItems ? itemsForSave(effectiveItems) : deleteField(),
+          fee: isItems && feeForSave(feeAmount, feeMode) ? feeForSave(feeAmount, feeMode) : deleteField(),
+        }),
         note: note.trim(),
         ...(!isIncome && { paymentMethod: spendType, paymentNote: spendNote || deleteField() }),
         createdAt: Timestamp.fromDate(new Date(expenseDate)),
@@ -314,6 +342,9 @@ const EditExpensePage = ({ kind = 'expense' }) => {
           shares={shares} setShares={setShares}
           percentages={percentages} setPercentages={setPercentages}
           customAmounts={customAmounts} setCustomAmounts={setCustomAmounts}
+          items={items} setItems={setItems}
+          feeAmount={feeAmount} setFeeAmount={setFeeAmount}
+          feeMode={feeMode} setFeeMode={setFeeMode}
           members={members}
           sharesTotal={sharesTotal}
           percentageTotal={percentageTotal}
