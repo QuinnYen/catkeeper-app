@@ -8,6 +8,7 @@ import { db, storage } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import GroupTabBar from '../components/GroupTabBar'
 import StickyFooter from '../components/StickyFooter'
+import SplitModeToggle from '../components/SplitModeToggle'
 import ExpenseForm from '../components/ExpenseForm'
 import useExchangeRate from '../hooks/useExchangeRate'
 import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, validateItems, excludeFromItems, itemsForSave, feeForSave, applyExchangeRate, buildPayments, payerLabel, computeMemberBalances, buildHomeRef } from '../utils/expenseHelpers'
@@ -42,6 +43,9 @@ const AddExpensePage = () => {
   const [payerAmounts, setPayerAmounts] = useState({})
   const [payerExcluded, setPayerExcluded] = useState(false)
   const [splitType, setSplitType] = useState('equal')
+  // 切到逐項再切回來時，回到原本選的分帳方式
+  const [lastNormalSplit, setLastNormalSplit] = useState('equal')
+  const changeSplitType = (v) => { setSplitType(v); if (v !== 'items') setLastNormalSplit(v) }
   const [customAmounts, setCustomAmounts] = useState({})
   const [percentages, setPercentages] = useState({})
   const [shares, setShares] = useState({})
@@ -325,6 +329,7 @@ const AddExpensePage = () => {
             >{label}</button>
           ))}
         </div>
+        {kind === 'expense' && <SplitModeToggle value={splitType === 'items' ? 'items' : 'normal'} onChange={(mode) => setSplitType(mode === 'items' ? 'items' : lastNormalSplit)} />}
       </div>
 
       <div className="cs-body"
@@ -348,7 +353,7 @@ const AddExpensePage = () => {
           payerAmounts={payerAmounts} setPayerAmounts={setPayerAmounts}
           payerTotal={payerTotal}
           payerExcluded={payerExcluded} setPayerExcluded={setPayerExcluded}
-          splitType={splitType} setSplitType={setSplitType}
+          splitType={splitType} setSplitType={changeSplitType}
           subsetMembers={subsetMembers} setSubsetMembers={setSubsetMembers}
           shares={shares} setShares={setShares}
           percentages={percentages} setPercentages={setPercentages}

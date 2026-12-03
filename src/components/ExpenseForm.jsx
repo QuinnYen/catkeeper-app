@@ -224,12 +224,12 @@ const ExpenseForm = ({
         )}
 
         <div style={{ marginTop: 12 }}>
-          <div style={labelStyle}>{t('form.amount')}</div>
+          <div style={labelStyle}>{isItems ? t('items.currencyLabel') : t('form.amount')}</div>
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <CurrencySelect value={currency} onChange={setCurrency} compact pinned={[baseCurrency, ...PINNED_CURRENCIES]} style={{ ...inputStyle, height: '100%' }} />
             </div>
-            <div style={{ flex: 2, minWidth: 0, position: 'relative' }}>
+            {!isItems && <div style={{ flex: 2, minWidth: 0, position: 'relative' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 13 }}>
                 {getCurrency(currency).symbol}
               </span>
@@ -237,23 +237,19 @@ const ExpenseForm = ({
                 type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
-                readOnly={isItems}
                 placeholder="0"
-                style={{ ...inputStyle, padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)', ...(isItems && { background: 'var(--cs-soft)' }) }}
+                style={{ ...inputStyle, padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
               />
-              {!isItems && (
-                <button
-                  type="button"
-                  onClick={() => setShowCalc(true)}
-                  aria-label={t('form.calculator')}
-                  style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', padding: 4, cursor: 'pointer', display: 'flex' }}
-                >
-                  <Calculator size={20} color="var(--cs-rc-stamp)" />
-                </button>
-              )}
-            </div>
+              <button
+                type="button"
+                onClick={() => setShowCalc(true)}
+                aria-label={t('form.calculator')}
+                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', padding: 4, cursor: 'pointer', display: 'flex' }}
+              >
+                <Calculator size={20} color="var(--cs-rc-stamp)" />
+              </button>
+            </div>}
           </div>
-          {isItems && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t('items.fromItems')}</div>}
           {showCalc && (
             <CalculatorSheet
               initial={amount}
@@ -340,6 +336,55 @@ const ExpenseForm = ({
         )}
       </div>
 
+      {/* 逐項分帳：合計、每人小計與編輯按鈕；品項在全螢幕編輯頁處理 */}
+      {isItems && (() => {
+        const effective = excludeFromItems(items, payerExcluded ? paidBy : undefined)
+        const { splits } = computeItemSplits({ items: effective, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
+        return (
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+              <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
+              <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(amountNum, currency)}</div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {items.length === 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.summaryHint')}</div>}
+              {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
+                <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Avatar src={profile.avatar} name={profile.name} size={24} />
+                  <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{fmt.money(splits[uid], currency)}</span>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  // 第一次進來先給一個空白品項（預設全員分攤，排除不分攤的付款人）
+                  if (items.length === 0) setItems([makeItem({ uids: members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy)) })])
+                  setShowItems(true)
+                }}
+                style={{
+                  marginTop: 4, padding: '11px 0', borderRadius: 6, border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-soft)',
+                  color: 'var(--cs-rc-owe)', fontSize: 14, fontWeight: 500, cursor: 'pointer',
+                }}
+              >
+                {items.length === 0 ? t('items.start') : t('items.edit', { n: items.length })}
+              </button>
+              {showItems && (
+                <ItemsEditorSheet
+                  items={items} setItems={setItems}
+                  feeAmount={feeAmount} setFeeAmount={setFeeAmount}
+                  feeMode={feeMode} setFeeMode={setFeeMode}
+                  members={members}
+                  excludedUid={payerExcluded ? paidBy : undefined}
+                  currency={currency}
+                  onClose={() => setShowItems(false)}
+                />
+              )}
+            </div>
+          </div>
+        )
+      })()}
+
       {/* 誰付錢 */}
       <div style={cardStyle}>
         <div style={{ ...labelStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -400,11 +445,11 @@ const ExpenseForm = ({
         )}
       </div>
 
-      {/* 分帳方式 */}
-      <div style={cardStyle}>
+      {/* 分帳方式（逐項模式由頂部的切換決定，不顯示） */}
+      {!isItems && <div style={cardStyle}>
         <div style={labelStyle}>{t('form.splitMethod')}</div>
         <select value={splitType} onChange={e => setSplitType(e.target.value)} style={{ ...inputStyle, marginBottom: 12 }}>
-          {SPLIT_TYPES.filter(type => type.key !== 'items' || kind === 'expense').map(type => <option key={type.key} value={type.key}>{t(type.labelKey)}</option>)}
+          {SPLIT_TYPES.filter(type => type.key !== 'items').map(type => <option key={type.key} value={type.key}>{t(type.labelKey)}</option>)}
         </select>
 
         {/* 均分預覽 */}
@@ -523,49 +568,6 @@ const ExpenseForm = ({
           </div>
         )}
 
-        {/* 逐項分帳：每人小計與編輯按鈕，品項在全螢幕編輯頁處理 */}
-        {isItems && (() => {
-          const effective = excludeFromItems(items, payerExcluded ? paidBy : undefined)
-          const { splits } = computeItemSplits({ items: effective, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {items.length === 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.summaryHint')}</div>}
-              {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
-                <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Avatar src={profile.avatar} name={profile.name} size={24} />
-                  <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{fmt.money(splits[uid], currency)}</span>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  // 第一次進來先給一個空白品項（預設全員分攤，排除不分攤的付款人）
-                  if (items.length === 0) setItems([makeItem({ uids: members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy)) })])
-                  setShowItems(true)
-                }}
-                style={{
-                  marginTop: 4, padding: '11px 0', borderRadius: 6, border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-soft)',
-                  color: 'var(--cs-rc-owe)', fontSize: 14, fontWeight: 500, cursor: 'pointer',
-                }}
-              >
-                {items.length === 0 ? t('items.start') : t('items.edit', { n: items.length })}
-              </button>
-              {showItems && (
-                <ItemsEditorSheet
-                  items={items} setItems={setItems}
-                  feeAmount={feeAmount} setFeeAmount={setFeeAmount}
-                  feeMode={feeMode} setFeeMode={setFeeMode}
-                  members={members}
-                  excludedUid={payerExcluded ? paidBy : undefined}
-                  currency={currency}
-                  onClose={() => setShowItems(false)}
-                />
-              )}
-            </div>
-          )
-        })()}
-
         {/* 自訂金額 */}
         {splitType === 'custom' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -598,7 +600,7 @@ const ExpenseForm = ({
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* LINE 分享 — 僅在 LINE app 內顯示 */}
       {showShareOption && <ShareToLineToggle checked={shareToLine} onChange={setShareToLine} />}
