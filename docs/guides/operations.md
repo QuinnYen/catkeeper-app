@@ -6,7 +6,7 @@
 
 - **Firestore / Storage rules 是唯一的存取防線**（`firestore.rules`、`storage.rules`）。改 rules 後請用兩個帳號實測：加入、退出、建立者移除成員、改暱稱，以及訪客加入與認領。
 - 群組成員名單只能減少一人（本人退出，或建立者移除他人）；新增成員只能由本人加入，或由成員新增虛擬成員，上限 50 人。
-- 群組預算 `budget` 只有建立者（`createdBy`）能設定、修改或清除，寫入時驗證結構（`amount` 為 0 到 1e12 之間的數字、`period` 為含 `type` 字串的 map、沒有其他欄位）；其他成員的一般記帳更新不受影響。建立者離開時 `createdBy` 轉給繼任者，管理權跟著轉移。
+- 群組預算 `budget` 只有建立者（`createdBy`）能設定、修改或清除，寫入時驗證結構（`amount` 為 0 到 1e12 之間的數字、`period` 為含 `type` 字串的 map、選填的 `byCategory` 是 map，鍵限定 8 個內建支出分類代碼、每個值是 0 到 1e12 之間的正數、沒有其他欄位；rules 沒有迴圈，所以分類鍵不開放自訂文字）；其他成員的一般記帳更新不受影響。建立者離開時 `createdBy` 轉給繼任者，管理權跟著轉移。
 - **rules 自動化測試**：`npm run test:rules`（需要 Java）以 `--project demo-catsplit` 啟動 Firestore 模擬器並執行 `firestore-tests/*.mjs`，目前涵蓋預算權限與一般記帳、加入群組、新增虛擬成員、儲蓄目標、個人帳本（`ledger.rules.mjs`）。會使用 8080 埠，**執行前先關閉 `npm run emulators` 或其他模擬器**。兩個帳號的手動實測仍要做。**帳號合併的 Firestore 整合測試**用 `npm run test:merge`（同樣需要 Java 與模擬器，`functions/emulator-tests/`），涵蓋群組搬移、轉帳自付、個人資料搬移、重試安全與預覽；它與 `test:rules` 都用 8080 埠，不能同時執行。**身分綁定與合併的端到端測試**用 `npm run test:e2e`（`functions/emulator-e2e/`，從 HTTP 端點走完整流程），需要含 functions 的模擬器與假驗證預載檔，做法見下方「本機模擬器跑雲端函式」；它會先清空 Firestore 與 Auth 模擬器的資料。
 - **收款方式**（`users/{uid}/paymentMethods`）：**只有本人能讀寫**，訪客不能寫。別人要看公開顯示的，走雲端函式 `getPayeeMethods`（驗證同一個群組後代讀），見[收款方式](payment-methods.md)。
 - **收據圖片受 rules 保護**：Firestore 只存 `receiptPath`（Storage 路徑），顯示時用 `getBlob()` 以登入身分下載。**不要改回 `getDownloadURL()` 並存進資料庫**，帶 token 的網址會繞過 rules，任何拿到網址的人都能看。群組封面仍使用帶 token 的網址（敏感度低）。
@@ -208,7 +208,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 **資安小修（2026-12）**：`storage.rules` 的 `isImage` 不接受 `image/svg+xml`（可內嵌腳本；其餘 `image/*` 照舊）；`sharePage` 組預覽 HTML 改用 `sharePreview.js` 的 `injectPreview`（`String.replace` 的取代字串要用函式，否則群組名稱含 `$&` 之類會把整份文件塞進標題）；「刪除我的資料」（`deleteMyData`）一併刪 `users/{uid}/settings/fx`。**舊網域 `catsplit-app.web.app` 已清理**（LINE Callback URL 與 LIFF 端點已確認是 `catkeeper.org`）：`functions/index.js` 的 `ALLOWED_ORIGINS`、`scripts/storage/storage-cors.json`、`bind.test.js` 都移除了它；`index.html` 第一段內嵌腳本會把舊網域的任何網址（含 LINE 聊天室裡舊的邀請連結 `/group/…`、`/s/…`）導到 `https://catkeeper.org` 同一路徑，所以舊連結仍可用。**保留**：`catsplit-app.firebaseapp.com`（Firebase Auth 的登入網域，`VITE_FIREBASE_AUTH_DOMAIN`）、`http://localhost:5173`（本機模擬器跑的是同一份函式程式碼）。**Storage CORS 要手動重新套用**（改檔案不會生效）：Cloud Shell 執行 `gcloud storage buckets update gs://catsplit-app.firebasestorage.app --cors-file=storage-cors.json`。Google Cloud Console 的外部設定（OAuth 已授權的 JavaScript 來源、Firebase 網頁 API 金鑰的 HTTP referrer、Firebase Auth 已授權網域）裡的舊網域要由你自己移除。
 
 **群組的信任模型與規則**（`firestore.rules` 的 `groups`）：群組是熟人協作的小圈子，**邀請連結即信任**，持有連結的人（含免註冊的訪客）就是成員。因此群組帳目（`expenses`、`incomes`、`settlements`）的規則只檢查「是成員」，不驗證欄位、成員（含訪客）也能刪，這是**已知且接受的取捨**，不要當成待修問題。在這個前提下，群組文件本身只防「結構被破壞」（`memberUpdateOk`）：
-- 成員更新時只能動 `name`、`icon`、`color`、`coverUrl`、`archived`、`homeCurrency`、`budget`、`members`、`memberProfiles` 與六個彙總欄位；**不能改 `baseCurrency`、`createdAt`、`createdBy`**（金額都以基準幣計算，改了全部帳目失真），也不能憑空加新欄位。
+- 成員更新時只能動 `name`、`icon`、`color`、`coverUrl`、`archived`、`homeCurrency`、`budget`、`members`、`memberProfiles` 與七個彙總欄位（含 `categoryTotals`，是 map、鍵限定同一份分類清單）；**不能改 `baseCurrency`、`createdAt`、`createdBy`**（金額都以基準幣計算，改了全部帳目失真），也不能憑空加新欄位。
 - 名稱 1～50 字、封面網址只收 `https`、封存是布林、母國貨幣是 3 碼、彙總欄位是數字或 map，型別要對。
 - `memberProfiles`：**只有建立者能改別人的**（改名、移除成員）；其他成員只能改自己那一筆，而且名稱 1～50 字、頭像是 `null` 或 `https` 網址（≤1000 字）。以前任何成員都能改別人的名稱與頭像網址。
 - **彙總數值對不對規則驗證不了**（成員本來就能新增任意帳目，數值會跟著變）；`recomputeGroupAggregates` 在編輯與刪除時會從原始帳目重算，漂移會自我修復。

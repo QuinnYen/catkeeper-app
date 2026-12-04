@@ -67,17 +67,39 @@ service cloud.firestore {
         && after.memberProfiles[newId].name.size() <= 20;
     }
 
-    // 群組預算：沒有 budget，或 { amount: 正數, period: { type: 字串 } }（之後加 byCategory 時 hasOnly 要放寬）
+    // 可以設上限的分類（表單的內建支出分類加 other）。src/utils/budget.js 的 BUDGET_CATEGORIES 有同一份，改時兩邊要一起改
+    // （budget.test.js 會檢查）。rules 沒有迴圈，所以分類上限與 categoryTotals 的鍵限定為這份清單，才能逐項驗證
+    function budgetCategories() {
+      return ['food', 'transport', 'lodging', 'shopping', 'entertainment', 'daily', 'medical', 'other'];
+    }
+
+    // 分類上限 m[k]：沒設，或是 0 到 1e12 之間的正數
+    function validCatLimit(m, k) {
+      return !(k in m) || (m[k] is number && m[k] > 0 && m[k] < 1000000000000);
+    }
+
+    // 群組預算：沒有 budget，或 { amount: 正數, period: { type: 字串 }, byCategory?: { 分類代碼: 正數 } }
     function validBudget() {
       let d = request.resource.data;
       return !('budget' in d)
         || (d.budget is map
-            && d.budget.keys().hasOnly(['amount', 'period'])
+            && d.budget.keys().hasOnly(['amount', 'period', 'byCategory'])
             && d.budget.amount is number
             && d.budget.amount > 0
             && d.budget.amount < 1000000000000
             && d.budget.period is map
-            && d.budget.period.type is string);
+            && d.budget.period.type is string
+            && (!('byCategory' in d.budget)
+                || (d.budget.byCategory is map
+                    && d.budget.byCategory.keys().hasOnly(budgetCategories())
+                    && validCatLimit(d.budget.byCategory, 'food')
+                    && validCatLimit(d.budget.byCategory, 'transport')
+                    && validCatLimit(d.budget.byCategory, 'lodging')
+                    && validCatLimit(d.budget.byCategory, 'shopping')
+                    && validCatLimit(d.budget.byCategory, 'entertainment')
+                    && validCatLimit(d.budget.byCategory, 'daily')
+                    && validCatLimit(d.budget.byCategory, 'medical')
+                    && validCatLimit(d.budget.byCategory, 'other'))));
     }
 
     // 成員更新群組文件時的結構檢查（只防結構被破壞，不驗證彙總數值對不對：成員本來就能新增任意帳目，數值會跟著變，見 docs/guides/operations.md 的群組信任模型）：
@@ -108,7 +130,7 @@ service cloud.firestore {
     function memberUpdateOk() {
       let d = request.resource.data;
       let changed = d.diff(resource.data).affectedKeys();
-      return changed.hasOnly(['name', 'icon', 'color', 'coverUrl', 'archived', 'homeCurrency', 'budget', 'members', 'memberProfiles', 'totalAmount', 'totalExpenses', 'memberBalances', 'memberExpenseCounts', 'totalIncome', 'incomeCount'])
+      return changed.hasOnly(['name', 'icon', 'color', 'coverUrl', 'archived', 'homeCurrency', 'budget', 'members', 'memberProfiles', 'totalAmount', 'totalExpenses', 'memberBalances', 'memberExpenseCounts', 'totalIncome', 'incomeCount', 'categoryTotals'])
         && (!changed.hasAny(['name']) || (d.name is string && d.name.size() >= 1 && d.name.size() <= 50))
         && (!changed.hasAny(['icon']) || (d.icon is string && d.icon.size() <= 40))
         && (!changed.hasAny(['color']) || (d.color is string && d.color.size() <= 40))
@@ -122,6 +144,7 @@ service cloud.firestore {
         && (!changed.hasAny(['incomeCount']) || d.incomeCount is number)
         && (!changed.hasAny(['memberBalances']) || (d.memberBalances is map && d.memberBalances.size() <= 200))
         && (!changed.hasAny(['memberExpenseCounts']) || (d.memberExpenseCounts is map && d.memberExpenseCounts.size() <= 200))
+        && (!changed.hasAny(['categoryTotals']) || (d.categoryTotals is map && d.categoryTotals.keys().hasOnly(budgetCategories())))
         && (!changed.hasAny(['memberProfiles'])
             || (d.memberProfiles is map
                 && (request.auth.uid == resource.data.createdBy

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList } from './budget.js'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
@@ -143,4 +144,12 @@ test('categoryBudgetList：只列有上限的分類，依分類順序', () => {
   assert.deepEqual(list.map((x) => [x.category, x.level]), [['food', 'warn'], ['lodging', 'over']])
   assert.deepEqual(categoryBudgetList(budget, {}), [])
   assert.deepEqual(categoryBudgetList(undefined, {}), [])
+})
+
+test('firestore.rules 的分類白名單與 BUDGET_CATEGORIES 一致（改清單時兩邊要一起改）', () => {
+  const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
+  const list = rules.match(/function budgetCategories\(\) \{\s*return \[([^\]]*)\]/)[1]
+  assert.deepEqual([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1]), BUDGET_CATEGORIES)
+  // 逐項驗證分類上限的呼叫也要涵蓋每個分類
+  for (const c of BUDGET_CATEGORIES) assert.ok(rules.includes(`validCatLimit(d.budget.byCategory, '${c}')`), c)
 })

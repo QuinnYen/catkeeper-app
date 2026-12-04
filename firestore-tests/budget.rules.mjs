@@ -135,3 +135,70 @@ test('成員新增虛擬成員仍允許', async () => {
     'memberProfiles.p_new': { name: 'New', placeholder: true },
   }))
 })
+
+// ── 分類預算 byCategory 與彙總欄位 categoryTotals ──
+const catBudget = (byCategory) => ({ ...tripBudget(5000), byCategory })
+
+test('建立者設定分類上限允許（單一分類、全部 8 個、空 map）', async () => {
+  const ref = groupAs('owner')
+  await assertSucceeds(updateDoc(ref, { budget: catBudget({ food: 1000 }) }))
+  await assertSucceeds(updateDoc(ref, { budget: catBudget({ food: 1, transport: 2, lodging: 3, shopping: 4, entertainment: 5, daily: 6, medical: 7, other: 8.5 }) }))
+  await assertSucceeds(updateDoc(ref, { budget: catBudget({}) }))
+})
+
+test('非建立者設定分類上限被拒', async () => {
+  await assertFails(updateDoc(groupAs('mem'), { budget: catBudget({ food: 1000 }) }))
+  await assertFails(updateDoc(groupAs('p_guest', { guest: true }), { budget: catBudget({ food: 1000 }) }))
+})
+
+test('分類上限不合法被拒：0、負數、非數字、超過上限', async () => {
+  const ref = groupAs('owner')
+  await assertFails(updateDoc(ref, { budget: catBudget({ food: 0 }) }))
+  await assertFails(updateDoc(ref, { budget: catBudget({ food: -1 }) }))
+  await assertFails(updateDoc(ref, { budget: catBudget({ food: '1000' }) }))
+  await assertFails(updateDoc(ref, { budget: catBudget({ food: 1e12 }) }))
+  await assertFails(updateDoc(ref, { budget: catBudget({ other: 0 }) }))
+})
+
+test('byCategory 不是 map、或有未知分類鍵被拒', async () => {
+  const ref = groupAs('owner')
+  await assertFails(updateDoc(ref, { budget: catBudget('food') }))
+  await assertFails(updateDoc(ref, { budget: catBudget([1000]) }))
+  await assertFails(updateDoc(ref, { budget: catBudget({ 伴手禮: 1000 }) }))
+  await assertFails(updateDoc(ref, { budget: catBudget({ food: 1000, refund: 500 }) }))
+})
+
+test('有 byCategory 時仍不能多出其他未知欄位，總預算規則照舊', async () => {
+  const ref = groupAs('owner')
+  await assertFails(updateDoc(ref, { budget: { ...catBudget({ food: 1000 }), warnAt: 0.5 } }))
+  await assertFails(updateDoc(ref, { budget: { amount: 0, period: { type: 'trip' }, byCategory: { food: 1000 } } }))
+  await assertFails(updateDoc(ref, { budget: { period: { type: 'trip' }, byCategory: { food: 1000 } } }))
+})
+
+test('有分類上限時，成員的一般記帳更新仍允許；清除 budget 連分類一起清', async () => {
+  await seed({ budget: catBudget({ food: 1000 }) })
+  await assertSucceeds(updateDoc(groupAs('mem'), accountingUpdate('mem')))
+  await assertSucceeds(updateDoc(groupAs('owner'), { budget: deleteField() }))
+})
+
+test('成員記帳時以 dot-path 增加 categoryTotals 允許（與 AddExpensePage 新增支出同形狀）', async () => {
+  await assertSucceeds(updateDoc(groupAs('mem'), { ...accountingUpdate('mem'), 'categoryTotals.food': increment(300) }))
+  await assertSucceeds(updateDoc(groupAs('p_guest', { guest: true }), { ...accountingUpdate('p_guest'), 'categoryTotals.other': increment(300) }))
+  await seed({ categoryTotals: { food: 100 } })
+  await assertSucceeds(updateDoc(groupAs('mem'), { ...accountingUpdate('mem'), 'categoryTotals.food': increment(300) }))
+})
+
+test('重算寫回整份 categoryTotals 允許（編輯、刪除支出後）', async () => {
+  await assertSucceeds(updateDoc(groupAs('mem'), { categoryTotals: { food: 400.5, other: 50 } }))
+  await assertSucceeds(updateDoc(groupAs('mem'), { categoryTotals: {} }))
+})
+
+test('categoryTotals 不是 map、或有未知分類鍵被拒', async () => {
+  await assertFails(updateDoc(groupAs('mem'), { categoryTotals: 5 }))
+  await assertFails(updateDoc(groupAs('mem'), { categoryTotals: { 伴手禮: 70 } }))
+  await assertFails(updateDoc(groupAs('mem'), { 'categoryTotals.refund': increment(1) }))
+})
+
+test('非成員不能改 categoryTotals', async () => {
+  await assertFails(updateDoc(groupAs('stranger'), { 'categoryTotals.food': increment(1) }))
+})
