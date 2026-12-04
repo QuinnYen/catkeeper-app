@@ -1,4 +1,0 @@
-node_modules/
-# 收據照片與辨識結果含個人消費資料，不提交
-receipts/
-results/

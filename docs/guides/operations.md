@@ -120,6 +120,8 @@ node scripts/check-aggregates.mjs --project demo-catsplit
 
 ## 收據辨識（`parseReceipt`）
 
+功能與資料說明見 [逐項分帳與收據辨識](itemized-split.md)，本節只放維運設定。
+
 逐項分帳編輯頁的「拍收據帶入」呼叫 `parseReceipt`（asia-east1）：前端縮圖（長邊 1600px、約 1MB 內、JPEG）→ base64 → 雲端函式 → Gemini（`gemini-3.5-flash-lite`，REST）→ 整理後回傳品項。
 
 - **關卡（依序）**：登入且非訪客 → App Check（`X-Firebase-AppCheck`，**只在這支函式內驗證**，不要對 Firestore／Storage 開強制）→ 圖片檢查（jpeg/png/webp、解碼後 ≤2MB）→ 先扣額度（計數失敗就拒絕）→ 呼叫 Gemini → 輸出整理（模型回傳視為不可信）。

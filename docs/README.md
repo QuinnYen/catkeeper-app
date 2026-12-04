@@ -13,6 +13,7 @@
 | [多國語言](guides/i18n.md) | 字典與 `t()`、語言判定、分類與付款方式代碼 |
 | [暗黑模式](guides/theme.md) | 主題切換、`--cs-*` 顏色變數與 `check:colors` |
 | [貨幣與匯率](guides/currency.md) | 貨幣清單、基準幣、母國貨幣、結算取整 |
+| [逐項分帳與收據辨識](guides/itemized-split.md) | 逐項分帳的資料與計算規則、收據辨識流程、折扣與差額處理、限制 |
 | [收款方式](guides/payment-methods.md) | 支援的收款方式、資料結構、可見範圍 |
 | [儲蓄目標](guides/savings-goals.md) | 頁面、資料結構、金額規則與刪除流程 |
 | [個人記帳](guides/personal-ledger.md) | 多帳本、帳戶、多幣別帳目、圖表與預算、類別、固定收支、期間設定、群組同步、CSV 與備份 |
@@ -26,7 +27,7 @@
 
 ## superpowers — 規劃
 
-- [Specs 與 Backlog 索引](superpowers/specs/README.md)：功能路線、進行中與待辦項目（P18、P5、P7、P8、P9、P17、P19 離線、P20 上架 Google Play）；匯率頁已完成，設計封存在 `superpowers/archive/`。
+- [Specs 與 Backlog 索引](superpowers/specs/README.md)：功能路線、進行中與待辦項目（P18、P5、P8、P9、P17、P19 離線、P20 上架 Google Play）；匯率頁已完成，設計封存在 `superpowers/archive/`。
 - [archive](superpowers/archive/)：已完成並上線的設計與計畫。
   - P14 獨立帳號：[設計](superpowers/archive/2026-11-14-p14-identity-design.md)、[實作計畫](superpowers/archive/2026-11-23-p14-identity-plan.md)
   - P12 個人記帳：[設計](superpowers/archive/2026-11-14-p12-personal-ledger-design.md)、[實作計畫](superpowers/archive/2026-11-24-p12-ledger-plan.md)；現行說明在 [個人記帳](guides/personal-ledger.md)
