@@ -51,6 +51,7 @@ const newKey = () => `${CUSTOM_PREFIX}${Math.random().toString(36).slice(2, 10)}
  * 增刪改與排序要寫入什麼。stored：目前的類別文件（可能是空，代表還在用預設清單）；
  * nameOf(kind, key)：顯示名稱（用來擋同種類重名）。change：
  *   { type: 'add', kind, name } | { type: 'rename', kind, key, name } | { type: 'delete', kind, key } | { type: 'move', kind, key, dir: -1 | 1 }
+ *   | { type: 'reorder', kind, key, to: 目標位置（0 起算，拖曳排序用） }
  *   | { type: 'budget', kind, key, amount: 正數 | null }（null 是取消預算） | { type: 'icon', kind, key, icon }（精選圖示的 key）
  * add 可以多帶 icon（選填）。
  * 回傳 { sets: [{ id, data }], deletes: [id] } 或 { error }（'name'：空白或超長、'duplicate'、'limit'、'last'、'notFound'、'icon'：不在精選清單、'budget'）。
@@ -110,6 +111,16 @@ export const planCategoryChange = (stored, change, nameOf) => {
     remaining.forEach((d, i) => { d.order = i })
     docs.splice(docs.findIndex((d) => d.id === target.id), 1)
     return finish([target.id])
+  }
+
+  if (change.type === 'reorder') {
+    if (!Number.isInteger(change.to) || change.to < 0 || change.to >= list.length) return { error: 'notFound' }
+    const i = list.indexOf(target)
+    if (change.to === i) return { sets: [], deletes: [] }
+    list.splice(i, 1)
+    list.splice(change.to, 0, target)
+    list.forEach((d, n) => { d.order = n })
+    return finish()
   }
 
   if (change.type === 'move') {

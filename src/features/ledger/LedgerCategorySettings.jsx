@@ -1,16 +1,40 @@
-// 設定的「類別」內頁：支出類別與收入類別（每個帳本各一份），用「支出／收入」切換。新增、改名、上移下移、刪除。
+// 設定的「類別」內頁：支出類別與收入類別（每個帳本各一份），用「支出／收入」切換。新增、改名、選圖示、拖曳排序（每列最右邊的把手，
+// 用 dnd-kit，和付款方式頁同一套；把手聚焦後按空白鍵、方向鍵也能排）、刪除。
 // 刪除的類別，舊帳目顯示為「其他」；每種至少保留一個。沒有編輯過的帳本用預設清單，第一次編輯才寫入。
 import { useState } from 'react'
-import { ChevronUp, ChevronDown, Pencil, Trash2, Check } from 'lucide-react'
+import { Menu, Pencil, Trash2, Check } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { applyCategoryChange } from './data'
 import { CATEGORY_NAME_MAX } from './categories'
 import { categoryIconKey, DEFAULT_ICON } from './iconKeys'
 import IconPicker from './IconPicker'
+import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 
 const iconBtn = (disabled) => ({ background: 'none', border: 'none', padding: 6, display: 'flex', color: 'var(--cs-text-sub)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1 })
 const inputStyle = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
+
+// 可拖曳排序的一列：只有把手（handleProps）能拖，列本身照常可點。只允許上下移動
+const SortableRow = ({ id, children }) => {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        borderTop: '0.5px solid var(--cs-border)',
+        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
+        transition,
+        position: 'relative',
+        zIndex: isDragging ? 10 : 'auto',
+        background: isDragging ? 'var(--cs-card)' : undefined,
+        boxShadow: isDragging ? '0 4px 14px rgba(0,0,0,0.25)' : undefined,
+      }}
+    >
+      {children({ handleRef: setActivatorNodeRef, handleProps: { ...attributes, ...listeners } })}
+    </div>
+  )
+}
 
 const Section = ({ kind }) => {
   const { uid, ledger, categories, categoryDocs, catName, showToast } = useLedger()
@@ -43,11 +67,25 @@ const Section = ({ kind }) => {
     if (window.confirm(t('ledger.cat.deleteConfirm', { name: catName(kind, c.key) }))) run({ type: 'delete', key: c.key })
   }
 
+  // 滑鼠移動一小段就開始拖；觸控只有把手（touch-action: none）能拖，不影響捲動
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const onDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return
+    run({ type: 'reorder', key: active.id, to: list.findIndex((c) => c.key === over.id) })
+  }
+
   return (
     <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
       <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)', marginBottom: 6 }}>{t(kind === 'income' ? 'ledger.cat.income' : 'ledger.cat.expense')}</div>
-      {list.map((c, i) => (
-        <div key={c.key} style={{ borderTop: '0.5px solid var(--cs-border)' }}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={list.map((c) => c.key)} strategy={verticalListSortingStrategy}>
+      {list.map((c) => (
+        <SortableRow key={c.key} id={c.key}>
+        {({ handleRef, handleProps }) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 44 }}>
           <span style={{ marginRight: 8, display: 'flex' }}><IconPicker value={categoryIconKey(categories, kind, c.key)} onChange={(icon) => pickIcon(c.key, icon)} disabled={busy} /></span>
           {editing?.key === c.key ? (
@@ -62,15 +100,21 @@ const Section = ({ kind }) => {
           ) : (
             <>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{catName(kind, c.key)}</span>
-              <button onClick={() => run({ type: 'move', key: c.key, dir: -1 })} disabled={busy || i === 0} aria-label={t('ledger.cat.up', { name: catName(kind, c.key) })} style={iconBtn(busy || i === 0)}><ChevronUp size={18} /></button>
-              <button onClick={() => run({ type: 'move', key: c.key, dir: 1 })} disabled={busy || i === list.length - 1} aria-label={t('ledger.cat.down', { name: catName(kind, c.key) })} style={iconBtn(busy || i === list.length - 1)}><ChevronDown size={18} /></button>
               <button onClick={() => setEditing({ key: c.key, name: catName(kind, c.key) })} disabled={busy} aria-label={t('ledger.cat.rename', { name: catName(kind, c.key) })} style={iconBtn(busy)}><Pencil size={16} /></button>
               <button onClick={() => remove(c)} disabled={busy || list.length <= 1} aria-label={t('ledger.cat.delete', { name: catName(kind, c.key) })} style={{ ...iconBtn(busy || list.length <= 1), color: 'var(--cs-danger)' }}><Trash2 size={16} /></button>
+              {/* 排序把手：和垃圾桶隔開一個圖示以上的寬度，才不會拖的時候誤按到刪除 */}
+              <button
+                ref={handleRef} {...handleProps} disabled={busy} aria-label={t('ledger.cat.drag', { name: catName(kind, c.key) })}
+                style={{ ...iconBtn(busy), marginLeft: 24, cursor: busy ? 'not-allowed' : 'grab', touchAction: 'none' }}
+              ><Menu size={18} /></button>
             </>
           )}
         </div>
-        </div>
+        )}
+        </SortableRow>
       ))}
+      </SortableContext>
+      </DndContext>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, borderTop: '0.5px solid var(--cs-border)', paddingTop: 10, marginTop: 2 }}>
         <IconPicker value={newIcon ?? DEFAULT_ICON} onChange={setNewIcon} disabled={busy} />
         <input
