@@ -96,7 +96,7 @@
 
 1. 使用者在品項頁按「拍收據帶入」→ 用 `<input type="file" accept="image/*">` 開**手機內建相機或相簿**（不是網頁內的即時相機：網頁拿不到手機的自動對焦，QR 掃描就遇過對焦問題，系統相機沒有這個問題）。
 2. 客戶端縮圖到長邊約 1600～2000px 再上傳（比現行收據附件的 1200px 大，小字才讀得出來；附件仍用原本的版本）。
-3. 雲端函式 `parseReceipt` 通過〈防濫用〉的各關卡後呼叫視覺模型，回傳 `{ merchant, date, currency, items[{ name, nameZh, quantity, amount }], subtotal, tax, serviceFee, total }`（`name` 是收據原文，`nameZh` 是繁體中文翻譯，翻譯只當輔助顯示，使用者可改）。結帳「合計」之後的點數回饋、付款方式等不算品項。
+3. 雲端函式 `parseReceipt` 通過〈防濫用〉的各關卡後呼叫視覺模型，回傳 `{ merchant, date, currency, items[{ name, nameZh, quantity, amount }], subtotal, tax, serviceFee, total }`（`name` 是收據原文，`nameLocal` 是翻成 App 目前語言（zh-TW／en，前端送 `lang`）的名稱，`category` 是推測的類別（限 `DEFAULT_CATEGORIES`，其餘為 null），翻譯只當輔助顯示，使用者可改）。結帳「合計」之後的點數回饋、付款方式等不算品項。
 4. 前端把結果**預先填入**品項與稅服務費，使用者逐項確認、修改。
 5. **一致性檢查**：品項加總（加稅與服務費）與收據總計差距超過 1 元或 1% 時，標紅提醒「可能漏讀或讀錯」。
 6. 辨識失敗、逾時或次數用完時，回到手動輸入，不影響記帳。
