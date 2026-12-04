@@ -14,6 +14,18 @@ export const buildSessionUser = ({ uid, lineUserId, name, avatar, provider }) =>
 // 是不是在 LINE App 內建瀏覽器（user agent 帶 Line）；LINE 內建瀏覽器常擋 Google 登入，登入畫面不顯示 Google 按鈕
 export const isLineUserAgent = (userAgent) => /Line/i.test(userAgent || '')
 
+// 網址帶 LIFF 授權回來的參數（liff.login 導回時的 code、liffClientId、liffRedirectUri，或還沒換掉的 liff.state）
+const LIFF_PARAMS = ['code', 'liffClientId', 'liffRedirectUri', 'liff.state']
+
+// 登入頁可不可以不等 liff.init 就先顯示：一般外部瀏覽器（不是 LINE 內建）、沒有快取使用者、網址沒帶 LIFF 授權參數。
+// liff.init 在慢速網路要等好幾秒（逾時上限 5 秒），而外部瀏覽器的 LINE 登入走自己的 OAuth，登入頁用不到 LIFF，
+// 不必讓第一次來的人先看著載入畫面。LINE 內建瀏覽器與有快取的回訪者維持原本流程
+export const canShowLoginBeforeLiff = ({ userAgent, cachedUser, search }) => {
+  if (isLineUserAgent(userAgent) || cachedUser) return false
+  const params = new URLSearchParams(search || '')
+  return !LIFF_PARAMS.some((k) => params.has(k))
+}
+
 // Google 帳號沒有 LINE 名字可當預設，首次登入必須先設定顯示名稱（暱稱）：
 // 是 Google 使用者、暱稱已從雲端確認讀取完、而且還沒有暱稱
 export const needsNicknameSetup = ({ provider, isGuest, nicknameReady, nickname }) =>

@@ -5,7 +5,7 @@ import { auth, db } from '../config/firebase'
 import { initLiff } from '../config/liff'
 import { useI18n } from '../i18n/I18nProvider'
 import {
-  uidFromLoginResponse, buildSessionUser, canReuseCachedSession, isLineUserAgent, needsNicknameSetup, sessionUserFromProfile,
+  uidFromLoginResponse, buildSessionUser, canReuseCachedSession, canShowLoginBeforeLiff, isLineUserAgent, needsNicknameSetup, sessionUserFromProfile,
 } from '../utils/authSession'
 import identityApi from '../utils/identityApi'
 import { ROUTES } from '../routes'
@@ -208,11 +208,18 @@ export const AppProvider = ({ children }) => {
           fetch(VERIFY_LIFF_TOKEN_URL, { mode: 'no-cors' }).catch(() => {})
         }
 
+        // 一般外部瀏覽器第一次來（不是 LINE 內建、沒有快取使用者、網址沒帶 LIFF 授權參數）：
+        // 不等 liff.init 就先顯示登入頁（慢速網路下 liff.init 要等好幾秒，逾時上限 5 秒），liff.init 在背景照常跑；
+        // LIFF 之後若發現使用者其實已登入，下面的流程照舊 setUser。語言此時不套用 LIFF 的（登入頁已經顯示，避免語言跳動；
+        // pickLanguage 本來就會用 navigator.language）
+        const loginFirst = canShowLoginBeforeLiff({ userAgent: navigator.userAgent, cachedUser: readCachedUser(), search: window.location.search })
+        if (loginFirst) setLoading(false)
+
         // 1) 先嘗試 LIFF SDK（一定要等 init 完，避免後續頁面呼叫 liff.isInClient() 等 API 時 SDK 還沒準備好）
         try {
           const liff = await initLiff()
           setLiffInstance(liff)
-          applyAutoLanguage(liff.getAppLanguage?.() ?? liff.getLanguage?.())
+          if (!loginFirst) applyAutoLanguage(liff.getAppLanguage?.() ?? liff.getLanguage?.())
           if (liff.isLoggedIn()) {
             // 快速路徑：Firebase 已恢復同一個使用者的登入，
             // 就不用每次重跑 verifyLiffToken + signInWithCustomToken（約 1 秒以上）。

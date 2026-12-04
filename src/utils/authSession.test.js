@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   uidFromLoginResponse, buildSessionUser, cachedLineUserId, canReuseCachedSession, isLineUserAgent, needsNicknameSetup,
-  sessionUserFromProfile, readLinkCode,
+  sessionUserFromProfile, readLinkCode, canShowLoginBeforeLiff,
 } from './authSession.js'
 
 const LINE = 'U' + 'a'.repeat(32)
@@ -97,4 +97,20 @@ test('readLinkCode：優先讀 # 後面，其次 ?code=，都沒有回 null', ()
   assert.equal(readLinkCode({ hash: '', search: '?code=fromQuery' }), 'fromQuery')
   assert.equal(readLinkCode({ hash: '#other=1', search: '?x=1' }), null)
   assert.equal(readLinkCode({}), null)
+})
+
+test('canShowLoginBeforeLiff：一般外部瀏覽器、沒快取、沒帶 LIFF 參數才先顯示登入頁', () => {
+  const chrome = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
+  const line = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Line/14.0.0'
+  assert.equal(canShowLoginBeforeLiff({ userAgent: chrome, cachedUser: null, search: '' }), true)
+  assert.equal(canShowLoginBeforeLiff({ userAgent: chrome, cachedUser: null, search: '?lang=en&x=1' }), true)
+  // LINE 內建瀏覽器要走 LIFF（自動授權、isInClient）
+  assert.equal(canShowLoginBeforeLiff({ userAgent: line, cachedUser: null, search: '' }), false)
+  // 有快取使用者：維持原本流程（要還原登入狀態）
+  assert.equal(canShowLoginBeforeLiff({ userAgent: chrome, cachedUser: { uid: INTERNAL }, search: '' }), false)
+  // liff.login 導回來的授權參數，LIFF 要處理
+  for (const search of ['?code=abc&state=x', '?liffClientId=123&liffRedirectUri=x', '?liff.state=%2Fgroup%2Fa']) {
+    assert.equal(canShowLoginBeforeLiff({ userAgent: chrome, cachedUser: null, search }), false, search)
+  }
+  assert.equal(canShowLoginBeforeLiff({ userAgent: undefined, cachedUser: null, search: undefined }), true)
 })

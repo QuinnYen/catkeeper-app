@@ -113,7 +113,7 @@
 - 英文版 `/learn/en/`（10 頁）上線。生成器搬進 repo：`scripts/learn/`（版型 `build.mjs`、語言檔 `langs/<code>.mjs`、語言清單 `langs/index.mjs`，用法見該資料夾的 `README.md`）。中文網址不變，每頁互相加 hreflang，sitemap 附語言對照；目錄最下方有「中文／ENG／JP」切換，JP 先灰色「即將推出」。預設語言首頁第一次進來時依瀏覽器語言導向（手動切換後記住；爬蟲與 PageSpeed 不導）。App 內的說明連結依介面語言進對應版本（`src/utils/learnUrl.js`）。截圖共用中文介面的同一批圖，英文頁有一行說明。
 - 英文版刻意不寫「最少轉帳次數」：該說法在 P23 決定前不擴散到新語言，改寫成「少量轉帳，不會超過牽涉人數減 1」。
 
-**尚未做**：日文版（語言清單已預留）、首頁 PageSpeed（主功能載入流程）。已知：結算算法是逐步配對，不保證絕對最少（`/learn/min-transfers/` 有說明與反例）。
+**尚未做**：日文版（語言清單已預留）。首頁 PageSpeed 已於 2026-12-04 處理，見下方「後續待辦」第 5 項。
 
 ## 建議順序
 
@@ -177,6 +177,14 @@
 2. 日文版：`scripts/learn/langs/index.mjs` 已預留 `ja`（`soon`），複製 `langs/en.mjs` 翻譯並加 `src/utils/learnUrl.js` 對應（步驟見 `scripts/learn/README.md`）。
 3. 外部連結與品牌曝光（LINE 官方帳號、社群、旅遊與記帳討論版的自然分享；不買連結）。
 4. P23（結算最少轉帳）已完成（2026-12-04）：算法改成 16 人以內保證最少，中英文 `min-transfers` 頁已更新。英文版其他頁面仍用保守說法「少量轉帳」，要不要改回「最少轉帳次數」再決定。
-5. 首頁（登入頁）效能 71 分：啟動時載入 firebase、LIFF 並等 `liff.init`，要處理需動登入流程，另案評估。
+5. 首頁（登入頁）效能（2026-12-04 處理；手機版 PageSpeed 63 分，LCP 9.7 秒，LCP 元素是登入頁的說明文字）：
+   - [x] App Check（reCAPTCHA Enterprise，約 357 KiB、執行近 1 秒）改成第一次掃收據時才初始化（`src/config/firebase.js` 的 `getAppCheckToken`）。
+   - [x] Firebase Auth 改用 `initializeAuth`（持久化順序同 `getAuth` 預設），不再啟動就載入 `auth/iframe.js`（約 93 KiB，關鍵路徑超過 2 秒）。專案沒有 `signInWithPopup`／`Redirect`，用不到它。若日後要用，要補回 `popupRedirectResolver`，並把 `https://<authDomain>/` 加進 CSP 的 `frame-src`（P24 切強制前要注意）。
+   - [x] 一般外部瀏覽器第一次來（`canShowLoginBeforeLiff`：不是 LINE UA、沒有快取使用者、網址沒帶 LIFF 授權參數）不等 `liff.init` 就顯示登入頁，`liff.init` 在背景照跑。LINE 內建瀏覽器與有快取的回訪者維持原流程。實測（LINE 回應人為延遲 3 秒）登入按鈕出現時間 5.6 秒 → 2.6 秒。
+   - [ ] 有快取使用者的回訪者（外部瀏覽器）仍要等 `liff.init` 才還原登入狀態，可比照處理。
+   - [ ] `index.html` 對 `api.line.me`、`liffsdk.line-scdn.net` 加 `preconnect`（只對 LINE 內建瀏覽器有意義）。
+   - [ ] `cat-logo.webp` 是 320×320、畫面只用 96px，做 96／192px 版本；webp 的快取只有 1 小時，`firebase.json` 沒涵蓋。
+   - [ ] 登入頁加 `<main>`；「Sign in with LINE」白字配 LINE 綠底對比不足（LINE 品牌規範限制按鈕色，暫不動）。
+   - 本機量測：沙箱連不到 LINE 與 Google，Lighthouse 的數字只反映載入大小與執行（81~86 → 88~92），真實分數要在正式環境重跑 PageSpeed。
 
 **刻意不做**：`ai-catalog.json`（給提供 MCP／A2A 的網站用的草案規格，我們沒有可列的資源）。
