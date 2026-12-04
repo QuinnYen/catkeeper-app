@@ -34,6 +34,7 @@ const SavingsListPage = lazy(() => import('./pages/SavingsListPage'))
 const SavingsGoalPage = lazy(() => import('./pages/SavingsGoalPage'))
 const StatsPage = lazy(() => import('./pages/StatsPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const InviteAdminPage = lazy(() => import('./pages/InviteAdminPage'))
 const MergePage = lazy(() => import('./pages/MergePage'))
 const LinkPage = lazy(() => import('./pages/LinkPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
@@ -184,6 +185,7 @@ const ProtectedRoutes = () => {
       </Route>
       <Route path={ROUTE_PATTERNS.create} element={user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />} />
       <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
+      <Route path={ROUTE_PATTERNS.adminInvites} element={user.guest ? <Navigate to={ROUTES.split} /> : <InviteAdminPage />} />
       <Route path={ROUTE_PATTERNS.merge} element={user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />} />
       <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
       <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />

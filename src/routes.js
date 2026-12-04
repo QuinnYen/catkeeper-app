@@ -45,6 +45,7 @@ export const ROUTES = {
 
   // 帳號
   settings: '/settings',
+  adminInvites: '/admin/invites',
   merge: '/merge',
   link: '/link',
   authCallback: '/auth/callback',
@@ -59,6 +60,7 @@ export const ROUTE_PATTERNS = {
   fx: `${ROUTES.fx}/*`,
   create: ROUTES.create,
   settings: ROUTES.settings,
+  adminInvites: ROUTES.adminInvites,
   merge: ROUTES.merge,
   paymentMethods: ROUTES.paymentMethods,
   spendMethods: ROUTES.spendMethods,

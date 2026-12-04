@@ -1,0 +1,143 @@
+// 管理員操作（邀請碼的發放、管理，以及使用者權限的調整）。只有 plans/{uid}.role 是 admin 的人能呼叫（runAdminAction 檢查，
+// 讀不到權限就當 free，所以出錯時是拒絕）。HTTP 端點 adminAction 在 index.js。規則與資料說明見 docs/guides/permissions.md。
+import { randomInt } from 'node:crypto'
+import { MergeError } from './bind.js'
+import { getRole, normalizeRole } from './plan.js'
+import { CODE_ALPHABET, CODE_LENGTH, GRANTABLE_ROLES, normalizeCode, formatCode } from './inviteCode.js'
+
+const DAY_MS = 24 * 3600 * 1000
+export const DEFAULT_EXPIRE_DAYS = 30
+export const MAX_EXPIRE_MS = 2 * 365 * DAY_MS // 到期日最遠兩年後
+export const MAX_COUNT = 50 // 一次最多發幾組
+export const MAX_USES = 1000
+export const NOTE_MAX = 30
+const LIST_LIMIT = 200
+
+const bad = () => new MergeError('invalid_request', 400)
+const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
+
+/** 產生一組邀請碼（rng 可注入方便測試，預設用密碼學安全的亂數；randomInt 沒有取模偏差） */
+export const generateCode = (rng = randomInt) => Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[rng(CODE_ALPHABET.length)]).join('')
+
+/** 到期日：整數毫秒，必須在未來、且不超過兩年；不合法丟 invalid_request */
+export const checkExpire = (ms, nowMs) => {
+  if (!Number.isInteger(ms) || ms <= nowMs || ms > nowMs + MAX_EXPIRE_MS) throw bad()
+  return ms
+}
+
+/** 整理並驗證「發放」的輸入；沒給到期日就預設 30 天、沒給次數就是 1 */
+export const parseCreateInput = (input, nowMs) => {
+  const { role, count, maxUses = 1, expireAtMs, note } = input ?? {}
+  if (!GRANTABLE_ROLES.includes(role) || !isInt(count, 1, MAX_COUNT) || !isInt(maxUses, 1, MAX_USES)) throw bad()
+  if (note != null && (typeof note !== 'string' || note.length > NOTE_MAX)) throw bad()
+  return {
+    role, count, maxUses,
+    expireAtMs: expireAtMs == null ? nowMs + DEFAULT_EXPIRE_DAYS * DAY_MS : checkExpire(expireAtMs, nowMs),
+    note: note?.trim() || null,
+  }
+}
+
+const ALREADY_EXISTS = 6
+
+/** 發放：用 create() 寫入（碰到已存在的碼就重抽），回傳顯示格式的碼 */
+export const createCodes = async (db, { adminUid, input, nowMs = Date.now(), rng }) => {
+  const { role, count, maxUses, expireAtMs, note } = parseCreateInput(input, nowMs)
+  const codes = []
+  for (let i = 0; i < count; i += 1) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = generateCode(rng)
+      try {
+        await db.doc(`inviteCodes/${code}`).create({ role, maxUses, usedCount: 0, usedBy: [], expireAtMs, createdAtMs: nowMs, createdBy: adminUid, note })
+        codes.push(formatCode(code))
+        break
+      } catch (e) {
+        if (e.code !== ALREADY_EXISTS || attempt === 4) throw e
+      }
+    }
+  }
+  return { codes, role, maxUses, expireAtMs }
+}
+
+/** 管理：列出現有的邀請碼（新到舊，最多 200 筆；用完與過期的會在每日清除任務刪掉前一併列出） */
+export const listCodes = async (db) => {
+  const snap = await db.collection('inviteCodes').orderBy('createdAtMs', 'desc').limit(LIST_LIMIT).get()
+  return {
+    codes: snap.docs.map((d) => {
+      const c = d.data()
+      return { code: formatCode(d.id), role: c.role, maxUses: c.maxUses, usedCount: c.usedCount || 0, expireAtMs: c.expireAtMs ?? null, createdAtMs: c.createdAtMs ?? null, note: c.note ?? null }
+    }),
+  }
+}
+
+/** 管理：改到期日與可用次數（次數不能低於已使用的次數） */
+export const updateCode = async (db, { code, expireAtMs, maxUses, nowMs = Date.now() }) => {
+  const id = normalizeCode(code)
+  if (!id || (expireAtMs == null && maxUses == null)) throw bad()
+  if (expireAtMs != null) checkExpire(expireAtMs, nowMs)
+  if (maxUses != null && !isInt(maxUses, 1, MAX_USES)) throw bad()
+  const ref = db.doc(`inviteCodes/${id}`)
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref)
+    if (!snap.exists) throw new MergeError('code_not_found', 404)
+    if (maxUses != null && maxUses < (snap.data().usedCount || 0)) throw new MergeError('max_uses_too_low', 409)
+    const patch = {}
+    if (expireAtMs != null) patch.expireAtMs = expireAtMs
+    if (maxUses != null) patch.maxUses = maxUses
+    tx.update(ref, patch)
+  })
+  return { ok: true }
+}
+
+/** 管理：刪除（不存在視為成功，重試安全） */
+export const deleteCode = async (db, { code }) => {
+  const id = normalizeCode(code)
+  if (!id) throw bad()
+  await db.doc(`inviteCodes/${id}`).delete()
+  return { ok: true }
+}
+
+/** 使用者：列出有特權（admin、vip、paid）的人，附名稱（暱稱優先，沒有就用 users 的名稱） */
+export const listPlans = async (db) => {
+  const snap = await db.collection('plans').where('role', 'in', ['admin', 'vip', 'paid']).limit(LIST_LIMIT).get()
+  const rows = snap.docs.map((d) => ({ uid: d.id, role: normalizeRole(d.data().role), updatedAtMs: d.data().updatedAt?.toMillis?.() ?? null }))
+  if (rows.length === 0) return { users: [] }
+  const refs = rows.flatMap((r) => [db.doc(`users/${r.uid}/settings/profile`), db.doc(`users/${r.uid}`)])
+  const docs = await db.getAll(...refs)
+  rows.forEach((r, i) => {
+    r.name = docs[i * 2].data()?.nickname || docs[i * 2 + 1].data()?.name || ''
+  })
+  const order = { admin: 0, vip: 1, paid: 2 }
+  rows.sort((a, b) => order[a.role] - order[b.role] || (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0))
+  return { users: rows }
+}
+
+/**
+ * 調整某個使用者的權限（vip、paid、free）。不能改管理員（含自己），也不能設成 admin。
+ * 設成 free 就是刪掉 plans 文件（沒有文件即 free）。
+ */
+export const setUserRole = async (db, { adminUid, uid, role, nowMs = Date.now() }) => {
+  if (typeof uid !== 'string' || !uid || uid.length > 128 || uid.includes('/') || !['vip', 'paid', 'free'].includes(role)) throw bad()
+  const ref = db.doc(`plans/${uid}`)
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref)
+    if (uid === adminUid || snap.data()?.role === 'admin') throw new MergeError('cannot_change_admin', 409)
+    if (role === 'free') tx.delete(ref)
+    else tx.set(ref, { role, updatedAt: new Date(nowMs), updatedBy: adminUid })
+  })
+  return { ok: true }
+}
+
+/** 分派：先確認呼叫者是管理員，再依 action 執行。action：createCodes、listCodes、updateCode、deleteCode、listPlans、setUserRole */
+export const runAdminAction = async (db, { callerUid, body, nowMs = Date.now(), rng }) => {
+  if ((await getRole(db, callerUid)) !== 'admin') throw new MergeError('forbidden', 403)
+  const b = body ?? {}
+  switch (b.action) {
+    case 'createCodes': return createCodes(db, { adminUid: callerUid, input: b, nowMs, rng })
+    case 'listCodes': return listCodes(db)
+    case 'updateCode': return updateCode(db, { code: b.code, expireAtMs: b.expireAtMs, maxUses: b.maxUses, nowMs })
+    case 'deleteCode': return deleteCode(db, { code: b.code })
+    case 'listPlans': return listPlans(db)
+    case 'setUserRole': return setUserRole(db, { adminUid: callerUid, uid: b.uid, role: b.role, nowMs })
+    default: throw bad()
+  }
+}

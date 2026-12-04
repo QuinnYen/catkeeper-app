@@ -17,6 +17,7 @@ const ROUTES = [
   [/^\/fx\/trips\/[^/]+$/, 'fx.trips.title'],
   [/^\/create$/, 'cg.title'],
   [/^\/settings$/, 'group.settings'],
+  [/^\/admin\/invites$/, 'admin.title'],
   [/^\/merge$/, 'merge.title'],
   [/^\/payment-methods$/, 'pay.title'],
   [/^\/spend-methods$/, 'spend.title'],

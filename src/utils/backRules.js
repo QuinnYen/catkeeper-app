@@ -15,6 +15,7 @@ export const backTarget = (pathname) => {
   if (/^\/ledger\/accounts\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.ledgerAccounts }
   if (/^\/ledger\/settings\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.ledgerSettings }
   if (/^\/savings\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.savings }
+  if (p === ROUTES.adminInvites) return { type: 'to', path: ROUTES.settings }
   if (p === ROUTES.paymentMethods || p === ROUTES.spendMethods) return { type: 'to', path: ROUTES.split }
   if (p === ROUTES.fxTrash || /^\/fx\/trips\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.fxTrips }
   return null

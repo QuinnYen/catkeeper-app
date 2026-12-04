@@ -25,6 +25,7 @@ import { buildCsp, CSP_HEADER_NAME } from './csp.js'
 import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, LIMITS, NO_LIMITS } from './receiptScan.js'
 import { getRole, hasUnlimitedScan } from './plan.js'
 import { redeemInviteCode as redeemInvite } from './inviteCode.js'
+import { runAdminAction } from './adminOps.js'
 import { summarizeCspReport } from './cspReport.js'
 
 initializeApp()
@@ -771,6 +772,19 @@ export const redeemInviteCode = onRequest(
     const { role } = await redeemInvite(getFirestore(), { uid: caller.uid, code: req.body?.code })
     console.log('redeemInviteCode', JSON.stringify({ uid: caller.uid, role }))
     return { role }
+  })
+)
+
+/**
+ * 管理員操作（邀請碼發放與管理、使用者權限調整，見 adminOps.js）。需登入且不是訪客，並且 plans/{uid}.role 是 admin（後端判斷，前端的頁面只是入口）。
+ * body { action, ... }。log 只留 uid 與 action，不記碼。
+ */
+export const adminAction = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 2 },
+  authedPost(async ({ req, caller }) => {
+    const result = await runAdminAction(getFirestore(), { callerUid: caller.uid, body: req.body })
+    console.log('adminAction', JSON.stringify({ uid: caller.uid, action: req.body?.action }))
+    return result
   })
 )
 

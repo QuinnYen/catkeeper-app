@@ -52,6 +52,8 @@ export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHAN
     redeemLinkCode: (code) => call('redeemLinkCode', null, { code }),
     // 兌換邀請碼，成功回傳 { role }（權限由 plans/{uid} 即時訂閱更新）
     redeemInviteCode: (idToken, code) => call('redeemInviteCode', idToken, { code }),
+    // 管理員操作（邀請碼發放與管理、使用者權限），body 的 action 見 functions/adminOps.js
+    adminAction: (idToken, body) => call('adminAction', idToken, body),
   }
 }
 

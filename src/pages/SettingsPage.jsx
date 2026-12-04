@@ -209,6 +209,13 @@ const SettingsPage = () => {
         {/* 邀請碼：兌換後升級權限 */}
         {canDelete && <InviteCodeCard />}
 
+        {/* 管理員入口：只有 admin 看得到（真正的權限檢查在雲端函式） */}
+        {role === 'admin' && (
+          <button onClick={() => navigate(ROUTES.adminInvites)} style={{ ...card, width: '100%', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            {t('admin.entry')}<span style={{ color: 'var(--cs-text-sub)' }}>›</span>
+          </button>
+        )}
+
         {/* 危險區：訪客名字屬於群組，不能自行刪除；由群組建立者移除 */}
         {canDelete && (
           <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px dashed var(--cs-danger-border)' }}>
