@@ -14,6 +14,8 @@ import AccountTripsTab from './AccountTripsTab'
 import { ROUTES } from '../../routes'
 import HomeButton from '../../components/HomeButton'
 import { LedgerFabContext } from './LedgerFabContext'
+import LedgerIcon from './LedgerIcon'
+import { accountIconKey } from './iconKeys'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const sectionTitle = { fontSize: 12, color: 'var(--cs-text-sub)', margin: '4px 2px 0' }
@@ -37,6 +39,7 @@ const AccountRow = ({ account, base, rate, onOpen }) => {
   const foreign = account.currency !== base
   return (
     <button onClick={onOpen} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: 'none', border: 'none', borderTop: '0.5px solid var(--cs-border)', cursor: 'pointer', textAlign: 'left', color: 'var(--cs-text)' }}>
+      <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, background: 'var(--cs-soft)', color: 'var(--cs-text-sub)' }}><LedgerIcon name={accountIconKey(account)} size={18} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</span>
         <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(`ledger.accountType.${account.type}`)}</span>

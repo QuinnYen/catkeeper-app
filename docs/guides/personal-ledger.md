@@ -39,6 +39,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `LedgerSettingsPage.jsx` | 帳本設定，分頁呈現（網址 `?tab=`）；目前有「基本」「進階」「分帳」「資料」；只有一個分頁時不顯示分頁列 |
 | `LedgerSettingsMenu.jsx`、`LedgerSettingsSubPage.jsx` | 「基本」分頁的三個入口列（含摘要），與入口點進去的獨立內頁（`/ledger/settings/:section`，標題列有返回鍵，底部「設定」維持高亮） |
 | `categories.js`、`LedgerCategorySettings.jsx` | 類別（每個帳本各一份）：預設清單、顯示名稱、增刪改排序的寫入計畫（純函式）；「類別」內頁（支出／收入切換） |
+| `iconKeys.js`、`iconComponents.js`、`LedgerIcon.jsx`、`IconPicker.jsx` | 類別與帳戶的圖示：精選 20 個 lucide 圖示（資料存 key，例如 `utensils`；沒存就用預設：標準類別、帳戶種類各有對應，自訂類別用 `tag`）。**改清單時三處一起改**：`iconKeys.js` 的 `ICON_KEYS`、`iconComponents.js` 的元件對照、`firestore.rules` 的 `validIcon()`（`icons.test.js` 會檢查規則檔與清單一致）；還要補 i18n 的 `ledger.icon.<key>`。顯示在帳目列表、統計頁類別排行、記帳面板類別與帳戶欄位旁、帳戶列表；設定的「類別」內頁點每列左邊的圖示選，帳戶在新增／編輯帳戶面板選。只靜態 import 精選的圖示，不要整包 lucide |
 | `LedgerAdvancedSettings.jsx` | 「進階」分頁：週開始日、月開始日、年開始月、假日調整（帳本層級，選了立刻儲存） |
 | `recurring.js`、`recurringRun.js`、`useRecurringRun.js`、`holidays.js` | 固定收支與固定轉帳：規則產生計畫（純函式）、開啟帳本時補入（交易）、國定假日資料 |
 | `LedgerRecurringSettings.jsx`、`RecurringSheet.jsx` | 「固定收支與轉帳」內頁的固定項目列表與新增、編輯面板 |

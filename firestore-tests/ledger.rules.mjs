@@ -230,6 +230,22 @@ test('類別：欄位、種類、文件 id 與 key 對應、自訂類別必須�
   await assertSucceeds(deleteDoc(categoryRef(db, 'u1', 'e_food')))
 })
 
+test('類別與帳戶：圖示只能是精選清單裡的 key', async () => {
+  const db = dbAs('u1')
+  await assertSucceeds(setDoc(ledgerRef(db, 'u1'), ledger()))
+  const w = (id, data) => setDoc(categoryRef(db, 'u1', id), data)
+  await assertSucceeds(w('e_food', { kind: 'expense', key: 'food', order: 0, icon: 'coffee' }))
+  await assertSucceeds(w('e_c_abc', { kind: 'expense', key: 'c_abc', name: '咖啡', order: 8, icon: 'paw-print' }))
+  await assertFails(w('e_daily', { kind: 'expense', key: 'daily', order: 1, icon: 'rocket' })) // 不在清單
+  await assertFails(w('e_daily', { kind: 'expense', key: 'daily', order: 1, icon: 5 }))
+  await assertSucceeds(updateDoc(categoryRef(db, 'u1', 'e_food'), { icon: 'utensils' }))
+  await assertFails(updateDoc(categoryRef(db, 'u1', 'e_food'), { icon: '🍜' }))
+  await assertSucceeds(setDoc(accountRef(db, 'u1'), account({ icon: 'landmark' })))
+  await assertSucceeds(updateDoc(accountRef(db, 'u1'), { icon: 'wallet' }))
+  await assertFails(updateDoc(accountRef(db, 'u1'), { icon: 'rocket' }))
+  await assertFails(setDoc(accountRef(db, 'u1', 'a9'), account({ icon: 'x'.repeat(40) })))
+})
+
 test('類別：別人與未登入不能讀寫，訪客不能寫', async () => {
   await assertSucceeds(setDoc(categoryRef(dbAs('u1'), 'u1', 'e_food'), { kind: 'expense', key: 'food', order: 0 }))
   await assertFails(getDoc(categoryRef(dbAs('u2'), 'u1', 'e_food')))

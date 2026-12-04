@@ -9,6 +9,8 @@ import { useLedger } from './LedgerContext'
 import { createAccount, updateAccount, setAccountArchived, deleteAccount, accountHasTransactions } from './data'
 import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX } from './constants'
 import BackClose from '../../components/BackClose'
+import IconPicker from './IconPicker'
+import { accountIconKey } from './iconKeys'
 
 const inputStyle = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle = { fontSize: 12, color: 'var(--cs-text-sub)' }
@@ -29,6 +31,7 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
   const editing = !!account
   const [name, setName] = useState(account?.name ?? '')
   const [type, setType] = useState(account?.type ?? 'bank')
+  const [icon, setIcon] = useState(account?.icon ?? null) // null：沒選過，顯示（並依種類）用預設圖示，存檔時不寫入
   const [currency, setCurrency] = useState(account?.currency ?? ledger.baseCurrency)
   const [initial, setInitial] = useState(account ? String(account.initialBalance ?? 0) : '')
   const [busy, setBusy] = useState(false)
@@ -57,8 +60,8 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
     if (balance === null) return setError(t('ledger.account.badBalance'))
     run(
       () => (editing
-        ? updateAccount(uid, ledger.id, account, { name: trimmed, type, initialBalance: balance })
-        : createAccount(uid, ledger.id, { name: trimmed, type, currency, initialBalance: balance })),
+        ? updateAccount(uid, ledger.id, account, { name: trimmed, type, initialBalance: balance, icon })
+        : createAccount(uid, ledger.id, { name: trimmed, type, currency, initialBalance: balance, icon })),
       editing ? 'ledger.account.saved' : 'ledger.account.created',
     )
   }
@@ -115,6 +118,11 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
             {ACCOUNT_TYPES.map((k) => <option key={k} value={k}>{t(`ledger.accountType.${k}`)}</option>)}
           </select>
         </label>
+
+        <div>
+          <div style={{ ...labelStyle, marginBottom: 6 }}>{t('ledger.account.icon')}</div>
+          <IconPicker value={icon ?? accountIconKey({ type })} onChange={setIcon} disabled={busy} />
+        </div>
 
         <div>
           <div style={labelStyle}>{t('ledger.account.currency')}</div>

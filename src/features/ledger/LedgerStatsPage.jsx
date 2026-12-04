@@ -12,6 +12,8 @@ import MonthPicker from '../../components/MonthPicker'
 import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
 import BudgetRow from './BudgetRow'
+import LedgerIcon from './LedgerIcon'
+import { categoryIconKey } from './iconKeys'
 import { useMonthTransactions, useMonthsOnce, useYearTransactions } from './hooks'
 import { todayStr, monthKeyOf, yearKeyOf, shiftMonthDate, shiftYearDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay, yearBounds, yearLastDay, yearMonths } from './dates'
 import { summarizeEntries, sumByCategory, lastMonths, trendByMonth, groupByMonth } from './summary'
@@ -131,6 +133,7 @@ const LedgerStatsPage = () => {
                 {segments.map((s) => (
                   <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                     <span style={{ width: 10, height: 10, borderRadius: 3, background: s.color, flexShrink: 0 }} />
+                    <LedgerIcon name={categoryIconKey(ledgerCategories, type, s.category)} size={16} style={{ flexShrink: 0, color: 'var(--cs-text-sub)' }} />
                     <span style={{ flex: 1, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{catName(type, s.category)}</span>
                     <span style={{ color: 'var(--cs-text-sub)', flexShrink: 0 }}>{s.pct.toFixed(1)}%</span>
                     <span style={{ color: 'var(--cs-text)', fontWeight: 500, minWidth: 80, textAlign: 'right', flexShrink: 0 }}>{fmt.money(s.total, base)}</span>

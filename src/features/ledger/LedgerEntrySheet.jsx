@@ -7,6 +7,8 @@ import useExchangeRate from '../../hooks/useExchangeRate'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, getCurrency, roundToCurrency, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
+import LedgerIcon from './LedgerIcon'
+import { categoryIconKey, accountIconKey } from './iconKeys'
 import Keypad from '../../components/calculator/Keypad'
 import { applyKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
 import { useCalcKeyboard } from '../../components/calculator/useCalcKeyboard'
@@ -25,6 +27,7 @@ const fieldBox = { display: 'flex', alignItems: 'center', gap: 6, border: '0.5px
 const fieldLabel = { fontSize: 11.5, color: 'var(--cs-text-sub)', flexShrink: 0 }
 // 兩欄等寬的一行（類別／帳戶、旅程／預留）：用兩個相同的 minmax(0, 1fr) 欄，長度一定一致，不受選項文字長短影響
 const halfRow = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, flexShrink: 0 }
+const iconInField = { flexShrink: 0, color: 'var(--cs-text-sub)' }
 const selectStyle = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
 const smallInput = { border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', borderRadius: 6, padding: '6px 8px', fontSize: 14, outline: 'none', textAlign: 'right' }
 
@@ -139,6 +142,8 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
   const rateMissing = !built.ok && ['baseRate', 'accountRate', 'transferRate'].includes(built.reason)
 
   const categories = categoriesOf(d.kind)
+  // 欄位左邊的小圖示（原生下拉選單的選項裡放不了圖，所以顯示目前選到的）
+  const accountIcon = (id) => <LedgerIcon name={accountIconKey(selectable.find((a) => a.id === id))} size={16} style={iconInField} />
   const categoryOptions = !d.category || categories.includes(d.category) ? categories : [d.category, ...categories]
 
   const switchKind = (kind) => setD((prev) => {
@@ -282,6 +287,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.from')}</span>
+                {accountIcon(d.accountId)}
                 <select value={d.accountId} onChange={(e) => pickAccount(e.target.value)} style={selectStyle}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
@@ -289,6 +295,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
               <button type="button" onClick={swapAccounts} aria-label={t('ledger.entry.swap')} style={{ alignSelf: 'center', width: 34, height: 34, borderRadius: '50%', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', cursor: 'pointer' }}>⇄</button>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.to')}</span>
+                {accountIcon(d.toAccountId)}
                 <select value={d.toAccountId} onChange={(e) => pickToAccount(e.target.value)} style={selectStyle}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
@@ -298,12 +305,14 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
             <div style={halfRow}>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.category')}</span>
+                <LedgerIcon name={categoryIconKey(ledgerCategories, d.kind, d.category)} size={16} style={iconInField} />
                 <select value={d.category} onChange={(e) => set({ category: e.target.value })} style={selectStyle}>
                   {categoryOptions.map((c) => <option key={c} value={c}>{catName(d.kind, c)}</option>)}
                 </select>
               </label>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.account')}</span>
+                {accountIcon(d.accountId)}
                 <select value={d.accountId} onChange={(e) => pickAccount(e.target.value)} style={selectStyle}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>

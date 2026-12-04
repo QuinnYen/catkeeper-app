@@ -79,7 +79,7 @@ export const deleteTransaction = async (uid, ledgerId, tx) => {
 const accountRefOf = (uid, ledgerId, accountId) => doc(db, ...accountsPath(uid, ledgerId), accountId)
 
 // 新增帳戶：幣別建立後不可改；餘額從期初餘額開始
-export const createAccount = async (uid, ledgerId, { name, type, currency, initialBalance }) => {
+export const createAccount = async (uid, ledgerId, { name, type, currency, initialBalance, icon }) => {
   const ref = doc(collection(db, ...accountsPath(uid, ledgerId)))
   await setDoc(ref, {
     name: name.trim().slice(0, ACCOUNT_NAME_MAX),
@@ -88,14 +88,15 @@ export const createAccount = async (uid, ledgerId, { name, type, currency, initi
     initialBalance,
     balance: initialBalance,
     kind: 'normal',
+    ...(icon && { icon }),
     createdAt: serverTimestamp(),
   })
   return ref.id
 }
 
-// 編輯名稱、種類、期初餘額（餘額跟著差額調整）。account 是目前的帳戶文件
-export const updateAccount = (uid, ledgerId, account, { name, type, initialBalance }) => {
-  const patch = { name: name.trim().slice(0, ACCOUNT_NAME_MAX), type }
+// 編輯名稱、種類、圖示（沒給就不動）、期初餘額（餘額跟著差額調整）。account 是目前的帳戶文件
+export const updateAccount = (uid, ledgerId, account, { name, type, initialBalance, icon }) => {
+  const patch = { name: name.trim().slice(0, ACCOUNT_NAME_MAX), type, ...(icon && { icon }) }
   if (initialBalance !== account.initialBalance) {
     patch.initialBalance = initialBalance
     patch.balance = increment(roundMoney(initialBalance - (account.initialBalance ?? 0)))

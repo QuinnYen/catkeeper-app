@@ -218,8 +218,14 @@ service cloud.firestore {
         && d.createdAt is timestamp;
     }
 
+    // 類別與帳戶可選的圖示（前端精選清單，src/features/ledger/iconKeys.js 的 ICON_KEYS，兩邊要一起改）
+    function validIcon(v) {
+      return v in ['utensils', 'coffee', 'bus', 'car', 'bed', 'house', 'shopping-bag', 'shopping-basket', 'gamepad-2', 'ticket',
+        'heart-pulse', 'paw-print', 'wallet', 'gift', 'trending-up', 'banknote', 'landmark', 'credit-card', 'smartphone', 'tag'];
+    }
+
     function validAccount(d) {
-      return d.keys().hasOnly(['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'syncedCount', 'syncedNet', 'archived', 'createdAt'])
+      return d.keys().hasOnly(['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'syncedCount', 'syncedNet', 'archived', 'icon', 'createdAt'])
         && d.keys().hasAll(['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'createdAt'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
         && d.type in ['cash', 'bank', 'credit', 'emoney', 'other', 'group']
@@ -231,12 +237,13 @@ service cloud.firestore {
         && (!('syncedCount' in d) || (d.syncedCount is int && d.syncedCount >= 0))
         && (!('syncedNet' in d) || validBalance(d.syncedNet))
         && (!('archived' in d) || d.archived is bool)
+        && (!('icon' in d) || validIcon(d.icon))
         && d.createdAt is timestamp;
     }
 
-    // 帳本的類別：kind、key（帳目 category 存的值）、name（選填，自訂類別必填）、order；文件 id = 'e_' 或 'i_' 加 key（支出與收入各自唯一）
+    // 帳本的類別：kind、key（帳目 category 存的值）、name（選填，自訂類別必填）、order、icon（選填，精選圖示）；文件 id = 'e_' 或 'i_' 加 key（支出與收入各自唯一）
     function validCategory(d, categoryId) {
-      return d.keys().hasOnly(['kind', 'key', 'name', 'order', 'budget'])
+      return d.keys().hasOnly(['kind', 'key', 'name', 'order', 'budget', 'icon'])
         && d.keys().hasAll(['kind', 'key', 'order'])
         && d.kind in ['expense', 'income']
         && d.key is string && d.key.size() >= 1 && d.key.size() <= 30
@@ -244,6 +251,7 @@ service cloud.firestore {
         && (!('name' in d) || (d.name is string && d.name.size() >= 1 && d.name.size() <= 20))
         && (!d.key.matches('^c_.*') || 'name' in d)
         && (!('budget' in d) || (d.kind == 'expense' && validMoney(d.budget)))
+        && (!('icon' in d) || validIcon(d.icon))
         && d.order is int && d.order >= 0 && d.order < 1000;
     }
 

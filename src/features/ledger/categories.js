@@ -1,11 +1,12 @@
 // 帳本的類別（每個帳本各一份）。純函式：預設清單、整理成顯示用清單、名稱顯示、增刪改與排序的寫入計畫。
 // 存成 ledgers/{id}/categories/{文件id} 的子集合（rules 無法逐項驗證陣列，所以一個類別一份文件）：
 //   kind 'expense' | 'income'、key（帳目 category 欄位存的值）、name（選填，標準類別沒有名稱就用翻譯）、order（整數）、
-//   budget（選填，只有支出類別，每個月預算，統計幣別）
+//   budget（選填，只有支出類別，每個月預算，統計幣別）、icon（選填，精選圖示的 key，見 iconKeys.js；沒有就用預設圖示）
 // 文件 id = 'e_' 或 'i_' 加 key（支出與收入都有 'other'，id 不能撞）。自訂類別的 key 是 'c_' 加亂數。
 // 沒有任何類別文件的帳本直接用預設清單；第一次編輯時才把預設清單一次寫成文件。
 import { DEFAULT_CATEGORIES } from '../../config/expenseForm.js'
 import { categoryLabel } from '../../i18n/codes.js'
+import { isIconKey } from './iconKeys.js'
 
 export const CATEGORY_NAME_MAX = 20
 export const MAX_CATEGORIES = 30 // 每種，前端限制
@@ -26,7 +27,7 @@ const byOrder = (a, b) => (a.order - b.order) || (a.key < b.key ? -1 : 1)
 // 整理成 { expense: [{ key, name? }], income: [...] }，依 order；沒有任何文件時用預設清單
 export const resolveCategories = (docs) => {
   const source = docs && docs.length > 0 ? docs : defaultCategoryDocs()
-  const pick = (kind) => source.filter((d) => d.kind === kind).sort(byOrder).map(({ key, name, budget }) => ({ key, ...(name && { name }), ...(budget > 0 && { budget }) }))
+  const pick = (kind) => source.filter((d) => d.kind === kind).sort(byOrder).map(({ key, name, budget, icon }) => ({ key, ...(name && { name }), ...(budget > 0 && { budget }), ...(isIconKey(icon) && { icon }) }))
   return { expense: pick('expense'), income: pick('income') }
 }
 
@@ -50,8 +51,9 @@ const newKey = () => `${CUSTOM_PREFIX}${Math.random().toString(36).slice(2, 10)}
  * 增刪改與排序要寫入什麼。stored：目前的類別文件（可能是空，代表還在用預設清單）；
  * nameOf(kind, key)：顯示名稱（用來擋同種類重名）。change：
  *   { type: 'add', kind, name } | { type: 'rename', kind, key, name } | { type: 'delete', kind, key } | { type: 'move', kind, key, dir: -1 | 1 }
- *   | { type: 'budget', kind, key, amount: 正數 | null }（null 是取消預算）
- * 回傳 { sets: [{ id, data }], deletes: [id] } 或 { error }（'name'：空白或超長、'duplicate'、'limit'、'last'、'notFound'）。
+ *   | { type: 'budget', kind, key, amount: 正數 | null }（null 是取消預算） | { type: 'icon', kind, key, icon }（精選圖示的 key）
+ * add 可以多帶 icon（選填）。
+ * 回傳 { sets: [{ id, data }], deletes: [id] } 或 { error }（'name'：空白或超長、'duplicate'、'limit'、'last'、'notFound'、'icon'：不在精選清單、'budget'）。
  * stored 是空的時候，sets 會包含整份預設清單（第一次編輯才寫入）。
  */
 export const planCategoryChange = (stored, change, nameOf) => {
@@ -76,7 +78,8 @@ export const planCategoryChange = (stored, change, nameOf) => {
     if (change.type === 'add') {
       if (list.length >= MAX_CATEGORIES) return { error: 'limit' }
       const key = change.key ?? newKey()
-      docs.push({ id: categoryDocId(kind, key), kind, key, name, order: (list.at(-1)?.order ?? -1) + 1 })
+      if (change.icon != null && !isIconKey(change.icon)) return { error: 'icon' }
+      docs.push({ id: categoryDocId(kind, key), kind, key, name, order: (list.at(-1)?.order ?? -1) + 1, ...(change.icon && { icon: change.icon }) })
       return finish()
     }
     const target = docs.find((d) => d.id === categoryDocId(kind, change.key))
@@ -92,6 +95,12 @@ export const planCategoryChange = (stored, change, nameOf) => {
     if (change.amount !== null && !(change.amount > 0)) return { error: 'budget' }
     if (change.amount === null) delete target.budget
     else target.budget = change.amount
+    return finish()
+  }
+
+  if (change.type === 'icon') {
+    if (!isIconKey(change.icon)) return { error: 'icon' }
+    target.icon = change.icon
     return finish()
   }
 
