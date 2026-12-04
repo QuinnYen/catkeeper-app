@@ -220,7 +220,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 - 類別圖示（設定頁），目前類別只有名稱。
 - 新增帳本時選圖示或顏色。
 - 匯率換算頁的「記一筆」入口（記帳面板已能讀 `?amount=&currency=&rate=&source=fx`）。
-- 首頁摘要卡片、跨帳本總覽、帳目在帳本間移動、錢包式外幣帳戶（見 [specs 索引](../superpowers/specs/README.md)）。
+- 首頁摘要卡片、跨帳本總覽、帳目在帳本間移動、錢包式外幣帳戶（見 [specs 索引](../specs/README.md)）。
 - 收入預算、預算結轉、超支通知。
 - 還原成「覆寫既有帳本」（目前只能還原成新帳本）。
 - 本地快取（`persistentLocalCache`）：降低重複讀取，影響全站，需另開任務。

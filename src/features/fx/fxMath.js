@@ -1,4 +1,4 @@
-// 匯率計算機的計算，純函式。設計見 docs/superpowers/specs/2026-11-26-fx-page-design.md 第 5 節。
+// 匯率計算機的計算，純函式。
 // rates：以 USD 為 1 的匯率表 { USD: 1, JPY: 156.2, TWD: 32.1, ... }（open.er-api.com 一份表就有全部幣別），
 // 任兩種幣別的匯率用「對 USD 的匯率相除」算出來；使用者的自訂匯率先用 adjustRates 套進表裡。
 import { CURRENCIES, roundToCurrency } from '../../config/currencies.js'

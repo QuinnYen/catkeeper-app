@@ -1,6 +1,6 @@
 # 文件索引
 
-分三類：**guides** 描述現在的程式（改功能時要同步更新）、**research** 是一次性研究（有日期，不會隨程式更新）、**superpowers** 是規劃（進行中與 backlog 在 `specs/`（實作計畫寫好時放 `plans/`），已完成的 spec 不保留，長期說明放在 guides）。
+分三類：**guides** 描述現在的程式（改功能時要同步更新）、**research** 是一次性研究（有日期，不會隨程式更新）、**specs** 是規劃（進行中與待辦的 backlog；已完成的 spec 不保留，長期說明放在 guides）。
 
 ## guides — 現行功能與維運
 
@@ -26,9 +26,9 @@
 |---|---|
 | [LINE 平台 API 研究（2026-11）](research/line-platform-research-2026-11.md) | LIFF、LINE Login、Messaging API、LINE MINI App、費用；P17 群組 Bot 的依據 |
 
-## superpowers — 規劃
+## specs — 規劃
 
-- [Specs 與 Backlog 索引](superpowers/specs/README.md)：進行中與待辦項目（P8、P9、P17、P19 離線、P20 上架 Google Play、P22、P24 等）。
+- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P8、P9、P17、P19 離線、P20 上架 Google Play、P22、P24 等）。
 
 ## 整理規則
 
