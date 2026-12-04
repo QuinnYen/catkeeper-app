@@ -174,9 +174,9 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
             const preview = isOn && hasOperator(expr) && value != null ? `= ${formatFixed(value, decimals)}` : ''
             return (
               <div key={code} style={{ display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--cs-border)', padding: withPay ? '6px 8px' : '0 8px', margin: '0 -8px', borderRadius: 8, background: isOn ? 'color-mix(in srgb, var(--cs-rc-stamp) 14%, transparent)' : 'transparent', flex: withPay ? '0 0 auto' : '1 1 0', minHeight: 'clamp(40px, 6vh, 58px)', maxHeight: withPay ? 'none' : 92 }}>
-                {/* 選擇鈕本身是撐滿寬度的，要包一層固定寬度，金額才有位置 */}
-                <div style={{ width: 96, flexShrink: 0 }}>
-                  <CurrencySelect value={code} onChange={(c) => changeRow(i, c)} compact pinned={PINNED_CURRENCIES} ariaLabel={t('fx.calc.rowCurrency', { n: i + 1 })} style={{ fontWeight: 700, fontSize: 16, padding: '6px 10px' }} />
+                {/* 選擇鈕本身是撐滿寬度的，要包一層固定寬度，金額才有位置；寬度要放得下「國旗 + 三碼代碼 + 箭頭」 */}
+                <div style={{ width: 116, flexShrink: 0 }}>
+                  <CurrencySelect value={code} onChange={(c) => changeRow(i, c)} compact pinned={PINNED_CURRENCIES} ariaLabel={t('fx.calc.rowCurrency', { n: i + 1 })} style={{ fontWeight: 700, fontSize: 16, padding: '6px 8px', gap: 4 }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <button onClick={() => activate(i)} aria-pressed={isOn} aria-label={`${code} ${shown}`} style={{ display: 'block', width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'right', padding: '2px 0', lineHeight: 1.2, color: isOn ? 'var(--cs-text)' : 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>

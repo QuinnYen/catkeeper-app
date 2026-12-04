@@ -4,16 +4,18 @@
 
 `src/config/currencies.js` 的 `CURRENCIES` 是唯一來源，目前 29 種（台幣、日圓、美元、歐元、人民幣、港幣、韓元、英鎊、澳幣、加幣、新加坡幣、泰銖、越南盾、馬幣、菲律賓披索、印尼盾、印度盧比、紐幣、瑞士法郎、澳門幣、瑞典／挪威／丹麥克朗、土耳其里拉、阿聯迪拉姆、波蘭茲羅提、捷克克朗、墨西哥披索、巴西雷亞爾）。
 
-每筆有三個欄位：
+每筆有四個欄位：
 
 | 欄位 | 說明 |
 |---|---|
 | `code` | ISO 代碼，帳目與群組裡存的就是它 |
 | `symbol` | 金額前的符號；和別的貨幣撞號的加前綴或用代碼（日圓 `¥`、人民幣 `CN¥`） |
 | `decimals` | **實務慣用**的小數位數：日圓、韓元、越南盾、印尼盾與台幣是 0，其餘 2（不是 ISO 4217 的值） |
+| `country` | 國旗的小寫國碼（歐元用 `eu`），對應 `public/flags/<country>.svg` |
 
 - 貨幣名稱不放字典，`currencyName(code, lang)` 用 `Intl.DisplayNames` 依語言產生（中文「日圓」、英文「Japanese Yen」），瀏覽器不支援時退回代碼。
-- **新增一種貨幣**：確認 open.er-api.com 有這個代碼的匯率，再在 `CURRENCIES` 加一列即可；測試 `currencies.test.js` 會檢查代碼不重複、符號與小數位數齊全。
+- **新增一種貨幣**：確認 open.er-api.com 有這個代碼的匯率，在 `CURRENCIES` 加一列（含 `country`），並把該國的圓形國旗（flag-icons 的 `1x1` 版）放進 `public/flags/`；測試 `currencies.test.js` 會檢查代碼不重複、符號與小數位數齊全、`country` 有填而且圖檔存在。
+- **國旗**（`src/components/CurrencyFlag.jsx`）：圓形 SVG，不用 emoji 國旗——Windows 的 Chrome／Edge 不顯示國旗 emoji（只剩兩個字母），部分地區設定的手機也不顯示台灣旗。圖檔來自 flag-icons（MIT，授權檔在 `public/flags/LICENSE`），墨西哥是自己畫的簡化版（原圖含國徽約 80KB）。`firebase.json` 對 `/flags/**` 設一年快取，所以網址帶 `?v=`；換圖要加一 `CurrencyFlag.jsx` 的 `FLAG_VERSION`。載入失敗（離線又沒有瀏覽器快取；Service Worker 不快取任何東西）留同大小的空位，版面不動。
 - 不認得的代碼（舊資料、外部帶入）`getCurrency` 退回第一個（台幣）。
 
 ## 匯率來源
@@ -60,7 +62,7 @@
 
 ## 選貨幣的元件
 
-`src/components/CurrencySelect.jsx`：點開後底部彈出可搜尋的清單（代碼、名稱、符號都能搜，中英文名稱都搜得到），最前面是「常用」：呼叫端用 `pinned` 指定的加上使用者最近選過的 4 種（存在 localStorage `cs-recent-currencies`，存不了不影響選擇）。
+`src/components/CurrencySelect.jsx`：點開後底部彈出可搜尋的清單（每列：國旗、符號、名稱與代碼；代碼、名稱、符號都能搜，中英文名稱都搜得到），最前面是「常用」：呼叫端用 `pinned` 指定的加上使用者最近選過的 4 種（存在 localStorage `cs-recent-currencies`，存不了不影響選擇）。
 
 | prop | 說明 |
 |---|---|
@@ -68,7 +70,7 @@
 | `exclude` | 排除的貨幣（例如母國幣排除基準幣） |
 | `pinned` | 固定排在「常用」的貨幣，通常用 `PINNED_CURRENCIES` |
 | `noneLabel` | 有值時多一個「不選」選項（母國幣用） |
-| `compact` | 觸發按鈕只顯示代碼，給金額欄旁、結算卡片這類窄位置 |
+| `compact` | 觸發按鈕只顯示「國旗＋代碼」，給金額欄旁、結算卡片、匯率計算機每一列這類窄位置（計算機那一列的選擇鈕寬 116px，放得下國旗、三碼與箭頭，改小會把代碼擠成「T…」） |
 | `disabled`、`style`、`ariaLabel` | 一般用途 |
 
 ## 匯率換算頁

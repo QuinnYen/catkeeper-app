@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { CURRENCIES, getCurrency, currencyName, roundToCurrency, formatRate } from './currencies.js'
 
 test('貨幣清單：代碼不重複、符號與小數位數齊全', () => {
@@ -9,6 +10,13 @@ test('貨幣清單：代碼不重複、符號與小數位數齊全', () => {
     assert.match(c.code, /^[A-Z]{3}$/)
     assert.ok(c.symbol, `${c.code} 缺符號`)
     assert.ok([0, 2].includes(c.decimals), `${c.code} 小數位數不合理`)
+  }
+})
+
+test('貨幣清單：每種都有國旗國碼，而且 public/flags 裡有對應的圖檔', () => {
+  for (const c of CURRENCIES) {
+    assert.match(c.country ?? '', /^[a-z]{2}$/, `${c.code} 缺 country`)
+    assert.ok(existsSync(new URL(`../../public/flags/${c.country}.svg`, import.meta.url)), `${c.code} 缺國旗圖檔 public/flags/${c.country}.svg`)
   }
 })
 

@@ -35,6 +35,12 @@ test('/assets/** 維持長期快取，而且不和 no-cache 規則重疊', () =>
   assert.match(cacheValue(rules[0]), /immutable/)
 })
 
+test('/flags/** 國旗圖檔長期快取（網址帶 ?v=，換圖時更新 FLAG_VERSION）', () => {
+  const rules = rulesFor('/flags/tw.svg')
+  assert.ok(rules.some((h) => /immutable/.test(cacheValue(h) ?? '')))
+  assert.ok(!rules.some((h) => /no-cache|no-store/.test(cacheValue(h) ?? '')))
+})
+
 test('/index.html 與 /sw.js 不快取', () => {
   for (const p of ['/index.html', '/sw.js']) assert.ok(rulesFor(p).some((h) => /no-store/.test(cacheValue(h) ?? '')), p)
 })

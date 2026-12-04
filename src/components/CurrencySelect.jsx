@@ -5,6 +5,7 @@ import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { CURRENCIES, getCurrency, currencyName } from '../config/currencies'
 import BackClose from './BackClose'
+import CurrencyFlag from './CurrencyFlag'
 
 const RECENT_KEY = 'cs-recent-currencies'
 const RECENT_MAX = 4
@@ -79,10 +80,11 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
     </button>
   )
   const currencyRow = (c) => row(c.code, (
-    <>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <CurrencyFlag code={c.code} size={24} />
       <span style={{ display: 'inline-block', minWidth: 44, color: 'var(--cs-text-sub)' }}>{c.symbol}</span>
-      {currencyName(c.code, lang)} <span style={{ color: 'var(--cs-text-mute)', fontSize: 12 }}>{c.code}</span>
-    </>
+      <span>{currencyName(c.code, lang)} <span style={{ color: 'var(--cs-text-mute)', fontSize: 12 }}>{c.code}</span></span>
+    </span>
   ), c.code === value, () => pick(c.code))
   const sectionTitle = (text) => <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', padding: '14px 4px 2px' }}>{text}</div>
 
@@ -95,7 +97,10 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
         onClick={() => setOpen(true)}
         style={{ ...FIELD_STYLE, ...(disabled && { opacity: 0.6, cursor: 'not-allowed' }), ...style }}
       >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerText}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          {current && !triggerLabel && <CurrencyFlag code={current.code} size={compact ? 18 : 20} />}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerText}</span>
+        </span>
         {!triggerLabel && <ChevronDown size={16} style={{ flexShrink: 0, opacity: 0.7 }} />}
       </button>
 
