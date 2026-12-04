@@ -29,7 +29,7 @@
 
 ## specs — 規劃
 
-- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P8、P9、P17、P19 離線、P20 上架 Google Play 等）。
+- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P9、P17、P19 離線、P20 上架 Google Play 等）。
 
 ## 整理規則
 

@@ -6,7 +6,7 @@
 **匯率換算頁**：已完成（2026-11-26），說明見 `docs/guides/personal-ledger.md`。
 
 **預算（第一版之後）**
-- 分類預算：已移到 P8。
+- 分類預算：已完成（P8，說明在 `docs/guides/operations.md` 的預算段落與 `data-model.md`）。
 - 每月：`period.type = 'monthly'`＋月初日；需要本月帳目加總；`StatsPage` 加期間選擇器與預算標記。
 - 跨過 80%／100% 時用 `liff.sendMessages` 提醒（需避免重複提醒）。
 - 開放修改基準幣時，要同步換算或清除 `budget`。

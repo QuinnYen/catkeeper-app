@@ -103,13 +103,14 @@
 | `memberProfiles` | `{ uid: { name, avatar, placeholder? } }`，**冗餘複本**，見 3.1 |
 | `baseCurrency` | 群組基準幣別，帳目的 `amount` 都換算成這個幣別 |
 | `homeCurrency` | 選填，母國幣，僅供參考換算 |
-| `budget` | 選填，`{ amount, period: { type } }`，rules 有驗證形狀 |
+| `budget` | 選填，`{ amount, period: { type }, byCategory? }`；`byCategory` 是各內建支出分類（`food`、`transport`、`lodging`、`shopping`、`entertainment`、`daily`、`medical`、`other`）的上限，只計該分類的支出、不扣收入；rules 驗證形狀，分類鍵限定這 8 個代碼（沒有迴圈，無法驗證自訂文字當鍵）。自訂分類只計入總預算 |
 | `archived` | 選填，是否封存 |
 | `createdAt` | 建立時間 |
 | `totalAmount`、`totalExpenses` | **彙總**：支出總額與筆數 |
 | `totalIncome`、`incomeCount` | **彙總**：收入總額與筆數（贊助不計入） |
 | `memberBalances` | **彙總**：`{ uid: 餘額 }`，正數代表別人欠他 |
 | `memberExpenseCounts` | **彙總**：`{ uid: 參與分攤的支出筆數 }` |
+| `categoryTotals` | **彙總**：`{ 分類代碼: 該分類支出總額 }`（基準幣，只含 8 個內建支出分類，不含收入與贊助）；給記帳頁的分類預算提示用，沒設過分類預算的舊群組可能沒有這個欄位 |
 
 存取規則：
 
@@ -155,7 +156,7 @@
 | 冗餘資料 | 真正來源 | 誰維護 | 可能的漂移 | 修復手段 |
 |---|---|---|---|---|
 | `groups.memberProfiles[uid].name、avatar` | 使用者的暱稱（`settings/profile`）與 `users/{uid}` | **各人的前端**登入時同步到自己所在的每個群組（`useSyncMemberProfile`）；加入時寫入一份 | 使用者換暱稱後沒開 App，別人看到的還是舊的；訪客與已退出者沒有來源 | 使用者再開 App 就會同步；沒有後端修復 |
-| `groups.memberBalances`、`memberExpenseCounts`、`totalAmount`、`totalExpenses`、`totalIncome`、`incomeCount` | 三個子集合的全部帳目 | **客戶端**：新增時在同一個 batch 用 `increment` 更新；編輯與刪除時用 `recomputeGroupAggregates`（交易內重讀全部帳目並重算） | 新增靠「增量」，與重算的結果理論上相同；歷史上合併時出過 `memberExpenseCounts` 重複計算的 bug | 客戶端 `recomputeGroupAggregates`（任何編輯或刪除會觸發）；**維運工具** `functions/scripts/check-aggregates.mjs`（GitHub Actions「Check group aggregates」，dry-run 列出差異、`--apply` 寫回，見 `operations.md`） |
+| `groups.memberBalances`、`memberExpenseCounts`、`totalAmount`、`totalExpenses`、`totalIncome`、`incomeCount`、`categoryTotals` | 三個子集合的全部帳目 | **客戶端**：新增時在同一個 batch 用 `increment` 更新；編輯與刪除時用 `recomputeGroupAggregates`（交易內重讀全部帳目並重算） | 新增靠「增量」，與重算的結果理論上相同；歷史上合併時出過 `memberExpenseCounts` 重複計算的 bug | 客戶端 `recomputeGroupAggregates`（任何編輯或刪除會觸發）；**維運工具** `functions/scripts/check-aggregates.mjs`（GitHub Actions「Check group aggregates」，dry-run 列出差異、`--apply` 寫回，見 `operations.md`） |
 | `users/{uid}.name、avatar、provider` | `names`、`avatars`、各登入方式 | 後端每次登入 | 規則固定，不應漂移 | 下次登入自動校正 |
 | 帳目裡的 `exchangeRate`、`homeRate` | 當時的匯率 | 記帳時寫入 | 刻意保存的快照，不是漂移 | — |
 
