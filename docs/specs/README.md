@@ -13,5 +13,3 @@
 | P17 | 群組 Bot 與 LINE 群組綁定 | `2026-11-14-p17-line-group-bot-backlog.md` | [ ] |
 | P19 | 離線使用（個人記帳優先；Firestore 離線快取、Service Worker 外殼） | `2026-11-26-p19-offline-backlog.md` | [ ] |
 | P20 | App 化：上架 Google Play（TWA） | `2026-11-26-p20-app-packaging-backlog.md` | [ ] |
-| P22 | 強化搜尋排名：`/learn/` 說明與教學靜態網站（取代 `about.html`；情境教學、功能說明、FAQ）、App 內入口、分享圖、效能 | `2026-12-01-p22-seo-ranking-backlog.md` | [~] 進行中，暫停（中英文說明網站已上線，待辦見該檔末段） |
-| P24 | CSP 由 Report-Only 改強制（需先收集至少兩週違規報告） | `2026-12-04-p24-csp-enforce-backlog.md` | [ ] |
