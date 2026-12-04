@@ -13,7 +13,7 @@
 ## 開機畫面（避免開啟時閃一下）
 
 - `index.html` 的 `#root` 裡只放一張 logo（64px、畫面正中央、底色隨主題 `#e9ecef`／`#1d2738`），位置與大小和 `App.jsx` 的 `LoadingScreen` 完全一致，所以 JS 載入完、React 接手時畫面不會跳動。`LoadingScreen` 的「載入中」文字是絕對定位在 logo 下方，有沒有文字都不影響 logo 位置。
-- logo 用同一個網址 `/cat-logo.webp?v=1`（`public/cat-logo.webp`，常數在 `src/utils/brand.js`），`index.html` 有 `preload`；開機畫面、`LoadingScreen`、登入頁、暱稱設定頁都用它，圖片不會在換畫面時重新載入或空白。改圖時 `index.html` 兩處與 `brand.js` 的 `?v=` 一起改。
+- logo 用同一個網址 `/cat-logo.webp?v=1`（`public/cat-logo.webp`，常數在 `src/utils/brand.js`），`index.html` 有 `preload`；開機畫面、`LoadingScreen`、登入頁、暱稱設定頁都用它，圖片不會在換畫面時重新載入或空白。改圖時 `index.html` 兩處與 `brand.js` 的 `?v=` 一起改。（`firebase.json` 設一年 `immutable` 快取，所以換圖一定要換 `?v=`）
 - 名稱、用途與條款連結的靜態內容（給不執行 JavaScript 的爬蟲與 Google OAuth 品牌審查看）放在 `index.html` 的 `<noscript>`，有 JavaScript 的使用者不會看到；登入頁（`LoginScreen`）本來就有使用條款、隱私權政策與「關於」的連結。`<title>`、`description`、`og:*`、結構化資料不變。
 
 ## 記帳與匯率頁的資料載入

@@ -19,6 +19,7 @@
 | [儲蓄目標](guides/savings-goals.md) | 頁面、資料結構、金額規則與刪除流程 |
 | [個人記帳](guides/personal-ledger.md) | 多帳本、帳戶、多幣別帳目、圖表與預算、類別、固定收支、期間設定、群組同步、CSV 與備份 |
 | [啟動速度](guides/startup-performance.md) | 登入快速路徑與載入策略 |
+| [搜尋排名維護（SEO）](guides/seo-maintenance.md) | `/learn/` 說明網站的結構與維護、部署後與上線後的檢查清單、可再做的內容 |
 
 ## research — 研究報告
 

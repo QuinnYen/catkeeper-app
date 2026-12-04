@@ -72,7 +72,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
   return (
   <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, var(--cs-bg) 0%, var(--cs-soft-2) 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
     {/* 中間：標誌、名稱、流程與登入按鈕，內容少的時候垂直置中 */}
-    <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 24px 16px' }}>
+    <main style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 24px 16px' }}>
     <img src={CAT_LOGO} alt={t('app.title')} style={{ width: 96, height: 96, marginBottom: 10 }} />
     <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--cs-text)', marginBottom: 6 }}>{t('app.title')}</div>
     <div style={{ fontSize: 14, color: 'var(--cs-text-sub)', marginBottom: guestGroupId ? 24 : 16, textAlign: 'center', lineHeight: 1.6 }}>
@@ -127,7 +127,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
       </div>
     )}
 
-    </div>
+    </main>
 
     {/* 「使用說明」固定在畫面最下面（條款與隱私權在上方的同意句裡），連到 public/learn/ 的靜態說明網站（另開分頁）。底部留出 iPhone 的安全區域 */}
     <div style={{ width: '100%', display: 'flex', justifyContent: 'center', fontSize: 12, padding: '12px 24px calc(16px + env(safe-area-inset-bottom))' }}>
