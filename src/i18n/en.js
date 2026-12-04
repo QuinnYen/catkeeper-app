@@ -1270,6 +1270,7 @@ export default {
   'fx.calc.pay': 'To pay',
   'fx.calc.rowCurrency': 'Currency of row {n}',
   'fx.calc.rateError': 'Couldn\'t load exchange rates, so some results are missing.',
+  'fx.calc.rateStale': 'Offline: using rates from {time}',
   'fx.calc.retry': 'Retry',
   'fx.calc.rateNote': 'Reference rates, not your bank\'s or card\'s actual rate',
   'fx.calc.needTrip': 'Pick or create a trip first to record an entry',

@@ -2,6 +2,8 @@
 // symbol：畫面上金額前面的符號，和別的貨幣撞號的加前綴或直接用代碼（日圓 ¥、人民幣 CN¥）。
 // decimals：實務上慣用的小數位數（日圓、韓元、越南盾、印尼盾沒有小數），用來決定金額四捨五入到哪一位。
 // 名稱不放字典，用 currencyName() 依語言由瀏覽器產生。順序即「全部貨幣」清單的順序。
+import { loadRateTable, readStoredRates } from './rateStore.js'
+
 export const CURRENCIES = [
   { code: 'TWD', symbol: 'NT$', decimals: 0 },
   { code: 'JPY', symbol: '¥', decimals: 0 },
@@ -62,20 +64,33 @@ export const roundToCurrency = (amount, code) => {
 // 匯率顯示用：保留 4 位有效數字（0.0012 不會被截成 0.0012 以下、40.61 也不會多餘小數）
 export const formatRate = (rate) => parseFloat(Number(rate).toPrecision(4))
 
-// open.er-api.com: 免費、無需 key
+// open.er-api.com: 免費、無需 key，一天更新一次
 // 回傳 1 from = X to
-// 同一種來源幣別的整份匯率表在記憶體快取 1 小時；失敗不快取，下次會重試
+// 同一種來源幣別的整份匯率表有兩層快取：記憶體 1 小時（同一頁面內換列、換幣別不重抓），
+// 加 localStorage 落地（rateStore.js：冷啟動、離線時用上次的表）。失敗不留在記憶體快取，下次會重試
 const RATE_CACHE_MS = 60 * 60 * 1000
 const rateCache = new Map() // from -> { at, promise }
-const fetchRates = (from) => {
+const rateStorage = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
+const fetchRateJson = (from) => fetch(`https://open.er-api.com/v6/latest/${from}`).then((res) => {
+  if (!res.ok) throw new Error('Failed to fetch exchange rate')
+  return res.json()
+})
+
+// 抓不到而用舊表時，記憶體裡只留這麼久，之後的呼叫會再試一次（離線時不要每個畫面都重打一次 API）
+const STALE_RETRY_MS = 30 * 1000
+
+// 匯率表 { rates: { TWD: 32.1, ... }, fetchedAt, stale }；stale 為真表示這次抓不到、用的是 fetchedAt 那時的舊表（離線）。
+// force：不看記憶體快取，重新走一次（使用者按「重試」）；本機還新鮮的表仍然直接用
+export const fetchRateTable = (from, { force = false } = {}) => {
   const hit = rateCache.get(from)
-  if (hit && Date.now() - hit.at < RATE_CACHE_MS) return hit.promise
-  const promise = fetch(`https://open.er-api.com/v6/latest/${from}`)
-    .then(res => {
-      if (!res.ok) throw new Error('Failed to fetch exchange rate')
-      return res.json()
+  if (!force && hit && Date.now() - hit.at < RATE_CACHE_MS) return hit.promise
+  const promise = loadRateTable(from, { storage: rateStorage(), fetchJson: fetchRateJson })
+    .then((table) => {
+      // 舊表不算「抓到了」：把記憶體快取的時間往前推，只再有效 STALE_RETRY_MS（比較時需 Date.now() - at < RATE_CACHE_MS）
+      if (table.stale && rateCache.get(from)?.promise === promise) rateCache.set(from, { at: Date.now() - RATE_CACHE_MS + STALE_RETRY_MS, promise })
+      return table
     })
-    .catch(err => {
+    .catch((err) => {
       rateCache.delete(from)
       throw err
     })
@@ -83,10 +98,16 @@ const fetchRates = (from) => {
   return promise
 }
 
+// 本機上次存的表（同步讀取，不連網）：計算機第一幀就能有數字；沒有回傳 null
+export const peekStoredRates = (from) => { const storage = rateStorage(); return storage ? readStoredRates(storage, from) : null }
+
+// 預先抓 USD 表（計算機用的就是這份），不等畫面；失敗不處理，用到時會再試
+export const prefetchRates = () => { fetchRateTable('USD').catch(() => {}) }
+
 export const fetchExchangeRate = async (from, to) => {
   if (from === to) return 1
-  const data = await fetchRates(from)
-  const rate = data.rates?.[to]
+  const { rates } = await fetchRateTable(from)
+  const rate = rates?.[to]
   if (!rate) throw new Error(`Exchange rate not found: ${to}`)
   return rate
 }

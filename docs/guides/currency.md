@@ -18,7 +18,7 @@
 
 ## 匯率來源
 
-`fetchExchangeRate(from, to)`：回傳「1 from = ? to」，來源是 open.er-api.com（免費、不需 key、網頁端直接呼叫）。同一個來源幣別的整份匯率表在記憶體快取 1 小時，失敗不快取。這是參考匯率，不是銀行或信用卡實際的結匯價。
+`fetchExchangeRate(from, to)`：回傳「1 from = ? to」，來源是 open.er-api.com（免費、不需 key、網頁端直接呼叫）。同一個來源幣別的整份匯率表有兩層快取：記憶體 1 小時，加 `localStorage`（`src/config/rateStore.js`，key `catsplit_rates_v1_<幣別>`）落地——新鮮期內（1 小時）直接用本機的表不連網，過期才抓；**抓不到（離線、API 掛了）就退回上次存的表**，`fetchRateTable()` 回傳 `stale: true`，計算機在說明列顯示「目前離線，使用 {時間} 的匯率」並附重試；連舊表都沒有才算失敗。舊表只在記憶體留 30 秒，之後的呼叫會再試（離線時不會每個畫面都重打）。進入 `/fx` 時 `PersonalLayout` 會先預抓 USD 表（`prefetchRates()`），和 Firestore 載入同時進行。這是參考匯率，不是銀行或信用卡實際的結匯價。
 
 `useExchangeRate(from, to, savedRate)`（`src/hooks/useExchangeRate.js`）：抓匯率並處理載入中、失敗、手動修改。`to` 為空字串時不抓、視為 1；`savedRate = { currency, rate }` 是編輯既有帳目時傳入，`from` 與它的幣別相同就沿用、不重抓。
 
@@ -73,7 +73,7 @@
 
 ## 匯率換算頁
 
-`/fx` 的多列換算計算機、免稅與刷卡的實付計算、自訂匯率與旅程記帳，見[個人記帳](personal-ledger.md)「旅程帳目與匯率頁」。計算機用同一份 open.er-api.com 匯率（以 USD 為 1 的一份表，記憶體快取 1 小時，任兩種幣別相除），自訂匯率優先。
+`/fx` 的多列換算計算機、免稅與刷卡的實付計算、自訂匯率與旅程記帳，見[個人記帳](personal-ledger.md)「旅程帳目與匯率頁」。計算機用同一份 open.er-api.com 匯率（以 USD 為 1 的一份表，快取見上，任兩種幣別相除；第一幀就用本機上次的表，網路結果回來再換），自訂匯率優先。
 
 ## 已知限制
 

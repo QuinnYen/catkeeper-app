@@ -1262,6 +1262,7 @@ export default {
   'fx.calc.pay': '實付',
   'fx.calc.rowCurrency': '第 {n} 列幣別',
   'fx.calc.rateError': '匯率抓取失敗，部分換算沒有結果。',
+  'fx.calc.rateStale': '目前離線，使用 {time} 的匯率',
   'fx.calc.retry': '重試',
   'fx.calc.rateNote': '參考匯率，不是銀行或信用卡實際的結匯價',
   'fx.calc.needTrip': '請先選擇或建立一趟旅程，才能記帳',

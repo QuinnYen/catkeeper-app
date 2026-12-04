@@ -6,6 +6,7 @@ import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from '../ledger/LedgerContext'
 import FxCalculator from './FxCalculator'
+import FxTabBar from './FxTabBar'
 import { DEFAULT_FX_SETTINGS, DEFAULT_ROWS, sanitizeRows } from './fxMath'
 import { useFxCalc } from './useFxCalc'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
@@ -18,7 +19,15 @@ const FxCalculatorPage = () => {
   const calc = useFxCalc()
 
   // 預設金額只在計算機一開始帶入，所以要等設定載入完才顯示
-  if (!calc.tripsReady || !calc.ready) return <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>
+  // 載入中也放底部列（格子和載入完後一樣，明細要等目前旅程載入才能點），畫面不會整片空白、底部列也不會消失再出現
+  if (!calc.tripsReady || !calc.ready) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>
+        {t('common.loading')}
+        <FxTabBar onDetail={() => {}} onCurrencies={() => navigate(ROUTES.fxCurrencies)} onSettings={() => navigate(ROUTES.fxSettings)} />
+      </div>
+    )
+  }
 
   return (
     <FxCalculator

@@ -1,10 +1,11 @@
 // 匯率頁（旅程）的即時訂閱。旅程列表本身用 ledger/hooks.js 的 useTrips（LedgerProvider 已訂閱，放在 Context）。
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { collection, doc, getCountFromServer, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { transactionsPath } from '../ledger/paths.js'
-import { fetchExchangeRate } from '../../config/currencies'
+import { fetchRateTable, peekStoredRates } from '../../config/currencies'
+import { pickRates } from '../../config/rateStore.js'
 import { fxSettingsPath } from './paths.js'
 import { mergeFxSettings } from './fxSettings.js'
 import { useLedger } from '../ledger/LedgerContext'
@@ -64,29 +65,35 @@ export const useTripTransactions = (uid, ledgerId, tripId, groupId = null) => {
 
 /**
  * 計算機用的匯率表：以 USD 為 1 的 { USD: 1, JPY: 156.2, ... }，只含 codes 裡的幣別（見 fxMath.js 的 pairRate）。
- * 同一份 open.er-api.com 表在記憶體快取 1 小時（config/currencies.js），所以換列、換幣別不會重抓。
- * 換了幣別清單時沿用舊表直到新表回來（不閃爍）；有任何幣別抓不到 error 為 true，retry() 重抓。
+ * 整份 USD 表只抓一次（config/currencies.js：記憶體 1 小時，再加 localStorage 落地），所以換列、換幣別不會重抓。
+ * 第一幀就用本機上次存的表（沒有才是 { USD: 1 }），網路的結果回來再換，不閃「…」；
+ * 抓不到時沿用舊表，stale 為 true、fetchedAt 是舊表的時間（畫面標示「離線」）；連舊表都沒有或有幣別不在表裡 error 為 true，retry() 重抓。
+ * 換了幣別清單時沿用舊表直到新表回來（不閃爍）。
  */
 export const useFxRates = (codes) => {
   const key = [...new Set(codes)].sort().join(',')
-  const [state, setState] = useState({ key: null, rates: { USD: 1 }, error: false })
+  const [state, setState] = useState(() => {
+    const stored = peekStoredRates('USD')
+    return { key: null, rates: pickRates(stored?.rates, key.split(',')).rates, error: false, stale: false, fetchedAt: stored?.fetchedAt ?? null }
+  })
   const [tick, setTick] = useState(0)
+  const forceNext = useRef(false) // 「重試」那一次才跳過記憶體快取
   useEffect(() => {
     let cancelled = false
-    const need = key.split(',').filter((c) => c && c !== 'USD')
-    Promise.allSettled(need.map((code) => fetchExchangeRate('USD', code).then((rate) => [code, rate]))).then((results) => {
-      const rates = { USD: 1 }
-      let error = false
-      for (const r of results) {
-        if (r.status === 'fulfilled') rates[r.value[0]] = r.value[1]
-        else error = true
-      }
-      if (!cancelled) setState({ key, rates, error })
-    })
+    const force = forceNext.current
+    forceNext.current = false
+    fetchRateTable('USD', { force }).then(
+      (table) => {
+        const { rates, missing } = pickRates(table.rates, key.split(','))
+        if (!cancelled) setState({ key, rates, error: missing, stale: table.stale, fetchedAt: table.fetchedAt })
+      },
+      () => { if (!cancelled) setState((prev) => ({ ...prev, key, error: true })) },
+    )
     return () => { cancelled = true }
   }, [key, tick])
-  const retry = useCallback(() => setTick((n) => n + 1), [])
-  return { rates: state.rates, loading: state.key !== key, error: state.key === key && state.error, retry }
+  const retry = useCallback(() => { forceNext.current = true; setTick((n) => n + 1) }, [])
+  const done = state.key === key
+  return { rates: state.rates, loading: !done, error: done && state.error, stale: done && state.stale, fetchedAt: state.fetchedAt, retry }
 }
 
 /**

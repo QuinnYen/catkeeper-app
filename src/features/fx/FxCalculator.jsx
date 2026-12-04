@@ -37,7 +37,7 @@ const chip = (on) => ({
  * @param canRecord    能不能記帳（已登入非訪客）；onRecord(preset) 開記帳面板，preset 見 LedgerEntrySheet 的 initialDraft
  */
 const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows, onRowsChange, onManageTrips, onOpenDetail, onOpenCurrencies, onOpenSettings, canRecord, onRecord }) => {
-  const { t } = useI18n()
+  const { t, fmt } = useI18n()
   const [active, setActive] = useState(0)
   // 預設金額（設定裡填 0 或留空就不預填）；開啟與按 C 都回到它
   const defaultExpr = settings.defaultAmount > 0 ? String(settings.defaultAmount) : ''
@@ -58,7 +58,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
   const activeCode = rows[activeIdx]
   const { decimals, customRates } = settings
   const value = evaluateExpression(expr) // 除以 0 是 null
-  const { rates, loading, error, retry } = useFxRates([...rows, base])
+  const { rates, loading, error, stale, fetchedAt, retry } = useFxRates([...rows, base])
   // 自訂匯率（每種幣別對基準幣）先套進匯率表，之後任兩種幣別的換算都用這一份，結果一致
   const effRates = useMemo(() => adjustRates(rates, customRates, base), [rates, customRates, base])
   // 換算結果（不含捷徑）：切換列時帶入輸入框的是這個，才不會把捷徑重複計算
@@ -206,7 +206,9 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
 
         {error
           ? <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', padding: '8px 0' }}>{t('fx.calc.rateError')} <button onClick={retry} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-stamp)', fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>{t('fx.calc.retry')}</button></div>
-          : <div style={{ fontSize: 11, color: hint ? 'var(--cs-rc-stamp)' : 'var(--cs-text-mute)', fontWeight: hint ? 600 : 400, padding: '2px 0' }}>{hint || t('fx.calc.rateNote')}</div>}
+          : stale && !hint
+            ? <div role="status" style={{ fontSize: 11, color: 'var(--cs-text-sub)', padding: '2px 0' }}>{t('fx.calc.rateStale', { time: fmt.dateTime(fetchedAt) })} <button onClick={retry} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-stamp)', fontWeight: 600, cursor: 'pointer', fontSize: 11, padding: 0 }}>{t('fx.calc.retry')}</button></div>
+            : <div style={{ fontSize: 11, color: hint ? 'var(--cs-rc-stamp)' : 'var(--cs-text-mute)', fontWeight: hint ? 600 : 400, padding: '2px 0' }}>{hint || t('fx.calc.rateNote')}</div>}
       </div>
 
       {/* 鍵盤面板：和匯率區分開，貼齊底部導覽列 */}
