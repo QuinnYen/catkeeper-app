@@ -10,6 +10,7 @@ import { Users, QrCode, Plus, Check, CreditCard, ArrowLeftRight } from 'lucide-r
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
+import TabBarFab from './TabBarFab'
 import { ROUTES } from '../routes'
 
 const TABS = [
@@ -63,25 +64,11 @@ const SplitTabBar = ({ active: current = 'split', createLabel = 'tab.createGroup
             if (tab.id === 'split' || tab.id === 'fx') goRoot(tab.to)
             else navigate(tab.to, { replace: tab.id !== 'create' && pathname !== ROUTES.split })
           }
-          if (tab.id === 'create' && createAction) {
-            const off = createAction.disabled
-            return (
-              <button key={tab.id} onClick={go} aria-label={t('tab.createOk')} aria-disabled={off || undefined} style={{ ...cell, cursor: off ? 'not-allowed' : 'pointer', marginTop: -22, opacity: off ? 0.55 : 1 }}>
-                <span style={{ width: 48, height: 48, borderRadius: '50%', background: off ? 'var(--cs-text-mute)' : 'var(--cs-success)', display: 'grid', placeItems: 'center', boxShadow: '0 3px 10px rgba(0,0,0,0.25)' }}>
-                  <Check size={26} color="#fff" strokeWidth={3} />
-                </span>
-                <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: off ? 'var(--cs-text-mute)' : 'var(--cs-success)' }}>{t('tab.createOk')}</span>
-              </button>
-            )
-          }
           if (tab.id === 'create') {
+            const ok = !!createAction
             return (
-              <button key={tab.id} onClick={go} aria-label={t(createLabel)} aria-disabled={locked || undefined} style={{ ...cell, cursor: 'pointer', marginTop: -22, opacity: locked ? 0.55 : 1 }}>
-                <span style={{ width: 48, height: 48, borderRadius: '50%', background: locked ? 'var(--cs-text-mute)' : 'var(--cs-rc-stamp)', display: 'grid', placeItems: 'center', boxShadow: '0 3px 10px rgba(0,0,0,0.25)' }}>
-                  <Plus size={26} color="var(--cs-rc-stamp-text)" strokeWidth={2.4} />
-                </span>
-                <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: locked ? 'var(--cs-text-mute)' : 'var(--cs-rc-stamp)' }}>{t(createLabel)}</span>
-              </button>
+              <TabBarFab key={tab.id} Icon={ok ? Check : Plus} tone={ok ? 'success' : 'stamp'} strokeWidth={ok ? 3 : 2.4}
+                label={t(ok ? 'tab.createOk' : createLabel)} onClick={go} disabled={locked || !!createAction?.disabled} />
             )
           }
           const color = locked ? 'var(--cs-text-mute)' : active ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)'

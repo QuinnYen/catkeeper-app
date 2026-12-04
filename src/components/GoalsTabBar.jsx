@@ -4,6 +4,7 @@
 import { PiggyBank, BookOpen, Plus, Users, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
+import TabBarFab from './TabBarFab'
 import { ROUTES } from '../routes'
 
 const TABS = [
@@ -31,12 +32,7 @@ const GoalsTabBar = ({ active = 'goals', createLabel = 'tab.addGoal', onCreate }
       {TABS.map((tab) => {
         if (tab.id === 'add') {
           return (
-            <button key={tab.id} onClick={onCreate} aria-label={t(createLabel)} style={{ ...cell, cursor: 'pointer', marginTop: -22 }}>
-              <span style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cs-rc-stamp)', display: 'grid', placeItems: 'center', boxShadow: '0 3px 10px rgba(0,0,0,0.25)' }}>
-                <Plus size={26} color="var(--cs-rc-stamp-text)" strokeWidth={2.4} />
-              </span>
-              <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>{t(createLabel)}</span>
-            </button>
+            <TabBarFab key={tab.id} Icon={Plus} label={t(createLabel)} onClick={onCreate} />
           )
         }
         const isActive = tab.id === active

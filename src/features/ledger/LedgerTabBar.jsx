@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { BookOpen, BarChart3, Plus, CreditCard, Settings } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useGoRoot } from '../../hooks/useGoRoot'
+import TabBarFab from '../../components/TabBarFab'
 import { ROUTES } from '../../routes'
 
 const TABS = [
@@ -39,19 +40,7 @@ const LedgerTabBar = ({ onAdd }) => {
       {TABS.map((tab) => {
         const active = isActive(tab, pathname)
         if (tab.id === 'add') {
-          return (
-            <button
-              key={tab.id}
-              onClick={onAdd}
-              aria-label={t(tab.label)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, marginTop: -22, padding: '2px 0', WebkitTapHighlightColor: 'transparent' }}
-            >
-              <span style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cs-rc-stamp)', display: 'grid', placeItems: 'center', boxShadow: '0 3px 10px rgba(0,0,0,0.25)' }}>
-                <Plus size={26} color="var(--cs-rc-stamp-text)" strokeWidth={2.4} />
-              </span>
-              <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>{t(tab.label)}</span>
-            </button>
-          )
+          return <TabBarFab key={tab.id} Icon={Plus} label={t(tab.label)} onClick={onAdd} />
         }
         const color = active ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)'
         return (

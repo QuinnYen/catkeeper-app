@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { House, Plus } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
+import TabBarFab from './TabBarFab'
 import { ROUTES } from '../routes'
 
 const FeatureTabBar = ({ action, start, end }) => {
@@ -33,12 +34,7 @@ const FeatureTabBar = ({ action, start, end }) => {
         )
       })()}
       {action && (
-        <button onClick={() => (action.onClick ? action.onClick() : navigate(action.to))} aria-label={t(action.label)} style={{ ...cell, gridColumn: 3, cursor: 'pointer', marginTop: -22 }}>
-          <span style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cs-rc-stamp)', display: 'grid', placeItems: 'center', boxShadow: '0 3px 10px rgba(0,0,0,0.25)' }}>
-            <Plus size={26} color="var(--cs-rc-stamp-text)" strokeWidth={2.4} />
-          </span>
-          <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>{t(action.label)}</span>
-        </button>
+        <TabBarFab Icon={Plus} label={t(action.label)} onClick={() => (action.onClick ? action.onClick() : navigate(action.to))} style={{ gridColumn: 3 }} />
       )}
       {end && (
         <button onClick={end.onClick} aria-label={t(end.label)} style={{ ...cell, gridColumn: 5, cursor: 'pointer' }}>

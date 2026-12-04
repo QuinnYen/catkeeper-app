@@ -7,6 +7,7 @@ import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import SplitTabBar from '../components/SplitTabBar'
+import RequiredMark from '../components/RequiredMark'
 import Avatar from '../components/Avatar'
 import { getCurrency, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from '../components/CurrencySelect'
@@ -78,7 +79,7 @@ const CreateGroupPage = () => {
         {/* 群組名稱 */}
         <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}</div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
           </div>
           <input
