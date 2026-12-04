@@ -28,6 +28,9 @@ test('codeStatus：用完優先，其次過期，其餘有效', () => {
 test('adminErrorKey：對應各種錯誤，未知代碼是 generic', () => {
   assert.equal(adminErrorKey('forbidden'), 'admin.err.forbidden')
   assert.equal(adminErrorKey('invalid_request'), 'admin.err.invalid')
+  assert.equal(adminErrorKey('invalid_request', 'expire'), 'admin.err.invalid.expire')
+  assert.equal(adminErrorKey('invalid_request', 'bogus'), 'admin.err.invalid')
+  assert.equal(adminErrorKey('forbidden', 'expire'), 'admin.err.forbidden')
   assert.equal(adminErrorKey('max_uses_too_low'), 'admin.err.maxUsesLow')
   assert.equal(adminErrorKey('timeout'), 'admin.err.network')
   assert.equal(adminErrorKey('http_500'), 'admin.err.generic')

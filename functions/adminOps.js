@@ -13,7 +13,8 @@ export const MAX_USES = 1000
 export const NOTE_MAX = 30
 const LIST_LIMIT = 200
 
-const bad = () => new MergeError('invalid_request', 400)
+// field：哪個輸入不合法（role、count、maxUses、note、expire、code、uid），讓畫面能說清楚哪一欄要改
+const bad = (field) => new MergeError('invalid_request', 400, field ? { field } : {})
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 
 /** 產生一組邀請碼（rng 可注入方便測試，預設用密碼學安全的亂數；randomInt 沒有取模偏差） */
@@ -21,15 +22,17 @@ export const generateCode = (rng = randomInt) => Array.from({ length: CODE_LENGT
 
 /** 到期日：整數毫秒，必須在未來、且不超過兩年；不合法丟 invalid_request */
 export const checkExpire = (ms, nowMs) => {
-  if (!Number.isInteger(ms) || ms <= nowMs || ms > nowMs + MAX_EXPIRE_MS) throw bad()
+  if (!Number.isInteger(ms) || ms <= nowMs || ms > nowMs + MAX_EXPIRE_MS) throw bad('expire')
   return ms
 }
 
 /** 整理並驗證「發放」的輸入；沒給到期日就預設 30 天、沒給次數就是 1 */
 export const parseCreateInput = (input, nowMs) => {
   const { role, count, maxUses = 1, expireAtMs, note } = input ?? {}
-  if (!GRANTABLE_ROLES.includes(role) || !isInt(count, 1, MAX_COUNT) || !isInt(maxUses, 1, MAX_USES)) throw bad()
-  if (note != null && (typeof note !== 'string' || note.length > NOTE_MAX)) throw bad()
+  if (!GRANTABLE_ROLES.includes(role)) throw bad('role')
+  if (!isInt(count, 1, MAX_COUNT)) throw bad('count')
+  if (!isInt(maxUses, 1, MAX_USES)) throw bad('maxUses')
+  if (note != null && (typeof note !== 'string' || note.length > NOTE_MAX)) throw bad('note')
   return {
     role, count, maxUses,
     expireAtMs: expireAtMs == null ? nowMs + DEFAULT_EXPIRE_DAYS * DAY_MS : checkExpire(expireAtMs, nowMs),
@@ -72,9 +75,9 @@ export const listCodes = async (db) => {
 /** 管理：改到期日與可用次數（次數不能低於已使用的次數） */
 export const updateCode = async (db, { code, expireAtMs, maxUses, nowMs = Date.now() }) => {
   const id = normalizeCode(code)
-  if (!id || (expireAtMs == null && maxUses == null)) throw bad()
+  if (!id || (expireAtMs == null && maxUses == null)) throw bad('code')
   if (expireAtMs != null) checkExpire(expireAtMs, nowMs)
-  if (maxUses != null && !isInt(maxUses, 1, MAX_USES)) throw bad()
+  if (maxUses != null && !isInt(maxUses, 1, MAX_USES)) throw bad('maxUses')
   const ref = db.doc(`inviteCodes/${id}`)
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref)
@@ -91,7 +94,7 @@ export const updateCode = async (db, { code, expireAtMs, maxUses, nowMs = Date.n
 /** 管理：刪除（不存在視為成功，重試安全） */
 export const deleteCode = async (db, { code }) => {
   const id = normalizeCode(code)
-  if (!id) throw bad()
+  if (!id) throw bad('code')
   await db.doc(`inviteCodes/${id}`).delete()
   return { ok: true }
 }
@@ -116,7 +119,7 @@ export const listPlans = async (db) => {
  * 設成 free 就是刪掉 plans 文件（沒有文件即 free）。
  */
 export const setUserRole = async (db, { adminUid, uid, role, nowMs = Date.now() }) => {
-  if (typeof uid !== 'string' || !uid || uid.length > 128 || uid.includes('/') || !['vip', 'paid', 'free'].includes(role)) throw bad()
+  if (typeof uid !== 'string' || !uid || uid.length > 128 || uid.includes('/') || !['vip', 'paid', 'free'].includes(role)) throw bad('uid')
   const ref = db.doc(`plans/${uid}`)
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref)

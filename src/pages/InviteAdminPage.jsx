@@ -37,12 +37,14 @@ const InviteAdminPage = () => {
   const [errorKey, setErrorKey] = useState(null)
 
   // 共用：呼叫管理員操作，失敗時記錄錯誤訊息並回傳 null
+  // 成功時才清掉上一個錯誤（在 await 之後；進入分頁就載入清單的 effect 裡不能同步 setState）
   const act = useCallback(async (body) => {
-    setErrorKey(null)
     try {
-      return await identityApi.adminAction(await getIdToken(), body)
+      const res = await identityApi.adminAction(await getIdToken(), body)
+      setErrorKey(null)
+      return res
     } catch (e) {
-      setErrorKey(adminErrorKey(e?.code))
+      setErrorKey(adminErrorKey(e?.code, e?.data?.field))
       return null
     }
   }, [getIdToken])
@@ -166,7 +168,8 @@ const ManageTab = ({ act, t, fmt }) => {
 
   const handleSave = async () => {
     const body = { action: 'updateCode', code: editing.code, maxUses: Number(editing.maxUses) }
-    const ms = dateToExpireMs(editing.expire)
+    // 到期日沒改就不送（已過期的碼原本的日期在過去，送出去會被拒絕）
+    const ms = editing.expire !== editing.origExpire ? dateToExpireMs(editing.expire) : null
     if (ms) body.expireAtMs = ms
     if (await act(body)) {
       setEditing(null)
@@ -200,7 +203,7 @@ const ManageTab = ({ act, t, fmt }) => {
               <div style={{ fontFamily: 'monospace', fontSize: 15, letterSpacing: 1, color: 'var(--cs-text)' }}>{c.code}</div>
               <div style={{ display: 'flex' }}>
                 <button onClick={() => handleCopy(c.code)} aria-label={t('admin.copy')} style={iconButton}>{copiedCode === c.code ? <Check size={16} /> : <Copy size={16} />}</button>
-                <button onClick={() => setEditing(isEditing ? null : { code: c.code, expire: expireMsToDate(c.expireAtMs), maxUses: String(c.maxUses) })} aria-label={t('admin.edit')} style={iconButton}><Pencil size={16} /></button>
+                <button onClick={() => setEditing(isEditing ? null : { code: c.code, expire: expireMsToDate(c.expireAtMs), origExpire: expireMsToDate(c.expireAtMs), maxUses: String(c.maxUses) })} aria-label={t('admin.edit')} style={iconButton}><Pencil size={16} /></button>
                 <button onClick={() => handleDelete(c.code)} aria-label={t('common.delete')} style={{ ...iconButton, color: 'var(--cs-danger)' }}><Trash2 size={16} /></button>
               </div>
             </div>

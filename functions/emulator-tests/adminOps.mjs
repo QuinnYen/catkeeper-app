@@ -45,6 +45,15 @@ test('發放：寫入指定數量，每組碼都能被兌換流程正規化；�
   }
 })
 
+test('發放輸入不合法時，錯誤帶有是哪一欄（field）', async () => {
+  const field = async (body) => (await errorOf(run('admin1', { action: 'createCodes', ...body }))).extra?.field
+  assert.equal(await field({ role: 'vip', count: 99 }), 'count')
+  assert.equal(await field({ role: 'vip', count: 1, maxUses: 5000 }), 'maxUses')
+  assert.equal(await field({ role: 'vip', count: 1, expireAtMs: NOW - 1 }), 'expire')
+  assert.equal(await field({ role: 'admin', count: 1 }), 'role')
+  assert.equal(await field({ role: 'vip', count: 1, note: 'x'.repeat(31) }), 'note')
+})
+
 test('發放：碰到已存在的碼會重抽，不會覆蓋', async () => {
   await db.doc('inviteCodes/AAAAAAAAAAAA').set({ role: 'paid', maxUses: 1, usedCount: 0, usedBy: [], expireAtMs: NOW + DAY, createdAtMs: 1, createdBy: 'x', note: 'keep' })
   let n = 0

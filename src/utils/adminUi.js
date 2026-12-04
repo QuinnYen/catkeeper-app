@@ -32,4 +32,7 @@ const KIND_BY_CODE = {
   timeout: 'network',
 }
 
-export const adminErrorKey = (code) => `admin.err.${KIND_BY_CODE[code] ?? 'generic'}`
+const INVALID_FIELDS = ['role', 'count', 'maxUses', 'note', 'expire', 'code', 'uid']
+
+// field：伺服器回報哪個輸入不合法（invalid_request 才有），有的話顯示具體訊息
+export const adminErrorKey = (code, field) => (code === 'invalid_request' && INVALID_FIELDS.includes(field) ? `admin.err.invalid.${field}` : `admin.err.${KIND_BY_CODE[code] ?? 'generic'}`)
