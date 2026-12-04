@@ -282,7 +282,8 @@ ${NOTE}
 <ol class="steps">
 <li><strong>Work out each person's balance</strong>Balance = paid − share. All the balances add up to 0.</li>
 <li><strong>Split into two groups</strong>People with a positive balance receive money; people with a negative balance pay.</li>
-<li><strong>Match them up</strong>The person who owes the most pays the person who is owed the most, for the smaller of their two amounts.</li>
+<li><strong>Find groups that cancel out</strong>If some people's balances add up to exactly 0, they can settle among themselves as their own group without involving anyone else. For a small number of people, CatKeeper finds the way to split them into the most groups.</li>
+<li><strong>Match them up</strong>Within each group, the person who owes the most pays the person who is owed the most, for the smaller of their two amounts.</li>
 <li><strong>Repeat</strong>Anyone whose balance reaches zero drops off the list, and the rest keep matching until everyone is at 0.</li>
 </ol>
 
@@ -308,6 +309,21 @@ ${NOTE}
 <p>The number of transfers is never more than the number of people involved minus one, so at most 3 for four people.</p>
 <p>In the app, the same books show the same three suggestions on the settle screen.</p>
 ${c.shot('min-settle.webp', 'Settle screen: total 21,000 yen, suggested transfers are D to A 7,000 yen, C to A 2,000 yen and C to B 3,000 yen', 'Settle screen: three suggested transfers for four people (sample)', true)}
+
+<h2 id="groups">Example: six people, two groups</h2>
+<div class="tscroll"><table class="ledger">
+<thead><tr><th>Person</th><th class="n">Balance</th></tr></thead>
+<tbody>
+<tr><td>A</td><td class="n pos">+¥7,000</td></tr>
+<tr><td>B</td><td class="n pos">+¥4,000</td></tr>
+<tr><td>C</td><td class="n pos">+¥3,000</td></tr>
+<tr><td>D</td><td class="n pos">+¥1,000</td></tr>
+<tr><td>E</td><td class="n neg">−¥8,000</td></tr>
+<tr><td>F</td><td class="n neg">−¥7,000</td></tr>
+</tbody>
+</table></div>
+<p>A's +¥7,000 and F's −¥7,000 cancel exactly, so F sends A ¥7,000 and they are done. The other four, B, C, D and E, also add up to 0: E sends ¥4,000, ¥3,000 and ¥1,000 to B, C and D. That is 4 transfers in total. If you skipped the grouping and just matched from the largest amounts down, the same books would need one more transfer (5).</p>
+<p>Finding the groups means trying many ways to split, which takes longer as the number of people grows. When more than 16 people are involved, CatKeeper falls back to the simple matching above: the number of transfers is still never more than the number of people involved minus one, but it may not be the absolute minimum.</p>
 
 <h2 id="round">How amounts are rounded</h2>
 <p>Amounts are rounded to the settlement currency's decimal places: whole numbers for yen and Taiwan dollars, to the cent for US dollars. If rounding leaves a leftover fraction that comes to 0, it isn't listed as a transfer. Once everyone has made the suggested transfers, no new suggestions appear.</p>
