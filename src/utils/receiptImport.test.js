@@ -29,10 +29,18 @@ test('整單折扣算成負的稅服務費；舊版回傳的負數行也算整�
   assert.equal(old.mismatch, false)
 })
 
-test('總計差距在 1% 或 1 元內不算不符；收據沒有總計不比對', () => {
-  assert.equal(receiptToForm({ ...base, items: [{ name: 'A', nameZh: 'A', amount: 100.5 }], total: 100 }).mismatch, false)
-  assert.equal(receiptToForm({ ...base, items: [{ name: 'A', nameZh: 'A', amount: 100 }], total: null }).mismatch, false)
-  assert.equal(receiptToForm({ ...base, items: [{ name: 'A', nameZh: 'A', amount: 100 }], total: 130 }).mismatch, true)
+test('對不上收據總計時差額併進稅服務費，合計等於收據總計；收據沒有總計不調整', () => {
+  // 免稅收據：香菸含稅價 18,000 與其他品項混印，優惠券 607，收據合計 27,897
+  const r = receiptToForm({ ...base, items: [{ name: 'A', amount: 18000 }, { name: 'B', amount: 12140 }], discount: 607, total: 27897 })
+  assert.equal(r.feeAmount, '-2243')
+  assert.equal(r.adjusted, -1636)
+  assert.equal(r.mismatch, false)
+  const small = receiptToForm({ ...base, items: [{ name: 'A', amount: 100.5 }], total: 100 })
+  assert.equal(small.adjusted, 0)
+  assert.equal(small.feeAmount, '')
+  const none = receiptToForm({ ...base, items: [{ name: 'A', amount: 100 }], total: null })
+  assert.equal(none.adjusted, 0)
+  assert.equal(none.mismatch, false)
 })
 
 test('超過品項上限時截斷並標記', () => {

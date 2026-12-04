@@ -52,14 +52,15 @@ const ItemsEditorSheet = ({
     <>
       <BackClose onClose={onClose} />
       <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* 標題列與底部列撐滿視窗，內容限寬 720 置中，與其他頁一致 */}
+        <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('items.title')} · {t('items.count', { n: items.length })}</div>
             <button onClick={onClose} aria-label={t('items.done')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', cursor: 'pointer', display: 'flex', padding: 4 }}>
               <X size={22} />
             </button>
-          </div>
+        </div>
 
+        <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {notes.length > 0 && (
               <div style={cardStyle}>
@@ -209,9 +210,11 @@ const ItemsEditorSheet = ({
               </div>
             </div>
           </div>
+        </div>
 
-          {/* 固定在底部的合計與完成 */}
-          <div style={{ padding: '12px 16px calc(12px + env(safe-area-inset-bottom))', background: 'var(--cs-card)', borderTop: '0.5px solid var(--cs-border)' }}>
+        {/* 固定在底部的合計與完成 */}
+        <div style={{ background: 'var(--cs-card)', borderTop: '0.5px solid var(--cs-border)' }}>
+          <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', padding: '12px 16px calc(12px + env(safe-area-inset-bottom))' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)' }}>
               <span>{t('items.subtotal')}</span><span>{fmt.money(itemsTotal, currency)}</span>
             </div>

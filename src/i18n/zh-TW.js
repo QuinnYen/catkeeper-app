@@ -734,6 +734,7 @@ export default {
   'items.scan.discountMerged': '有 {n} 筆商品折扣已併入該商品的金額。',
   'items.scan.discountOrder': '整單折扣 {amount} 已當成負的稅金與服務費，依品項比例分攤。',
   'items.scan.truncated': '品項超過 {max} 項，多的沒有帶入。',
+  'items.scan.adjusted': '已依收據總計多調整 {amount}。可能是免稅、含稅價與未稅價混印等。',
   'items.scan.mismatch': '品項加稅金後與收據總計對不上，請對照收據檢查。',
   'items.scan.checkHint': '辨識結果可能有誤，請逐項確認名稱、金額與誰分攤。',
   'items.scan.remaining': '今天還可辨識 {day} 次，本月還可辨識 {month} 次。',

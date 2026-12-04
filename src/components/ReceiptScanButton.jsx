@@ -41,6 +41,7 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
       if (form.mergedDiscounts > 0) notes.push(t('items.scan.discountMerged', { n: form.mergedDiscounts }))
       if (form.discount > 0) notes.push(t('items.scan.discountOrder', { amount: fmt.money(form.discount, form.currency || currency) }))
       if (form.truncated) notes.push(t('items.scan.truncated', { max: ITEMS_MAX }))
+      if (form.adjusted !== 0) notes.push(t('items.scan.adjusted', { amount: fmt.money(Math.abs(form.adjusted), form.currency || currency) }))
       if (form.mismatch) notes.push(t('items.scan.mismatch'))
       notes.push(t('items.scan.checkHint'))
       if (remaining) notes.push(t('items.scan.remaining', { day: remaining.day, month: remaining.month }))

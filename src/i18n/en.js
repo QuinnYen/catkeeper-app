@@ -739,6 +739,7 @@ export default {
   'items.scan.discountMerged': '{n} item discount(s) were subtracted from the item amount.',
   'items.scan.discountOrder': 'Order-level discount {amount} was entered as a negative tax & service charge, split in proportion to the items.',
   'items.scan.truncated': 'More than {max} items were found; the rest were not imported.',
+  'items.scan.adjusted': 'Adjusted by {amount} to match the receipt total. Possibly tax-free, or tax-inclusive and tax-exclusive prices mixed.',
   'items.scan.mismatch': 'Items plus tax do not match the receipt total. Please compare with the receipt.',
   'items.scan.checkHint': 'Results may be wrong. Please check each name, amount and who shares it.',
   'items.scan.remaining': 'Scans left: {day} today, {month} this month.',
