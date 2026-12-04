@@ -3,7 +3,7 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
-import { getFirestore } from 'firebase-admin/firestore'
+import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { checkAggregates } from '../aggregateCheck.js'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
 
@@ -65,6 +65,19 @@ test('--apply：寫回重算的值，其他欄位不動；再跑一次就一致'
   assert.deepEqual(data.memberExpenseCounts, { [A]: 2, [B]: 2 })
   assert.deepEqual([data.name, data.createdBy, data.members], ['G bad2', A, [A, B]])
   assert.equal((await run({ groupId: 'bad2' })).mismatched.length, 0)
+})
+
+test('舊群組沒有 categoryTotals：dry-run 列為差異，--apply 補齊，其他欄位不動', async () => {
+  const ref = await seed('old2')
+  await ref.update({ categoryTotals: FieldValue.delete() })
+  const r = await run({ groupId: 'old2' })
+  assert.deepEqual(r.mismatched[0].diffs.map((d) => [d.field, d.key, d.stored, d.expected]), [['categoryTotals', 'other', 0, 130]])
+  const before = (await ref.get()).data()
+  assert.deepEqual((await run({ groupId: 'old2', apply: true })).fixed, 1)
+  const data = (await ref.get()).data()
+  assert.deepEqual(data.categoryTotals, { other: 130 })
+  assert.deepEqual({ ...data, categoryTotals: undefined }, { ...before, categoryTotals: undefined })
+  assert.equal((await run({ groupId: 'old2' })).mismatched.length, 0)
 })
 
 test('寫入前群組被改過（有人剛記帳）：跳過那個群組，不蓋掉新資料', async () => {

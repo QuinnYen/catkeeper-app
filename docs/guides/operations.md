@@ -62,7 +62,7 @@ firebase emulators:start --only auth,firestore,functions,storage --project demo-
 
 ## 群組彙總檢查與修復
 
-群組文件上的彙總（`totalAmount`、`totalExpenses`、`totalIncome`、`incomeCount`、`memberBalances`、`memberExpenseCounts`）由客戶端新增帳目時用 `increment` 更新、編輯與刪除時整批重算，真正的來源是三個子集合的全部帳目（見 [`data-model.md`](data-model.md) 第 3 節）。**餘額對不上、或懷疑資料有問題時，用這個工具比對。**
+群組文件上的彙總（`totalAmount`、`totalExpenses`、`totalIncome`、`incomeCount`、`memberBalances`、`memberExpenseCounts`，以及分類預算用的 `categoryTotals`：各內建支出分類的加總，自訂分類與收入不計）由客戶端新增帳目時用 `increment` 更新、編輯與刪除時整批重算，真正的來源是三個子集合的全部帳目（見 [`data-model.md`](data-model.md) 第 3 節）。**餘額對不上、或懷疑資料有問題時，用這個工具比對。**
 
 到 GitHub 的 **Actions** 頁面選 **Check group aggregates** → **Run workflow**（只能在 `main` 上執行）：
 
@@ -72,7 +72,7 @@ firebase emulators:start --only auth,firestore,functions,storage --project demo-
 
 重算用客戶端同一份 `computeGroupAggregates`（`src/utils/expenseHelpers.js`），所以工具和 App 的算法不會分歧。金額與餘額寫回時取到分。差異容忍 0.005（浮點誤差不算）；沒存的欄位視為 0。
 
-**寫回前請先把 dry-run 的 Summary 存下來**（裡面有每個欄位修復前的值），需要還原時有依據。工具只會改這六個欄位，不動成員、名稱、預算等。
+**寫回前請先把 dry-run 的 Summary 存下來**（裡面有每個欄位修復前的值），需要還原時有依據。工具只會改這七個欄位，不動成員、名稱、預算等。舊群組沒有 `categoryTotals`，第一次 apply 會把它補上（dry-run 會把有內建分類帳目的舊群組都列出來，這是預期的）。
 
 本機對模擬器執行（先 `$env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"`）：
 
