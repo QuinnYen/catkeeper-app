@@ -115,20 +115,24 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
           </div>
         </div>
 
-        <label style={labelStyle}>
-          {t('ledger.account.type')}
-          <select value={type} onChange={(e) => setType(e.target.value)} style={inputStyle}>
-            {ACCOUNT_TYPES.map((k) => <option key={k} value={k}>{t(`ledger.accountType.${k}`)}</option>)}
-          </select>
-        </label>
-
+        {/* 種類與幣別並排，兩個的提示文字合在它們下面 */}
         <div>
-          <div style={labelStyle}>{t('ledger.account.currency')}</div>
-          {editing ? (
-            <div style={{ ...inputStyle, color: 'var(--cs-text-sub)', background: 'var(--cs-soft)' }}>{account.currency}</div>
-          ) : (
-            <div style={{ marginTop: 6 }}><CurrencySelect value={currency} onChange={setCurrency} pinned={[ledger.baseCurrency, ...PINNED_CURRENCIES]} /></div>
-          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
+            <label style={labelStyle}>
+              {t('ledger.account.type')}
+              <select value={type} onChange={(e) => setType(e.target.value)} style={inputStyle}>
+                {ACCOUNT_TYPES.map((k) => <option key={k} value={k}>{t(`ledger.accountType.${k}`)}</option>)}
+              </select>
+            </label>
+            <div>
+              <div style={labelStyle}>{t('ledger.account.currency')}</div>
+              {editing ? (
+                <div style={{ ...inputStyle, color: 'var(--cs-text-sub)', background: 'var(--cs-soft)' }}>{account.currency}</div>
+              ) : (
+                <div style={{ marginTop: 6 }}><CurrencySelect compact value={currency} onChange={setCurrency} pinned={[ledger.baseCurrency, ...PINNED_CURRENCIES]} style={{ width: '100%' }} /></div>
+              )}
+            </div>
+          </div>
           <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }}>{t('ledger.account.currencyHint')}</div>
         </div>
 
@@ -142,13 +146,16 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
-        <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
-          {busy ? t('common.processing') : t('common.save')}
-        </button>
+        {/* 編輯時：封存在左、儲存在右並排；新增只有儲存（整列） */}
+        <div style={{ display: 'grid', gridTemplateColumns: editing ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr', gap: 8 }}>
+          {editing && <button onClick={toggleArchive} disabled={busy} style={secondary}>{t(account.archived ? 'ledger.account.unarchive' : 'ledger.account.archive')}</button>}
+          <button onClick={save} disabled={busy} style={{ padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+            {busy ? t('common.processing') : t('common.save')}
+          </button>
+        </div>
 
         {editing && (
           <>
-            <button onClick={toggleArchive} disabled={busy} style={secondary}>{t(account.archived ? 'ledger.account.unarchive' : 'ledger.account.archive')}</button>
             <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5, marginTop: -6 }}>{t('ledger.account.archiveHint')}</div>
             <button onClick={remove} disabled={busy} style={{ ...secondary, border: '1px solid var(--cs-danger)', color: 'var(--cs-danger)' }}>{t('ledger.account.delete')}</button>
           </>
