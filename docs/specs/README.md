@@ -8,7 +8,7 @@
 
 | # | 項目 | 檔案 | 狀態 |
 |---|---|---|---|
-| P8 | 分類預算 | `2026-11-14-p8-category-budget-backlog.md` | [ ] |
+| P8 | 群組分類預算（設計已確認，未動工） | `2026-12-04-p8-category-budget-design.md` | [ ] |
 | P9 | 重複性支出 | `2026-11-14-p9-recurring-expense-backlog.md` | [ ] |
 | P17 | 群組 Bot 與 LINE 群組綁定 | `2026-11-14-p17-line-group-bot-backlog.md` | [ ] |
 | P19 | 離線使用（個人記帳優先；Firestore 離線快取、Service Worker 外殼） | `2026-11-26-p19-offline-backlog.md` | [ ] |
