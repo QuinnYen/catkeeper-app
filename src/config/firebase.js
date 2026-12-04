@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { initializeFirestore, memoryLocalCache, memoryLruGarbageCollector, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, connectAuthEmulator } from 'firebase/auth';
 
@@ -45,7 +45,10 @@ export const getAppCheckToken = async () => {
     return null;
   }
 };
-export const db = getFirestore(app);
+// 預設的記憶體快取在「最後一個監聽者取消」時立刻丟掉資料：個人帳本切分頁（頁面卸載再掛上）就得重新等伺服器，畫面跳一次「載入中」。
+// 改用 LRU 回收：資料留在記憶體（預設上限 40 MB，超過才丟最久沒用的），重新訂閱時先用快取立即顯示，伺服器的結果回來再更新。
+// 只存在記憶體，不寫入磁碟，重新整理或關閉頁面就清空，不會有登出後資料殘留在裝置上的問題
+export const db = initializeFirestore(app, { localCache: memoryLocalCache({ garbageCollector: memoryLruGarbageCollector() }) });
 export const storage = getStorage(app);
 // 不用 getAuth()：它預設附帶彈窗／重新導向解析器，啟動時就會載入 auth/iframe.js（約 93 KiB，再串 getProjectConfig，關鍵路徑超過 2 秒）。
 // 本專案登入都是自己的 OAuth 加 custom token（沒有 signInWithPopup／Redirect），用不到它。

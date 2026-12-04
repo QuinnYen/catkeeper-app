@@ -1,7 +1,7 @@
 // /ledger/accounts — 兩個分頁：「帳戶」（淨資產、帳戶清單與餘額、新增帳戶；點帳戶進明細頁 /ledger/accounts/:id，編輯帳戶在明細頁）、
 // 「旅程」（?tab=trips，旅程的顯示狀態與帳目，見 AccountTripsTab）。重新計算餘額在設定頁的「資料」分頁。
 // 快照帳戶（群組同步）獨立一區，不計入淨資產。
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
@@ -13,7 +13,7 @@ import AccountSheet from './AccountSheet'
 import AccountTripsTab from './AccountTripsTab'
 import { ROUTES } from '../../routes'
 import HomeButton from '../../components/HomeButton'
-import LedgerTabBar from './LedgerTabBar'
+import { LedgerFabContext } from './LedgerFabContext'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const sectionTitle = { fontSize: 12, color: 'var(--cs-text-sub)', margin: '4px 2px 0' }
@@ -51,7 +51,7 @@ const AccountRow = ({ account, base, rate, onOpen }) => {
 }
 
 const LedgerAccountsPage = () => {
-  const { ledger, accounts, showToast, openEntry } = useLedger()
+  const { ledger, accounts, showToast } = useLedger()
   const { t, fmt } = useI18n()
   const base = ledger.baseCurrency
   const navigate = useNavigate()
@@ -74,6 +74,16 @@ const LedgerAccountsPage = () => {
     if (normal.length >= MAX_ACCOUNTS) return showToast(t('ledger.account.limit', { n: MAX_ACCOUNTS }))
     setSheet({})
   }
+  // 帳戶分頁：底部列（LedgerShell 渲染）的中間鈕換成「新增帳戶」；旅程分頁維持「記帳」。
+  // 用 ref 拿最新的 add，登記的函式才不會每次渲染都變（否則登記 → Shell 重繪 → 再登記會無限循環）；
+  // 用 useLayoutEffect 在繪製前登記，不會先閃一下「記帳」
+  const setFab = useContext(LedgerFabContext)
+  const addRef = useRef(add)
+  useLayoutEffect(() => { addRef.current = add })
+  useLayoutEffect(() => {
+    setFab(tab === 'accounts' ? { onAdd: () => addRef.current(), addLabel: 'ledger.account.newTitle' } : null)
+    return () => setFab(null)
+  }, [tab, setFab])
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
@@ -152,8 +162,6 @@ const LedgerAccountsPage = () => {
         )}
       </div>
 
-      {/* 帳戶分頁：中間鈕是「新增帳戶」；旅程分頁維持「記帳」 */}
-      {tab === 'accounts' ? <LedgerTabBar onAdd={add} addLabel="ledger.account.newTitle" /> : <LedgerTabBar onAdd={() => openEntry(undefined)} />}
       {sheet && <AccountSheet key={sheet.account?.id ?? 'new'} account={sheet.account} activeNormalCount={active.length} onClose={() => setSheet(null)} />}
     </div>
   )

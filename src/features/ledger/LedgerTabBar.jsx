@@ -6,6 +6,7 @@ import { BookOpen, BarChart3, Plus, CreditCard, Settings } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useGoRoot } from '../../hooks/useGoRoot'
 import TabBarFab from '../../components/TabBarFab'
+import { preloadTab } from './pageLoaders'
 import { ROUTES } from '../../routes'
 
 const TABS = [
@@ -47,6 +48,7 @@ const LedgerTabBar = ({ onAdd, addLabel = 'ledger.tab.add' }) => {
         return (
           <button
             key={tab.id}
+            onPointerEnter={() => preloadTab(tab.id)} onTouchStart={() => preloadTab(tab.id)} onFocus={() => preloadTab(tab.id)}
             onClick={() => {
               if (active) return
               if (tab.id === 'book') goRoot(tab.to)
