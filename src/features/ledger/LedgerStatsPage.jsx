@@ -115,7 +115,7 @@ const LedgerStatsPage = () => {
           <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="budgets">
             <div style={{ ...title, marginBottom: 0 }}>{t('ledger.stats.budgets')}</div>
             {totalBudget && <BudgetRow name={t('ledger.stats.budgetTotal')} status={totalBudget} currency={base} strong />}
-            {categoryBudgets.map((c) => <BudgetRow key={c.key} name={catName('expense', c.key)} status={c.status} currency={base} />)}
+            {categoryBudgets.map((c) => <BudgetRow key={c.key} name={catName('expense', c.key)} icon={categoryIconKey(ledgerCategories, 'expense', c.key)} status={c.status} currency={base} />)}
           </div>
         )}
 

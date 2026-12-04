@@ -5,6 +5,8 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { updateLedgerBudget, applyCategoryChange } from './data'
 import { parseBudgetInput } from './budget'
+import LedgerIcon from './LedgerIcon'
+import { categoryIconKey } from './iconKeys'
 
 const inputStyle = { width: 120, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }
 
@@ -45,9 +47,12 @@ const LedgerBudgetSettings = () => {
     ? showToast(t('ledger.budget.invalid'))
     : guard(async () => { await applyCategoryChange(uid, ledger.id, categoryDocs, { type: 'budget', kind: 'expense', key, amount }, catName) }))
 
-  const row = (id, name, input) => (
+  const row = (id, name, input, icon = null) => (
     <div key={id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderTop: '0.5px solid var(--cs-border)', minHeight: 48 }}>
-      <span style={{ fontSize: 14, color: 'var(--cs-text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        {icon && <LedgerIcon name={icon} size={18} style={{ flexShrink: 0, color: 'var(--cs-text-sub)' }} />}
+        <span style={{ fontSize: 14, color: 'var(--cs-text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+      </span>
       {input}
     </div>
   )
@@ -59,7 +64,7 @@ const LedgerBudgetSettings = () => {
       {row('m', t('ledger.budget.month'), <BudgetInput key={`m:${ledger.monthBudget ?? ''}`} label={t('ledger.budget.month')} value={ledger.monthBudget} onSave={saveLedger('monthBudget')} />)}
       {row('y', t('ledger.budget.year'), <BudgetInput key={`y:${ledger.yearBudget ?? ''}`} label={t('ledger.budget.year')} value={ledger.yearBudget} onSave={saveLedger('yearBudget')} />)}
       <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '14px 0 4px' }}>{t('ledger.budget.byCategory')}</div>
-      {categories.expense.map((c) => row(c.key, catName('expense', c.key), <BudgetInput key={`${c.key}:${c.budget ?? ''}`} label={t('ledger.budget.categoryOf', { name: catName('expense', c.key) })} value={c.budget} onSave={saveCategory(c.key)} />))}
+      {categories.expense.map((c) => row(c.key, catName('expense', c.key), <BudgetInput key={`${c.key}:${c.budget ?? ''}`} label={t('ledger.budget.categoryOf', { name: catName('expense', c.key) })} value={c.budget} onSave={saveCategory(c.key)} />, categoryIconKey(categories, 'expense', c.key)))}
     </div>
   )
 }

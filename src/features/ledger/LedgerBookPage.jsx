@@ -11,6 +11,7 @@ import { budgetStatus } from './budget'
 import { useHolidays } from './useHolidays'
 import { entryHeadline } from './entryDraft'
 import { groupTag } from './source'
+import TxBadge from './TxBadge'
 import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
 
 const LedgerBookPage = () => {
@@ -77,14 +78,13 @@ const LedgerBookPage = () => {
       ].filter(Boolean).join(' · ')
     }
     const headline = tx.type === 'transfer' ? (tx.note || t('ledger.kind.transfer')) : entryHeadline(tx, () => label(tx))
-    const initial = (tx.type === 'transfer' ? t('ledger.kind.transfer') : label(tx)).charAt(0)
     const tone = tx.type === 'income' ? 'var(--cs-rc-get)' : tx.type === 'expense' ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)'
     return (
       <button
         key={tx.id} onClick={() => openEntry(tx)}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', background: 'none', border: 'none', borderBottom: '0.5px solid var(--cs-border)', textAlign: 'left', cursor: 'pointer' }}
       >
-        <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0, background: 'var(--cs-soft)', color: tone }}>{initial}</span>
+        <TxBadge tx={tx} tone={tone} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{headline}</span>
           <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{sub}</span>

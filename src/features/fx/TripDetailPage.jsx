@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
+import TxBadge from '../ledger/TxBadge'
 import { entryHeadline } from '../ledger/entryDraft'
 import { groupTag } from '../ledger/source'
 import { shortDate, todayStr, weekdayOf } from '../ledger/dates'
@@ -68,7 +69,7 @@ const TripDetailPage = () => {
         key={tx.id} onClick={() => openEntry(tx)}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', background: 'none', border: 'none', borderBottom: '0.5px solid var(--cs-border)', textAlign: 'left', cursor: 'pointer' }}
       >
-        <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0, background: 'var(--cs-soft)', color: tone }}>{label.charAt(0)}</span>
+        <TxBadge tx={tx} tone={tone} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{headline}</span>
           <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{sub}</span>

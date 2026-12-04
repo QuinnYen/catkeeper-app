@@ -7,11 +7,9 @@ import { useLedger } from './LedgerContext'
 import { applyCategoryChange } from './data'
 import { CATEGORY_NAME_MAX } from './categories'
 import { categoryIconKey, DEFAULT_ICON } from './iconKeys'
-import LedgerIcon from './LedgerIcon'
 import IconPicker from './IconPicker'
 
 const iconBtn = (disabled) => ({ background: 'none', border: 'none', padding: 6, display: 'flex', color: 'var(--cs-text-sub)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1 })
-const iconBadge = { width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, border: 'none', padding: 0, margin: '0 8px 0 0', background: 'var(--cs-soft)', color: 'var(--cs-text-sub)', cursor: 'pointer' }
 const inputStyle = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
 
 const Section = ({ kind }) => {
@@ -21,7 +19,6 @@ const Section = ({ kind }) => {
   const [editing, setEditing] = useState(null) // { key, name }
   const [newName, setNewName] = useState('')
   const [newIcon, setNewIcon] = useState(null) // 新增類別選的圖示；null 是用預設（通用圖示）
-  const [picking, setPicking] = useState(null) // 正在選圖示的類別 key；'new' 是新增列
   const [busy, setBusy] = useState(false)
 
   const run = async (change) => {
@@ -39,8 +36,8 @@ const Section = ({ kind }) => {
     }
   }
 
-  const add = async () => { if (await run({ type: 'add', name: newName, icon: newIcon })) { setNewName(''); setNewIcon(null); setPicking(null) } }
-  const pickIcon = async (key, icon) => { if (await run({ type: 'icon', key, icon })) setPicking(null) }
+  const add = async () => { if (await run({ type: 'add', name: newName, icon: newIcon })) { setNewName(''); setNewIcon(null) } }
+  const pickIcon = (key, icon) => run({ type: 'icon', key, icon })
   const rename = async () => { if (await run({ type: 'rename', key: editing.key, name: editing.name })) setEditing(null) }
   const remove = (c) => {
     if (window.confirm(t('ledger.cat.deleteConfirm', { name: catName(kind, c.key) }))) run({ type: 'delete', key: c.key })
@@ -52,9 +49,7 @@ const Section = ({ kind }) => {
       {list.map((c, i) => (
         <div key={c.key} style={{ borderTop: '0.5px solid var(--cs-border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 44 }}>
-          <button onClick={() => setPicking(picking === c.key ? null : c.key)} disabled={busy} aria-label={t('ledger.icon.pick')} aria-expanded={picking === c.key} style={iconBadge}>
-            <LedgerIcon name={categoryIconKey(categories, kind, c.key)} size={18} />
-          </button>
+          <span style={{ marginRight: 8, display: 'flex' }}><IconPicker value={categoryIconKey(categories, kind, c.key)} onChange={(icon) => pickIcon(c.key, icon)} disabled={busy} /></span>
           {editing?.key === c.key ? (
             <>
               <input
@@ -74,17 +69,10 @@ const Section = ({ kind }) => {
             </>
           )}
         </div>
-        {picking === c.key && (
-          <div style={{ padding: '2px 0 10px' }}>
-            <IconPicker value={categoryIconKey(categories, kind, c.key)} onChange={(icon) => pickIcon(c.key, icon)} disabled={busy} />
-          </div>
-        )}
         </div>
       ))}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, borderTop: '0.5px solid var(--cs-border)', paddingTop: 10, marginTop: 2 }}>
-        <button onClick={() => setPicking(picking === 'new' ? null : 'new')} disabled={busy} aria-label={t('ledger.icon.pick')} aria-expanded={picking === 'new'} style={{ ...iconBadge, margin: 0 }}>
-          <LedgerIcon name={newIcon ?? DEFAULT_ICON} size={18} />
-        </button>
+        <IconPicker value={newIcon ?? DEFAULT_ICON} onChange={setNewIcon} disabled={busy} />
         <input
           value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={CATEGORY_NAME_MAX} placeholder={t('ledger.cat.newPlaceholder')}
           aria-label={t(kind === 'income' ? 'ledger.cat.newIncome' : 'ledger.cat.newExpense')} style={inputStyle}
@@ -94,11 +82,6 @@ const Section = ({ kind }) => {
           {t('ledger.cat.add')}
         </button>
       </div>
-      {picking === 'new' && (
-        <div style={{ paddingTop: 10 }}>
-          <IconPicker value={newIcon ?? DEFAULT_ICON} onChange={(icon) => { setNewIcon(icon); setPicking(null) }} />
-        </div>
-      )}
     </div>
   )
 }

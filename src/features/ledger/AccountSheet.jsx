@@ -107,10 +107,13 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
         </div>
 
-        <label style={labelStyle}>
-          {t('ledger.account.name')}<RequiredMark />
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={ACCOUNT_NAME_MAX} placeholder={t('ledger.account.namePlaceholder')} autoFocus={!editing} aria-required="true" style={inputStyle} />
-        </label>
+        <div>
+          <label htmlFor="account-name" style={labelStyle}>{t('ledger.account.name')}<RequiredMark /></label>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+            <IconPicker variant="field" value={icon ?? accountIconKey({ type })} onChange={setIcon} disabled={busy} />
+            <input id="account-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={ACCOUNT_NAME_MAX} placeholder={t('ledger.account.namePlaceholder')} autoFocus={!editing} aria-required="true" style={{ ...inputStyle, marginTop: 0, flex: 1, minWidth: 0, width: 'auto' }} />
+          </div>
+        </div>
 
         <label style={labelStyle}>
           {t('ledger.account.type')}
@@ -118,11 +121,6 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
             {ACCOUNT_TYPES.map((k) => <option key={k} value={k}>{t(`ledger.accountType.${k}`)}</option>)}
           </select>
         </label>
-
-        <div>
-          <div style={{ ...labelStyle, marginBottom: 6 }}>{t('ledger.account.icon')}</div>
-          <IconPicker value={icon ?? accountIconKey({ type })} onChange={setIcon} disabled={busy} />
-        </div>
 
         <div>
           <div style={labelStyle}>{t('ledger.account.currency')}</div>

@@ -1,14 +1,18 @@
 // 預算進度列：名稱、已用／預算、進度條（依等級變色）、剩餘或超支金額。status 是 budget.js 的 budgetStatus 結果
 import { useI18n } from '../../i18n/I18nProvider'
+import LedgerIcon from './LedgerIcon'
 
 const COLORS = { ok: 'var(--cs-info)', warn: 'var(--cs-warn)', over: 'var(--cs-danger)' }
 
-const BudgetRow = ({ name, status, currency, strong = false }) => {
+const BudgetRow = ({ name, status, currency, strong = false, icon = null }) => {
   const { t, fmt } = useI18n()
   return (
     <div data-budget-level={status.level} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
-        <span style={{ color: 'var(--cs-text)', fontWeight: strong ? 600 : 400, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          {icon && <LedgerIcon name={icon} size={16} style={{ flexShrink: 0, color: 'var(--cs-text-sub)' }} />}
+          <span style={{ color: 'var(--cs-text)', fontWeight: strong ? 600 : 400, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        </span>
         <span style={{ color: 'var(--cs-text-sub)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
           {t('ledger.stats.budgetUsed', { spent: fmt.num(status.spent), amount: fmt.money(status.amount, currency) })}
         </span>
