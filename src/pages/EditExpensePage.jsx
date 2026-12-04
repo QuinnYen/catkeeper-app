@@ -3,11 +3,10 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { doc, getDoc, updateDoc, deleteDoc, deleteField, Timestamp } from 'firebase/firestore'
 import { ref, uploadBytes } from 'firebase/storage'
-import { CheckCircle2, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { db, storage } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import GroupTabBar from '../components/GroupTabBar'
-import StickyFooter from '../components/StickyFooter'
 import SplitModeToggle from '../components/SplitModeToggle'
 import ExpenseForm from '../components/ExpenseForm'
 import { DEFAULT_CATEGORIES, EDIT_EXPENSE_CATEGORIES, EDIT_INCOME_CATEGORIES } from '../config/expenseForm'
@@ -368,25 +367,6 @@ const EditExpensePage = ({ kind = 'expense' }) => {
           spendMethods={user?.guest || isIncome ? undefined : spendMethods ?? []}
         />
 
-        {/* 固定在底部導覽列上方，捲動時一直可見；捲到底時回到原位，刪除按鈕在它下方 */}
-        <StickyFooter>
-          <button
-            onClick={handleSave}
-            disabled={!isValid() || loading}
-            style={{
-              width: '100%', padding: '15px 0', borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 500,
-              cursor: isValid() && !loading ? 'pointer' : 'not-allowed',
-              background: isValid() && !loading ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)',
-            }}
-          >
-            {loading ? t('edit.saving') : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <CheckCircle2 size={16} /> {t('edit.save')}
-              </span>
-            )}
-          </button>
-        </StickyFooter>
-
         <button
           onClick={handleDelete}
           disabled={loading}
@@ -404,7 +384,11 @@ const EditExpensePage = ({ kind = 'expense' }) => {
         </button>
       </div>
 
-      <GroupTabBar groupId={id} active={null} />
+      <GroupTabBar
+        groupId={id}
+        active={null}
+        action={{ label: t('edit.save'), onClick: handleSave, disabled: !isValid(), busy: loading }}
+      />
     </div>
   )
 }

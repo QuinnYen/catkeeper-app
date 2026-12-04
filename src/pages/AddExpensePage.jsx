@@ -3,11 +3,9 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { collection, writeBatch, Timestamp, serverTimestamp, doc, getDoc, updateDoc, increment } from 'firebase/firestore'
 import { ref, uploadBytes } from 'firebase/storage'
-import { CheckCircle2 } from 'lucide-react'
 import { db, storage } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import GroupTabBar from '../components/GroupTabBar'
-import StickyFooter from '../components/StickyFooter'
 import SplitModeToggle from '../components/SplitModeToggle'
 import ExpenseForm from '../components/ExpenseForm'
 import useExchangeRate from '../hooks/useExchangeRate'
@@ -376,28 +374,13 @@ const AddExpensePage = () => {
           spendNote={spendNote} setSpendNote={setSpendNote}
           spendMethods={user?.guest ? undefined : spendMethods ?? []}
         />
-
-        {/* 固定在底部導覽列上方，捲動時一直可見 */}
-        <StickyFooter>
-          <button
-            onClick={handleSubmit}
-            disabled={!isValid() || loading}
-            style={{
-              width: '100%', padding: '15px 0', borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 500,
-              cursor: isValid() && !loading ? 'pointer' : 'not-allowed', transition: 'all 0.15s',
-              background: isValid() && !loading ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)',
-            }}
-          >
-            {loading ? t('add.submitting') : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <CheckCircle2 size={16} /> {t('add.submit')}
-              </span>
-            )}
-          </button>
-        </StickyFooter>
       </div>
 
-      <GroupTabBar groupId={id} active="add" />
+      <GroupTabBar
+        groupId={id}
+        active="add"
+        action={{ label: t('add.submit'), onClick: handleSubmit, disabled: !isValid(), busy: loading }}
+      />
     </div>
   )
 }
