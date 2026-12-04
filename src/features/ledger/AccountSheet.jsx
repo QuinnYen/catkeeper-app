@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
+import RequiredMark from '../../components/RequiredMark'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, roundToCurrency } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
@@ -104,8 +105,8 @@ const AccountSheet = ({ account, activeNormalCount, onClose }) => {
         </div>
 
         <label style={labelStyle}>
-          {t('ledger.account.name')}
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={ACCOUNT_NAME_MAX} placeholder={t('ledger.account.namePlaceholder')} autoFocus={!editing} style={inputStyle} />
+          {t('ledger.account.name')}<RequiredMark />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={ACCOUNT_NAME_MAX} placeholder={t('ledger.account.namePlaceholder')} autoFocus={!editing} aria-required="true" style={inputStyle} />
         </label>
 
         <label style={labelStyle}>

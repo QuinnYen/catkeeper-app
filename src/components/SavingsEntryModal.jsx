@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
+import RequiredMark from './RequiredMark'
 import { todayStr } from '../utils/expenseHelpers'
 import { isValidAmount } from '../utils/savings'
 import BackClose from './BackClose'
@@ -62,16 +63,16 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }) => {
           </div>
         </div>
         <div>
-          <div style={label}>{t('savings.entry.amount')}</div>
-          <input type="number" inputMode="decimal" min="0" value={amount} onChange={e => { setAmount(e.target.value); setError('') }} style={input} />
+          <div style={label}>{t('savings.entry.amount')}<RequiredMark /></div>
+          <input type="number" inputMode="decimal" min="0" value={amount} onChange={e => { setAmount(e.target.value); setError('') }} aria-required="true" style={input} />
         </div>
         <div>
           <div style={label}>{t('savings.entry.title')}</div>
           <input type="text" maxLength={100} value={title} onChange={e => setTitle(e.target.value)} style={input} />
         </div>
         <div>
-          <div style={label}>{t('savings.entry.date')}</div>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} style={input} />
+          <div style={label}>{t('savings.entry.date')}<RequiredMark /></div>
+          <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-required="true" style={input} />
         </div>
         {error && <div style={{ fontSize: 13, color: 'var(--cs-danger)' }}>{error}</div>}
         <div style={{ display: 'flex', gap: 8 }}>

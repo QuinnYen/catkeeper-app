@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
+import RequiredMark from '../../components/RequiredMark'
 import { fetchExchangeRate, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import { createRecurring, updateRecurring, deleteRecurring } from './data'
@@ -130,8 +131,8 @@ const RecurringSheet = ({ transfer, rule, onClose }) => {
           </div>
         )}
 
-        <label style={labelStyle}>{t('ledger.recurring.name')}
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('ledger.recurring.namePlaceholder')} style={inputStyle} />
+        <label style={labelStyle}>{t('ledger.recurring.name')}<RequiredMark />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('ledger.recurring.namePlaceholder')} aria-required="true" style={inputStyle} />
         </label>
 
         <label style={labelStyle}>{t(transfer ? 'ledger.entry.from' : 'ledger.entry.account')}
@@ -143,13 +144,13 @@ const RecurringSheet = ({ transfer, rule, onClose }) => {
           </label>
         )}
 
-        <label style={labelStyle}>{t('ledger.recurring.amount', { currency: account?.currency ?? '' })}
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" style={inputStyle} />
+        <label style={labelStyle}>{t('ledger.recurring.amount', { currency: account?.currency ?? '' })}<RequiredMark />
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-required="true" style={inputStyle} />
         </label>
 
         {needsRate && (
-          <label style={labelStyle}>{t('ledger.recurring.rate', { from: account.currency, to: ledger.baseCurrency })}
-            <input value={rateText} onChange={(e) => setRateText(e.target.value)} inputMode="decimal" style={inputStyle} />
+          <label style={labelStyle}>{t('ledger.recurring.rate', { from: account.currency, to: ledger.baseCurrency })}<RequiredMark />
+            <input value={rateText} onChange={(e) => setRateText(e.target.value)} inputMode="decimal" aria-required="true" style={inputStyle} />
             <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4 }}>{t('ledger.recurring.rateHint')}</span>
           </label>
         )}
@@ -175,8 +176,8 @@ const RecurringSheet = ({ transfer, rule, onClose }) => {
           </label>
         )}
 
-        <label style={labelStyle}>{t('ledger.recurring.startDate')}
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={editing} style={{ ...inputStyle, opacity: editing ? 0.6 : 1 }} />
+        <label style={labelStyle}>{t('ledger.recurring.startDate')}<RequiredMark />
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={editing} aria-required="true" style={{ ...inputStyle, opacity: editing ? 0.6 : 1 }} />
           {frequency === 'weekly' && isDate(startDate) && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4 }}>{t('ledger.recurring.weeklyOn', { weekday: t(`date.weekday.${weekdayOf(startDate)}`) })}</span>}
           {frequency === 'yearly' && isDate(startDate) && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4 }}>{t('ledger.recurring.yearlyOn', { date: `${Number(startDate.slice(5, 7))}/${Number(startDate.slice(8))}` })}</span>}
         </label>

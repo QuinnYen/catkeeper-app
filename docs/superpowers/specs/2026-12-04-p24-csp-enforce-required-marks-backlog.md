@@ -1,6 +1,6 @@
 # CSP 改強制與必填紅星擴充
 
-日期：2026-12-04　狀態：B 進行中（第一批已完成），A 尚未動工。
+日期：2026-12-04　狀態：B 已完成，A（CSP 改強制）尚未動工。
 
 ## A. CSP 由 Report-Only 改強制
 
@@ -19,7 +19,7 @@
 
 - [x] 盤點其他表單的必填欄位（2026-12-04）：分兩批，第一批群組與帳號相關，第二批個人記帳與其他。
 - [x] 第一批已完成：建立／編輯群組（名稱、預算）、轉帳金額、成員改名與新增代墊成員、訪客暱稱、暱稱設定、邀請碼管理（數量、可使用次數）。無可見標籤的欄位只加 `aria-required`，不加紅星。
-- [ ] 第二批：`LedgerEntrySheet`、`RecurringSheet`、`AccountSheet`、`SavingsGoalModal`、`SavingsEntryModal`、`TripSheet`、`SpendMethodsPage`、`PaymentMethodsPage`。
+- [x] 第二批已完成：重複性支出（名稱、金額、匯率、起始日）、帳戶名稱、儲蓄目標與紀錄、旅程名稱、付款方式（方式、銀行、帳號、自訂名稱；自訂的詳細內容與 QR 擇一，不標星）、消費方式名稱。預設有值的下拉選單不加星；`LedgerEntrySheet` 的金額是計算機鍵盤，沒有 `<input>`，不動。`BankPicker` 只在標籤加星，未加 `aria-required`。
 - [ ] 沿用同一個 `RequiredMark` 元件，並確認 `aria-required` 一併加上。
 - [ ] i18n 與無障礙：星號只當視覺提示，不放進 label 文字；螢幕報讀器靠 `aria-required`。
 - [x] 防漏標測試：`src/components/RequiredMark.test.js`，檢查用到 `<RequiredMark />` 的檔案都有 `aria-required`。

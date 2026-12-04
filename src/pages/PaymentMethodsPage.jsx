@@ -9,6 +9,7 @@ import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import BankPicker from '../components/BankPicker'
+import RequiredMark from '../components/RequiredMark'
 import PaymentMethodModal from '../components/PaymentMethodModal'
 import BackClose from '../components/BackClose'
 import QrImage from '../components/QrImage'
@@ -223,10 +224,10 @@ const PaymentMethodsPage = () => {
             </div>}
 
             <div>
-              <div style={label}>{t('pay.method')}</div>
+              <div style={label}>{t('pay.method')}<RequiredMark /></div>
               {providers.length === 0
                 ? <div style={{ fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('pay.noProviders')}</div>
-                : <select value={form.providerId} disabled={!!editingId} onChange={e => patch({ providerId: e.target.value, value: '', bankCode: '', customName: '' })} style={input}>
+                : <select value={form.providerId} disabled={!!editingId} aria-required="true" onChange={e => patch({ providerId: e.target.value, value: '', bankCode: '', customName: '' })} style={input}>
                     <option value="">{t('pay.choose')}</option>
                     {providers.map(p => <option key={p.id} value={p.id}>{providerName(p, t)}</option>)}
                   </select>}
@@ -234,14 +235,14 @@ const PaymentMethodsPage = () => {
 
             {provider?.kind === 'bank' && (
               <div>
-                <div style={label}>{t('pay.bank')}</div>
+                <div style={label}>{t('pay.bank')}<RequiredMark /></div>
                 <BankPicker value={form.bankCode} onChange={bankCode => patch({ bankCode })} />
               </div>
             )}
             {provider?.kind === 'custom' && (
               <div>
-                <div style={label}>{t('pay.method')}</div>
-                <input type="text" maxLength={20} value={form.customName} onChange={e => patch({ customName: e.target.value })} placeholder={t('pay.customNamePlaceholder')} style={input} />
+                <div style={label}>{t('pay.method')}<RequiredMark /></div>
+                <input type="text" maxLength={20} aria-required="true" value={form.customName} onChange={e => patch({ customName: e.target.value })} placeholder={t('pay.customNamePlaceholder')} style={input} />
               </div>
             )}
             {provider?.kind === 'custom' && (
@@ -260,9 +261,9 @@ const PaymentMethodsPage = () => {
             )}
             {provider && (
               <div>
-                <div style={label}>{provider.kind === 'bank' ? t('pay.accountLabel') : provider.kind === 'custom' ? t('pay.detailsLabel') : t(provider.valueLabelKey)}</div>
+                <div style={label}>{provider.kind === 'bank' ? t('pay.accountLabel') : provider.kind === 'custom' ? t('pay.detailsLabel') : t(provider.valueLabelKey)}{provider.kind !== 'custom' && <RequiredMark />}</div>
                 {/* App 類 maxLength=1000 是貼上整段分享文字的上限，儲存前會 parse 成短值；custom 的 200 與 firestore.rules 的 value 上限一致 */}
-                <input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} style={input} />
+                <input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} aria-required={provider.kind !== 'custom' ? 'true' : undefined} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} style={input} />
                 {provider.hintKey && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t(provider.hintKey)}</div>}
               </div>
             )}

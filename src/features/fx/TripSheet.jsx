@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
+import RequiredMark from '../../components/RequiredMark'
 import CurrencySelect from '../../components/CurrencySelect'
 import BackClose from '../../components/BackClose'
 import { PINNED_CURRENCIES } from '../../config/currencies'
@@ -92,8 +93,8 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
         </div>
 
         <label style={labelStyle}>
-          {t('fx.trip.name')}
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} style={inputStyle} />
+          {t('fx.trip.name')}<RequiredMark />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} aria-required="true" style={inputStyle} />
         </label>
 
         <div>

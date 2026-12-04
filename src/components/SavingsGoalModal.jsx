@@ -5,6 +5,7 @@ import { collection, doc, addDoc, updateDoc, serverTimestamp } from 'firebase/fi
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
+import RequiredMark from './RequiredMark'
 import { CURRENCIES, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from './CurrencySelect'
 import BackClose from './BackClose'
@@ -67,12 +68,12 @@ const SavingsGoalModal = ({ goal, onClose }) => {
         >
           <div id="savings-goal-dialog-title" style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)', textAlign: 'center' }}>{editing ? t('savings.form.editTitle') : t('savings.form.newTitle')}</div>
           <div>
-            <div style={label}>{t('savings.form.title')}</div>
-            <input type="text" maxLength={50} value={title} onChange={e => { setTitle(e.target.value); setError('') }} autoFocus style={input} />
+            <div style={label}>{t('savings.form.title')}<RequiredMark /></div>
+            <input type="text" maxLength={50} value={title} onChange={e => { setTitle(e.target.value); setError('') }} autoFocus aria-required="true" style={input} />
           </div>
           <div>
-            <div style={label}>{t('savings.form.target')}</div>
-            <input type="number" inputMode="decimal" min="0" value={target} onChange={e => { setTarget(e.target.value); setError('') }} style={input} />
+            <div style={label}>{t('savings.form.target')}<RequiredMark /></div>
+            <input type="number" inputMode="decimal" min="0" value={target} onChange={e => { setTarget(e.target.value); setError('') }} aria-required="true" style={input} />
           </div>
           <div>
             <div style={label}>{t('savings.form.currency')}</div>

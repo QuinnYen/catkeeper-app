@@ -90,7 +90,7 @@ const SpendMethodsPage = () => {
             <BackClose onClose={() => setForm(null)} />
             <div style={{ ...card, width: '100%', maxWidth: 360, padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{form.id ? t('spend.editTitle') : t('spend.addTitle')}</div>
-              <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} style={input} />
+              <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} aria-required="true" style={input} />
               <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} style={input}>
                 {SPEND_TYPES.map(c => <option key={c} value={c}>{spendTypeLabel(c, t)}</option>)}
               </select>
