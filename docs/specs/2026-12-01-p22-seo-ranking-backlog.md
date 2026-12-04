@@ -181,7 +181,7 @@
    - [x] App Check（reCAPTCHA Enterprise，約 357 KiB、執行近 1 秒）改成第一次掃收據時才初始化（`src/config/firebase.js` 的 `getAppCheckToken`）。
    - [x] Firebase Auth 改用 `initializeAuth`（持久化順序同 `getAuth` 預設），不再啟動就載入 `auth/iframe.js`（約 93 KiB，關鍵路徑超過 2 秒）。專案沒有 `signInWithPopup`／`Redirect`，用不到它。若日後要用，要補回 `popupRedirectResolver`，並把 `https://<authDomain>/` 加進 CSP 的 `frame-src`（P24 切強制前要注意）。
    - [x] 一般外部瀏覽器第一次來（`canShowLoginBeforeLiff`：不是 LINE UA、沒有快取使用者、網址沒帶 LIFF 授權參數）不等 `liff.init` 就顯示登入頁，`liff.init` 在背景照跑。LINE 內建瀏覽器與有快取的回訪者維持原流程。實測（LINE 回應人為延遲 3 秒）登入按鈕出現時間 5.6 秒 → 2.6 秒。
-   - [ ] 有快取使用者的回訪者（外部瀏覽器）仍要等 `liff.init` 才還原登入狀態，可比照處理。
+   - [x] 回訪者（2026-12-04）：外部瀏覽器有快取使用者時直接還原（`canRestoreBeforeLiff`），不等 `liff.init`；Google 帳號有本機暱稱快取就不再停在載入畫面等雲端暱稱（`isWaitingForNickname`）。實測（LINE、Firestore 人為延遲 3 秒）載入畫面消失時間：LINE 帳號 3.3 → 0.2 秒、Google 帳號 6.2 → 0.2 秒；LINE 內建瀏覽器維持原流程。啟動流程的規則寫在 `docs/guides/identity-and-guests.md`。
    - [ ] `index.html` 對 `api.line.me`、`liffsdk.line-scdn.net` 加 `preconnect`（只對 LINE 內建瀏覽器有意義）。
    - [ ] `cat-logo.webp` 是 320×320、畫面只用 96px，做 96／192px 版本；webp 的快取只有 1 小時，`firebase.json` 沒涵蓋。
    - [ ] 登入頁加 `<main>`；「Sign in with LINE」白字配 LINE 綠底對比不足（LINE 品牌規範限制按鈕色，暫不動）。

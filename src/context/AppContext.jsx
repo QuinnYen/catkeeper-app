@@ -5,7 +5,7 @@ import { auth, db } from '../config/firebase'
 import { initLiff } from '../config/liff'
 import { useI18n } from '../i18n/I18nProvider'
 import {
-  uidFromLoginResponse, buildSessionUser, canReuseCachedSession, canShowLoginBeforeLiff, isLineUserAgent, needsNicknameSetup, sessionUserFromProfile,
+  uidFromLoginResponse, buildSessionUser, canReuseCachedSession, canRestoreBeforeLiff, canShowLoginBeforeLiff, isLineUserAgent, isWaitingForNickname, needsNicknameSetup, sessionUserFromProfile,
 } from '../utils/authSession'
 import identityApi from '../utils/identityApi'
 import { ROUTES } from '../routes'
@@ -137,8 +137,9 @@ export const AppProvider = ({ children }) => {
   const nicknameReady = fetchedForMe
   // Google 帳號沒有 LINE 名字可當預設：還沒有暱稱時要先到設定暱稱頁；雲端暱稱還沒讀完時先等（不能先進首頁）
   const needsNickname = needsNicknameSetup({ provider: baseUser?.provider, isGuest: baseIsGuest, nicknameReady, nickname })
-  const nicknameLoading = !!baseUid && !baseIsGuest && baseUser?.provider === 'google'
-    && !nicknameReady && nicknameFailedUid !== baseUid
+  const nicknameLoading = !!baseUid && isWaitingForNickname({
+    provider: baseUser?.provider, isGuest: baseIsGuest, nicknameReady, nicknameFailed: nicknameFailedUid === baseUid, cachedNickname,
+  })
 
   // 對外的 user：有暱稱就以暱稱當 name（LINE 原名在 lineName）
   const user = useMemo(
@@ -212,14 +213,28 @@ export const AppProvider = ({ children }) => {
         // 不等 liff.init 就先顯示登入頁（慢速網路下 liff.init 要等好幾秒，逾時上限 5 秒），liff.init 在背景照常跑；
         // LIFF 之後若發現使用者其實已登入，下面的流程照舊 setUser。語言此時不套用 LIFF 的（登入頁已經顯示，避免語言跳動；
         // pickLanguage 本來就會用 navigator.language）
-        const loginFirst = canShowLoginBeforeLiff({ userAgent: navigator.userAgent, cachedUser: readCachedUser(), search: window.location.search })
+        const startInfo = { userAgent: navigator.userAgent, cachedUser: readCachedUser(), search: window.location.search }
+        const loginFirst = canShowLoginBeforeLiff(startInfo)
         if (loginFirst) setLoading(false)
+
+        // 一般外部瀏覽器的回訪者（有快取使用者）同理：外部瀏覽器的 LIFF 只會回報「沒登入」，等它是白等。
+        // 直接用快取還原，等 Firebase Auth 恢復登入狀態（讀本機，很快）就進 App；liff.init 一樣在背景跑。
+        // LINE 內建瀏覽器、網址帶 LIFF 授權參數的不走這裡（要靠 LIFF 確認使用者沒被換掉）
+        const restoreFirst = canRestoreBeforeLiff(startInfo)
+        if (restoreFirst) {
+          setUser(startInfo.cachedUser)
+          keepLoading = true
+          const unsubscribe = onAuthStateChanged(auth, () => {
+            unsubscribe()
+            setLoading(false)
+          })
+        }
 
         // 1) 先嘗試 LIFF SDK（一定要等 init 完，避免後續頁面呼叫 liff.isInClient() 等 API 時 SDK 還沒準備好）
         try {
           const liff = await initLiff()
           setLiffInstance(liff)
-          if (!loginFirst) applyAutoLanguage(liff.getAppLanguage?.() ?? liff.getLanguage?.())
+          if (!loginFirst && !restoreFirst) applyAutoLanguage(liff.getAppLanguage?.() ?? liff.getLanguage?.())
           if (liff.isLoggedIn()) {
             // 快速路徑：Firebase 已恢復同一個使用者的登入，
             // 就不用每次重跑 verifyLiffToken + signInWithCustomToken（約 1 秒以上）。
@@ -285,7 +300,8 @@ export const AppProvider = ({ children }) => {
           console.warn('LIFF init failed, falling back to OAuth flow', e?.message || e)
         }
 
-        // 2) LIFF 沒拿到使用者（外部瀏覽器或 LIFF init 失敗）→ 從 localStorage 還原 session
+        // 2) LIFF 沒拿到使用者（外部瀏覽器或 LIFF init 失敗）→ 從 localStorage 還原 session（回訪者在上面已還原過）
+        if (restoreFirst) return
         const cached = localStorage.getItem(STORAGE_KEY)
         if (cached) {
           try {

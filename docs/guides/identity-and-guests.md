@@ -94,3 +94,19 @@ LINE 內建瀏覽器是內嵌 WebView：有獨立的儲存空間，看不到手�
 - 流程分兩步，每一步畫面都看得到；連結逾時 5 分鐘會提示並回到第一步。
 - 最後移除所有自動開啟的按鈕，只留「複製連結」，不依賴 LINE 能開外部瀏覽器。
 
+## 啟動流程：什麼時候要等 `liff.init`
+
+`AppContext` 的 `init()` 依「在哪種瀏覽器、有沒有快取使用者」決定要不要等 LIFF（慢速網路下 `liff.init` 要等好幾秒，逾時上限 5 秒）。判斷是純函式，放在 `src/utils/authSession.js`，有測試：
+
+| 情境 | 判斷 | 行為 |
+|---|---|---|
+| 外部瀏覽器、沒有快取使用者（第一次來） | `canShowLoginBeforeLiff` | 不等 LIFF，先顯示登入頁 |
+| 外部瀏覽器、有快取使用者（回訪者） | `canRestoreBeforeLiff` | 不等 LIFF，直接用快取還原，等 Firebase Auth 讀完本機登入狀態（很快）就進 App |
+| LINE 內建瀏覽器（User-Agent 帶 `Line`） | 兩者都 false | 照舊等 LIFF：要確認 LIFF 使用者沒被換掉、必要時自動授權 |
+| 網址帶 LIFF 授權參數（`code`、`liffClientId`、`liffRedirectUri`、`liff.state`） | 兩者都 false | 照舊等 LIFF，由它處理授權導回 |
+
+- 前兩種情況 `liff.init` 仍在背景執行；LIFF 之後若發現使用者其實已登入（外部瀏覽器很罕見），照原流程 `setUser`。此時不套用 LIFF 的語言（登入頁／App 已顯示，避免語言跳動；`pickLanguage` 本來就會用 `navigator.language`）。
+- 外部瀏覽器的 LINE 登入走自己的 OAuth（`loginWithLine` 的 `window.location.href`），不需要 LIFF；`liffInstance` 在專案裡只用於 LINE 內建瀏覽器的功能（`isInClient`、傳 Flex 訊息、關閉視窗等）。
+- Google 帳號登入後有一段等雲端暱稱：`isWaitingForNickname`。**本機有暱稱快取就不等**（有暱稱就不會要求設定暱稱，雲端值回來再更新顯示）；沒有快取（第一次或清過資料）才停在載入畫面，等讀回來才知道要不要進設定暱稱頁。
+- Firebase Auth 用 `initializeAuth`（`src/config/firebase.js`），不是 `getAuth`：後者預設附帶彈窗解析器，啟動就載入 `auth/iframe.js`。專案沒有 `signInWithPopup`／`Redirect`。若日後要用，要補回 `popupRedirectResolver`，並把 `https://<authDomain>/` 放進 CSP 的 `frame-src`。
+- App Check（reCAPTCHA Enterprise）延後到第一次要 token（掃收據）才初始化，開機不載入。

@@ -26,6 +26,19 @@ export const canShowLoginBeforeLiff = ({ userAgent, cachedUser, search }) => {
   return !LIFF_PARAMS.some((k) => params.has(k))
 }
 
+// 有快取使用者的回訪者：一般外部瀏覽器（不是 LINE 內建、網址沒帶 LIFF 授權參數）可以直接用快取還原登入，不必等 liff.init
+// （外部瀏覽器的 LIFF 只會回報「沒登入」，等它是白等）。LINE 內建瀏覽器要走 LIFF（驗證 LIFF 使用者有沒有被換掉）
+export const canRestoreBeforeLiff = ({ userAgent, cachedUser, search }) => {
+  if (!cachedUser || isLineUserAgent(userAgent)) return false
+  const params = new URLSearchParams(search || '')
+  return !LIFF_PARAMS.some((k) => params.has(k))
+}
+
+// Google 帳號要不要停在載入畫面等雲端暱稱：本機已有暱稱快取就不用等（有暱稱就不會要求設定暱稱，雲端值回來再更新顯示）；
+// 沒有快取（第一次、清過資料）才等，要知道該不該進設定暱稱頁。讀取失敗（離線等）也不再等
+export const isWaitingForNickname = ({ provider, isGuest, nicknameReady, nicknameFailed, cachedNickname }) =>
+  provider === 'google' && !isGuest && !nicknameReady && !nicknameFailed && !cachedNickname
+
 // Google 帳號沒有 LINE 名字可當預設，首次登入必須先設定顯示名稱（暱稱）：
 // 是 Google 使用者、暱稱已從雲端確認讀取完、而且還沒有暱稱
 export const needsNicknameSetup = ({ provider, isGuest, nicknameReady, nickname }) =>

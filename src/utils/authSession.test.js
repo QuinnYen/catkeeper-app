@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   uidFromLoginResponse, buildSessionUser, cachedLineUserId, canReuseCachedSession, isLineUserAgent, needsNicknameSetup,
-  sessionUserFromProfile, readLinkCode, canShowLoginBeforeLiff,
+  sessionUserFromProfile, readLinkCode, canShowLoginBeforeLiff, canRestoreBeforeLiff, isWaitingForNickname,
 } from './authSession.js'
 
 const LINE = 'U' + 'a'.repeat(32)
@@ -113,4 +113,31 @@ test('canShowLoginBeforeLiff：一般外部瀏覽器、沒快取、沒帶 LIFF �
     assert.equal(canShowLoginBeforeLiff({ userAgent: chrome, cachedUser: null, search }), false, search)
   }
   assert.equal(canShowLoginBeforeLiff({ userAgent: undefined, cachedUser: null, search: undefined }), true)
+})
+
+test('canRestoreBeforeLiff：外部瀏覽器的回訪者直接用快取還原，LINE 內建與帶 LIFF 參數的不行', () => {
+  const chrome = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
+  const line = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Line/14.0.0'
+  const cached = { uid: INTERNAL, provider: 'google' }
+  assert.equal(canRestoreBeforeLiff({ userAgent: chrome, cachedUser: cached, search: '' }), true)
+  assert.equal(canRestoreBeforeLiff({ userAgent: chrome, cachedUser: { uid: INTERNAL, guest: true }, search: '?a=1' }), true)
+  assert.equal(canRestoreBeforeLiff({ userAgent: line, cachedUser: cached, search: '' }), false)
+  assert.equal(canRestoreBeforeLiff({ userAgent: chrome, cachedUser: null, search: '' }), false)
+  assert.equal(canRestoreBeforeLiff({ userAgent: chrome, cachedUser: cached, search: '?code=abc&liffClientId=1' }), false)
+  // 與 canShowLoginBeforeLiff 互斥：有沒有快取使用者，只會落在其中一邊
+  for (const c of [null, cached]) {
+    const a = canShowLoginBeforeLiff({ userAgent: chrome, cachedUser: c, search: '' })
+    const b = canRestoreBeforeLiff({ userAgent: chrome, cachedUser: c, search: '' })
+    assert.equal(a !== b, true)
+  }
+})
+
+test('isWaitingForNickname：只有 Google 帳號、沒快取、雲端還沒回來也沒失敗才等', () => {
+  const wait = { provider: 'google', isGuest: false, nicknameReady: false, nicknameFailed: false, cachedNickname: null }
+  assert.equal(isWaitingForNickname(wait), true)
+  assert.equal(isWaitingForNickname({ ...wait, cachedNickname: '小貓' }), false) // 有本機暱稱快取，不用等雲端
+  assert.equal(isWaitingForNickname({ ...wait, nicknameReady: true }), false)
+  assert.equal(isWaitingForNickname({ ...wait, nicknameFailed: true }), false)
+  assert.equal(isWaitingForNickname({ ...wait, provider: undefined }), false) // LINE 使用者不經過暱稱流程
+  assert.equal(isWaitingForNickname({ ...wait, isGuest: true }), false)
 })
