@@ -160,11 +160,14 @@ const ManageTab = ({ act, t, fmt }) => {
   const [copiedCode, setCopiedCode] = useState(null)
   const [now] = useState(() => Date.now())
 
-  const load = useCallback(async () => {
-    const res = await act({ action: 'listCodes' })
-    setCodes(res?.codes ?? [])
-  }, [act])
-  useEffect(() => { load() }, [load])
+  // 重新載入用計數觸發（effect 內不直接呼叫會 setState 的函式）
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)
+  useEffect(() => {
+    let alive = true
+    act({ action: 'listCodes' }).then((res) => { if (alive) setCodes(res?.codes ?? []) })
+    return () => { alive = false }
+  }, [act, reloadKey])
 
   const handleSave = async () => {
     const body = { action: 'updateCode', code: editing.code, maxUses: Number(editing.maxUses) }
@@ -173,13 +176,13 @@ const ManageTab = ({ act, t, fmt }) => {
     if (ms) body.expireAtMs = ms
     if (await act(body)) {
       setEditing(null)
-      await load()
+      load()
     }
   }
 
   const handleDelete = async (code) => {
     if (!confirm(t('admin.deleteConfirm'))) return
-    if (await act({ action: 'deleteCode', code })) await load()
+    if (await act({ action: 'deleteCode', code })) load()
   }
 
   const handleCopy = async (code) => {
@@ -238,16 +241,18 @@ const ManageTab = ({ act, t, fmt }) => {
 const UsersTab = ({ act, t }) => {
   const [users, setUsers] = useState(null)
 
-  const load = useCallback(async () => {
-    const res = await act({ action: 'listPlans' })
-    setUsers(res?.users ?? [])
-  }, [act])
-  useEffect(() => { load() }, [load])
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)
+  useEffect(() => {
+    let alive = true
+    act({ action: 'listPlans' }).then((res) => { if (alive) setUsers(res?.users ?? []) })
+    return () => { alive = false }
+  }, [act, reloadKey])
 
   const handleChange = async (u, role) => {
     if (role === u.role) return
     if (!confirm(t('admin.users.confirm', { name: u.name || t('admin.users.unnamed'), role: t(`plan.role.${role}`) }))) return
-    if (await act({ action: 'setUserRole', uid: u.uid, role })) await load()
+    if (await act({ action: 'setUserRole', uid: u.uid, role })) load()
   }
 
   if (users === null) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>
