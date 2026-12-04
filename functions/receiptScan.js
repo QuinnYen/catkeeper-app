@@ -1,5 +1,5 @@
 // 收據辨識（P7 第二階段）：把收據照片交給 Gemini，回傳整理過的品項。這個檔案只放純函式與「接 db／fetch 參數」的邏輯，
-// 方便單元測試；HTTP 端點（parseReceipt）在 index.js。設計與防濫用見 docs/superpowers/specs/2026-12-03-p7-itemized-split.md。
+// 方便單元測試；HTTP 端點（parseReceipt）在 index.js。防濫用設計見 docs/guides/operations.md「收據辨識」。
 
 // 模型代號與單價：2026-12 實測用 gemini-3.5-flash-lite。單價（US$ / 每百萬 token）未經官方確認，只用來估算 log 裡的費用，請對照官方價格頁
 export const RECEIPT_MODEL = 'gemini-3.5-flash-lite'

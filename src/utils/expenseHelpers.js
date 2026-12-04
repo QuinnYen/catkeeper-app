@@ -127,7 +127,7 @@ export const computeSplits = ({ splitType, totalAmount, effectiveUids, allMember
   return splits
 }
 
-// 逐項分帳的限制（見 docs/superpowers/specs/2026-12-03-p7-itemized-split.md）
+// 逐項分帳的限制
 export const ITEMS_MAX = 50
 export const ITEM_NAME_MAX = 30
 

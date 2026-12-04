@@ -120,7 +120,7 @@ node scripts/check-aggregates.mjs --project demo-catsplit
 
 ## 收據辨識（`parseReceipt`）
 
-逐項分帳編輯頁的「拍收據帶入」呼叫 `parseReceipt`（asia-east1）：前端縮圖（長邊 1600px、約 1MB 內、JPEG）→ base64 → 雲端函式 → Gemini（`gemini-3.5-flash-lite`，REST）→ 整理後回傳品項。設計與取捨見 `docs/superpowers/specs/2026-12-03-p7-itemized-split.md`。
+逐項分帳編輯頁的「拍收據帶入」呼叫 `parseReceipt`（asia-east1）：前端縮圖（長邊 1600px、約 1MB 內、JPEG）→ base64 → 雲端函式 → Gemini（`gemini-3.5-flash-lite`，REST）→ 整理後回傳品項。
 
 - **關卡（依序）**：登入且非訪客 → App Check（`X-Firebase-AppCheck`，**只在這支函式內驗證**，不要對 Firestore／Storage 開強制）→ 圖片檢查（jpeg/png/webp、解碼後 ≤2MB）→ 先扣額度（計數失敗就拒絕）→ 呼叫 Gemini → 輸出整理（模型回傳視為不可信）。
 - **額度**：每人每日 10 次、每月 100 次、全站每日 500 次，日／月界線用台灣時間（UTC+8）。計數存在 `aiUsage/u_{uid}` 與 `aiUsage/global`，rules 全拒絕客戶端，只有函式（Admin SDK）讀寫。額度數字在 `functions/receiptScan.js` 的 `LIMITS`。模型端錯誤（逾時、5xx）會退還額度；「讀不出內容」不退。
