@@ -1,6 +1,6 @@
-// /group/:id/edit — 群組設定（建立者有「基本」「預算」兩個分頁，其他成員只有基本）：改名稱、圖示與封面、預算與分類預算，以及退出、封存或刪除群組（成員管理在 MembersPage）。
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+// /group/:id/edit — 群組設定（建立者有「基本」「預算」兩個分頁，其他成員只有基本）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore'
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
@@ -46,8 +46,17 @@ const EditGroupPage = () => {
   const [leaving, setLeaving] = useState(false)
   const [budgetInput, setBudgetInput] = useState('')
   const [budgetSaving, setBudgetSaving] = useState(false)
+  const [savedRecently, setSavedRecently] = useState(false) // 剛自動儲存成功：短暫顯示「已儲存」
   const [catInputs, setCatInputs] = useState({}) // 各分類上限的輸入框：{ 分類代碼: 字串 }
-  const [tab, setTab] = useState('basic') // 'basic' | 'budget'（只有建立者看得到分頁）
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState(searchParams.get('tab') === 'budget' ? 'budget' : 'basic') // 'basic' | 'budget'（只有建立者看得到分頁；統計頁的「前往設定預算」用 ?tab=budget 直接開預算分頁）
+  // 預算輸入框離開時自動儲存：用 ref 讀最新的輸入與已儲存的預算，連續離開兩個輸入框時不會漏存
+  const latestInputs = useRef({ budgetInput: '', catInputs: {} })
+  useLayoutEffect(() => { latestInputs.current = { budgetInput, catInputs } })
+  const savedBudget = useRef(undefined)
+  const budgetSaveRunning = useRef(false)
+  const budgetSaveAgain = useRef(false)
+  const totalsEnsured = useRef(false) // 群組文件上已經有 categoryTotals（或這次已補過）
 
   useEffect(() => {
     const fetch = async () => {
@@ -58,10 +67,18 @@ const EditGroupPage = () => {
         setName(data.name)
         setBudgetInput(data.budget?.amount ? String(data.budget.amount) : '')
         setCatInputs(limitsToInputs(data.budget?.byCategory))
+        savedBudget.current = data.budget
+        totalsEnsured.current = !!data.categoryTotals
       }
     }
     fetch()
   }, [id])
+
+  useEffect(() => {
+    if (!savedRecently) return
+    const timer = setTimeout(() => setSavedRecently(false), 2000)
+    return () => clearTimeout(timer)
+  }, [savedRecently])
 
   const handleSaveName = async () => {
     const trimmed = name.trim()
@@ -72,31 +89,45 @@ const EditGroupPage = () => {
     setSaving(false)
   }
 
-  // 群組預算（只有建立者能改，rules 也會擋）；單位為群組基準幣。總預算必填，各分類上限選填（只有內建支出分類）
-  const handleSaveBudget = async () => {
-    const amount = parseFloat(budgetInput)
-    if (!(amount > 0) || budgetSaving) return
+  // 群組預算（只有建立者能改，rules 也會擋）；單位為群組基準幣。總預算必填，各分類上限選填（只有內建支出分類）。
+  // 沒有儲存鈕：輸入框離開時自動存（Enter 等於離開）。沒有變更就不寫；總預算空白或不合法時還原成已存的值（要取消預算用「清除」）
+  const saveBudget = async () => {
+    if (budgetSaveRunning.current) { budgetSaveAgain.current = true; return }
+    budgetSaveRunning.current = true
     setBudgetSaving(true)
     try {
-      const byCategory = categoryLimitsFromInputs(catInputs)
-      const hasCategories = Object.keys(byCategory).length > 0
-      const budget = { amount, period: { type: 'trip' }, ...(hasCategories && { byCategory }) }
-      await updateDoc(doc(db, 'groups', id), { budget })
-      setGroup(prev => ({ ...prev, budget }))
-      setBudgetInput(String(amount))
-      setCatInputs(limitsToInputs(byCategory))
-      // 補齊（或更新）各分類已用的彙總欄位：舊群組沒有 categoryTotals，記帳提示要靠它。失敗不影響預算已儲存
-      if (hasCategories) {
-        try {
-          await recomputeGroupAggregates(id, group.members)
-        } catch (error) {
-          console.error('Failed to recompute category totals', error)
+      do {
+        budgetSaveAgain.current = false
+        const { budgetInput: totalText, catInputs: catTexts } = latestInputs.current
+        const stored = savedBudget.current
+        const amount = parseFloat(totalText)
+        if (!(amount > 0)) {
+          setBudgetInput(stored?.amount ? String(stored.amount) : '')
+          continue
         }
-      }
+        const byCategory = categoryLimitsFromInputs(catTexts)
+        if (amount === stored?.amount && sameCategoryLimits(byCategory, stored?.byCategory)) continue
+        const hasCategories = Object.keys(byCategory).length > 0
+        const budget = { amount, period: { type: 'trip' }, ...(hasCategories && { byCategory }) }
+        await updateDoc(doc(db, 'groups', id), { budget })
+        savedBudget.current = budget
+        setGroup(prev => ({ ...prev, budget }))
+        setSavedRecently(true)
+        // 舊群組沒有 categoryTotals，記帳提示要靠它：第一次設分類預算時重算彙總補齊（之後新增用 increment、編輯刪除會重算，不用再補）。失敗不影響預算已儲存
+        if (hasCategories && !totalsEnsured.current) {
+          try {
+            await recomputeGroupAggregates(id, group.members)
+            totalsEnsured.current = true
+          } catch (error) {
+            console.error('Failed to recompute category totals', error)
+          }
+        }
+      } while (budgetSaveAgain.current)
     } catch (error) {
       console.error('Failed to save budget', error)
       alert(t('eg.budgetFailed'))
     }
+    budgetSaveRunning.current = false
     setBudgetSaving(false)
   }
 
@@ -105,6 +136,7 @@ const EditGroupPage = () => {
     setBudgetSaving(true)
     try {
       await updateDoc(doc(db, 'groups', id), { budget: deleteField() })
+      savedBudget.current = undefined
       setGroup(prev => ({ ...prev, budget: undefined }))
       setBudgetInput('')
       setCatInputs({})
@@ -404,8 +436,6 @@ const EditGroupPage = () => {
           const budgetNum = parseFloat(budgetInput)
           const limits = categoryLimitsFromInputs(catInputs)
           const limitsSum = Object.values(limits).reduce((a, b) => a + b, 0)
-          const unchanged = budgetNum === group.budget?.amount && sameCategoryLimits(limits, group.budget?.byCategory)
-          const canSaveBudget = !budgetSaving && budgetNum > 0 && !unchanged
           const symbol = getCurrency(group.baseCurrency).symbol
           const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
           return (
@@ -419,7 +449,8 @@ const EditGroupPage = () => {
                     inputMode="decimal"
                     value={budgetInput}
                     onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setBudgetInput(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && canSaveBudget && handleSaveBudget()}
+                    onBlur={saveBudget}
+                    onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                     placeholder={t('eg.budgetPlaceholder')}
                     aria-label={t('eg.budget')}
                     aria-required="true"
@@ -443,6 +474,8 @@ const EditGroupPage = () => {
                           inputMode="decimal"
                           value={catInputs[code] ?? ''}
                           disabled={!(budgetNum > 0)}
+                          onBlur={saveBudget}
+                          onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                           onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setCatInputs(prev => ({ ...prev, [code]: e.target.value }))}
                           placeholder={t('eg.catBudgetPlaceholder')}
                           style={{ flex: 1, minWidth: 0, border: 'none', padding: '8px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
@@ -458,28 +491,18 @@ const EditGroupPage = () => {
                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.catBudgetHint')}</div>
               </div>
 
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  onClick={handleSaveBudget}
-                  disabled={!canSaveBudget}
-                  style={{
-                    flex: 1, padding: '12px 16px', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500,
-                    cursor: canSaveBudget ? 'pointer' : 'not-allowed',
-                    background: canSaveBudget ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)',
-                  }}
-                >
-                  {budgetSaving ? t('eg.saving') : t('common.save')}
-                </button>
-                {group.budget && (
-                  <button
-                    onClick={handleClearBudget}
-                    disabled={budgetSaving}
-                    style={{ padding: '12px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, flexShrink: 0, cursor: budgetSaving ? 'not-allowed' : 'pointer' }}
-                  >
-                    {t('eg.budgetClear')}
-                  </button>
-                )}
+              <div role="status" style={{ minHeight: 16, fontSize: 11.5, textAlign: 'center', color: 'var(--cs-text-mute)' }}>
+                {budgetSaving ? t('eg.saving') : savedRecently ? t('eg.budgetSaved') : t('eg.budgetAutoHint')}
               </div>
+              {group.budget && (
+                <button
+                  onClick={handleClearBudget}
+                  disabled={budgetSaving}
+                  style={{ padding: '12px 16px', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: budgetSaving ? 'not-allowed' : 'pointer' }}
+                >
+                  {t('eg.budgetClear')}
+                </button>
+              )}
             </div>
           )
         })()}

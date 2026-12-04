@@ -1,4 +1,4 @@
-// /group/:id/stats — 群組統計：總覽，下方分「圖表」（類別佔比、每月趨勢）與「帳戶」（付款方式、每人付款總額）兩個分頁。
+// /group/:id/stats — 群組統計：總覽，下方分「圖表」（類別佔比、每月趨勢）、「帳戶」（付款方式、每人付款總額）與「預算」（總預算與各分類預算）三個分頁。
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { doc, collection, getDoc, getDocs } from 'firebase/firestore'
@@ -12,6 +12,9 @@ import DonutChart from '../components/DonutChart'
 import { CATEGORY_COLORS } from '../config/chartColors'
 import { sumBySpendMethod, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
+import { useApp } from '../context/AppContext'
+import { computeBudgetStatus, categoryBudgetList, sumByBudgetCategory } from '../utils/budget'
+import BudgetRow from '../features/ledger/BudgetRow'
 
 const TREND_MONTHS = 12
 
@@ -28,6 +31,7 @@ const MONTH_KEYS = ['stats.month.1', 'stats.month.2', 'stats.month.3', 'stats.mo
 const StatsPage = () => {
   const { t, fmt: i18nFmt } = useI18n()
   const { id } = useParams()
+  const { user } = useApp()
   const navigate = useNavigate()
   const [group, setGroup] = useState(null)
   const [expenses, setExpenses] = useState(null)
@@ -125,6 +129,17 @@ const StatsPage = () => {
       <span style={{ fontSize: 24, fontWeight: 700, color: balance < 0 ? 'var(--cs-danger)' : 'var(--cs-info)' }}>{fmt(balance)}</span>
     </div>
   )
+  const empty = count === 0
+  const emptyState = (
+    <div style={{ textAlign: 'center', padding: '48px 0' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><BarChart3 size={48} color="var(--cs-line-soft)" /></div>
+      <div style={{ color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('stats.empty')}</div>
+    </div>
+  )
+  // 預算分頁：總預算讀群組彙總（與群組頁、首頁一致）；各分類用已載入的支出即時算，不依賴 categoryTotals
+  const isCreator = user?.uid === group.createdBy
+  const budgetTotal = computeBudgetStatus(group.budget, { totalAmount: group.totalAmount, totalIncome: group.totalIncome })
+  const budgetCategories = budgetTotal ? categoryBudgetList(group.budget, sumByBudgetCategory(expenses)) : []
   const maxMonth = Math.max(...stats.months.map(m => m.amount), 1)
   const maxPayer = stats.payers[0]?.amount || 1
 
@@ -153,17 +168,9 @@ const StatsPage = () => {
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-        {count === 0 ? (
+        {/* 總覽：有收入時第一排為 總收入／筆數／總支出，下面另起一張結餘；沒有支出時只有（有收入時的）結餘 */}
+        {empty ? (incomes.length > 0 && balanceCard) : (
           <>
-            <div style={{ textAlign: 'center', padding: '48px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><BarChart3 size={48} color="var(--cs-line-soft)" /></div>
-              <div style={{ color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('stats.empty')}</div>
-            </div>
-            {incomes.length > 0 && balanceCard}
-          </>
-        ) : (
-          <>
-            {/* 總覽：有收入時第一排為 總收入／筆數／總支出，下面另起一張結餘 */}
             {incomes.length > 0 ? (
               <>
                 {statCard([incomeItem, { label: t('stats.count'), value: count }, { label: t('group.totalExpense'), value: fmt(stats.total) }])}
@@ -173,17 +180,20 @@ const StatsPage = () => {
               { label: t('group.totalExpense'), value: fmt(stats.total) },
               { label: t('stats.count'), value: count },
             ])}
+          </>
+        )}
 
-            {/* 分頁：圖表（類別佔比、每月趨勢）／帳戶（付款方式、每人付款總額）；兩個面板都保持掛載、只切換顯示 */}
-            <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
-              {['charts', 'accounts'].map((key) => (
-                <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} style={tabButton(tab === key)}>
-                  {t(`stats.tab.${key}`)}
-                </button>
-              ))}
-            </div>
+        {/* 分頁：圖表（類別佔比、每月趨勢）／帳戶（付款方式、每人付款總額）／預算（總預算與各分類預算）；三個面板都保持掛載、只切換顯示。預算分頁永遠在，沒有預算就寫沒有 */}
+        <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
+          {['charts', 'accounts', 'budget'].map((key) => (
+            <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+              {t(`stats.tab.${key}`)}
+            </button>
+          ))}
+        </div>
 
-            <div role="tabpanel" style={{ display: tab === 'charts' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+        <div role="tabpanel" style={{ display: tab === 'charts' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+        {empty ? emptyState : (<>
             {/* 類別佔比 */}
             <div style={cardStyle}>
               <div style={titleStyle}>{t('stats.byCategory')}</div>
@@ -222,9 +232,11 @@ const StatsPage = () => {
               </div>
             </div>
 
-            </div>
+        </>)}
+        </div>
 
-            <div role="tabpanel" style={{ display: tab === 'accounts' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+        <div role="tabpanel" style={{ display: tab === 'accounts' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+        {empty ? emptyState : (<>
             {/* 付款方式 */}
             <div style={cardStyle}>
               <div style={titleStyle}>{t('stats.byMethod')}</div>
@@ -262,9 +274,45 @@ const StatsPage = () => {
                 })}
               </div>
             </div>
+        </>)}
+        </div>
+
+        <div role="tabpanel" style={{ display: tab === 'budget' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+          {!budgetTotal ? (
+            <div style={{ ...cardStyle, textAlign: 'center' }}>
+              <div style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('stats.budgetNone')}</div>
+              {isCreator && (
+                <button
+                  onClick={() => navigate(`${ROUTES.groupEdit(id)}?tab=budget`)}
+                  style={{ marginTop: 12, padding: '10px 16px', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+                >
+                  {t('stats.budgetSet')}
+                </button>
+              )}
             </div>
-          </>
-        )}
+          ) : (
+            <>
+              <div style={cardStyle}>
+                <div style={titleStyle}>{t('stats.budgetTotal')}</div>
+                <BudgetRow name={t('stats.budgetTotalName')} status={budgetTotal} currency={baseCode} strong />
+                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('stats.budgetTotalHint')}</div>
+              </div>
+              <div style={cardStyle}>
+                <div style={titleStyle}>{t('stats.budgetByCategory')}</div>
+                {budgetCategories.length === 0 ? (
+                  <div style={{ fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('stats.budgetNoCategory')}</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {budgetCategories.map(({ category, ...status }) => (
+                      <BudgetRow key={category} name={categoryLabel(category, t)} status={status} currency={baseCode} />
+                    ))}
+                  </div>
+                )}
+                {budgetCategories.length > 0 && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 12 }}>{t('stats.budgetCategoryHint')}</div>}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       <GroupTabBar groupId={id} active={null} />

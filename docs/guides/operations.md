@@ -171,7 +171,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - 收入存在 `groups/{id}/incomes`，是反向的支出：`balance += splits − received`（分得者加、收款者減），與支出、轉帳一起算進 `memberBalances`。換算成基準幣別時，尾差歸最大收款者（重用 `applyExchangeRate`，把 `received` 當 `payments`）。
 - 收入另有群組彙總欄位 `totalIncome`（各筆 `amount` 加總）與 `incomeCount`；`totalAmount` 仍是純支出。新增收入用 `increment()`（與新增支出一樣，必須和群組文件在同一個 batch）；編輯、刪除收入走 `recomputeGroupAggregates`。只有讀過 `incomes` 的重算才會寫這兩個欄位（沒有收入時寫 0），舊群組沒有這兩個欄位時讀取一律當 0。
 - 上面「所有影響彙總的寫入」的前提同樣適用於收入；`migrateMember` 例外同樣適用（也會轉移 `incomes` 裡的 uid，但不是交易）。
-- 群組預算（`budget = { amount, period: { type: 'trip' }, byCategory? }`，單位為基準幣；`byCategory` 是選填的各內建支出分類上限，只計該分類的支出、不扣收入，在設定頁「預算」分頁與總預算一次儲存，儲存時順便重算彙總補齊 `categoryTotals`）：以下是總預算的算法：已用 = 淨額（支出 − 收入），由 `src/utils/budget.js` 的 `computeBudgetStatus` 判斷，`spent` 先四捨五入到兩位，80% 起為警告、100% 起為超支。資料來源有兩種：群組頁的進度條用已訂閱的 `expenses`／`incomes` 清單加總（與總額卡的淨支出一致）；首頁的超支徽章與記帳頁的提示用群組彙總欄位 `totalAmount − totalIncome`（不額外讀帳目，編輯則以新金額替換原帳目）。彙總欄位在編輯後到重算完成前會短暫落後，兩處可能暫時不一致，以群組頁為準。
+- 群組預算（`budget = { amount, period: { type: 'trip' }, byCategory? }`，單位為基準幣；`byCategory` 是選填的各內建支出分類上限，只計該分類的支出、不扣收入，在設定頁「預算」分頁與總預算一次儲存，儲存時順便重算彙總補齊 `categoryTotals`）：設定頁的預算輸入框離開（或按 Enter）就自動儲存，沒有儲存鈕；統計頁有「預算」分頁（總預算與各分類進度，各分類用頁面載入的支出即時算）；記帳頁選到有上限的分類時，提示合成一句話（「總預算將用 N%，餐飲預算將用 N%」，需要群組有 `categoryTotals`）。以下是總預算的算法：已用 = 淨額（支出 − 收入），由 `src/utils/budget.js` 的 `computeBudgetStatus` 判斷，`spent` 先四捨五入到兩位，80% 起為警告、100% 起為超支。資料來源有兩種：群組頁的進度條用已訂閱的 `expenses`／`incomes` 清單加總（與總額卡的淨支出一致）；首頁的超支徽章與記帳頁的提示用群組彙總欄位 `totalAmount − totalIncome`（不額外讀帳目，編輯則以新金額替換原帳目）。彙總欄位在編輯後到重算完成前會短暫落後，兩處可能暫時不一致，以群組頁為準。
 - `npm test`（`node --test`）會跑 `expenseHelpers`、`budget`、`currencies`、`settleSuggestions`、`transferAmounts`、`pageTitle`、i18n 與 `functions/migrate.js` 等單元測試。
 
 ## 快取標頭（部署後使用者拿到舊版）

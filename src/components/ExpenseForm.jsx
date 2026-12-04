@@ -16,6 +16,7 @@ import { categoryLabel, normalizeCategory } from '../i18n/codes'
 import { SPEND_TYPES, spendTypeLabel, normalizeSpendType } from '../utils/spendMethods'
 import { makeItem, computeItemSplits, excludeFromItems, nowStr } from '../utils/expenseHelpers'
 import { planScanFields } from '../utils/receiptImport'
+import { worseBudgetLevel } from '../utils/budget'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES, SPLIT_TYPES, NOTE_MAX_LENGTH } from '../config/expenseForm'
 
 const inputStyle = {
@@ -159,8 +160,8 @@ const ExpenseForm = ({
   // LINE 分享（僅 AddExpensePage 傳入）
   shareToLine, setShareToLine,
   showShareOption,
-  // 預算提示（computeBudgetStatus 的結果；undefined 時不顯示）
-  budgetPreview,
+  // 預算提示（computeBudgetStatus 的結果；undefined 時不顯示）；categoryBudgetPreview 是選到有上限的分類時的分類預算狀況（含 category 代碼），有的話合成一句話
+  budgetPreview, categoryBudgetPreview,
   // 付款方式（僅支出；spendMethods 為 undefined 時不顯示，例如訪客）
   spendType, setSpendType, spendNote, setSpendNote, spendMethods,
 }) => {
@@ -259,7 +260,7 @@ const ExpenseForm = ({
           <div style={labelStyle}>{isItems ? t('items.currencyLabel') : <>{t('form.amount')}<RequiredMark /></>}</div>
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <CurrencySelect value={currency} onChange={setCurrency} compact pinned={[baseCurrency, ...PINNED_CURRENCIES]} style={{ ...inputStyle, height: '100%' }} />
+              <CurrencySelect value={currency} onChange={setCurrency} compact pinned={[baseCurrency, ...PINNED_CURRENCIES]} style={{ ...inputStyle, height: '100%', padding: '10px 8px', gap: 4 }} />
             </div>
             {isItems && <div style={{ flex: 2, minWidth: 0 }} />}
             {!isItems && <div style={{ flex: 2, minWidth: 0, position: 'relative' }}>
@@ -298,12 +299,22 @@ const ExpenseForm = ({
             </div>
           )}
           {budgetPreview && (
-            <div style={{ textAlign: 'right', fontSize: 12, marginTop: 6, color: { ok: 'var(--cs-text-sub)', warn: 'var(--cs-warn)', over: 'var(--cs-danger)' }[budgetPreview.level] }}>
-              {budgetPreview.remaining < 0
-                ? t('form.budgetOver', { amount: fmt.money(-budgetPreview.remaining, baseCurrency) })
-                : kind === 'income'
-                  ? t('form.budgetRefund', { amount: fmt.money(currency === baseCurrency ? amountNum : amountNum * exchangeRate, baseCurrency) })
-                  : t('form.budgetUse', { percent: Math.max(0, Math.floor(budgetPreview.ratio * 100)) })}
+            <div style={{ textAlign: 'right', fontSize: 12, marginTop: 6, color: { ok: 'var(--cs-text-sub)', warn: 'var(--cs-warn)', over: 'var(--cs-danger)' }[categoryBudgetPreview ? worseBudgetLevel(budgetPreview.level, categoryBudgetPreview.level) : budgetPreview.level] }}>
+              {categoryBudgetPreview
+                // 一句話：「總預算將用 38%，餐飲預算將用 62%」；任一個超支就改說「將超支 $X」
+                ? [
+                    budgetPreview.remaining < 0
+                      ? t('form.budgetTotalOver', { amount: fmt.money(-budgetPreview.remaining, baseCurrency) })
+                      : t('form.budgetTotalUse', { percent: Math.max(0, Math.floor(budgetPreview.ratio * 100)) }),
+                    categoryBudgetPreview.remaining < 0
+                      ? t('form.budgetCatOver', { category: categoryLabel(categoryBudgetPreview.category, t), amount: fmt.money(-categoryBudgetPreview.remaining, baseCurrency) })
+                      : t('form.budgetCatUse', { category: categoryLabel(categoryBudgetPreview.category, t), percent: Math.max(0, Math.floor(categoryBudgetPreview.ratio * 100)) }),
+                  ].join(t('form.budgetJoin'))
+                : budgetPreview.remaining < 0
+                  ? t('form.budgetOver', { amount: fmt.money(-budgetPreview.remaining, baseCurrency) })
+                  : kind === 'income'
+                    ? t('form.budgetRefund', { amount: fmt.money(currency === baseCurrency ? amountNum : amountNum * exchangeRate, baseCurrency) })
+                    : t('form.budgetUse', { percent: Math.max(0, Math.floor(budgetPreview.ratio * 100)) })}
             </div>
           )}
 

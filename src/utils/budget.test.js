@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits } from './budget.js'
+import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel } from './budget.js'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
 
@@ -173,4 +173,31 @@ test('sameCategoryLimits：undefined 與空物件相同，內容不同就不同'
   assert.equal(sameCategoryLimits({ food: 1 }, { food: 1 }), true)
   assert.equal(sameCategoryLimits({ food: 1 }, { food: 2 }), false)
   assert.equal(sameCategoryLimits({ food: 1 }, undefined), false)
+})
+
+const grp = { budget: catBudget, categoryTotals: { food: 700 } }
+
+test('categoryBudgetPreview：記帳後的分類狀況，附上分類代碼', () => {
+  const p = categoryBudgetPreview(grp, 'food', { delta: 100 })
+  assert.deepEqual([p.category, p.spent, p.level], ['food', 800, 'warn'])
+})
+
+test('categoryBudgetPreview：沒有 categoryTotals、沒有上限、自訂分類、沒有 byCategory 都不顯示', () => {
+  assert.equal(categoryBudgetPreview({ budget: catBudget }, 'food', { delta: 100 }), undefined)
+  assert.equal(categoryBudgetPreview(grp, 'transport', { delta: 100 }), undefined)
+  assert.equal(categoryBudgetPreview(grp, '伴手禮', { delta: 100 }), undefined)
+  assert.equal(categoryBudgetPreview({ budget, categoryTotals: { food: 700 } }, 'food', { delta: 100 }), undefined)
+  assert.equal(categoryBudgetPreview(undefined, 'food', { delta: 100 }), undefined)
+})
+
+test('categoryBudgetPreview：編輯同分類扣掉原金額；換了分類不扣；原本是自訂分類改成內建也不扣', () => {
+  assert.equal(categoryBudgetPreview(grp, 'food', { delta: 100, original: { category: 'food', amount: 300 } }).spent, 500)
+  assert.equal(categoryBudgetPreview(grp, 'food', { delta: 100, original: { category: 'daily', amount: 300 } }).spent, 800)
+  assert.equal(categoryBudgetPreview(grp, 'food', { delta: 100, original: { category: '伴手禮', amount: 300 } }).spent, 800)
+})
+
+test('worseBudgetLevel：取較嚴重的', () => {
+  assert.equal(worseBudgetLevel('ok', 'warn'), 'warn')
+  assert.equal(worseBudgetLevel('over', 'ok'), 'over')
+  assert.equal(worseBudgetLevel('warn', 'warn'), 'warn')
 })

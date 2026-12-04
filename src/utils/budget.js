@@ -90,3 +90,21 @@ export const categoryLimitsFromInputs = (inputs) => {
 /** 兩份 byCategory 是否相同（undefined 與空物件視為相同） */
 export const sameCategoryLimits = (a, b) =>
   BUDGET_CATEGORIES.every((category) => (a?.[category] ?? 0) === (b?.[category] ?? 0))
+
+/**
+ * 記帳頁的分類預算提示：這筆支出記進 rawCategory 後，該分類的預算狀況（含 category 代碼）；不需要顯示時回傳 undefined。
+ * 沒有 categoryTotals（舊群組、還沒設過分類預算）、分類沒有上限、自訂分類都不顯示。
+ * 編輯：original 是原帳目，只有原分類與現在選的分類相同時，才從已用扣掉原金額（換了分類，這筆本來就不在新分類的已用裡）
+ */
+export const categoryBudgetPreview = (group, rawCategory, { delta, original } = {}) => {
+  if (!group?.categoryTotals) return undefined
+  const category = budgetCategoryOf(rawCategory)
+  if (!category) return undefined
+  const replace = original && budgetCategoryOf(original.category) === category ? (original.amount ?? 0) : 0
+  const status = categoryBudgetStatus(group.budget, group.categoryTotals, category, { delta, replace })
+  return status ? { category, ...status } : undefined
+}
+
+const LEVEL_RANK = { ok: 0, warn: 1, over: 2 }
+/** 兩個預算等級取較嚴重的（一句話同時提示總預算與分類預算時，顏色用較嚴重的） */
+export const worseBudgetLevel = (a, b) => (LEVEL_RANK[b] > LEVEL_RANK[a] ? b : a)

@@ -17,7 +17,7 @@ import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { useI18n } from '../i18n/I18nProvider'
 import { normalizeCategory } from '../i18n/codes'
-import { computeBudgetStatus } from '../utils/budget'
+import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH, normalizeSpendType } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
@@ -197,6 +197,8 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const budgetPreview = baseAmountNum > 0 && !isSponsorship
     ? computeBudgetStatus(group?.budget, { totalAmount: group?.totalAmount, totalIncome: group?.totalIncome }, { delta: sign * baseAmountNum, replace: sign * (originalExpense?.amount ?? 0) }) ?? undefined
     : undefined
+  // 分類預算（只算支出）：原帳目同分類才扣掉原金額
+  const categoryBudget = budgetPreview && !isIncome ? categoryBudgetPreview(group, category, { delta: baseAmountNum, original: originalExpense }) : undefined
 
   const effectiveUids = (() => {
     let uids = members.map(([uid]) => uid)
@@ -362,6 +364,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
           existingReceiptPath={existingReceiptPath}
           removeExistingReceipt={removeExistingReceipt} setRemoveExistingReceipt={setRemoveExistingReceipt}
           budgetPreview={budgetPreview}
+          categoryBudgetPreview={categoryBudget}
           spendType={spendType} setSpendType={setSpendType}
           spendNote={spendNote} setSpendNote={setSpendNote}
           spendMethods={user?.guest || isIncome ? undefined : spendMethods ?? []}

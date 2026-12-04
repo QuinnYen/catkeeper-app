@@ -13,7 +13,7 @@ import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, valida
 import { getCurrency, fetchExchangeRate } from '../config/currencies'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES } from '../config/expenseForm'
 import { useI18n } from '../i18n/I18nProvider'
-import { computeBudgetStatus, budgetCategoryOf } from '../utils/budget'
+import { computeBudgetStatus, budgetCategoryOf, categoryBudgetPreview } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
@@ -115,6 +115,8 @@ const AddExpensePage = () => {
   const budgetPreview = baseAmountNum > 0
     ? kind === 'sponsorship' ? undefined : computeBudgetStatus(group?.budget, { totalAmount: group?.totalAmount, totalIncome: group?.totalIncome }, { delta: kind === 'income' ? -baseAmountNum : baseAmountNum }) ?? undefined
     : undefined
+  // 分類預算（只算支出）：選到有上限的分類時，提示一句話同時帶出總預算與該分類
+  const categoryBudget = budgetPreview && kind === 'expense' ? categoryBudgetPreview(group, category, { delta: baseAmountNum }) : undefined
 
   const effectiveUids = (() => {
     let uids = members.map(([uid]) => uid)
@@ -373,6 +375,7 @@ const AddExpensePage = () => {
           shareToLine={shareToLine} setShareToLine={setShareToLine}
           showShareOption={kind === 'expense' && safeIsInClient()}
           budgetPreview={budgetPreview}
+          categoryBudgetPreview={categoryBudget}
           spendType={spendType} setSpendType={setSpendType}
           spendNote={spendNote} setSpendNote={setSpendNote}
           spendMethods={user?.guest ? undefined : spendMethods ?? []}
