@@ -7,7 +7,7 @@ import { CODE_ALPHABET, CODE_LENGTH, GRANTABLE_ROLES, normalizeCode, formatCode 
 
 const DAY_MS = 24 * 3600 * 1000
 export const DEFAULT_EXPIRE_DAYS = 30
-export const MAX_EXPIRE_MS = 2 * 365 * DAY_MS // 到期日最遠兩年後
+const MAX_DATE_MS = 8.64e15 // JavaScript Date 能表示的最大值，只是避免存進顯示不出來的日期；到期日遠近由管理員自己決定
 export const MAX_COUNT = 50 // 一次最多發幾組
 export const MAX_USES = 1000
 export const NOTE_MAX = 30
@@ -20,9 +20,9 @@ const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 /** 產生一組邀請碼（rng 可注入方便測試，預設用密碼學安全的亂數；randomInt 沒有取模偏差） */
 export const generateCode = (rng = randomInt) => Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[rng(CODE_ALPHABET.length)]).join('')
 
-/** 到期日：整數毫秒，必須在未來、且不超過兩年；不合法丟 invalid_request */
+/** 到期日：整數毫秒，必須在未來（遠近不限）；不合法丟 invalid_request */
 export const checkExpire = (ms, nowMs) => {
-  if (!Number.isInteger(ms) || ms <= nowMs || ms > nowMs + MAX_EXPIRE_MS) throw bad('expire')
+  if (!Number.isInteger(ms) || ms <= nowMs || ms > MAX_DATE_MS) throw bad('expire')
   return ms
 }
 

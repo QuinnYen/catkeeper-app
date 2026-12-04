@@ -225,7 +225,7 @@ const ManageTab = ({ act, t, fmt }) => {
                   <div style={label}>{t('admin.maxUses')}</div>
                   <input type="number" inputMode="numeric" min="1" max="1000" value={editing.maxUses} onChange={(e) => setEditing({ ...editing, maxUses: e.target.value })} style={input} />
                 </div>
-                <button onClick={handleSave} aria-label={t('common.save')} style={{ width: 40, height: 40, borderRadius: '50%', border: 'none', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer', background: 'var(--cs-success)' }}><Check size={20} strokeWidth={3} /></button>
+                <button onClick={handleSave} aria-label={t('common.save')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><Check size={18} /></button>
                 <button onClick={() => setEditing(null)} aria-label={t('common.cancel')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><X size={18} /></button>
               </div>
             )}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { generateCode, parseCreateInput, checkExpire, MAX_COUNT, MAX_USES, MAX_EXPIRE_MS, DEFAULT_EXPIRE_DAYS } from './adminOps.js'
+import { generateCode, parseCreateInput, checkExpire, MAX_COUNT, MAX_USES, DEFAULT_EXPIRE_DAYS } from './adminOps.js'
 import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from './inviteCode.js'
 
 const NOW = 1_800_000_000_000
@@ -36,16 +36,17 @@ test('parseCreateInput：不能發 admin 與 free，數量、次數、備註、�
     { ...ok, count: 0 }, { ...ok, count: MAX_COUNT + 1 }, { ...ok, count: 1.5 }, { ...ok, count: '3' },
     { ...ok, maxUses: 0 }, { ...ok, maxUses: MAX_USES + 1 },
     { ...ok, note: 'x'.repeat(31) }, { ...ok, note: 5 },
-    { ...ok, expireAtMs: NOW }, { ...ok, expireAtMs: NOW - 1 }, { ...ok, expireAtMs: NOW + MAX_EXPIRE_MS + 1 }, { ...ok, expireAtMs: 'tomorrow' },
+    { ...ok, expireAtMs: NOW }, { ...ok, expireAtMs: NOW - 1 }, { ...ok, expireAtMs: 8.64e15 + 1 }, { ...ok, expireAtMs: 'tomorrow' },
     null, undefined,
   ]
   for (const input of rejects) assert.throws(() => parseCreateInput(input, NOW), (e) => code(e) === 'invalid_request', JSON.stringify(input))
 })
 
-test('checkExpire：必須是未來、最遠兩年', () => {
+test('checkExpire：必須是未來，遠近不限（十年、百年後都可以）', () => {
   assert.equal(checkExpire(NOW + 1, NOW), NOW + 1)
-  assert.equal(checkExpire(NOW + MAX_EXPIRE_MS, NOW), NOW + MAX_EXPIRE_MS)
+  assert.equal(checkExpire(NOW + 10 * 365 * DAY, NOW), NOW + 10 * 365 * DAY)
+  assert.equal(checkExpire(NOW + 100 * 365 * DAY, NOW), NOW + 100 * 365 * DAY)
   assert.throws(() => checkExpire(NOW, NOW))
-  assert.throws(() => checkExpire(NOW + MAX_EXPIRE_MS + 1, NOW))
+  assert.throws(() => checkExpire(8.64e15 + 1, NOW)) // 超過 Date 能表示的範圍
   assert.throws(() => checkExpire(null, NOW))
 })

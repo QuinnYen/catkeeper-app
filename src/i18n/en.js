@@ -1217,7 +1217,7 @@ export default {
   'admin.err.invalid.count': 'Quantity must be an integer from 1 to 50',
   'admin.err.invalid.maxUses': 'Uses per code must be an integer from 1 to 1000',
   'admin.err.invalid.note': 'Note is limited to 30 characters',
-  'admin.err.invalid.expire': 'Expiry must be in the future and within two years',
+  'admin.err.invalid.expire': 'Expiry must be a future date',
   'admin.err.invalid.code': 'Invalid invite code format',
   'admin.err.invalid.uid': 'Invalid user or plan',
   'plan.role.admin': 'Admin',

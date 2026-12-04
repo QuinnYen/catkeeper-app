@@ -1210,7 +1210,7 @@ export default {
   'admin.err.invalid.count': '數量必須是 1 到 50 的整數',
   'admin.err.invalid.maxUses': '每碼可用次數必須是 1 到 1000 的整數',
   'admin.err.invalid.note': '備註最多 30 字',
-  'admin.err.invalid.expire': '到期日必須是未來、且在兩年內',
+  'admin.err.invalid.expire': '到期日必須是未來的日期',
   'admin.err.invalid.code': '邀請碼格式不正確',
   'admin.err.invalid.uid': '使用者或權限不正確',
   'plan.role.admin': '管理員',
