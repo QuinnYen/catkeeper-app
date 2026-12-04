@@ -1,5 +1,6 @@
 import zhTW from '../i18n/zh-TW.js'
 import { translate } from '../i18n/core.js'
+import { sumByBudgetCategory } from './budget.js'
 
 // 預設用中文，讓不傳 t 的呼叫與測試維持原本輸出
 const zhT = (key, params) => translate({ 'zh-TW': zhTW }, 'zh-TW', key, params)
@@ -309,7 +310,7 @@ export const realIncomes = (incomeDocs) => incomeDocs.filter(d => !(typeof d.dat
 
 /**
  * 從所有支出（+ 結清紀錄、收入）重算群組彙總欄位：
- * totalAmount、totalExpenses、memberBalances、memberExpenseCounts、totalIncome、incomeCount
+ * totalAmount、totalExpenses、memberBalances、memberExpenseCounts、totalIncome、incomeCount、categoryTotals
  * totalAmount 維持純支出；收入另計於 totalIncome／incomeCount
  */
 export const computeGroupAggregates = (memberUids, expenseDocs, settlementDocs = [], incomeDocs = []) => ({
@@ -319,4 +320,5 @@ export const computeGroupAggregates = (memberUids, expenseDocs, settlementDocs =
   memberExpenseCounts: computeMemberExpenseCounts(expenseDocs),
   totalIncome: realIncomes(incomeDocs).reduce((sum, d) => sum + (typeof d.data === 'function' ? d.data() : d).amount, 0),
   incomeCount: realIncomes(incomeDocs).length,
+  categoryTotals: sumByBudgetCategory(expenseDocs), // 各內建支出分類的加總（分類預算用），與收入、贊助無關
 })

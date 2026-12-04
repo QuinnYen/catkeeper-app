@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeBudgetStatus } from './budget.js'
+import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList } from './budget.js'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
 
@@ -89,4 +89,58 @@ test('replace 為負：把收入改小使淨額上升', () => {
   const s = computeBudgetStatus(budget, { totalAmount: 1000, totalIncome: 200 }, { replace: -200, delta: -50 })
   assert.equal(s.spent, 950)
   assert.equal(s.level, 'warn')
+})
+
+// ── 分類預算 ──
+const catBudget = { amount: 5000, period: { type: 'trip' }, byCategory: { food: 1000, lodging: 2000 } }
+
+test('BUDGET_CATEGORIES：7 個內建支出分類加 other', () => {
+  assert.deepEqual(BUDGET_CATEGORIES, ['food', 'transport', 'lodging', 'shopping', 'entertainment', 'daily', 'medical', 'other'])
+})
+
+test('sumByBudgetCategory：依分類加總、空分類歸 other、自訂分類不計、取到分', () => {
+  const r = sumByBudgetCategory([
+    { amount: 0.1, category: 'food' },
+    { amount: 0.2, category: 'food' },
+    { amount: 40 },
+    { amount: 30, category: '' },
+    { amount: 70, category: '伴手禮' },
+  ])
+  assert.deepEqual(r, { food: 0.3, other: 70 })
+})
+
+test('sumByBudgetCategory：吃 Firestore 文件（有 data()）也行；沒有帳目回空物件', () => {
+  assert.deepEqual(sumByBudgetCategory([{ data: () => ({ amount: 10, category: 'daily' }) }]), { daily: 10 })
+  assert.deepEqual(sumByBudgetCategory([]), {})
+})
+
+test('categoryBudgetStatus：沒有 byCategory、沒有該分類上限、非可設分類都回 null', () => {
+  assert.equal(categoryBudgetStatus(budget, { food: 500 }, 'food'), null)
+  assert.equal(categoryBudgetStatus(undefined, { food: 500 }, 'food'), null)
+  assert.equal(categoryBudgetStatus(catBudget, { transport: 500 }, 'transport'), null)
+  assert.equal(categoryBudgetStatus(catBudget, { food: 500 }, '伴手禮'), null)
+  assert.equal(categoryBudgetStatus(catBudget, { food: 500 }, undefined), null)
+})
+
+test('categoryBudgetStatus：用該分類已用除以上限，不受總預算影響', () => {
+  const s = categoryBudgetStatus(catBudget, { food: 500 }, 'food')
+  assert.deepEqual(s, { amount: 1000, spent: 500, remaining: 500, ratio: 0.5, level: 'ok', periodType: 'trip' })
+})
+
+test('categoryBudgetStatus：delta 與 replace；80% 警告、100% 超支', () => {
+  assert.equal(categoryBudgetStatus(catBudget, { food: 700 }, 'food', { delta: 100 }).level, 'warn')
+  assert.equal(categoryBudgetStatus(catBudget, { food: 700 }, 'food', { delta: 300 }).level, 'over')
+  // 編輯：原帳目 300 換成 100 → 700 - 300 + 100
+  assert.equal(categoryBudgetStatus(catBudget, { food: 700 }, 'food', { delta: 100, replace: 300 }).spent, 500)
+})
+
+test('categoryBudgetStatus：還沒有 categoryTotals 當 0', () => {
+  assert.equal(categoryBudgetStatus(catBudget, undefined, 'food', { delta: 200 }).spent, 200)
+})
+
+test('categoryBudgetList：只列有上限的分類，依分類順序', () => {
+  const list = categoryBudgetList({ ...catBudget, byCategory: { lodging: 2000, food: 1000 } }, { food: 900, lodging: 2500 })
+  assert.deepEqual(list.map((x) => [x.category, x.level]), [['food', 'warn'], ['lodging', 'over']])
+  assert.deepEqual(categoryBudgetList(budget, {}), [])
+  assert.deepEqual(categoryBudgetList(undefined, {}), [])
 })

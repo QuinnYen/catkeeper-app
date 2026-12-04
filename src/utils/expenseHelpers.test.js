@@ -178,7 +178,7 @@ const aggSettlements = [{ from: 'b', to: 'a', amount: 50 }]
 
 test('computeGroupAggregates：空群組全為 0', () => {
   assert.deepEqual(computeGroupAggregates(['a', 'b'], []), {
-    totalAmount: 0, totalExpenses: 0, memberBalances: { a: 0, b: 0 }, memberExpenseCounts: {}, totalIncome: 0, incomeCount: 0,
+    totalAmount: 0, totalExpenses: 0, memberBalances: { a: 0, b: 0 }, memberExpenseCounts: {}, totalIncome: 0, incomeCount: 0, categoryTotals: {},
   })
 })
 
@@ -468,4 +468,17 @@ test('computeItemSplits／validateItems：折扣無法整除時尾差不丟失�
   assert.equal(Math.round(sumValues(r.splits) * 100), 29990)
   assert.equal(validateItems([{ name: 'a', amount: 10, uids: ['a'] }, { name: 'b', amount: 100, uids: ['b'] }], { amount: -30, mode: 'equal' }), 'fee')
   assert.equal(validateItems([{ name: 'a', amount: 10, uids: ['a'] }, { name: 'b', amount: 100, uids: ['b'] }], { amount: -30, mode: 'proportional' }), null)
+})
+
+test('computeGroupAggregates：categoryTotals 依分類加總，自訂分類不計，收入與贊助無關', () => {
+  const expenses = [
+    { amount: 300, category: 'food', payments: { a: 300 }, splits: { a: 300 } },
+    { amount: 100.5, category: 'food', payments: { a: 100.5 }, splits: { a: 100.5 } },
+    { amount: 50, payments: { a: 50 }, splits: { a: 50 } },
+    { amount: 70, category: '伴手禮', payments: { a: 70 }, splits: { a: 70 } },
+  ]
+  const incomes = [{ amount: 999, category: 'refund', payments: {}, splits: {} }, { amount: 5, isSponsorship: true, category: 'sponsorship', payments: {}, splits: {} }]
+  const r = computeGroupAggregates(['a'], expenses, [], incomes)
+  assert.deepEqual(r.categoryTotals, { food: 400.5, other: 50 })
+  assert.equal(r.totalAmount, 520.5) // 總額仍含自訂分類
 })

@@ -1,5 +1,7 @@
-// 群組預算（第一版只有整個群組的總預算，period.type = 'trip'）
-// 預算與彙總都是群組基準幣；淨額 = 支出 − 收入
+// 群組預算：總預算（period.type = 'trip'）加上選填的分類上限 byCategory
+// 預算與彙總都是群組基準幣；總預算用淨額 = 支出 − 收入，分類上限只算該分類的支出（不扣收入）
+import { EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.js'
+import { normalizeCategory } from '../i18n/codes.js'
 
 export const WARN_RATIO = 0.8
 export const OVER_RATIO = 1
@@ -27,3 +29,42 @@ export const computeBudgetStatus = (budget, totals, { delta = 0, replace = 0 } =
     periodType: budget.period?.type ?? 'trip',
   }
 }
+
+// 可以設上限的分類：表單的內建支出分類加上 'other'（空白與舊資料的歸屬）。自訂分類只計入總預算。
+// firestore.rules 的 validBudget() 有同一份白名單，改這份清單時兩邊要一起改
+export const BUDGET_CATEGORIES = EDIT_EXPENSE_CATEGORIES
+
+const isBudgetCategory = (category) => BUDGET_CATEGORIES.includes(category)
+
+/**
+ * 各分類的支出加總（群組彙總欄位 categoryTotals 與統計頁預算分頁共用）
+ * expenseDocs 可以是 Firestore 文件（有 data()）或一般物件；自訂分類不計；結果取到分
+ */
+export const sumByBudgetCategory = (expenseDocs) => {
+  const totals = {}
+  for (const d of expenseDocs) {
+    const e = typeof d.data === 'function' ? d.data() : d
+    const category = normalizeCategory(e.category)
+    if (!isBudgetCategory(category)) continue
+    totals[category] = (totals[category] ?? 0) + (e.amount ?? 0)
+  }
+  for (const key of Object.keys(totals)) totals[key] = round2(totals[key])
+  return totals
+}
+
+/**
+ * 單一分類的預算狀況；該分類沒有上限（或不是可設上限的分類）回傳 null
+ * categoryTotals：各分類目前已用；delta／replace 的意義同 computeBudgetStatus（這裡只算支出，不扣收入）
+ */
+export const categoryBudgetStatus = (budget, categoryTotals, category, { delta = 0, replace = 0 } = {}) => {
+  if (!isBudgetCategory(category)) return null
+  const limit = budget?.byCategory?.[category]
+  return computeBudgetStatus({ amount: limit, period: budget?.period }, { totalAmount: categoryTotals?.[category] ?? 0 }, { delta, replace })
+}
+
+/** 有設上限的分類與其狀況，依 BUDGET_CATEGORIES 順序；沒有 byCategory 回傳空陣列 */
+export const categoryBudgetList = (budget, spentByCategory) =>
+  BUDGET_CATEGORIES.flatMap((category) => {
+    const status = categoryBudgetStatus(budget, spentByCategory, category)
+    return status ? [{ category, ...status }] : []
+  })
