@@ -31,7 +31,12 @@ const PortalPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
-      <UserHeader right={<img src="/icon-192.png" alt={t('app.title')} width={36} height={36} style={{ borderRadius: 8, flexShrink: 0, display: 'block' }} />} />
+      <UserHeader right={(
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0, color: 'var(--cs-rc-head-text)' }}>
+          <img src="/icon-192.png" alt={t('app.title')} width={32} height={32} style={{ borderRadius: 7, display: 'block' }} />
+          <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('tab.home')}</span>
+        </div>
+      )} />
 
       <div className="cs-body" style={{ padding: 16, flex: 1 }}>
         <div className="cs-tickets">

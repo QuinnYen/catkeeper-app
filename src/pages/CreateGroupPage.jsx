@@ -6,8 +6,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
-import TabBar from '../components/TabBar'
-import StickyFooter from '../components/StickyFooter'
+import SplitTabBar from '../components/SplitTabBar'
 import Avatar from '../components/Avatar'
 import { getCurrency, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from '../components/CurrencySelect'
@@ -59,7 +58,7 @@ const CreateGroupPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 80 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
 
       {/* Header */}
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
@@ -146,23 +145,8 @@ const CreateGroupPage = () => {
             </div>
           </div>
         </div>
-
-        {/* 建立按鈕：固定在底部導覽列上方，捲動時一直可見 */}
-        <StickyFooter>
-          <button
-            onClick={handleCreate}
-            disabled={!name.trim() || loading}
-            style={{
-              width: '100%', padding: '15px 0', borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 500, cursor: name.trim() && !loading ? 'pointer' : 'not-allowed', transition: 'all 0.15s',
-              background: name.trim() && !loading ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)',
-              color: 'var(--cs-rc-stamp-text)',
-            }}
-          >
-            {loading ? t('cg.creating') : t('cg.create')}
-          </button>
-        </StickyFooter>
       </div>
-      <TabBar />
+      <SplitTabBar active="create" createAction={{ onClick: handleCreate, disabled: !name.trim() || loading }} />
     </div>
   )
 }
