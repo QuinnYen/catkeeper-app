@@ -1,4 +1,4 @@
-// /group/:id/edit — 群組設定：改名稱、圖示與封面、預算，以及退出、封存或刪除群組（成員管理在 MembersPage）。
+// /group/:id/edit — 群組設定（建立者有「基本」「預算」兩個分頁，其他成員只有基本）：改名稱、圖示與封面、預算與分類預算，以及退出、封存或刪除群組（成員管理在 MembersPage）。
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
@@ -12,11 +12,22 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import GroupIconPicker from '../components/GroupIconPicker'
 import { deleteGroup } from '../utils/deleteGroup'
+import { recomputeGroupAggregates } from '../utils/groupAggregates'
+import { BUDGET_CATEGORIES, categoryLimitsFromInputs, sameCategoryLimits } from '../utils/budget'
+import { categoryLabel } from '../i18n/codes'
 import { detachFromGroups } from '../utils/deleteMyData'
 import { ROUTES } from '../routes'
 
+const tabButton = (active) => ({
+  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
+  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
+})
+
 // 裁圖元件（含 react-easy-crop）選了圖片才需要
 const CropModal = lazy(() => import('../components/CropModal'))
+
+// byCategory → 輸入框字串
+const limitsToInputs = (byCategory) => Object.fromEntries(Object.entries(byCategory ?? {}).map(([k, v]) => [k, String(v)]))
 
 const EditGroupPage = () => {
   const { id } = useParams()
@@ -35,6 +46,8 @@ const EditGroupPage = () => {
   const [leaving, setLeaving] = useState(false)
   const [budgetInput, setBudgetInput] = useState('')
   const [budgetSaving, setBudgetSaving] = useState(false)
+  const [catInputs, setCatInputs] = useState({}) // 各分類上限的輸入框：{ 分類代碼: 字串 }
+  const [tab, setTab] = useState('basic') // 'basic' | 'budget'（只有建立者看得到分頁）
 
   useEffect(() => {
     const fetch = async () => {
@@ -44,6 +57,7 @@ const EditGroupPage = () => {
         setGroup(data)
         setName(data.name)
         setBudgetInput(data.budget?.amount ? String(data.budget.amount) : '')
+        setCatInputs(limitsToInputs(data.budget?.byCategory))
       }
     }
     fetch()
@@ -58,16 +72,27 @@ const EditGroupPage = () => {
     setSaving(false)
   }
 
-  // 群組預算（只有建立者能改，rules 也會擋）；單位為群組基準幣，第一版只有整個群組（trip）
+  // 群組預算（只有建立者能改，rules 也會擋）；單位為群組基準幣。總預算必填，各分類上限選填（只有內建支出分類）
   const handleSaveBudget = async () => {
     const amount = parseFloat(budgetInput)
     if (!(amount > 0) || budgetSaving) return
     setBudgetSaving(true)
     try {
-      const budget = { amount, period: { type: 'trip' } }
+      const byCategory = categoryLimitsFromInputs(catInputs)
+      const hasCategories = Object.keys(byCategory).length > 0
+      const budget = { amount, period: { type: 'trip' }, ...(hasCategories && { byCategory }) }
       await updateDoc(doc(db, 'groups', id), { budget })
       setGroup(prev => ({ ...prev, budget }))
       setBudgetInput(String(amount))
+      setCatInputs(limitsToInputs(byCategory))
+      // 補齊（或更新）各分類已用的彙總欄位：舊群組沒有 categoryTotals，記帳提示要靠它。失敗不影響預算已儲存
+      if (hasCategories) {
+        try {
+          await recomputeGroupAggregates(id, group.members)
+        } catch (error) {
+          console.error('Failed to recompute category totals', error)
+        }
+      }
     } catch (error) {
       console.error('Failed to save budget', error)
       alert(t('eg.budgetFailed'))
@@ -82,6 +107,7 @@ const EditGroupPage = () => {
       await updateDoc(doc(db, 'groups', id), { budget: deleteField() })
       setGroup(prev => ({ ...prev, budget: undefined }))
       setBudgetInput('')
+      setCatInputs({})
     } catch (error) {
       console.error('Failed to clear budget', error)
       alert(t('eg.budgetFailed'))
@@ -238,45 +264,156 @@ const EditGroupPage = () => {
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-        {/* 群組名稱 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
-            <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
+        {/* 分頁（只有建立者；其他成員沒有預算可設，維持單頁）。兩個面板都保持掛載、只切換顯示，切換時輸入的內容不會消失 */}
+        {isCreator && (
+          <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
+            {['basic', 'budget'].map((key) => (
+              <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+                {t(`eg.tab.${key}`)}
+              </button>
+            ))}
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              maxLength={20}
-              aria-required="true"
-              style={{ flex: 1, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+        )}
+
+        <div role="tabpanel" id="eg-panel-basic" style={{ display: !isCreator || tab === 'basic' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+
+          {/* 群組名稱 */}
+          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
+              <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                maxLength={20}
+                aria-required="true"
+                style={{ flex: 1, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+              />
+              <button
+                onClick={handleSaveName}
+                disabled={saving || !name.trim() || name.trim() === group.name}
+                style={{
+                  padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0,
+                  background: saving || !name.trim() || name.trim() === group.name ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)',
+                  color: 'var(--cs-rc-stamp-text)',
+                }}
+              >
+                {saving ? t('eg.saving') : t('common.save')}
+              </button>
+            </div>
+          </div>
+
+          {/* 母國貨幣（明細頁參考用） */}
+          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('cg.homeCurrency')}</div>
+            <CurrencySelect
+              value={group.homeCurrency || ''}
+              onChange={handleChangeHomeCurrency}
+              exclude={[group.baseCurrency || 'TWD']}
+              pinned={PINNED_CURRENCIES}
+              noneLabel={t('cg.homeCurrencyNone')}
             />
+            <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('cg.homeCurrencyHint')}</div>
+          </div>
+
+          {/* 群組圖示 */}
+          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('eg.icon')}</div>
+            <GroupIconPicker
+              icon={group.icon}
+              color={group.iconColor}
+              onChange={handleChangeIcon}
+              disabled={iconSaving}
+            />
+          </div>
+
+          {/* 群組封面 */}
+          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('eg.cover')}</div>
+            <div style={{ fontSize: 13, color: 'var(--cs-text)', marginBottom: 10 }}>
+              {coverSaving ? t('common.processing') : group.coverUrl ? t('eg.coverSet') : t('eg.coverNone')}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <label style={{
+                flex: 1, textAlign: 'center', padding: '10px 0', borderRadius: 6, fontSize: 13, fontWeight: 500,
+                background: coverSaving ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', cursor: coverSaving ? 'not-allowed' : 'pointer',
+              }}>
+                {group.coverUrl ? t('eg.coverChange') : t('eg.coverChoose')}
+                <input type="file" accept="image/*" onChange={handleCoverFile} disabled={coverSaving} style={{ display: 'none' }} />
+              </label>
+              {group.coverUrl && (
+                <button
+                  onClick={handleRemoveCover}
+                  disabled={coverSaving}
+                  style={{ padding: '10px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, cursor: coverSaving ? 'not-allowed' : 'pointer' }}
+                >
+                  {t('eg.remove')}
+                </button>
+              )}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.coverHint')}</div>
+          </div>
+
+          {/* 退出群組（非建立者；訪客退出等於刪掉這個名字，不開放） */}
+          {!isCreator && !user?.guest && (
             <button
-              onClick={handleSaveName}
-              disabled={saving || !name.trim() || name.trim() === group.name}
+              onClick={handleLeaveGroup}
+              disabled={leaving}
               style={{
-                padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0,
-                background: saving || !name.trim() || name.trim() === group.name ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)',
-                color: 'var(--cs-rc-stamp-text)',
+                width: '100%', padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
+                color: leaving ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: leaving ? 'not-allowed' : 'pointer',
               }}
             >
-              {saving ? t('eg.saving') : t('common.save')}
+              {leaving ? t('eg.leaving') : t('eg.leave')}
             </button>
-          </div>
+          )}
+
+          {/* 封存 / 刪除群組（建立者） */}
+          {isCreator && (
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                onClick={handleArchiveToggle}
+                disabled={archiving}
+                style={{
+                  flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)',
+                  color: archiving ? 'var(--cs-text-sub)' : 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500, cursor: archiving ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {archiving ? t('common.processing') : group.archived ? t('eg.unarchive') : t('eg.archive')}
+              </button>
+              <button
+                onClick={handleDeleteGroup}
+                disabled={deleting}
+                style={{
+                  flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
+                  color: deleting ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deleting ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {deleting ? t('home.menu.deleting') : t('common.delete')}
+              </button>
+            </div>
+          )}
+
         </div>
 
-        {/* 預算（建立者） */}
+        {/* 預算分頁（建立者）：總預算 + 各分類預算，一次儲存 */}
         {isCreator && (() => {
           const budgetNum = parseFloat(budgetInput)
-          const canSaveBudget = !budgetSaving && budgetNum > 0 && budgetNum !== group.budget?.amount
+          const limits = categoryLimitsFromInputs(catInputs)
+          const limitsSum = Object.values(limits).reduce((a, b) => a + b, 0)
+          const unchanged = budgetNum === group.budget?.amount && sameCategoryLimits(limits, group.budget?.byCategory)
+          const canSaveBudget = !budgetSaving && budgetNum > 0 && !unchanged
+          const symbol = getCurrency(group.baseCurrency).symbol
+          const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
           return (
-            <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.budget')}<RequiredMark /></div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 12px', background: 'var(--cs-bg)' }}>
-                  <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{getCurrency(group.baseCurrency).symbol}</span>
+            <div role="tabpanel" id="eg-panel-budget" style={{ display: tab === 'budget' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+              <div style={card}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.budget')}<RequiredMark /></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 12px', background: 'var(--cs-bg)' }}>
+                  <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -284,15 +421,49 @@ const EditGroupPage = () => {
                     onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setBudgetInput(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && canSaveBudget && handleSaveBudget()}
                     placeholder={t('eg.budgetPlaceholder')}
+                    aria-label={t('eg.budget')}
                     aria-required="true"
                     style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                   />
                 </div>
+                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.budgetHint')}</div>
+              </div>
+
+              <div style={card}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.catBudgetTitle')}</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: budgetNum > 0 ? 1 : 0.5 }}>
+                  {BUDGET_CATEGORIES.map((code) => (
+                    <div key={code} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <label htmlFor={`eg-cat-${code}`} style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--cs-text)' }}>{categoryLabel(code, t)}</label>
+                      <div style={{ width: 150, display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 10px', background: 'var(--cs-bg)' }}>
+                        <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
+                        <input
+                          id={`eg-cat-${code}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={catInputs[code] ?? ''}
+                          disabled={!(budgetNum > 0)}
+                          onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setCatInputs(prev => ({ ...prev, [code]: e.target.value }))}
+                          placeholder={t('eg.catBudgetPlaceholder')}
+                          style={{ flex: 1, minWidth: 0, border: 'none', padding: '8px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {!(budgetNum > 0) && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.catBudgetNeedTotal')}</div>}
+                {budgetNum > 0 && limitsSum > budgetNum && (
+                  <div role="status" style={{ fontSize: 11, color: 'var(--cs-warn)', marginTop: 8 }}>{t('eg.catBudgetOverTotal', { sum: `${symbol}\u00a0${limitsSum.toLocaleString()}` })}</div>
+                )}
+                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.catBudgetHint')}</div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={handleSaveBudget}
                   disabled={!canSaveBudget}
                   style={{
-                    padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, flexShrink: 0,
+                    flex: 1, padding: '12px 16px', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500,
                     cursor: canSaveBudget ? 'pointer' : 'not-allowed',
                     background: canSaveBudget ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)',
                   }}
@@ -303,107 +474,15 @@ const EditGroupPage = () => {
                   <button
                     onClick={handleClearBudget}
                     disabled={budgetSaving}
-                    style={{ padding: '10px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, flexShrink: 0, cursor: budgetSaving ? 'not-allowed' : 'pointer' }}
+                    style={{ padding: '12px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, flexShrink: 0, cursor: budgetSaving ? 'not-allowed' : 'pointer' }}
                   >
                     {t('eg.budgetClear')}
                   </button>
                 )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.budgetHint')}</div>
             </div>
           )
         })()}
-
-        {/* 母國貨幣（明細頁參考用） */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('cg.homeCurrency')}</div>
-          <CurrencySelect
-            value={group.homeCurrency || ''}
-            onChange={handleChangeHomeCurrency}
-            exclude={[group.baseCurrency || 'TWD']}
-            pinned={PINNED_CURRENCIES}
-            noneLabel={t('cg.homeCurrencyNone')}
-          />
-          <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('cg.homeCurrencyHint')}</div>
-        </div>
-
-        {/* 群組圖示 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('eg.icon')}</div>
-          <GroupIconPicker
-            icon={group.icon}
-            color={group.iconColor}
-            onChange={handleChangeIcon}
-            disabled={iconSaving}
-          />
-        </div>
-
-        {/* 群組封面 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('eg.cover')}</div>
-          <div style={{ fontSize: 13, color: 'var(--cs-text)', marginBottom: 10 }}>
-            {coverSaving ? t('common.processing') : group.coverUrl ? t('eg.coverSet') : t('eg.coverNone')}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <label style={{
-              flex: 1, textAlign: 'center', padding: '10px 0', borderRadius: 6, fontSize: 13, fontWeight: 500,
-              background: coverSaving ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', cursor: coverSaving ? 'not-allowed' : 'pointer',
-            }}>
-              {group.coverUrl ? t('eg.coverChange') : t('eg.coverChoose')}
-              <input type="file" accept="image/*" onChange={handleCoverFile} disabled={coverSaving} style={{ display: 'none' }} />
-            </label>
-            {group.coverUrl && (
-              <button
-                onClick={handleRemoveCover}
-                disabled={coverSaving}
-                style={{ padding: '10px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, cursor: coverSaving ? 'not-allowed' : 'pointer' }}
-              >
-                {t('eg.remove')}
-              </button>
-            )}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.coverHint')}</div>
-        </div>
-
-        {/* 退出群組（非建立者；訪客退出等於刪掉這個名字，不開放） */}
-        {!isCreator && !user?.guest && (
-          <button
-            onClick={handleLeaveGroup}
-            disabled={leaving}
-            style={{
-              width: '100%', padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
-              color: leaving ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: leaving ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {leaving ? t('eg.leaving') : t('eg.leave')}
-          </button>
-        )}
-
-        {/* 封存 / 刪除群組（建立者） */}
-        {isCreator && (
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button
-              onClick={handleArchiveToggle}
-              disabled={archiving}
-              style={{
-                flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)',
-                color: archiving ? 'var(--cs-text-sub)' : 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500, cursor: archiving ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {archiving ? t('common.processing') : group.archived ? t('eg.unarchive') : t('eg.archive')}
-            </button>
-            <button
-              onClick={handleDeleteGroup}
-              disabled={deleting}
-              style={{
-                flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
-                color: deleting ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deleting ? 'not-allowed' : 'pointer',
-              }}
-            >
-              {deleting ? t('home.menu.deleting') : t('common.delete')}
-            </button>
-          </div>
-        )}
 
       </div>
 

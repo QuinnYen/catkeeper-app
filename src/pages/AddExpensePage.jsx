@@ -13,7 +13,7 @@ import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, valida
 import { getCurrency, fetchExchangeRate } from '../config/currencies'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES } from '../config/expenseForm'
 import { useI18n } from '../i18n/I18nProvider'
-import { computeBudgetStatus } from '../utils/budget'
+import { computeBudgetStatus, budgetCategoryOf } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
@@ -247,9 +247,12 @@ const AddExpensePage = () => {
       Object.keys(baseSplits).forEach(uid => {
         countDelta[`memberExpenseCounts.${uid}`] = increment(1)
       })
+      // 分類預算用的各分類加總：內建分類才記（自訂分類只計入總額）；dot-path 的鍵是固定的分類代碼，rules 只收這份清單
+      const budgetCategory = budgetCategoryOf(category)
       batch.update(doc(db, 'groups', id), {
         totalAmount: increment(baseAmount),
         totalExpenses: increment(1),
+        ...(budgetCategory && { [`categoryTotals.${budgetCategory}`]: increment(baseAmount) }),
         ...balanceDelta,
         ...countDelta,
       })

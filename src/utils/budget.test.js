@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList } from './budget.js'
+import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits } from './budget.js'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
 
@@ -152,4 +152,25 @@ test('firestore.rules 的分類白名單與 BUDGET_CATEGORIES 一致（改清單
   assert.deepEqual([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1]), BUDGET_CATEGORIES)
   // 逐項驗證分類上限的呼叫也要涵蓋每個分類
   for (const c of BUDGET_CATEGORIES) assert.ok(rules.includes(`validCatLimit(d.budget.byCategory, '${c}')`), c)
+})
+
+test('budgetCategoryOf：內建分類回代碼、空白歸 other、自訂與收入分類回 null', () => {
+  assert.equal(budgetCategoryOf('food'), 'food')
+  assert.equal(budgetCategoryOf(''), 'other')
+  assert.equal(budgetCategoryOf(undefined), 'other')
+  assert.equal(budgetCategoryOf('伴手禮'), null)
+  assert.equal(budgetCategoryOf('refund'), null)
+})
+
+test('categoryLimitsFromInputs：只留正數，空白、0、亂填、不在清單的鍵都略過', () => {
+  assert.deepEqual(categoryLimitsFromInputs({ food: '1000', transport: '', lodging: '0', shopping: 'abc', daily: '12.345', refund: '5', 伴手禮: '9' }), { food: 1000, daily: 12.35 })
+  assert.deepEqual(categoryLimitsFromInputs({}), {})
+  assert.deepEqual(categoryLimitsFromInputs(undefined), {})
+})
+
+test('sameCategoryLimits：undefined 與空物件相同，內容不同就不同', () => {
+  assert.equal(sameCategoryLimits(undefined, {}), true)
+  assert.equal(sameCategoryLimits({ food: 1 }, { food: 1 }), true)
+  assert.equal(sameCategoryLimits({ food: 1 }, { food: 2 }), false)
+  assert.equal(sameCategoryLimits({ food: 1 }, undefined), false)
 })

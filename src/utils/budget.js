@@ -36,6 +36,12 @@ export const BUDGET_CATEGORIES = EDIT_EXPENSE_CATEGORIES
 
 const isBudgetCategory = (category) => BUDGET_CATEGORIES.includes(category)
 
+/** 帳目的分類算哪個預算分類：空白歸 other；自訂分類回傳 null（只計入總預算） */
+export const budgetCategoryOf = (rawCategory) => {
+  const category = normalizeCategory(rawCategory)
+  return isBudgetCategory(category) ? category : null
+}
+
 /**
  * 各分類的支出加總（群組彙總欄位 categoryTotals 與統計頁預算分頁共用）
  * expenseDocs 可以是 Firestore 文件（有 data()）或一般物件；自訂分類不計；結果取到分
@@ -68,3 +74,19 @@ export const categoryBudgetList = (budget, spentByCategory) =>
     const status = categoryBudgetStatus(budget, spentByCategory, category)
     return status ? [{ category, ...status }] : []
   })
+
+// ── 設定頁：輸入框字串 ↔ byCategory ──
+
+/** 輸入框內容（{ 分類: 字串 }）轉成 byCategory：只留可設上限的分類、正數；空白、0、亂填都略過，金額取到分 */
+export const categoryLimitsFromInputs = (inputs) => {
+  const limits = {}
+  for (const category of BUDGET_CATEGORIES) {
+    const n = round2(parseFloat(inputs?.[category]))
+    if (n > 0) limits[category] = n
+  }
+  return limits
+}
+
+/** 兩份 byCategory 是否相同（undefined 與空物件視為相同） */
+export const sameCategoryLimits = (a, b) =>
+  BUDGET_CATEGORIES.every((category) => (a?.[category] ?? 0) === (b?.[category] ?? 0))
