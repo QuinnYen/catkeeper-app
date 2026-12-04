@@ -44,7 +44,8 @@ const shrink = async (file) => {
   return imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1600, useWebWorker: true, fileType: 'image/jpeg' })
 }
 
-export const scanReceipt = async (file) => {
+/** lang：App 目前語言（zh-TW／en），雲端會把品項翻成這個語言 */
+export const scanReceipt = async (file, lang) => {
   if (!PARSE_RECEIPT_URL) throw new ReceiptScanError('unavailable')
   let data
   try {
@@ -63,7 +64,7 @@ export const scanReceipt = async (file) => {
         Authorization: `Bearer ${idToken}`,
         'X-Firebase-AppCheck': appCheckToken,
       },
-      body: JSON.stringify({ mimeType: 'image/jpeg', data }),
+      body: JSON.stringify({ mimeType: 'image/jpeg', data, lang }),
       signal: AbortSignal.timeout(60000),
     })
   } catch {

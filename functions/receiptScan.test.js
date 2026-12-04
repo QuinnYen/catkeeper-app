@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import {
   validateImageInput, sanitizeReceipt, parseGeminiResponse, callGemini, periodKeys, nextUsage, refundUsage,
-  consumeQuota, refundQuota, QuotaError, LIMITS, IMAGE_MAX_BYTES, RECEIPT_MODEL,
+  consumeQuota, refundQuota, QuotaError, buildReceiptPrompt, normalizeTargetLang, LIMITS, IMAGE_MAX_BYTES, RECEIPT_MODEL,
 } from './receiptScan.js'
 
 const b64 = (n) => Buffer.alloc(n, 1).toString('base64')
@@ -21,13 +21,13 @@ test('validateImageInput：型別、格式、大小', () => {
 
 test('sanitizeReceipt：正常資料整理成固定格式', () => {
   const r = sanitizeReceipt({
-    merchant: ' セブン ', date: '2019-10-01', currency: 'jpy',
-    items: [{ name: 'おにぎり', nameZh: '飯糰', quantity: 2, amount: 260 }, { name: 'クーポン', nameZh: '折價券', amount: -30 }],
+    merchant: ' セブン ', date: '2019-10-01', currency: 'jpy', category: 'food',
+    items: [{ name: 'おにぎり', nameLocal: '飯糰', quantity: 2, amount: 260 }, { name: 'クーポン', nameLocal: '折價券', amount: -30 }],
     subtotal: 230, tax: 18.499, serviceFee: null, total: 248,
   })
   assert.deepEqual(r, {
-    merchant: 'セブン', date: '2019-10-01', currency: 'JPY',
-    items: [{ name: 'おにぎり', nameZh: '飯糰', quantity: 2, amount: 260 }, { name: 'クーポン', nameZh: '折價券', quantity: 1, amount: -30 }],
+    merchant: 'セブン', date: '2019-10-01', currency: 'JPY', category: 'food',
+    items: [{ name: 'おにぎり', nameLocal: '飯糰', quantity: 2, amount: 260 }, { name: 'クーポン', nameLocal: '折價券', quantity: 1, amount: -30 }],
     subtotal: 230, tax: 18.5, serviceFee: null, total: 248,
   })
 })
@@ -41,13 +41,13 @@ test('sanitizeReceipt：壞資料被丟掉或截短，不丟錯', () => {
     merchant: 'm'.repeat(100), date: '2019/10/01', currency: 'TWDX',
     items: [
       { name: '', amount: 10 }, { name: '無金額' }, { name: '零元', amount: 0 }, { name: '文字', amount: '100' },
-      { name: '超大', amount: 1e12 }, { name: '無窮', amount: Infinity }, { name: 'x'.repeat(100), amount: 5, nameZh: 'y'.repeat(100), quantity: -3 },
+      { name: '超大', amount: 1e12 }, { name: '無窮', amount: Infinity }, { name: 'x'.repeat(100), amount: 5, nameLocal: 'y'.repeat(100), quantity: -3 },
     ],
     tax: -5, total: 'abc',
   })
   assert.equal(r.items.length, 1)
   assert.equal(r.items[0].name.length, 60)
-  assert.equal(r.items[0].nameZh.length, 30)
+  assert.equal(r.items[0].nameLocal.length, 30)
   assert.equal(r.items[0].quantity, 1)
   assert.equal(r.merchant.length, 40)
   assert.equal(r.date, null)
@@ -60,7 +60,7 @@ test('sanitizeReceipt：沒有中文翻譯時用原文；控制字元換成空�
   const r = sanitizeReceipt({ items: Array.from({ length: 80 }, (_, i) => ({ name: `a\u0000b${i}`, amount: 1 })) })
   assert.equal(r.items.length, 50)
   assert.equal(r.items[0].name, 'a b0')
-  assert.equal(r.items[0].nameZh, 'a b0')
+  assert.equal(r.items[0].nameLocal, 'a b0')
 })
 
 test('sanitizeReceipt：惡意文字只是字串，不會影響其他欄位', () => {
@@ -191,4 +191,17 @@ test('refundQuota：退還一次；db 出錯時不丟錯', async () => {
   assert.equal(db.store.get('aiUsage/u_a').dayCount, 0)
   assert.equal(db.store.get('aiUsage/global').dayCount, 0)
   await refundQuota(fakeDb({ failOn: true }), { uid: 'a', now: T }) // 不丟錯
+})
+
+test('sanitizeReceipt：類別不在清單內變 null；舊欄位 nameZh 仍可讀', () => {
+  const r = sanitizeReceipt({ category: 'hacker', items: [{ name: 'A', nameZh: '甲', amount: 1 }] })
+  assert.equal(r.category, null)
+  assert.equal(r.items[0].nameLocal, '甲')
+})
+
+test('buildReceiptPrompt：依語言指定翻譯目標，未知語言退回繁體中文', () => {
+  assert.match(buildReceiptPrompt('en'), /翻成English/)
+  assert.match(buildReceiptPrompt('xx'), /翻成繁體中文/)
+  assert.equal(normalizeTargetLang('__proto__'), 'zh-TW')
+  assert.match(buildReceiptPrompt('zh-TW'), /food、transport/)
 })

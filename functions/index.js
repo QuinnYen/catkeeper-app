@@ -717,7 +717,7 @@ export const parseReceipt = onRequest(
       throw new MergeError('app_check_invalid', 401)
     }
 
-    const { mimeType, data } = req.body || {}
+    const { mimeType, data, lang } = req.body || {}
     const invalid = validateImageInput({ mimeType, data })
     if (invalid) throw new MergeError(invalid, 400)
 
@@ -732,7 +732,7 @@ export const parseReceipt = onRequest(
 
     let result
     try {
-      result = await callGemini({ apiKey: GEMINI_API_KEY.value(), mimeType, data })
+      result = await callGemini({ apiKey: GEMINI_API_KEY.value(), mimeType, data, lang })
     } catch (e) {
       console.error('parseReceipt upstream error', e?.message)
       await refundQuota(db, { uid: caller.uid })

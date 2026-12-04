@@ -731,6 +731,7 @@ export default {
   'items.scan.field.title': 'item name',
   'items.scan.field.expenseDate': 'date',
   'items.scan.field.currency': 'currency',
+  'items.scan.field.category': 'category',
   'items.scan.loading': 'Reading receipt…',
   'items.scan.hint': 'Take or pick a receipt photo to fill in items, tax, shop name, date and currency. The photo is only used for reading and is not stored.',
   'items.scan.confirmReplace': 'This will replace the items and tax/service charge you have entered. Continue?',

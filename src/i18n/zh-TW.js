@@ -726,6 +726,7 @@ export default {
   'items.scan.field.title': '項目名稱',
   'items.scan.field.expenseDate': '日期',
   'items.scan.field.currency': '幣別',
+  'items.scan.field.category': '類別',
   'items.scan.loading': '辨識中…',
   'items.scan.hint': '拍照或選擇收據圖片，自動填入品項、稅金、店名、日期與幣別。照片只用於辨識，不會儲存。',
   'items.scan.confirmReplace': '會用辨識結果取代目前已填的品項與稅服務費，確定嗎？',

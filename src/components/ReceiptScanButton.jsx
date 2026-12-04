@@ -10,7 +10,7 @@ import { receiptToForm } from '../utils/receiptImport'
 import { ITEMS_MAX, makeItem } from '../utils/expenseHelpers'
 
 const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMode, memberUids, currency, onScanFields, onImported, wrapStyle = { marginBottom: 12 } }) => {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { user } = useApp()
   const fileRef = useRef(null)
   const [scanning, setScanning] = useState(false)
@@ -25,7 +25,7 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
     setScanError('')
     setScanning(true)
     try {
-      const { receipt, remaining } = await scanReceipt(file)
+      const { receipt, remaining } = await scanReceipt(file, lang)
       const form = receiptToForm(receipt)
       if (form.items.length === 0) { setScanError('unreadable'); return }
       const hasContent = items.some(it => it.name.trim() || it.amount) || !!feeAmount
@@ -34,7 +34,7 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
       setFeeAmount(form.feeAmount)
       setFeeMode('proportional')
       // 先填上方欄位（店名、日期、幣別），回傳實際填了哪些
-      const filled = onScanFields?.({ merchant: form.merchant, date: form.date, currency: form.currency }) ?? []
+      const filled = onScanFields?.({ merchant: form.merchant, date: form.date, currency: form.currency, category: form.category }) ?? []
       const notes = []
       if (filled.length > 0) notes.push(t('items.scan.filled', { fields: filled.map(k => t(`items.scan.field.${k}`)).join(t('items.scan.sep')) }))
       if (form.currency && form.currency !== currency && !filled.includes('currency')) notes.push(t('items.scan.currencyDiff', { detected: form.currency, current: currency }))

@@ -173,10 +173,12 @@ const ExpenseForm = ({
     const plan = planScanFields(detected, {
       title, expenseDate, currency, supportedCurrencies: CURRENCIES.map(c => c.code),
       today: nowStr().slice(0, 10), overwriteDateCurrency: scanOverwriteDateCurrency,
+      category, categories: DEFAULT_CATEGORIES, customCategory: isEditingCategory,
     })
     if (plan.title !== undefined) setTitle(plan.title)
     if (plan.expenseDate !== undefined) setExpenseDate(plan.expenseDate)
     if (plan.currency !== undefined) setCurrency(plan.currency)
+    if (plan.category !== undefined) setCategory(plan.category)
     return Object.keys(plan)
   }
   const isItems = splitType === 'items'

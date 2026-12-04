@@ -5,7 +5,7 @@ import { receiptToForm, planScanFields } from './receiptImport.js'
 const base = { merchant: 'X', date: null, currency: 'JPY', subtotal: null, tax: null, serviceFee: null }
 
 test('優先使用中文翻譯，稅與服務費合併成 feeAmount', () => {
-  const r = receiptToForm({ ...base, items: [{ name: 'Onigiri', nameZh: '飯糰', amount: 150 }, { name: 'Tea', nameZh: '', amount: 130 }], tax: 22, serviceFee: 5, total: 307 })
+  const r = receiptToForm({ ...base, items: [{ name: 'Onigiri', nameLocal: '飯糰', amount: 150 }, { name: 'Tea', nameZh: '', amount: 130 }], tax: 22, serviceFee: 5, total: 307 })
   assert.deepEqual(r.items, [{ name: '飯糰', amount: '150' }, { name: 'Tea', amount: '130' }])
   assert.equal(r.feeAmount, '27')
   assert.equal(r.mismatch, false)
@@ -58,4 +58,19 @@ test('planScanFields：未來日期、同一天、不支援的幣別都不改', 
 test('planScanFields：overwriteDateCurrency 為 false（編輯）時只填空白標題', () => {
   const plan = planScanFields({ merchant: 'A', date: '2026-12-01', currency: 'JPY' }, { ...ctx, overwriteDateCurrency: false })
   assert.deepEqual(plan, { title: 'A' })
+})
+
+test('receiptToForm：舊欄位 nameZh 仍可讀；回傳辨識出的類別', () => {
+  const r = receiptToForm({ ...base, category: 'food', items: [{ name: 'X', nameZh: '甲', amount: 5 }], total: 5 })
+  assert.equal(r.items[0].name, '甲')
+  assert.equal(r.category, 'food')
+})
+
+test('planScanFields：類別只在清單內、與目前不同、非自訂時填入；編輯不動', () => {
+  const c = { ...ctx, category: 'food', categories: ['food', 'transport'] }
+  assert.equal(planScanFields({ category: 'transport' }, c).category, 'transport')
+  assert.equal(planScanFields({ category: 'food' }, c).category, undefined)
+  assert.equal(planScanFields({ category: 'medical' }, c).category, undefined)
+  assert.equal(planScanFields({ category: 'transport' }, { ...c, customCategory: true }).category, undefined)
+  assert.equal(planScanFields({ category: 'transport' }, { ...c, overwriteDateCurrency: false }).category, undefined)
 })

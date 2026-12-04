@@ -5,10 +5,11 @@ import { ITEMS_MAX, ITEM_NAME_MAX } from './expenseHelpers.js'
  * 辨識出的店名、日期、幣別要填到表單上方欄位時的決策（純函式，方便測試）。
  * - 項目名稱：只在目前是空白時填店名（截到 maxTitle 字），不蓋掉使用者輸入
  * - 日期：只在 overwriteDateCurrency 且收據日期有效、不是未來時才換；保留原本的時間部分
+ * - 類別：只在 overwriteDateCurrency、不是自訂類別、辨識出的類別在清單內且與目前不同時才換
  * - 幣別：只在 overwriteDateCurrency、收據幣別在支援清單且與目前不同時才切換
  * 回傳要設定的值（沒有要改的欄位就沒有該 key）。
  */
-export const planScanFields = ({ merchant, date, currency: detected }, { title, expenseDate, currency, supportedCurrencies, today, maxTitle = 20, overwriteDateCurrency = true }) => {
+export const planScanFields = ({ merchant, date, currency: detected, category: detectedCategory }, { title, expenseDate, currency, supportedCurrencies, today, maxTitle = 20, overwriteDateCurrency = true, category, categories = [], customCategory = false }) => {
   const plan = {}
   const name = (merchant || '').trim()
   if (name && !(title || '').trim()) plan.title = name.slice(0, maxTitle)
@@ -17,6 +18,8 @@ export const planScanFields = ({ merchant, date, currency: detected }, { title, 
       plan.expenseDate = `${date}${(expenseDate || '').slice(10)}`
     }
     if (detected && detected !== currency && supportedCurrencies.includes(detected)) plan.currency = detected
+    // 類別：使用者正在輸入自訂類別時不動；編輯舊帳（overwriteDateCurrency 為 false）也不動
+    if (!customCategory && detectedCategory && detectedCategory !== category && categories.includes(detectedCategory)) plan.category = detectedCategory
   }
   return plan
 }
@@ -25,7 +28,7 @@ const cents = (v) => Math.round((Number(v) || 0) * 100)
 
 /**
  * 把辨識結果轉成表單要用的品項與稅服務費。
- * - 品項名稱優先用繁體中文翻譯（nameZh），截到 ITEM_NAME_MAX 字
+ * - 品項名稱優先用翻成 App 語言的名稱（nameLocal；相容舊欄位 nameZh），截到 ITEM_NAME_MAX 字
  * - 負數行（折扣）目前不支援，略過並計入 droppedNegative（會造成金額與收據總計不符，由 mismatch 提示）
  * - feeAmount＝稅金＋服務費（預設依品項比例分攤，使用者可再改）
  * - mismatch：品項小計＋稅服務費與收據總計差距超過 max(1, 總計 1%)；收據沒有總計時不比對
@@ -37,7 +40,7 @@ export const receiptToForm = (receipt) => {
   for (const it of receipt?.items ?? []) {
     if (!(it.amount > 0)) { droppedNegative += 1; continue }
     if (items.length >= ITEMS_MAX) { truncated = true; continue }
-    items.push({ name: (it.nameZh || it.name || '').slice(0, ITEM_NAME_MAX), amount: String(it.amount) })
+    items.push({ name: (it.nameLocal || it.nameZh || it.name || '').slice(0, ITEM_NAME_MAX), amount: String(it.amount) })
   }
   const feeCents = cents(receipt?.tax) + cents(receipt?.serviceFee)
   const itemsCents = items.reduce((sum, it) => sum + cents(it.amount), 0)
@@ -53,5 +56,6 @@ export const receiptToForm = (receipt) => {
     currency: receipt?.currency ?? null,
     merchant: receipt?.merchant ?? null,
     date: receipt?.date ?? null,
+    category: receipt?.category ?? null,
   }
 }

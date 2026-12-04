@@ -11,12 +11,19 @@ export const LIMITS = { userDay: 10, userMonth: 100, globalDay: 500 }
 export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024 // 解碼後；前端縮圖後通常不到 500KB
 
-export const RECEIPT_PROMPT = `這是一張消費收據的照片。請讀出內容，只回傳一個 JSON 物件，格式：
+// 品項翻譯的目標語言：App 目前支援的語言；其他值一律退回繁體中文
+export const TARGET_LANGS = { 'zh-TW': '繁體中文', en: 'English' }
+export const normalizeTargetLang = (lang) => (Object.hasOwn(TARGET_LANGS, lang) ? lang : 'zh-TW')
+// 類別代碼要與前端 src/config/expenseForm.js 的 DEFAULT_CATEGORIES 一致
+export const RECEIPT_CATEGORIES = ['food', 'transport', 'lodging', 'shopping', 'entertainment', 'daily', 'medical']
+
+export const buildReceiptPrompt = (lang) => `這是一張消費收據的照片。請讀出內容，只回傳一個 JSON 物件，格式：
 {
   "merchant": 店名或 null,
   "date": "YYYY-MM-DD" 或 null,
   "currency": 三碼貨幣代碼（例如 TWD、JPY、USD），看不出來就 null,
-  "items": [{ "name": 品項名稱（照收據原文）, "nameZh": 品項名稱翻成繁體中文（原文已是繁體中文就填一樣的字）, "quantity": 數量（看不出來填 1）, "amount": 該行小計（數字，不是單價） }],
+  "category": 這筆消費最適合的類別，只能是 ${RECEIPT_CATEGORIES.join('、')} 其中之一（food 餐飲、transport 交通、lodging 住宿、shopping 購物、entertainment 娛樂、daily 日用品、medical 醫療），判斷不出來就 null,
+  "items": [{ "name": 品項名稱（照收據原文）, "nameLocal": 品項名稱翻成${TARGET_LANGS[normalizeTargetLang(lang)]}（原文已經是${TARGET_LANGS[normalizeTargetLang(lang)]}就填一樣的字）, "quantity": 數量（看不出來填 1）, "amount": 該行小計（數字，不是單價） }],
   "subtotal": 品項小計或 null,
   "tax": 稅金或 null,
   "serviceFee": 服務費或 null,
@@ -33,13 +40,14 @@ export const RECEIPT_SCHEMA = {
     merchant: { type: 'STRING', nullable: true },
     date: { type: 'STRING', nullable: true },
     currency: { type: 'STRING', nullable: true },
+    category: { type: 'STRING', nullable: true, enum: RECEIPT_CATEGORIES },
     items: {
       type: 'ARRAY',
       items: {
         type: 'OBJECT',
         properties: {
           name: { type: 'STRING' },
-          nameZh: { type: 'STRING' },
+          nameLocal: { type: 'STRING' },
           quantity: { type: 'NUMBER' },
           amount: { type: 'NUMBER' },
         },
@@ -86,7 +94,7 @@ export const sanitizeReceipt = (raw) => {
     const name = text(it?.name, 60)
     if (amount === null || amount === 0 || !name) continue
     const q = typeof it.quantity === 'number' && Number.isFinite(it.quantity) && it.quantity > 0 && it.quantity <= 9999 ? it.quantity : 1
-    items.push({ name, nameZh: text(it.nameZh, 30) || name.slice(0, 30), quantity: q, amount })
+    items.push({ name, nameLocal: text(it.nameLocal ?? it.nameZh, 30) || name.slice(0, 30), quantity: q, amount })
   }
   if (items.length === 0) return null
   const nonNeg = (v) => { const m = money(v); return m !== null && m >= 0 ? m : null }
@@ -96,6 +104,7 @@ export const sanitizeReceipt = (raw) => {
     merchant: text(raw.merchant, 40) || null,
     date,
     currency,
+    category: RECEIPT_CATEGORIES.includes(raw.category) ? raw.category : null,
     items,
     subtotal: nonNeg(raw.subtotal),
     tax: nonNeg(raw.tax),
@@ -122,12 +131,12 @@ export const parseGeminiResponse = (body) => {
 }
 
 /** 呼叫 Gemini（REST，不需額外套件）。fetchFn 可注入方便測試。逾時或非 2xx 丟 Error（message 不含金鑰） */
-export const callGemini = async ({ apiKey, mimeType, data, fetchFn = fetch, timeoutMs = 45000 }) => {
+export const callGemini = async ({ apiKey, mimeType, data, lang, fetchFn = fetch, timeoutMs = 45000 }) => {
   const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${RECEIPT_MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimeType, data } }, { text: RECEIPT_PROMPT }] }],
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimeType, data } }, { text: buildReceiptPrompt(lang) }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: RECEIPT_SCHEMA },
     }),
     signal: AbortSignal.timeout(timeoutMs),
