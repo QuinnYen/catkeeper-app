@@ -1,6 +1,6 @@
 # P8 群組分類預算
 
-日期：2026-12-04　狀態：設計已確認，尚未動工（動工前先寫實作計畫放 `plans/`）
+日期：2026-12-04　狀態：設計已確認，尚未動工；實作計畫見 [`../plans/2026-12-04-p8-category-budget-plan.md`](../plans/2026-12-04-p8-category-budget-plan.md)
 
 取代 `2026-11-14-p8-category-budget-backlog.md`（已移除）。
 
@@ -10,7 +10,7 @@
 
 競品調查（2026-12-04，主要來自 App Store 列表與官方行銷頁，未驗證各產品細節）：Splitwise Pro、Settle Up 付費版、Wanderlog、TravelSpend、Trail Wallet 都有依分類的預算或追蹤；Tricount、Splid 沒查到。需求成立，但不是分帳 App 的必備功能，所以範圍刻意收斂：
 
-- **只支援 8 個內建支出分類**：`food`、`transport`、`lodging`、`shopping`、`entertainment`、`daily`、`medical`、`other`。原因是 Firestore rules 沒有迴圈，無法逐項驗證 map 的值；鍵限定為已知分類，rules 才能嚴格驗證每個上限是正數。自訂分類的帳目只計入總預算。
+- **只支援 8 個內建支出分類**：`food`、`transport`、`lodging`、`shopping`、`entertainment`、`daily`、`medical`（表單的 7 個內建分類）加上 `other`（空白與舊資料的歸屬）。原因是 Firestore rules 沒有迴圈，無法逐項驗證 map 的值；鍵限定為已知分類，rules 才能嚴格驗證每個上限是正數。自訂分類的帳目只計入總預算。
 - 不做收入預算、結轉、通知（與個人帳本的預算一致）。
 
 ## 資料結構
@@ -55,6 +55,7 @@ categoryTotals = { food: 8230.5, transport: 1200 }
 |---|---|---|
 | 新增支出 | `AddExpensePage.jsx` 的 batch | 內建分類時多寫 `categoryTotals.<code>: increment(baseAmount)` |
 | 編輯、刪除、結清後重算 | `computeGroupAggregates`（`expenseHelpers.js`），由 `recomputeGroupAggregates` 呼叫 | 一併算出整份 `categoryTotals` 寫回 |
+| 管理者掃描修復 | `functions/aggregates.js`（`diffAggregates`、`normalizeAggregates`）與 `check-aggregates` 腳本 | 比對並補齊 `categoryTotals`；舊群組也可以靠它一次補齊 |
 
 - 編輯與刪除本來就走完整重算，不需要另外處理分類改變。
 - **舊群組補值**：建立者在設定頁第一次儲存分類預算時，同時呼叫 `recomputeGroupAggregates`，把 `categoryTotals` 補齊；在那之前不會有 `byCategory`，也就不會用到它。
@@ -79,7 +80,7 @@ categoryTotals = { food: 8230.5, transport: 1200 }
 
 ### 3. 統計頁 `StatsPage.jsx`：分頁改為［圖表、帳戶、預算］
 
-> **待確認**：統計頁現在已經有兩個分頁［圖表、帳戶］（付款方式、每人付款總額）。本 spec 假設是在後面**新增**第三個「預算」分頁，而不是取代「帳戶」。
+> 統計頁現在已經有兩個分頁［圖表、帳戶］（付款方式、每人付款總額）；「預算」是在後面**新增**的第三個分頁，不取代「帳戶」（2026-12-04 已確認）。
 
 - 三個面板保持現有做法：都保持掛載，只切換顯示。
 - 預算分頁**永遠顯示**，不依預算有無隱藏：
@@ -111,6 +112,7 @@ categoryTotals = { food: 8230.5, transport: 1200 }
 |---|---|
 | rules 與測試 | `firestore.rules`、`firestore-tests/budget.rules.mjs` |
 | 計算 | `src/utils/budget.js`、`budget.test.js`、`expenseHelpers.js`（`computeGroupAggregates`）與其測試 |
+| 彙總修復 | `functions/aggregates.js`、`functions/aggregates.test.js` |
 | 寫入 | `AddExpensePage.jsx`（新增時 `increment`） |
 | 設定頁 | `EditGroupPage.jsx` |
 | 統計頁 | `StatsPage.jsx` |
