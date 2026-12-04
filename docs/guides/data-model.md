@@ -23,6 +23,8 @@
 | `merges/{id}` | 帳號合併的進度與預覽 | 否 | 否 | 是 |
 | `mergeBackups/{id}` | 合併前的備份，30 天後清除 | 否 | 否 | 是 |
 | `linkCodes/{id}` | LINE 內一次性連結碼（只存雜湊），5 分鐘 | 否 | 否 | 是 |
+| `rateLimits/{key}` | 沒登入就能呼叫的端點（目前是 `guestLogin`）的頻率限制計數 | 否 | 否 | 是 |
+| `aiUsage/{id}` | 收據辨識（`parseReceipt`）的用量計數：`global` 全站、`u_{uid}` 個人 | 否 | 否 | 是 |
 | `users/{uid}` | 使用者的名稱、頭像、登入方式（顯示用快取） | **否**（rules 沒有開放） | 否 | 是 |
 | `users/{uid}/settings/profile` | 全域暱稱 | 本人 | 本人（非訪客） | 合併時搬移 |
 | `users/{uid}/settings/oaPrompt` | 官方帳號加好友提示旗標 | 本人 | 本人 | 合併時搬移 |
@@ -56,6 +58,13 @@
 | `mergedFrom`、`createdByMerge` | 合併時改指向或補建才有 |
 
 文件 id 是 `provider:subject`，所以查「這個 LINE 帳號是誰」是單次讀取。反向（「這個 uid 綁了哪些登入」）用 `where('uid', '==', uid)`。
+
+### 2.1.1 `rateLimits/{key}` 與 `aiUsage/{id}`（只有後端能碰）
+
+| 集合 | 文件 id | 欄位 | 說明 |
+|---|---|---|---|
+| `rateLimits` | 端點名稱加雜湊 IP（`functions/rateLimit.js` 的 `limitKey`） | `start`（時間窗起點，毫秒）、`count`、`expireAt` | 固定時間窗計數。不存原始 IP。檢查出錯時**放行**（不能讓正常使用者進不來）。`expireAt` 可設 Firestore TTL 自動清除，沒設只是文件慢慢累積 |
+| `aiUsage` | `global`、`u_` + uid（uid 本身也以 `u_` 開頭，所以會看到 `u_u_…`） | `day`、`dayCount`、`month`、`monthCount`、`updatedAt` | 收據辨識的額度。個人有每日與每月上限，全站只有每日上限。`day`、`month` 是期間字串（如 `2026-12-04`、`2026-12`），跨期自動歸零。呼叫模型前先在交易內扣，辨識失敗退還；Firestore 出錯時**拒絕**（不能繞過額度）。見 `operations.md`「收據辨識」 |
 
 ### 2.2 `users/{uid}`（顯示用快取，只有後端能碰）
 
@@ -124,7 +133,7 @@
 | `splits` | `{ uid: 金額 }`，各人應分攤（基準幣） |
 | `shares` | 選填，份數分帳時各人的份數 |
 | `items` | 選填，只有 `splitType: 'items'`：`[{ name, amount, uids }]`，**原幣**金額，`uids` 為分攤該項的成員（已排除「不分攤」的付款人）；上限 50 項、名稱 30 字。結算與統計只讀 `splits`，不讀這個 |
-| `fee` | 選填，只有逐項分帳：`{ amount, mode: 'proportional' \| 'equal' }`，稅金與服務費合計（原幣）。`originalAmount` ＝品項加總＋`fee.amount`。改成別的分帳方式時 `items`、`fee` 會用 `deleteField` 清掉。群組帳目規則是信任模型，新增這兩個欄位不需要改 `firestore.rules` |
+| `fee` | 選填，只有逐項分帳：`{ amount, mode: 'proportional' \| 'equal' }`，稅金、服務費與整單折扣合計（原幣），**可為負數**（折扣大於稅服務費時；收據總計對不上時也會調整到這個欄位）。0 不儲存。`originalAmount` ＝品項加總＋`fee.amount`。改成別的分帳方式時 `items`、`fee` 會用 `deleteField` 清掉。群組帳目規則是信任模型，新增這兩個欄位不需要改 `firestore.rules` |
 | `createdBy` | 記帳的人 |
 | `createdAt` | **消費時間**（使用者可改；排序與月份篩選用它） |
 | `hasTime` | 是否有真實時間（舊資料只有日期） |
