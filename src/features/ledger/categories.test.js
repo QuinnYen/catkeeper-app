@@ -75,14 +75,6 @@ test('刪除：後面的順序補上，至少留一個，第一次編輯時不�
   assert.equal(plan(one, { type: 'delete', kind: 'expense', key: 'a' }).error, 'last')
 })
 
-test('上移與下移：與相鄰的對調，頭尾不動', () => {
-  const stored = defaultCategoryDocs()
-  const down = plan(stored, { type: 'move', kind: 'expense', key: 'food', dir: 1 })
-  assert.deepEqual(down.sets.map((s) => [s.id, s.data.order]), [['e_food', 1], ['e_transport', 0]])
-  assert.deepEqual(plan(stored, { type: 'move', kind: 'expense', key: 'food', dir: -1 }), { sets: [], deletes: [] })
-  assert.deepEqual(plan(stored, { type: 'move', kind: 'expense', key: 'other', dir: 1 }), { sets: [], deletes: [] })
-})
-
 test('分類預算：設定與取消，只動那一份；無效金額被擋', () => {
   const stored = defaultCategoryDocs()
   const set = plan(stored, { type: 'budget', kind: 'expense', key: 'food', amount: 8000 })

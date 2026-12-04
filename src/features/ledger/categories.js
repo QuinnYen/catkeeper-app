@@ -50,7 +50,7 @@ const newKey = () => `${CUSTOM_PREFIX}${Math.random().toString(36).slice(2, 10)}
 /**
  * 增刪改與排序要寫入什麼。stored：目前的類別文件（可能是空，代表還在用預設清單）；
  * nameOf(kind, key)：顯示名稱（用來擋同種類重名）。change：
- *   { type: 'add', kind, name } | { type: 'rename', kind, key, name } | { type: 'delete', kind, key } | { type: 'move', kind, key, dir: -1 | 1 }
+ *   { type: 'add', kind, name } | { type: 'rename', kind, key, name } | { type: 'delete', kind, key }
  *   | { type: 'reorder', kind, key, to: 目標位置（0 起算，拖曳排序用） }
  *   | { type: 'budget', kind, key, amount: 正數 | null }（null 是取消預算） | { type: 'icon', kind, key, icon }（精選圖示的 key）
  * add 可以多帶 icon（選填）。
@@ -123,13 +123,5 @@ export const planCategoryChange = (stored, change, nameOf) => {
     return finish()
   }
 
-  if (change.type === 'move') {
-    const i = list.indexOf(target)
-    const j = i + change.dir
-    if (j < 0 || j >= list.length) return { sets: [], deletes: [] }
-    ;[list[i], list[j]] = [list[j], list[i]]
-    list.forEach((d, n) => { d.order = n })
-    return finish()
-  }
   return { error: 'notFound' }
 }
