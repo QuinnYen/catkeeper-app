@@ -9,7 +9,7 @@ import { useApp, NICKNAME_MAX_LENGTH } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useTheme } from '../theme/ThemeProvider'
 import Avatar from '../components/Avatar'
-import TabBar from '../components/TabBar'
+import HomeButton from '../components/HomeButton'
 import usePlan from '../hooks/usePlan'
 import LoginMethodsCard from '../components/LoginMethodsCard'
 import InviteCodeCard from '../components/InviteCodeCard'
@@ -104,22 +104,25 @@ const SettingsPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 80 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 24 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('group.settings')}</div>
+          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('group.settings')}</div>
+          <HomeButton />
         </div>
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* 頭像與名稱 */}
-        <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '24px 14px' }}>
-          <Avatar src={user?.avatar} name={user?.name} size={88} style={{ background: 'var(--cs-soft-2)', border: '3px solid var(--cs-border)' }} />
-          <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-text)', textAlign: 'center', wordBreak: 'break-word' }}>
-            {user?.lineName ?? user?.name}{user?.lineName && ` / ${user.name}`}
+        <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: 14 }}>
+          <Avatar src={user?.avatar} name={user?.name} size={56} style={{ background: 'var(--cs-soft-2)', border: '2px solid var(--cs-border)', flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-text)', wordBreak: 'break-word' }}>
+              {user?.lineName ?? user?.name}{user?.lineName && ` / ${user.name}`}
+            </div>
+            {canDelete && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(`plan.role.${role}`)}</div>}
           </div>
-          {canDelete && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: -4 }}>{t(`plan.role.${role}`)}</div>}
         </div>
 
         {/* 分頁：兩個面板都保持掛載、只切換顯示，產生到一半的連結與輸入中的暱稱不會因為切換分頁而消失 */}
@@ -242,7 +245,6 @@ const SettingsPage = () => {
         </div>
       </div>
 
-      <TabBar />
     </div>
   )
 }
