@@ -23,7 +23,8 @@ const isActive = (tab, pathname) => {
   return !!tab.to && pathname === tab.to
 }
 
-const LedgerTabBar = ({ onAdd }) => {
+// addLabel：中間凸起鈕的文字（i18n key），帳戶頁換成「新增帳戶」，預設「記帳」
+const LedgerTabBar = ({ onAdd, addLabel = 'ledger.tab.add' }) => {
   const navigate = useNavigate()
   const goRoot = useGoRoot()
   const { pathname } = useLocation()
@@ -40,7 +41,7 @@ const LedgerTabBar = ({ onAdd }) => {
       {TABS.map((tab) => {
         const active = isActive(tab, pathname)
         if (tab.id === 'add') {
-          return <TabBarFab key={tab.id} Icon={Plus} label={t(tab.label)} onClick={onAdd} />
+          return <TabBarFab key={tab.id} Icon={Plus} label={t(addLabel)} onClick={onAdd} />
         }
         const color = active ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)'
         return (

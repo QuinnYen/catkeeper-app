@@ -1,6 +1,6 @@
 // /ledger/* 的殼層：路由與底部導覽列。載入帳本與帳戶、記帳面板、提示由 PersonalArea 裡的 LedgerProvider 提供（匯率頁共用同一份）。
 import { lazy, Suspense, useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useLedger } from './LedgerContext'
 import LedgerTabBar from './LedgerTabBar'
 import LedgerBookPage from './LedgerBookPage'
@@ -26,6 +26,7 @@ const preloadWhenIdle = () => {
 // 要在 Provider 底下才拿得到 openEntry（底部「記帳」鈕）
 const LedgerRoutes = () => {
   const { openEntry } = useLedger()
+  const { pathname } = useLocation()
   useEffect(preloadWhenIdle, [])
   return (
     <>
@@ -41,7 +42,8 @@ const LedgerRoutes = () => {
         <Route path="*" element={<Navigate to={ROUTES.ledger} replace />} />
       </Routes>
       </Suspense>
-      <LedgerTabBar onAdd={() => openEntry(undefined)} />
+      {/* 帳戶頁自己放底部列（中間鈕是「新增帳戶」），其他頁都是「記帳」 */}
+      {pathname !== ROUTES.ledgerAccounts && <LedgerTabBar onAdd={() => openEntry(undefined)} />}
     </>
   )
 }
