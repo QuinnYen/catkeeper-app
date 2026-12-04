@@ -12,6 +12,9 @@ export const normalizeRole = (role) => (Object.hasOwn(RANK, role) ? role : DEFAU
 /** 兩個權限取較高的（帳號合併用） */
 export const higherRole = (a, b) => (RANK[normalizeRole(a)] >= RANK[normalizeRole(b)] ? normalizeRole(a) : normalizeRole(b))
 
+/** target 是否比 current 高（邀請碼只升不降，同級也不算） */
+export const isUpgrade = (current, target) => RANK[normalizeRole(target)] > RANK[normalizeRole(current)]
+
 /** 收據辨識不限次數（個人與全站每日上限都不擋）：vip 以上 */
 export const hasUnlimitedScan = (role) => RANK[normalizeRole(role)] >= RANK.vip
 

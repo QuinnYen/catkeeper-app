@@ -1,6 +1,6 @@
 # 使用者權限
 
-日期：2026-12-04。權限是第一階段（地基）：資料、rules、顯示、額度放寬已完成；邀請碼兌換與管理員頁面尚未做，見最後一節。
+日期：2026-12-04。已完成：權限資料、rules、顯示、額度放寬、邀請碼兌換；管理員的邀請碼頁面（發放、管理、使用者）尚未做，見最後一節。
 
 ## 權限與對照表
 
@@ -43,8 +43,35 @@ curl -s -X PATCH \
 
 回應有 `"name": ".../plans/u_xxx"` 就是成功；回 `PERMISSION_DENIED` 代表 Cloud Shell 登入的帳號沒有 Firestore 寫入權限。改回 free 把 `ROLE` 換成 `free` 即可（或在 Console 直接刪掉那份文件）。設定後 App 的設定頁會即時顯示新權限，不用重新登入。
 
-## 還沒做的部分（第 2、3 步）
+## 邀請碼兌換
 
-- 設定頁帳號分頁的邀請碼輸入框與後端兌換函式。
-- 管理員專用的「邀請碼」頁面：發放、管理、使用者（可降級）三個分頁。
-- 邀請碼規則（已決定）：每組碼有到期日（沒選預設 30 天）與可用次數（預設 1）；不能發 `admin`，對管理員無效；存明碼並加頻率限制；用完或到期由每日清除任務刪除。
+設定頁帳號分頁有「邀請碼」輸入框與綠色勾勾，呼叫雲端函式 `redeemInviteCode`（`functions/inviteCode.js`）。
+
+- 資料：`inviteCodes/{碼}`，文件 id 就是正規化後的明碼，客戶端 rules 全拒。欄位 `role`（只能 `vip`、`paid`）、`maxUses`、`usedCount`、`usedBy`（已兌換的 uid）、`expireAtMs`、`createdAtMs`、`createdBy`、`note`。
+- 碼：12 個字元，字元集去掉容易看錯的 I、O、0、1，輸入時不分大小寫、可帶空白與連字號（顯示格式 `XXXX-XXXX-XXXX`）。
+- 兌換是單一交易（檢查、扣次數、寫 `plans/{uid}` 一起成功或失敗），搶最後一個名額時只有一人成功。
+- **只升不降**：目前權限不低於碼的權限就拒絕（`not_an_upgrade`，不扣次數）。管理員因此不會被任何碼改動；碼本身發 `admin` 也會被拒（`code_invalid`）。降級只能在之後的管理員頁面做。
+- 同一個人不能重複兌換同一組碼（`already_redeemed`）。
+- 頻率限制：每個帳號 10 次／10 分鐘、每個 IP 30 次／10 分鐘（超過回 429）。
+- 用完最後一次後，到期日縮短到一天後；每日清除任務（`purge-merge-backups` 工作流程）會刪掉過期的邀請碼。
+- 錯誤代碼：`code_not_found`（含格式不對）、`code_invalid`、`code_expired`、`code_used_up`、`already_redeemed`、`not_an_upgrade`、`rate_limited`。畫面上「不存在」與「不合法」都顯示「邀請碼不正確」。
+
+### 在管理頁完成前，用 Cloud Shell 建一組測試碼
+
+```bash
+CODE=TESTAAAAAAA2   # 12 個字元，只能用 A-H J-N P-Z 與 2-9（沒有 I、O、0、1）
+ROLE=vip            # vip | paid
+EXPIRE_MS=$(( ($(date +%s) + 7*86400) * 1000 ))
+curl -s -X PATCH \
+  "https://firestore.googleapis.com/v1/projects/catsplit-app/databases/(default)/documents/inviteCodes/${CODE}" \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "Content-Type: application/json" \
+  -d "{\"fields\":{\"role\":{\"stringValue\":\"${ROLE}\"},\"maxUses\":{\"integerValue\":\"1\"},\"usedCount\":{\"integerValue\":\"0\"},\"usedBy\":{\"arrayValue\":{}},\"expireAtMs\":{\"integerValue\":\"${EXPIRE_MS}\"},\"createdBy\":{\"stringValue\":\"shell\"}}}"
+```
+
+用另一個帳號（不是管理員）在設定頁輸入 `TESTAAAAAAA2` 測試。管理員自己輸入會得到「權限已不低於這組邀請碼」。
+
+## 還沒做的部分（第 3 步）
+
+- 管理員專用的「邀請碼」頁面：發放（權限、數量、每碼可用次數、到期日）、管理（改到期日與可用次數、刪除）、使用者（列出 `plans` 裡非 free 的人，可降級）。
+- 邀請碼規則（已決定）：每組碼有到期日（沒選預設 30 天）與可用次數（預設 1）；不能發 `admin`；存明碼並加頻率限制；用完或到期由每日清除任務刪除。

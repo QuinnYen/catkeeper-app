@@ -50,6 +50,8 @@ export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHAN
     // 在 LINE 內產生一次性連結碼（5 分鐘、單次），帶到外部瀏覽器兌換成同一個帳號的登入；兌換不需要登入
     createLinkCode: (idToken) => call('createLinkCode', idToken),
     redeemLinkCode: (code) => call('redeemLinkCode', null, { code }),
+    // 兌換邀請碼，成功回傳 { role }（權限由 plans/{uid} 即時訂閱更新）
+    redeemInviteCode: (idToken, code) => call('redeemInviteCode', idToken, { code }),
   }
 }
 

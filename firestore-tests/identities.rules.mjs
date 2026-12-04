@@ -15,6 +15,7 @@ const COLLECTIONS = [
   ['linkCodes', 'c1'],
   ['aiUsage', 'u_Uabc'], // 收據辨識額度：客戶端能改就能繞過
   ['aiUsage', 'global'],
+  ['inviteCodes', 'ABCDEFGHJKMN'], // 邀請碼：客戶端能讀就能查碼、能寫就能自己發碼
 ]
 
 before(async () => {

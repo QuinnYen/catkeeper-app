@@ -33,6 +33,10 @@ service cloud.firestore {
     match /rateLimits/{id} {
       allow read, write: if false;
     }
+    // 邀請碼（兌換後升級權限，見 functions/inviteCode.js）：文件 id 就是明碼，客戶端不能讀寫，否則能自己查碼或發碼
+    match /inviteCodes/{code} {
+      allow read, write: if false;
+    }
     // 使用者權限（admin、vip、paid、free，見 functions/plan.js）：本人能讀自己的（設定頁顯示、前端依權限調整），任何人都不能從客戶端寫——能改就等於能自己升級
     match /plans/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;

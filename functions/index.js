@@ -24,6 +24,7 @@ import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
 import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, LIMITS, NO_LIMITS } from './receiptScan.js'
 import { getRole, hasUnlimitedScan } from './plan.js'
+import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { summarizeCspReport } from './cspReport.js'
 
 initializeApp()
@@ -745,6 +746,31 @@ export const parseReceipt = onRequest(
     console.log('parseReceipt', JSON.stringify({ uid: caller.uid, inTok: result.inTok, outTok: result.outTok, cost: result.cost, ok: !!result.receipt, blocked: result.blocked }))
     if (!result.receipt) throw new MergeError(result.blocked ? 'blocked' : 'unreadable', 422)
     return { receipt: result.receipt, remaining }
+  })
+)
+
+// 兌換邀請碼的頻率限制（擋暴力猜碼）：同一個帳號 10 次／10 分鐘，同一個 IP 30 次／10 分鐘；檢查失敗放行（碼有約 60 位元，猜中不可行）
+const REDEEM_LIMITS = {
+  perUser: { limit: 10, windowMs: 10 * 60 * 1000 },
+  perIp: { limit: 30, windowMs: 10 * 60 * 1000 },
+}
+
+/**
+ * 兌換邀請碼（見 inviteCode.js）。需登入且不是訪客。body { code }。成功回傳 { role }，前端的權限由 plans/{uid} 即時訂閱更新。
+ * 錯誤代碼：code_not_found（含格式不對）、code_invalid、code_expired、code_used_up、already_redeemed、not_an_upgrade、rate_limited。
+ * log 只留 uid 與取得的權限，不記碼。
+ */
+export const redeemInviteCode = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 3 },
+  authedPost(async ({ req, caller }) => {
+    const ipHash = hashIp(clientIpFrom({ forwardedFor: req.headers['x-forwarded-for'], ip: req.ip }))
+    for (const [key, cfg] of [[limitKey('redeemUser', caller.uid), REDEEM_LIMITS.perUser], [limitKey('redeemIp', ipHash), REDEEM_LIMITS.perIp]]) {
+      const check = await rateCheck(key, cfg)
+      if (!check.allowed) throw new MergeError('rate_limited', 429, { retryAfterSec: Math.max(1, Math.ceil(check.retryAfterMs / 1000)) })
+    }
+    const { role } = await redeemInvite(getFirestore(), { uid: caller.uid, code: req.body?.code })
+    console.log('redeemInviteCode', JSON.stringify({ uid: caller.uid, role }))
+    return { role }
   })
 )
 

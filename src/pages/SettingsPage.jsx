@@ -12,6 +12,7 @@ import Avatar from '../components/Avatar'
 import TabBar from '../components/TabBar'
 import usePlan from '../hooks/usePlan'
 import LoginMethodsCard from '../components/LoginMethodsCard'
+import InviteCodeCard from '../components/InviteCodeCard'
 import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
@@ -204,6 +205,9 @@ const SettingsPage = () => {
           <div role="tabpanel" style={{ display: activeTab === 'account' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {/* 登入方式：綁定 LINE／Google、解除綁定；訪客沒有帳號可綁，不顯示 */}
         {canDelete && <LoginMethodsCard />}
+
+        {/* 邀請碼：兌換後升級權限 */}
+        {canDelete && <InviteCodeCard />}
 
         {/* 危險區：訪客名字屬於群組，不能自行刪除；由群組建立者移除 */}
         {canDelete && (
