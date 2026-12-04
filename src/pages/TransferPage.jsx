@@ -186,6 +186,7 @@ const TransferPage = () => {
               inputMode="decimal"
               value={customAmount ?? (ready ? String(suggestedAmount) : '')}
               onChange={e => setCustomAmount(e.target.value)}
+              aria-required="true"
               style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 22, fontWeight: 700, color: 'var(--cs-rc-owe)', textAlign: 'center' }}
             />
           </div>

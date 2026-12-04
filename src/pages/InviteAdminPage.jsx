@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { Check, Copy, Pencil, Trash2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
+import RequiredMark from '../components/RequiredMark'
 import identityApi from '../utils/identityApi'
 import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../utils/adminUi'
 import { ROUTES } from '../routes'
@@ -117,12 +118,12 @@ const CreateTab = ({ act, t }) => {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <div style={{ flex: 1 }}>
-            <div style={label}>{t('admin.count')}</div>
-            <input type="number" inputMode="numeric" min="1" max="50" value={count} onChange={(e) => setCount(e.target.value)} style={input} />
+            <div style={label}>{t('admin.count')}<RequiredMark /></div>
+            <input type="number" inputMode="numeric" min="1" max="50" value={count} onChange={(e) => setCount(e.target.value)} aria-required="true" style={input} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={label}>{t('admin.maxUses')}</div>
-            <input type="number" inputMode="numeric" min="1" max="1000" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} style={input} />
+            <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
+            <input type="number" inputMode="numeric" min="1" max="1000" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} aria-required="true" style={input} />
           </div>
         </div>
         <div>
@@ -222,8 +223,8 @@ const ManageTab = ({ act, t, fmt }) => {
                   <input type="date" value={editing.expire} onChange={(e) => setEditing({ ...editing, expire: e.target.value })} style={input} />
                 </div>
                 <div style={{ width: 90 }}>
-                  <div style={label}>{t('admin.maxUses')}</div>
-                  <input type="number" inputMode="numeric" min="1" max="1000" value={editing.maxUses} onChange={(e) => setEditing({ ...editing, maxUses: e.target.value })} style={input} />
+                  <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
+                  <input type="number" inputMode="numeric" min="1" max="1000" value={editing.maxUses} onChange={(e) => setEditing({ ...editing, maxUses: e.target.value })} aria-required="true" style={input} />
                 </div>
                 <button onClick={handleSave} aria-label={t('common.save')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><Check size={18} /></button>
                 <button onClick={() => setEditing(null)} aria-label={t('common.cancel')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><X size={18} /></button>

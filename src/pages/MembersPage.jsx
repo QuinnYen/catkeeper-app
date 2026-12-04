@@ -194,6 +194,7 @@ const MembersPage = () => {
                         autoFocus
                         maxLength={20}
                         placeholder={t('eg.renamePlaceholder')}
+                        aria-required="true"
                         style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-rc-stamp)', borderRadius: 6, padding: '9px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                       />
                       <button
@@ -222,6 +223,7 @@ const MembersPage = () => {
               onKeyDown={e => e.key === 'Enter' && handleAddPlaceholder()}
               maxLength={20}
               placeholder={t('eg.addGuestPlaceholder')}
+              aria-required="true"
               style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             />
             <button

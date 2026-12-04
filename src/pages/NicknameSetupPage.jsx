@@ -39,6 +39,7 @@ const NicknameSetupPage = () => {
           maxLength={NICKNAME_MAX_LENGTH}
           placeholder={t('settings.nicknamePlaceholder')}
           aria-label={t('settings.nickname')}
+          aria-required="true"
           style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '12px 14px', fontSize: 15, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
         />
         <button

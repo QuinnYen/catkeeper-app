@@ -7,6 +7,7 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage
 import { db, storage } from '../config/firebase'
 import { getCurrency, PINNED_CURRENCIES } from '../config/currencies'
 import CurrencySelect from '../components/CurrencySelect'
+import RequiredMark from '../components/RequiredMark'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import GroupIconPicker from '../components/GroupIconPicker'
@@ -240,7 +241,7 @@ const EditGroupPage = () => {
         {/* 群組名稱 */}
         <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}</div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -249,6 +250,7 @@ const EditGroupPage = () => {
               value={name}
               onChange={e => setName(e.target.value)}
               maxLength={20}
+              aria-required="true"
               style={{ flex: 1, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             />
             <button
@@ -271,7 +273,7 @@ const EditGroupPage = () => {
           const canSaveBudget = !budgetSaving && budgetNum > 0 && budgetNum !== group.budget?.amount
           return (
             <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.budget')}</div>
+              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.budget')}<RequiredMark /></div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 12px', background: 'var(--cs-bg)' }}>
                   <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{getCurrency(group.baseCurrency).symbol}</span>
@@ -282,6 +284,7 @@ const EditGroupPage = () => {
                     onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setBudgetInput(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && canSaveBudget && handleSaveBudget()}
                     placeholder={t('eg.budgetPlaceholder')}
+                    aria-required="true"
                     style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                   />
                 </div>

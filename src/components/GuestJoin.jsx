@@ -73,6 +73,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }) => {
           onChange={e => setName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && submitName()}
           maxLength={20}
+          aria-required="true"
           placeholder={guests.length > 0 ? t('guest.newPlaceholder') : t('guest.namePlaceholder')}
           style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
         />

@@ -88,6 +88,7 @@ const CreateGroupPage = () => {
             onChange={e => setName(e.target.value)}
             placeholder={t('cg.namePlaceholder')}
             maxLength={20}
+            aria-required="true"
             style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
           />
         </div>
