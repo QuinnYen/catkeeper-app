@@ -2,14 +2,12 @@
 // 顯示這個帳戶的全部帳目（含旅程帳目與轉帳），不套用旅程的「不顯示」設定，這樣明細加總才對得上帳戶餘額；旅程帳目會標旅程名稱。
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Pencil } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import { useLedger } from './LedgerContext'
 import { useMonthTransactions } from './hooks'
 import { groupByDate } from '../fx/tripSummary'
 import { todayStr, monthKeyOf, shiftMonthDate, dateForMonth, periodSettings, weekdayOf, shortDate } from './dates'
-import AccountSheet from './AccountSheet'
 import TxRow from './TxRow'
 import { ROUTES } from '../../routes'
 
@@ -22,7 +20,6 @@ const LedgerAccountDetailPage = () => {
   const { t, fmt } = useI18n()
   const [date, setDate] = useState(() => todayStr())
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [editing, setEditing] = useState(false)
 
   const { monthStartDay } = periodSettings(ledger)
   const monthKey = monthKeyOf(date, monthStartDay)
@@ -44,16 +41,12 @@ const LedgerAccountDetailPage = () => {
     )
   }
 
-  const activeNormalCount = accounts.filter((a) => a.kind !== 'group' && !a.archived).length
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '20px 16px 22px', color: 'var(--cs-rc-head-text)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <button onClick={back} aria-label={t('ledger.account.detail.back')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
           <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</div>
-          <button onClick={() => setEditing(true)} aria-label={t('ledger.account.detail.edit')} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.5)', borderRadius: '50%', width: 32, height: 32, display: 'grid', placeItems: 'center', color: 'inherit', cursor: 'pointer' }}>
-            <Pencil size={16} />
-          </button>
         </div>
         <div style={{ textAlign: 'center', marginTop: 14 }}>
           <div style={{ fontSize: 12, opacity: 0.8 }}>{t('ledger.account.detail.balance')}</div>
@@ -93,7 +86,6 @@ const LedgerAccountDetailPage = () => {
           onClose={() => setPickerOpen(false)}
         />
       )}
-      {editing && <AccountSheet account={account} activeNormalCount={activeNormalCount} onClose={() => setEditing(false)} />}
     </div>
   )
 }

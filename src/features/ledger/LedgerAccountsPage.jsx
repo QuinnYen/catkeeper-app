@@ -2,7 +2,7 @@
 // 「旅程」（?tab=trips，旅程的顯示狀態與帳目，見 AccountTripsTab）。重新計算餘額在設定頁的「資料」分頁。
 // 快照帳戶（群組同步）獨立一區，不計入淨資產。
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Pencil } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
 import { fetchExchangeRate } from '../../config/currencies'
@@ -34,11 +34,13 @@ const useBaseRates = (currencies, base) => {
   return { rates: state.key === key ? state.rates : {}, loading: currencies.length > 0 && state.key !== key }
 }
 
-const AccountRow = ({ account, base, rate, onOpen }) => {
+const AccountRow = ({ account, base, rate, onOpen, onEdit }) => {
   const { t, fmt } = useI18n()
   const foreign = account.currency !== base
+  // 整列點下去進明細；右邊的鉛筆直接開編輯面板（兩個獨立的按鈕，不能巢狀）
   return (
-    <button onClick={onOpen} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: 'none', border: 'none', borderTop: '0.5px solid var(--cs-border)', cursor: 'pointer', textAlign: 'left', color: 'var(--cs-text)' }}>
+    <div style={{ display: 'flex', alignItems: 'stretch', borderTop: '0.5px solid var(--cs-border)' }}>
+    <button onClick={onOpen} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '12px 4px 12px 14px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--cs-text)' }}>
       <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, background: 'var(--cs-soft)', color: 'var(--cs-text-sub)' }}><LedgerIcon name={accountIconKey(account)} size={18} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</span>
@@ -50,6 +52,10 @@ const AccountRow = ({ account, base, rate, onOpen }) => {
       </span>
       <ChevronRight size={16} color="var(--cs-text-mute)" />
     </button>
+    <button onClick={onEdit} aria-label={t('ledger.account.detail.edit')} style={{ background: 'none', border: 'none', padding: '0 14px 0 8px', display: 'flex', alignItems: 'center', color: 'var(--cs-text-sub)', cursor: 'pointer' }}>
+      <Pencil size={16} />
+    </button>
+    </div>
   )
 }
 
@@ -61,7 +67,7 @@ const LedgerAccountsPage = () => {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'trips' ? 'trips' : 'accounts'
   const pickTab = (id) => setParams(id === 'trips' ? { tab: 'trips' } : {}, { replace: true })
-  const [sheet, setSheet] = useState(null) // 新增帳戶用：null | {}
+  const [sheet, setSheet] = useState(null) // 新增或編輯帳戶：null | {}（新增）| { account }（編輯）
   const [showArchived, setShowArchived] = useState(false)
 
   const normal = useMemo(() => accounts.filter((a) => a.kind !== 'group'), [accounts])
@@ -127,7 +133,7 @@ const LedgerAccountsPage = () => {
           {active.length === 0 && <div style={{ padding: 16, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.empty')}</div>}
           {active.map((a, i) => (
             <div key={a.id} style={i === 0 ? { marginTop: -0.5 } : undefined}>
-              <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} />
+              <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} onEdit={() => setSheet({ account: a })} />
             </div>
           ))}
         </div>
@@ -156,7 +162,7 @@ const LedgerAccountsPage = () => {
             </button>
             {showArchived && (
               <div style={{ ...card, overflow: 'hidden' }}>
-                {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} />)}
+                {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} onEdit={() => setSheet({ account: a })} />)}
               </div>
             )}
           </>
