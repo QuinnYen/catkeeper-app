@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import {
   validateImageInput, sanitizeReceipt, parseGeminiResponse, callGemini, periodKeys, nextUsage, refundUsage,
-  consumeQuota, refundQuota, QuotaError, buildReceiptPrompt, normalizeTargetLang, LIMITS, IMAGE_MAX_BYTES, RECEIPT_MODEL,
+  consumeQuota, refundQuota, QuotaError, buildReceiptPrompt, normalizeTargetLang, LIMITS, NO_LIMITS, IMAGE_MAX_BYTES, RECEIPT_MODEL,
 } from './receiptScan.js'
 
 const b64 = (n) => Buffer.alloc(n, 1).toString('base64')
@@ -179,6 +179,13 @@ test('consumeQuota：全站每日上限到了，別的使用者也被擋（quota
   await consumeQuota(db, { uid: 'b', now: T, limits })
   await assert.rejects(() => consumeQuota(db, { uid: 'c', now: T, limits }), (e) => e.code === 'quota_global')
   assert.equal(db.store.has('aiUsage/u_c'), false)
+})
+
+test('consumeQuota：NO_LIMITS（vip 以上）個人與全站上限都不擋，計數照寫', async () => {
+  const db = fakeDb()
+  for (let i = 0; i < LIMITS.globalDay + 5; i += 1) await consumeQuota(db, { uid: 'v', now: T, limits: NO_LIMITS })
+  assert.equal(db.store.get('aiUsage/u_v').dayCount, LIMITS.globalDay + 5)
+  assert.equal(db.store.get('aiUsage/global').dayCount, LIMITS.globalDay + 5)
 })
 
 test('consumeQuota：Firestore 出錯時拒絕（fail-closed），不是放行', async () => {

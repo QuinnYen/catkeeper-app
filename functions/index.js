@@ -22,7 +22,8 @@ import { nextProfile } from './profile.js'
 import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.js'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
-import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError } from './receiptScan.js'
+import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, LIMITS, NO_LIMITS } from './receiptScan.js'
+import { getRole, hasUnlimitedScan } from './plan.js'
 import { summarizeCspReport } from './cspReport.js'
 
 initializeApp()
@@ -722,9 +723,12 @@ export const parseReceipt = onRequest(
     if (invalid) throw new MergeError(invalid, 400)
 
     const db = getFirestore()
+    // vip 以上不限次數：不回傳剩餘次數，前端就不顯示「今日剩餘」
+    const unlimited = hasUnlimitedScan(await getRole(db, caller.uid))
     let remaining
     try {
-      remaining = await consumeQuota(db, { uid: caller.uid })
+      remaining = await consumeQuota(db, { uid: caller.uid, limits: unlimited ? NO_LIMITS : LIMITS })
+      if (unlimited) remaining = null
     } catch (e) {
       if (e instanceof QuotaError) throw new MergeError(e.code, e.code === 'quota_unavailable' ? 503 : 429)
       throw e
@@ -936,6 +940,13 @@ export const detachMember = onRequest(
         } catch (e) {
           console.error('detachMember delete identities error', e)
           failed.push('identities')
+        }
+        // 權限（plans）
+        try {
+          await getFirestore().doc(`plans/${caller.uid}`).delete()
+        } catch (e) {
+          console.error('detachMember delete plan error', e)
+          failed.push('plan')
         }
         // 牽涉到這個 uid 的合併紀錄與備份（備份裡有被併入帳號的資料）也一併刪除
         try {

@@ -8,6 +8,7 @@ import { assertMergeable, buildResolutions } from './merge.js'
 import { buildMergePreview, migrateAllGroups, movePersonalData, readPersonalTree } from './memberOps.js'
 import { identityKey } from './identity.js'
 import { mergeProfiles } from './profile.js'
+import { normalizeRole, higherRole } from './plan.js'
 import { MIGRATION_FIELDS, migrationPatch } from './migrate.js'
 
 const ALREADY_EXISTS = 6
@@ -145,10 +146,12 @@ const backupBeforeMerge = async (db, mergeId, merge, nowMs) => {
   await writer.close()
 
   const dropUserDoc = await db.doc(`users/${dropUid}`).get()
+  const dropPlan = await db.doc(`plans/${dropUid}`).get()
   await bref.set({
     mergeId, uids: merge.uids, keepUid, dropUid, createdAtMs: nowMs, expireAtMs: nowMs + MERGE_DONE_TTL_MS, counts,
     dropIdentities: (await listIdentitiesOf(db, dropUid)).map(({ id, uid }) => ({ id, uid })),
     dropUserDoc: dropUserDoc.exists ? dropUserDoc.data() : null,
+    dropPlan: dropPlan.exists ? dropPlan.data() : null,
   })
 }
 
@@ -164,6 +167,13 @@ const finalizeMerge = async (db, deps, merge) => {
   if (dropDoc.exists) {
     await db.doc(`users/${keepUid}`).set(mergeProfiles(keepDoc.exists ? keepDoc.data() : null, dropDoc.data()), { merge: true })
   }
+  // 權限取較高的留給保留帳號，被併入帳號的 plans 文件刪掉（兩邊都沒有權限文件就什麼都不寫）
+  // 讀失敗要讓合併失敗重試，不能當成 free 就刪掉對方的權限，所以不用會吞錯的 getRole
+  const [keepPlan, dropPlan] = await Promise.all([db.doc(`plans/${keepUid}`).get(), db.doc(`plans/${dropUid}`).get()])
+  const keepRole = normalizeRole(keepPlan.data()?.role)
+  const merged = higherRole(keepRole, dropPlan.data()?.role)
+  if (merged !== keepRole) await db.doc(`plans/${keepUid}`).set({ role: merged, updatedAt: new Date(), updatedBy: 'merge' }, { merge: true })
+  await db.doc(`plans/${dropUid}`).delete()
   await db.doc(`users/${dropUid}`).delete()
   await deps.deleteAuthUser(dropUid)
 }

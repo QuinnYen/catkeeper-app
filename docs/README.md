@@ -14,6 +14,7 @@
 | [暗黑模式](guides/theme.md) | 主題切換、`--cs-*` 顏色變數與 `check:colors` |
 | [貨幣與匯率](guides/currency.md) | 貨幣清單、基準幣、母國貨幣、結算取整 |
 | [逐項分帳與收據辨識](guides/itemized-split.md) | 逐項分帳的資料與計算規則、收據辨識流程、折扣與差額處理、限制 |
+| [使用者權限](guides/permissions.md) | admin、vip、paid、free 的權限對照表、`plans` 資料與 rules、用 Cloud Shell 設定權限 |
 | [收款方式](guides/payment-methods.md) | 支援的收款方式、資料結構、可見範圍 |
 | [儲蓄目標](guides/savings-goals.md) | 頁面、資料結構、金額規則與刪除流程 |
 | [個人記帳](guides/personal-ledger.md) | 多帳本、帳戶、多幣別帳目、圖表與預算、類別、固定收支、期間設定、群組同步、CSV 與備份 |

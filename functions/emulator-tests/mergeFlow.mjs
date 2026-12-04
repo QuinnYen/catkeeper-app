@@ -196,6 +196,29 @@ test('executeMerge：完整合併（群組、個人資料、對照表、Auth、�
   assert.deepEqual(deps.deleted, [G])
 })
 
+test('executeMerge：權限取較高的留給保留帳號，被併入帳號的 plans 刪除並備份', async () => {
+  const { L, G, mergeId } = await doPreview('p1')
+  await db.doc(`plans/${G}`).set({ role: 'vip' }) // 被併入的是 vip、保留的沒有權限文件
+  await executeMerge(db, makeDeps(), { mergeId, callerUid: G, runId: 'r1' })
+  assert.equal((await db.doc(`plans/${L}`).get()).data().role, 'vip')
+  assert.equal((await db.doc(`plans/${G}`).get()).exists, false)
+  assert.equal((await db.doc(`mergeBackups/${mergeId}`).get()).data().dropPlan.role, 'vip')
+})
+
+test('executeMerge：保留帳號權限較高時不變（admin 不會被併入的 paid 降級），兩邊都沒有權限就不建文件', async () => {
+  const a = await doPreview('p2')
+  await db.doc(`plans/${a.L}`).set({ role: 'admin' })
+  await db.doc(`plans/${a.G}`).set({ role: 'paid' })
+  await executeMerge(db, makeDeps(), { mergeId: a.mergeId, callerUid: a.G, runId: 'r1' })
+  assert.equal((await db.doc(`plans/${a.L}`).get()).data().role, 'admin')
+  assert.equal((await db.doc(`plans/${a.G}`).get()).exists, false)
+
+  const b = await doPreview('p3')
+  await executeMerge(db, makeDeps(), { mergeId: b.mergeId, callerUid: b.G, runId: 'r1' })
+  assert.equal((await db.doc(`plans/${b.L}`).get()).exists, false)
+  assert.equal((await db.doc(`mergeBackups/${b.mergeId}`).get()).data().dropPlan, null)
+})
+
 test('executeMerge：使用者選保留自己的暱稱，不覆蓋，備份也不存 keepOverwritten', async () => {
   const { L, G, u, mergeId } = await doPreview('g')
   await executeMerge(db, makeDeps(), { mergeId, callerUid: G, userChoices: { 'settings/profile': 'keep' }, runId: 'r' })

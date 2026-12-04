@@ -33,6 +33,11 @@ service cloud.firestore {
     match /rateLimits/{id} {
       allow read, write: if false;
     }
+    // 使用者權限（admin、vip、paid、free，見 functions/plan.js）：本人能讀自己的（設定頁顯示、前端依權限調整），任何人都不能從客戶端寫——能改就等於能自己升級
+    match /plans/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
     // 收據辨識的用量計數（個人每日／每月與全站每日，見 functions/receiptScan.js）。客戶端不能讀寫：能改就能繞過額度
     match /aiUsage/{id} {
       allow read, write: if false;

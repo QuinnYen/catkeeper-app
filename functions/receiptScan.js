@@ -7,6 +7,8 @@ export const MODEL_PRICE = { input: 0.30, output: 2.50 }
 
 // 額度（初定，可調）。日界線用台灣時間（UTC+8）。全站每日上限是斷路器，防大量註冊帳號輪流刷
 export const LIMITS = { userDay: 10, userMonth: 100, globalDay: 500 }
+// vip 以上（見 functions/plan.js）不限次數：個人與全站每日上限都不擋，但計數照寫（看得出用量）
+export const NO_LIMITS = { userDay: Infinity, userMonth: Infinity, globalDay: Infinity }
 
 export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024 // 解碼後；前端縮圖後通常不到 500KB

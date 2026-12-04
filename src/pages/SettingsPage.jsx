@@ -10,6 +10,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { useTheme } from '../theme/ThemeProvider'
 import Avatar from '../components/Avatar'
 import TabBar from '../components/TabBar'
+import usePlan from '../hooks/usePlan'
 import LoginMethodsCard from '../components/LoginMethodsCard'
 import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
@@ -35,6 +36,7 @@ const SettingsPage = () => {
   // 訪客選不到記帳與目標：顯示實際會開的頁面
   const startPage = START_PAGES.find(p => p.path === startPath(startPageRaw, !!user?.guest))?.id ?? startPageRaw
   const canDelete = !!user && !user.guest
+  const role = usePlan(user?.uid, canDelete)
   // 綁定、合併、連結登入完成後會帶 ?bound= / ?merged= / ?link= 回到設定頁，結果顯示在登入方式，所以直接開帳號分頁
   const [tab, setTab] = useState(() => (params.has('bound') || params.has('merged') || params.has('link') ? 'account' : 'appearance'))
   // 訪客沒有帳號可管理，只有外觀分頁
@@ -116,6 +118,7 @@ const SettingsPage = () => {
           <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-text)', textAlign: 'center', wordBreak: 'break-word' }}>
             {user?.lineName ?? user?.name}{user?.lineName && ` / ${user.name}`}
           </div>
+          {canDelete && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: -4 }}>{t(`plan.role.${role}`)}</div>}
         </div>
 
         {/* 分頁：兩個面板都保持掛載、只切換顯示，產生到一半的連結與輸入中的暱稱不會因為切換分頁而消失 */}
