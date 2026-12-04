@@ -20,7 +20,7 @@
 
 ## 身分對照表 `identities`（P14 進行中）
 
-設計見 [P14 設計](../superpowers/archive/2026-11-14-p14-identity-design.md)，實作順序見[實作計畫](../superpowers/archive/2026-11-23-p14-identity-plan.md)。目的是讓 uid 不再等於 LINE userId，之後才能新增 Google 登入、帳號綁定與合併，並能脫離 LINE。
+目的是讓 uid 不再等於 LINE userId，之後才能新增 Google 登入、帳號綁定與合併，並能脫離 LINE。
 
 - 集合 `identities/{provider:subject}` → `{ uid, provider, subject, createdAt }`，例如 `identities/line:U1234…`。只有雲端函式（Admin SDK）讀寫，rules 全拒（`merges`、`mergeBackups` 同）。
 - **目前**：`lineLogin`、`verifyLiffToken` 登入時在 transaction 內查表；有對照項就用它的 uid，**沒有就是全新的使用者**，用新的內部 uid（`u_` 開頭）並建立對照項。**正式環境已經沒有以 LINE userId 當 uid 的帳號**：既有的 6 位舊使用者已於 2026-11-23 轉成 `u_`（一次性遷移，程式已移除，見 `operations.md`「已完成的一次性遷移」）。回應新增 `uid`，仍保留 `userId`（LINE userId）。前端以回應的 `uid` 為準，本機快取的使用者另存 `lineUserId`，只用來確認目前的 LIFF 使用者沒被換掉（見 `src/utils/authSession.js`）；快取沒有 `lineUserId` 時不走快速路徑，重新登入一次就會補上。

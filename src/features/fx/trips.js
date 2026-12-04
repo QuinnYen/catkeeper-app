@@ -1,4 +1,4 @@
-// 旅程（匯率頁）的輸入驗證與列表整理，純函式。設計見 docs/superpowers/archive/2026-11-26-fx-page-design.md
+// 旅程（匯率頁）的輸入驗證與列表整理，純函式。
 import { TRIP_MODES } from '../ledger/summary.js'
 
 export const TRIP_NAME_MAX = 20

@@ -100,7 +100,7 @@
 
 ## 進度（2026-12-02）
 
-**已上線**：`public/learn/` 共 10 頁，網址不帶 `.html`（資料夾加 `index.html`，例如 `/learn/faq/`），樣式為方案 B「櫃檯」（設計稿在 `docs/superpowers/design/learn-mockups/`），系統字型。總覽、情境教學 4 篇（旅遊分帳、室友分攤、多幣別、最少轉帳）、功能說明 4 篇（多人分帳、個人記帳、儲蓄目標、匯率計算機）、常見問題。App 內入口（頭像選單、登入頁底部）已完成。`about.html` 已刪除並 301 轉址。截圖從 `docs/images/readme/` 轉出，去掉頂端的測試帳號列，放在 `public/learn/img/`。
+**已上線**：`public/learn/` 共 10 頁，網址不帶 `.html`（資料夾加 `index.html`，例如 `/learn/faq/`），樣式為方案 B「櫃檯」，系統字型。總覽、情境教學 4 篇（旅遊分帳、室友分攤、多幣別、最少轉帳）、功能說明 4 篇（多人分帳、個人記帳、儲蓄目標、匯率計算機）、常見問題。App 內入口（頭像選單、登入頁底部）已完成。`about.html` 已刪除並 301 轉址。截圖從 `docs/images/readme/` 轉出，去掉頂端的測試帳號列，放在 `public/learn/img/`。
 
 **2026-12-02 補上**：分享圖 `public/og-image.png`（1200×630，`og:image` 與 `twitter:card=summary_large_image` 已套用到首頁與所有 `/learn/` 頁）；首頁結構化資料改成 `@graph`（`Organization`、`WebSite`、`WebApplication` 含 `screenshot` 與 `featureList`）；教學與說明頁加 `Article`，各頁都有 `BreadcrumbList`，常見問題有 `FAQPage`。
 
@@ -176,7 +176,7 @@
 1. 新增情境教學頁（每頁對應一種搜尋意圖）：聚餐 AA、情侶／夫妻共同開銷、代墊款、團購分攤、日本旅遊刷卡匯率。
 2. 日文版：`scripts/learn/langs/index.mjs` 已預留 `ja`（`soon`），複製 `langs/en.mjs` 翻譯並加 `src/utils/learnUrl.js` 對應（步驟見 `scripts/learn/README.md`）。
 3. 外部連結與品牌曝光（LINE 官方帳號、社群、旅遊與記帳討論版的自然分享；不買連結）。
-4. P23 已完成（2026-12-04，見 `../archive/2026-12-02-p23-settle-min-transfers-backlog.md`）：算法改成 16 人以內保證最少，中英文 `min-transfers` 頁已更新。英文版其他頁面仍用保守說法「少量轉帳」，要不要改回「最少轉帳次數」再決定。
+4. P23（結算最少轉帳）已完成（2026-12-04）：算法改成 16 人以內保證最少，中英文 `min-transfers` 頁已更新。英文版其他頁面仍用保守說法「少量轉帳」，要不要改回「最少轉帳次數」再決定。
 5. 首頁（登入頁）效能 71 分：啟動時載入 firebase、LIFF 並等 `liff.init`，要處理需動登入流程，另案評估。
 
 **刻意不做**：`ai-catalog.json`（給提供 MCP／A2A 的網站用的草案規格，我們沒有可列的資源）。

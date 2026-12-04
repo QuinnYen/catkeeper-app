@@ -71,7 +71,7 @@
 | `public/manifest.webmanifest` | `name`、`short_name` |
 | `public/about.html`、`public/about.en.html` | 名稱與標語；**內容要補齊四大功能（目前只寫分帳與儲蓄目標）** |
 | `public/terms.html`、`public/privacy.html` | 名稱（中英段落）；更新「最後更新」日期 |
-| `README.md`、`docs/guides/*.md` | 名稱；歷史紀錄（`docs/superpowers/archive`）不改 |
+| `README.md`、`docs/guides/*.md` | 名稱 |
 | 註解 | `src/App.jsx:225`、`src/utils/pageTitle.js:1` |
 
 **3b. 網域（`https://catsplit-app.web.app` → `https://catkeeper.org`）**

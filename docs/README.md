@@ -1,6 +1,6 @@
 # 文件索引
 
-分三類：**guides** 描述現在的程式（改功能時要同步更新）、**research** 是一次性研究（有日期，不會隨程式更新）、**superpowers** 是規劃（進行中與 backlog 在 `specs/`（實作計畫寫好時放 `plans/`），已完成的在 `archive/`）。
+分三類：**guides** 描述現在的程式（改功能時要同步更新）、**research** 是一次性研究（有日期，不會隨程式更新）、**superpowers** 是規劃（進行中與 backlog 在 `specs/`（實作計畫寫好時放 `plans/`），已完成的 spec 不保留，長期說明放在 guides）。
 
 ## guides — 現行功能與維運
 
@@ -28,13 +28,10 @@
 
 ## superpowers — 規劃
 
-- [Specs 與 Backlog 索引](superpowers/specs/README.md)：功能路線、進行中與待辦項目（P18、P5、P8、P9、P17、P19 離線、P20 上架 Google Play）；匯率頁已完成，設計封存在 `superpowers/archive/`。
-- [archive](superpowers/archive/)：已完成並上線的設計與計畫。
-  - P14 獨立帳號：[設計](superpowers/archive/2026-11-14-p14-identity-design.md)、[實作計畫](superpowers/archive/2026-11-23-p14-identity-plan.md)
-  - P12 個人記帳：[設計](superpowers/archive/2026-11-14-p12-personal-ledger-design.md)、[實作計畫](superpowers/archive/2026-11-24-p12-ledger-plan.md)；現行說明在 [個人記帳](guides/personal-ledger.md)
+- [Specs 與 Backlog 索引](superpowers/specs/README.md)：進行中與待辦項目（P8、P9、P17、P19 離線、P20 上架 Google Play、P22、P24 等）。
 
 ## 整理規則
 
-- 新功能上線後，要長期維護的說明放進 `guides/`；該功能的 spec 與計畫完成後搬進 `superpowers/archive/`，並在 `specs/README.md` 的表格改連結。
+- 新功能上線後，要長期維護的說明放進 `guides/`；該功能的 spec 完成後直接刪除，並從 `specs/README.md` 的表格移除。
 - 引用文件路徑時用 `docs/<分類>/<檔名>`，搬檔後用 grep 檢查舊路徑。
 - 只改文件的 push 不會觸發部署（workflow 設定了 `paths-ignore`）。
