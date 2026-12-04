@@ -29,28 +29,29 @@ const cents = (v) => Math.round((Number(v) || 0) * 100)
 /**
  * 把辨識結果轉成表單要用的品項與稅服務費。
  * - 品項名稱優先用翻成 App 語言的名稱（nameLocal；相容舊欄位 nameZh），截到 ITEM_NAME_MAX 字
- * - 負數行（折扣）目前不支援，略過並計入 droppedNegative（會造成金額與收據總計不符，由 mismatch 提示）
- * - feeAmount＝稅金＋服務費（預設依品項比例分攤，使用者可再改）
+ * - 折扣：雲端已把商品底下的折扣併入商品，整單折扣放在 receipt.discount；舊版回傳若仍有負數行，一併算進整單折扣
+ * - feeAmount＝稅金＋服務費－整單折扣（可為負數；預設依品項比例分攤，使用者可再改）
  * - mismatch：品項小計＋稅服務費與收據總計差距超過 max(1, 總計 1%)；收據沒有總計時不比對
  */
 export const receiptToForm = (receipt) => {
   const items = []
-  let droppedNegative = 0
+  let discountCents = cents(receipt?.discount)
   let truncated = false
   for (const it of receipt?.items ?? []) {
-    if (!(it.amount > 0)) { droppedNegative += 1; continue }
+    if (!(it.amount > 0)) { if (it.amount < 0) discountCents += cents(-it.amount); continue }
     if (items.length >= ITEMS_MAX) { truncated = true; continue }
     items.push({ name: (it.nameLocal || it.nameZh || it.name || '').slice(0, ITEM_NAME_MAX), amount: String(it.amount) })
   }
-  const feeCents = cents(receipt?.tax) + cents(receipt?.serviceFee)
+  const feeCents = cents(receipt?.tax) + cents(receipt?.serviceFee) - discountCents
   const itemsCents = items.reduce((sum, it) => sum + cents(it.amount), 0)
   const totalCents = receipt?.total == null ? null : cents(receipt.total)
   const tolerance = totalCents == null ? 0 : Math.max(100, Math.round(totalCents * 0.01))
   const mismatch = totalCents != null && Math.abs(itemsCents + feeCents - totalCents) > tolerance
   return {
     items,
-    feeAmount: feeCents > 0 ? String(feeCents / 100) : '',
-    droppedNegative,
+    feeAmount: feeCents !== 0 ? String(feeCents / 100) : '',
+    discount: discountCents / 100,
+    mergedDiscounts: receipt?.mergedDiscounts ?? 0,
     truncated,
     mismatch,
     currency: receipt?.currency ?? null,

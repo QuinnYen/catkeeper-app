@@ -436,7 +436,8 @@ test('validateItems：各種不合格的輸入', () => {
   assert.equal(validateItems([{ ...ok, uids: [] }], null), 'uids')
   assert.equal(validateItems(Array.from({ length: 51 }, () => ok), null), 'tooMany')
   assert.equal(validateItems(Array.from({ length: 50 }, () => ok), null), null)
-  assert.equal(validateItems([ok], { amount: -1, mode: 'equal' }), 'fee')
+  assert.equal(validateItems([ok], { amount: -1, mode: 'equal' }), null) // 負數＝整單折扣，合法
+  assert.equal(validateItems([ok], { amount: -100000, mode: 'equal' }), 'fee') // 折到有人小於 0
   assert.equal(validateItems([ok], { amount: '', mode: 'equal' }), null)
 })
 
@@ -447,4 +448,24 @@ test('excludeFromItems：付款人不分攤時從每項移除，不改原資料�
   assert.deepEqual(items[0].uids, ['a', 'b'])
   assert.equal(excludeFromItems(items, undefined), items)
   assert.equal(validateItems(out.map(i => ({ ...i, name: 'n', amount: 1 })), null), 'uids')
+})
+
+test('computeItemSplits：負的稅服務費（整單折扣）依比例扣，加總剛好等於總額', () => {
+  const r = computeItemSplits({
+    items: [{ amount: 100, uids: ['a'] }, { amount: 200, uids: ['b'] }],
+    fee: { amount: -10, mode: 'proportional' },
+    memberOrder: ORDER,
+  })
+  assert.equal(sumValues(r.splits), 290)
+  assert.equal(r.feeTotal, -10)
+  assert.equal(r.total, 290)
+  assert.ok(Object.values(r.splits).every(v => v >= 0))
+})
+
+test('computeItemSplits／validateItems：折扣無法整除時尾差不丟失；equal 折到有人小於 0 會被擋', () => {
+  const items = [{ name: 'x', amount: 100, uids: ['a'] }, { name: 'y', amount: 100, uids: ['b'] }, { name: 'z', amount: 100, uids: ['c'] }]
+  const r = computeItemSplits({ items, fee: { amount: -0.1, mode: 'proportional' }, memberOrder: ORDER })
+  assert.equal(Math.round(sumValues(r.splits) * 100), 29990)
+  assert.equal(validateItems([{ name: 'a', amount: 10, uids: ['a'] }, { name: 'b', amount: 100, uids: ['b'] }], { amount: -30, mode: 'equal' }), 'fee')
+  assert.equal(validateItems([{ name: 'a', amount: 10, uids: ['a'] }, { name: 'b', amount: 100, uids: ['b'] }], { amount: -30, mode: 'proportional' }), null)
 })

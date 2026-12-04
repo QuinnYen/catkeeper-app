@@ -160,3 +160,10 @@
 
 - [P21](2026-11-30-p21-custom-domain-oauth-backlog.md)：審核已通過，隱私權政策已更新。
 - [P9 重複性支出](2026-11-14-p9-recurring-expense-backlog.md)：重複支出若要支援逐項，要沿用同一組欄位。
+
+## 折扣處理（2026-12-04 決議）
+
+- 辨識：折扣行回傳負數並標 `appliesToPrevious`；雲端 `sanitizeReceipt` 把「緊接在商品下方、且扣完仍大於 0」的折扣併入該商品，其餘加總成 `discount`（整單折扣）。輸出的 `items` 一律是正數。
+- 表單：`feeAmount = 稅金 + 服務費 − 整單折扣`，可為負數（資料欄位 `fee.amount` 允許負值，沿用比例／平均分攤）。欄位標籤合併為「稅金／服務費／折扣」，暫不拆獨立折扣欄。
+- 檢查：`validateItems` 在 `fee` 為負時用 `computeItemSplits` 驗證沒有人扣完小於 0。
+- 不做：個別品項的負數金額（只有指定的人享有折扣，除了「商品底下的折扣」已併入商品之外）。

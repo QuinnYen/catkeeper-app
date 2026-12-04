@@ -247,7 +247,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
                   <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)', flexShrink: 0 }}>{fmt.money(it.amount, expCurr.code)}</div>
                 </div>
               ))}
-              {expense.fee?.amount > 0 && (
+              {!!expense.fee?.amount && (
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, paddingTop: 10, borderTop: '0.5px solid var(--cs-border)' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)' }}>{t('items.detail.fee')}</div>

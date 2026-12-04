@@ -18,11 +18,15 @@ test('名稱截到 30 字、沒有稅服務費時 feeAmount 為空字串', () =>
   assert.equal(r.feeAmount, '')
 })
 
-test('負數行略過並造成不符提示', () => {
-  const r = receiptToForm({ ...base, items: [{ name: 'A', nameZh: 'A', amount: 100 }, { name: 'Disc', nameZh: '折扣', amount: -20 }], total: 80 })
-  assert.equal(r.items.length, 1)
-  assert.equal(r.droppedNegative, 1)
-  assert.equal(r.mismatch, true)
+test('整單折扣算成負的稅服務費；舊版回傳的負數行也算整單折扣', () => {
+  const r = receiptToForm({ ...base, items: [{ name: 'A', nameLocal: 'A', amount: 100 }], discount: 10, tax: 5, total: 95 })
+  assert.equal(r.feeAmount, '-5')
+  assert.equal(r.discount, 10)
+  assert.equal(r.mismatch, false)
+  const old = receiptToForm({ ...base, items: [{ name: 'A', amount: 100 }, { name: 'Disc', amount: -20 }], total: 80 })
+  assert.equal(old.items.length, 1)
+  assert.equal(old.feeAmount, '-20')
+  assert.equal(old.mismatch, false)
 })
 
 test('總計差距在 1% 或 1 元內不算不符；收據沒有總計不比對', () => {

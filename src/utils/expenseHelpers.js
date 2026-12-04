@@ -138,7 +138,7 @@ const fromCents = (c) => c / 100
 /**
  * 逐項分帳：由品項與稅服務費算出每人應付（原幣）
  * 1. 每項金額平均分給該項的 uids，分不盡的尾差給 memberOrder 中最前面的人
- * 2. 稅服務費依 fee.mode：proportional 依各人品項小計比例、equal 平均分給「有分到品項」的人，尾差給品項小計最大的人
+ * 2. 稅服務費（也包含整單折扣：負數）依 fee.mode：proportional 依各人品項小計比例、equal 平均分給「有分到品項」的人，尾差給品項小計最大的人
  * 3. 各人應付＝品項小計＋稅服務費，加總剛好等於 itemsTotal + feeTotal
  * @param {object} params
  * @param {{ amount: number|string, uids: string[] }[]} params.items
@@ -162,10 +162,10 @@ export const computeItemSplits = ({ items, fee, memberOrder }) => {
     })
   }
 
-  const feeCents = Math.max(0, toCents(fee?.amount))
+  const feeCents = toCents(fee?.amount)
   const shareUids = Object.keys(subtotal).sort((a, b) => order(a) - order(b))
   const feeShare = {}
-  if (feeCents > 0 && shareUids.length > 0) {
+  if (feeCents !== 0 && shareUids.length > 0) {
     const base = shareUids.reduce((s, uid) => s + subtotal[uid], 0)
     const proportional = fee?.mode !== 'equal' && base > 0
     shareUids.forEach(uid => {
@@ -189,7 +189,7 @@ export const computeItemSplits = ({ items, fee, memberOrder }) => {
 
 /**
  * 逐項分帳的輸入檢查：回傳錯誤代碼，沒問題回傳 null
- * 'empty' 沒有品項、'tooMany' 超過上限、'name' 名稱為空或太長、'amount' 金額不是大於 0 的數字、'uids' 沒有人分攤、'fee' 稅服務費小於 0
+ * 'empty' 沒有品項、'tooMany' 超過上限、'name' 名稱為空或太長、'amount' 金額不是大於 0 的數字、'uids' 沒有人分攤、'fee' 稅服務費為負數（折扣）時，有人扣完會小於 0
  */
 export const validateItems = (items, fee) => {
   if (!items?.length) return 'empty'
@@ -200,7 +200,11 @@ export const validateItems = (items, fee) => {
     if (!(toCents(it.amount) > 0)) return 'amount'
     if (!it.uids?.length) return 'uids'
   }
-  if (fee && String(fee.amount ?? '').trim() !== '' && toCents(fee.amount) < 0) return 'fee'
+  // 稅服務費可為負數（整單折扣），但不能讓任何人扣完變成負的
+  if (fee && toCents(fee.amount) < 0) {
+    const { splits } = computeItemSplits({ items, fee, memberOrder: [] })
+    if (Object.values(splits).some(v => v < 0)) return 'fee'
+  }
   return null
 }
 
@@ -214,10 +218,10 @@ export const itemsToForm = (items) => (items || []).map(it => makeItem({ name: i
 /** 表單狀態轉成要存的 items：名稱去頭尾空白、金額轉數字、拿掉 id；uids 已排除不分攤的付款人 */
 export const itemsForSave = (items) => items.map(it => ({ name: it.name.trim(), amount: parseFloat((parseFloat(it.amount) || 0).toFixed(2)), uids: it.uids }))
 
-/** 表單的稅服務費轉成要存的 fee；沒填或為 0 回傳 undefined（不存） */
+/** 表單的稅服務費（負數＝整單折扣）轉成要存的 fee；沒填或為 0 回傳 undefined（不存） */
 export const feeForSave = (feeAmount, feeMode) => {
   const amount = parseFloat((parseFloat(feeAmount) || 0).toFixed(2))
-  return amount > 0 ? { amount, mode: feeMode === 'equal' ? 'equal' : 'proportional' } : undefined
+  return amount !== 0 ? { amount, mode: feeMode === 'equal' ? 'equal' : 'proportional' } : undefined
 }
 
 /**

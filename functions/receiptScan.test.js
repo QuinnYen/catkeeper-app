@@ -27,7 +27,8 @@ test('sanitizeReceipt：正常資料整理成固定格式', () => {
   })
   assert.deepEqual(r, {
     merchant: 'セブン', date: '2019-10-01', currency: 'JPY', category: 'food',
-    items: [{ name: 'おにぎり', nameLocal: '飯糰', quantity: 2, amount: 260 }, { name: 'クーポン', nameLocal: '折價券', quantity: 1, amount: -30 }],
+    items: [{ name: 'おにぎり', nameLocal: '飯糰', quantity: 2, amount: 260 }],
+    discount: 30, mergedDiscounts: 0,
     subtotal: 230, tax: 18.5, serviceFee: null, total: 248,
   })
 })
@@ -204,4 +205,30 @@ test('buildReceiptPrompt：依語言指定翻譯目標，未知語言退回繁�
   assert.match(buildReceiptPrompt('xx'), /翻成繁體中文/)
   assert.equal(normalizeTargetLang('__proto__'), 'zh-TW')
   assert.match(buildReceiptPrompt('zh-TW'), /food、transport/)
+})
+
+test('sanitizeReceipt：商品底下的折扣併入該商品，整單折扣加總成 discount', () => {
+  const r = sanitizeReceipt({
+    items: [
+      { name: 'Latte', amount: 120 }, { name: 'Disc', amount: -20, appliesToPrevious: true },
+      { name: 'Cake', amount: 90 }, { name: 'Coupon', amount: -10, appliesToPrevious: false }, { name: 'Member', amount: -5.5 },
+    ],
+  })
+  assert.deepEqual(r.items.map((i) => i.amount), [100, 90])
+  assert.equal(r.discount, 15.5)
+  assert.equal(r.mergedDiscounts, 1)
+})
+
+test('sanitizeReceipt：折扣大於等於商品金額、或前面沒有商品時，改算整單折扣', () => {
+  const r = sanitizeReceipt({ items: [{ name: 'Z', amount: -3, appliesToPrevious: true }, { name: 'A', amount: 50 }, { name: 'D', amount: -50, appliesToPrevious: true }] })
+  assert.deepEqual(r.items.map((i) => i.amount), [50])
+  assert.equal(r.discount, 53)
+  assert.equal(r.mergedDiscounts, 0)
+})
+
+test('sanitizeReceipt：同一商品疊多個折扣依序扣，浮點數不出現尾數', () => {
+  const r = sanitizeReceipt({ items: [{ name: 'A', amount: 10.3 }, { name: 'd1', amount: -0.1, appliesToPrevious: true }, { name: 'd2', amount: -0.2, appliesToPrevious: true }] })
+  assert.equal(r.items[0].amount, 10)
+  assert.equal(r.mergedDiscounts, 2)
+  assert.equal(r.discount, null)
 })

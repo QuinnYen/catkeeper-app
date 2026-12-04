@@ -10,7 +10,7 @@ import { receiptToForm } from '../utils/receiptImport'
 import { ITEMS_MAX, makeItem } from '../utils/expenseHelpers'
 
 const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMode, memberUids, currency, onScanFields, onImported, wrapStyle = { marginBottom: 12 } }) => {
-  const { t, lang } = useI18n()
+  const { t, lang, fmt } = useI18n()
   const { user } = useApp()
   const fileRef = useRef(null)
   const [scanning, setScanning] = useState(false)
@@ -38,7 +38,8 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
       const notes = []
       if (filled.length > 0) notes.push(t('items.scan.filled', { fields: filled.map(k => t(`items.scan.field.${k}`)).join(t('items.scan.sep')) }))
       if (form.currency && form.currency !== currency && !filled.includes('currency')) notes.push(t('items.scan.currencyDiff', { detected: form.currency, current: currency }))
-      if (form.droppedNegative > 0) notes.push(t('items.scan.droppedNegative', { n: form.droppedNegative }))
+      if (form.mergedDiscounts > 0) notes.push(t('items.scan.discountMerged', { n: form.mergedDiscounts }))
+      if (form.discount > 0) notes.push(t('items.scan.discountOrder', { amount: fmt.money(form.discount, form.currency || currency) }))
       if (form.truncated) notes.push(t('items.scan.truncated', { max: ITEMS_MAX }))
       if (form.mismatch) notes.push(t('items.scan.mismatch'))
       notes.push(t('items.scan.checkHint'))

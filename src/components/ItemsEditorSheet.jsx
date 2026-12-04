@@ -169,7 +169,6 @@ const ItemsEditorSheet = ({
                     type="number"
                     inputMode="decimal"
                     step="any"
-                    min="0"
                     value={feeAmount}
                     onChange={e => setFeeAmount(e.target.value)}
                     placeholder="0"
@@ -216,7 +215,7 @@ const ItemsEditorSheet = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)' }}>
               <span>{t('items.subtotal')}</span><span>{fmt.money(itemsTotal, currency)}</span>
             </div>
-            {feeTotal > 0 && (
+            {feeTotal !== 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>
                 <span>{t('items.fee')}</span><span>{fmt.money(feeTotal, currency)}</span>
               </div>
