@@ -1,4 +1,4 @@
-// 設定頁帳號分頁的「邀請碼」：輸入碼、按綠色勾勾（或 Enter）兌換。成功跳 toast，失敗在輸入框下方顯示紅字。
+// 設定頁帳號分頁的「邀請碼」：輸入碼、按綠色勾勾（或 Enter）兌換。成功與失敗都用 toast 提示。
 // 權限由雲端函式寫入 plans/{uid}，設定頁名稱下方的權限會即時更新。
 import { useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
@@ -17,20 +17,17 @@ const InviteCodeCard = () => {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const { toast, showToast } = useToast()
-  // 失敗時的 i18n key（成功改用 toast，不留文字）
-  const [errorKey, setErrorKey] = useState(null)
   const canRedeem = code.trim() !== '' && !busy
 
   const handleRedeem = async () => {
     if (!canRedeem) return
     setBusy(true)
-    setErrorKey(null)
     try {
       const { role } = await identityApi.redeemInviteCode(await getIdToken(), code)
       showToast(t('inviteCode.success', { role: t(`plan.role.${role}`) }))
       setCode('')
     } catch (e) {
-      setErrorKey(inviteErrorKey(e?.code))
+      showToast(t(inviteErrorKey(e?.code)))
     } finally {
       setBusy(false)
     }
@@ -43,7 +40,7 @@ const InviteCodeCard = () => {
         <input
           type="text"
           value={code}
-          onChange={(e) => { setCode(e.target.value); setErrorKey(null) }}
+          onChange={(e) => { setCode(e.target.value) }}
           onKeyDown={(e) => { if (e.key === 'Enter') handleRedeem() }}
           maxLength={20}
           autoCapitalize="characters"
@@ -61,11 +58,6 @@ const InviteCodeCard = () => {
           {busy ? <Loader2 size={20} className="cs-spin" /> : <Check size={22} strokeWidth={3} />}
         </button>
       </div>
-      {errorKey && (
-        <div role="status" style={{ fontSize: 12, lineHeight: 1.6, marginTop: 8, color: 'var(--cs-danger)' }}>
-          {t(errorKey)}
-        </div>
-      )}
       <Toast message={toast} />
     </div>
   )
