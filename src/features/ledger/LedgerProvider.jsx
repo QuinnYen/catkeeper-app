@@ -1,9 +1,11 @@
 // 個人帳本的資料提供者：載入帳本與帳戶，提供 LedgerContext，並放記帳面板與提示。
 // /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份（PersonalArea.jsx 的 PersonalLayout 放一個實例，切換時不卸載），沒有任何帳本時先建立預設帳本（hooks.js 的 useEnsureDefaultLedger）。
 // lite：匯率頁用，不訂閱群組連結與固定收支，也不跑群組同步與固定收支補入（那是個人記帳的事，在 /ledger 開啟時才做）。
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
+import useToast from '../../hooks/useToast'
+import Toast from '../../components/Toast'
 import { LedgerContext } from './LedgerContext'
 import { useLedgers, useAccounts, useGroupLinks, useCategoryDocs, useRecurringRules, useTrips, useEnsureDefaultLedger, useActiveLedger } from './hooks'
 import { resolveCategories, categoryKeys, categoryName } from './categories'
@@ -40,15 +42,7 @@ const LedgerProvider = ({ lite = false, children }) => {
   const catName = useCallback((kind, key) => categoryName(categories, kind, key, t), [categories, t])
   const [selectedDate, setSelectedDate] = useState(() => todayStr())
   const [entry, setEntry] = useState(null) // null | { tx?: 編輯中的帳目 }
-  const [toast, setToast] = useState('')
-  const toastTimer = useRef(null)
-
-  const showToast = useCallback((message) => {
-    setToast(message)
-    clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(''), 2200)
-  }, [])
-  useEffect(() => () => clearTimeout(toastTimer.current), [])
+  const { toast, showToast } = useToast()
 
   const onUnreadable = useCallback((list) => showToast(t('ledger.sync.unreadable', { name: list.map((l) => l.groupName).join(', ') })), [showToast, t])
   const sync = useLedgerSync({ uid, ledger, links, accounts, categories: categoryKeys(categories), onUnreadable })
@@ -76,11 +70,7 @@ const LedgerProvider = ({ lite = false, children }) => {
       {entry && (isSnapshotTx(entry.tx)
         ? <SnapshotTxSheet key={`${ledger.id}/${entry.tx.id}`} tx={entry.tx} onClose={() => setEntry(null)} />
         : <LedgerEntrySheet key={`${ledger.id}/${entry.tx?.id ?? 'new'}`} editing={entry.tx} preset={entry.preset} onClose={() => setEntry(null)} />)}
-      {toast && (
-        <div role="status" style={{ position: 'fixed', left: 16, right: 16, top: 'calc(env(safe-area-inset-top, 0px) + 72px)', zIndex: 300, margin: '0 auto', maxWidth: 360, background: 'var(--cs-text)', color: 'var(--cs-bg)', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'center' }}>
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
     </LedgerContext.Provider>
   )
 }
