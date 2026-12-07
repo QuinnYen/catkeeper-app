@@ -19,9 +19,7 @@ dist-ssr
 
 # Tool & CLI local data
 .firebase/
-.claude/*
-# 專案共用的 skill 要進版控；其餘（settings.local.json 等個人設定）仍忽略
-!.claude/skills/
+.claude/
 .agents/
 .omc/
 skills-lock.json
