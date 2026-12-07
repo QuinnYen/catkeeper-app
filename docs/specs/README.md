@@ -12,8 +12,8 @@
 | P17 | 群組 Bot 與 LINE 群組綁定 | `2026-11-14-p17-line-group-bot-backlog.md` | [ ] |
 | P19 | 離線使用（個人記帳優先；Firestore 離線快取、Service Worker 外殼） | `2026-11-26-p19-offline-backlog.md` | [ ] |
 | P20 | App 化：上架 Google Play（TWA） | `2026-11-26-p20-app-packaging-backlog.md` | [ ] |
-| P21 | 付費功能切割、購買管道、App 內贊助頁入口 | `2026-12-07-p21-paid-features-backlog.md` | [ ] |
-| P22 | 外部 CSV 導入（一次性，用完刪除） | `2026-12-07-p22-csv-import-backlog.md` | [ ] |
-| P23 | PWA 桌面小工具（可行性調查） | `2026-12-07-p23-pwa-widget-backlog.md` | [ ] |
+| P25 | 付費功能切割、購買管道、App 內贊助頁入口 | `2026-12-07-p25-paid-features-backlog.md` | [ ] |
+| P26 | 外部 CSV 導入（一次性，用完刪除） | `2026-12-07-p26-csv-import-backlog.md` | [ ] |
+| P27 | PWA 桌面小工具（可行性調查） | `2026-12-07-p27-pwa-widget-backlog.md` | [ ] |
 
-編號說明：P21–P23 是 2026-12-07 新加的項目。更早的文件裡也出現過這三個編號，意思不同：`docs/research/line-platform-research-2026-11.md` 的 P21–P23 是研究文件自己的 LINE 功能清單；`P23` 在程式註解與 `docs/guides/seo-maintenance.md` 指「最少轉帳次數演算法」（已完成）；P20 裡的「P21 已換好」指自訂網域（已完成）。
+編號對照見 [`docs/p-index.md`](../p-index.md)：新項目一律取總表最後一號的下一號，不重用舊編號。
