@@ -133,6 +133,7 @@ const render = (lang, L, id, p) => {
 <link rel="canonical" href="${url}">
 ${alternates.join('\n')}
 <link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(L.ui.siteName)}">
 <meta property="og:title" content="${esc(p.title)}">
