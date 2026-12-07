@@ -7,7 +7,7 @@
 - **說明網站 `public/learn/`**：中文 10 頁（總覽、情境教學 4 篇、功能說明 4 篇、常見問題）加英文版 `public/learn/en/` 10 頁。純 HTML 加共用 CSS（內嵌），不進 React。Hosting 會先提供 `public/` 內存在的檔案，所以新增頁面不用改 `firebase.json`。
 - **生成器**：`scripts/learn/`（版型 `build.mjs`、語言檔 `langs/<code>.mjs`、語言清單 `langs/index.mjs`），用法見該資料夾的 `README.md`。**不要直接改 `public/learn/**`**，改語言檔後執行 `node scripts/learn/build.mjs`。
 - **結構化資料**：首頁 `@graph`（`Organization`、`WebSite`、`WebApplication`）；教學與說明頁有 `Article`，各頁有 `BreadcrumbList`，常見問題有 `FAQPage`（內容必須和頁面可見文字一致）。
-- **其他**：`public/sitemap.xml`（含語言對照）、`public/robots.txt`、`public/llms.txt`、分享圖 `public/og-image.png`（1200×630）、中英文頁互相加 `hreflang`。`/about.html`、`/about.en.html` 已刪除，`firebase.json` 做 301 轉到 `/learn/`。
+- **其他**：`public/sitemap.xml`（含語言對照）、`public/robots.txt`、`public/llms.txt`、分享圖 `public/og-image.png`（1200×630）、中英文頁互相加 `hreflang`。`/about.html`、`/about.en.html` 已刪除，`firebase.json` 做 301 轉址（`/about.html` → `/learn/`，`/about.en.html` → `/learn/en/`）。
 - **入口**：頭像選單的「使用說明」、登入頁底部連結（`learnUrl(lang)`，`src/utils/learnUrl.js`）、`index.html` 靜態區、README。**`components/UserHeader.jsx` 不要動。**
 - **`terms.html`、`privacy.html`**：不加 `noindex`（Google OAuth 驗證要求可被存取）。
 - **首頁（登入頁）**是單頁應用，`canonical` 固定指向 `https://catkeeper.org/`，所有 App 路由（`/ledger` 等）共用它，爬蟲看到的是登入畫面，這是對的，不用改。
