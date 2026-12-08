@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { doc, getDoc } from 'firebase/firestore'
-import { HandCoins, Banknote } from 'lucide-react'
+import { HandCoins, Banknote, Pencil } from 'lucide-react'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import Avatar from '../components/Avatar'
+import GroupTabBar from '../components/GroupTabBar'
 import CollapsibleCard from '../components/CollapsibleCard'
 import { getCurrency, formatRate } from '../config/currencies'
 import { toLocalDateStr, expenseTimeStr, payerLabel, savedHomeRate } from '../utils/expenseHelpers'
@@ -39,6 +40,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
   const [group, setGroup] = useState(null)
   const [expense, setExpense] = useState(null)
   const [ruleTitle, setRuleTitle] = useState(null) // 固定項目帳目：來源規則的名稱（規則已刪除或讀不到時維持 null，只顯示標籤）
+  const [ruleGone, setRuleGone] = useState(false) // 確定規則文件不存在才為 true（讀取中或讀取失敗不宣稱已刪除）
   const isSponsorship = !!expense?.isSponsorship
   const receiptUrl = useStorageImage(expense?.receiptPath)
   // 母國貨幣參考：1 基底幣 = ? 母國幣。優先用記帳時存下的匯率，沒有（舊帳目）才抓即時匯率；
@@ -59,7 +61,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
       const data = expenseSnap.data()
       setExpense({ id: expenseSnap.id, ...data })
       if (isRecurringEntry(data) && data.source.ruleId) {
-        getDoc(doc(db, 'groups', id, 'recurring', data.source.ruleId)).then((r) => { if (r.exists()) setRuleTitle(r.data().title) }).catch(() => {})
+        getDoc(doc(db, 'groups', id, 'recurring', data.source.ruleId)).then((r) => { if (r.exists()) setRuleTitle(r.data().title); else setRuleGone(true) }).catch(() => {})
       }
     }
     fetchData()
@@ -91,7 +93,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
     : 0
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
 
       {/* Header */}
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
@@ -101,12 +103,6 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
             style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
           >‹</button>
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 500 }}>{isSponsorship ? t('detail.sponsorshipTitle') : isIncome ? t('detail.incomeTitle') : t('detail.expenseTitle')}</div>
-          <button
-            onClick={() => navigate(ROUTES.groupEntryEdit(id, routeSeg, expenseId))}
-            style={{ background: 'rgba(255,255,255,0.25)', color: '#fff', border: '1px solid rgba(255,255,255,0.4)', borderRadius: 6, padding: '5px 14px', fontSize: 13, cursor: 'pointer' }}
-          >
-            {t('common.edit')}
-          </button>
         </div>
       </div>
 
@@ -128,6 +124,9 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
                     {ruleTitle ? t('groupRecurring.detail', { name: ruleTitle, date: expense.source.scheduled }) : t('groupRecurring.detailNoRule', { date: expense.source.scheduled })}
                   </span>
                 </div>
+              )}
+              {isRecurringEntry(expense) && ruleGone && (
+                <div style={{ marginTop: 2, fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('groupRecurring.detailRuleDeleted')}</div>
               )}
             </div>
           </div>
@@ -313,6 +312,12 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
         )}
 
       </div>
+
+      <GroupTabBar
+        groupId={id}
+        active={null}
+        action={{ label: t('common.edit'), Icon: Pencil, tone: 'stamp', onClick: () => navigate(ROUTES.groupEntryEdit(id, routeSeg, expenseId)) }}
+      />
     </div>
   )
 }

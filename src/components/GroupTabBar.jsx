@@ -1,7 +1,8 @@
 // 群組內頁共用底部導覽列：群組（回分帳根頁 /split）／帳目／新增（中間凸起）／結算／匯率。樣式比照個人記帳的 LedgerTabBar。
 // 首頁不在這裡：從群組回「群組」（分帳根頁），首頁圓鈕在那一頁的右上角。
 // active：目前頁對應的格子（'book' | 'add' | 'settle'），編輯頁等不屬於任何一格時傳 null。
-// action：新增／編輯支出頁的送出鈕 { label, onClick, disabled, busy }；有傳時中間凸起的格子換成綠色圓形打勾鈕。
+// action：中間凸起格子的動作鈕 { label, onClick, disabled, busy, Icon?, tone? }；有傳時換成圓形鈕，預設是綠色打勾（新增／編輯頁的送出），
+//   明細頁傳 Icon（鉛筆）與 tone: 'stamp' 變成橘色「編輯」。
 import { useNavigate } from 'react-router-dom'
 import { Users, BookOpen, Plus, Scale, ArrowLeftRight, Check } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
@@ -34,7 +35,7 @@ const GroupTabBar = ({ groupId, active = null, action = null }) => {
         // 群組（分帳根頁）、匯率是別的根頁：用 goRoot 換掉整個記錄，返回鍵才不會繞回群組內頁
         const go = () => !isActive && (tab.id === 'groups' || tab.id === 'fx' ? goRoot(tab.to) : navigate(tab.to))
         if (tab.id === 'add' && action) {
-          return <TabBarFab key={tab.id} Icon={Check} tone="success" strokeWidth={2.8} label={action.label} onClick={action.onClick} disabled={action.disabled} busy={action.busy} />
+          return <TabBarFab key={tab.id} Icon={action.Icon || Check} tone={action.tone || 'success'} strokeWidth={action.Icon ? 2.4 : 2.8} label={action.label} onClick={action.onClick} disabled={action.disabled} busy={action.busy} />
         }
         if (tab.id === 'add') {
           // 已在新增頁就不再顯示凸起的新增鈕（留空格維持其他分頁的位置）
