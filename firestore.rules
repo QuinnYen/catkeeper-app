@@ -37,8 +37,8 @@ service cloud.firestore {
     match /inviteCodes/{code} {
       allow read, write: if false;
     }
-    // 贊助付款記錄（bmcWebhook 寫入：付款 id、贊助者 email、發出的邀請碼與寄信狀態，見 functions/bmcWebhook.js）：含個資，客戶端不能讀寫
-    match /bmcPayments/{id} {
+    // 贊助付款記錄（kofiWebhook 寫入：付款 id、贊助者 email、發出的邀請碼與寄信狀態，見 functions/kofiWebhook.js）：含個資，客戶端不能讀寫
+    match /kofiPayments/{id} {
       allow read, write: if false;
     }
     // 使用者權限（admin、vip、paid、free，見 functions/plan.js）：本人能讀自己的（設定頁顯示、前端依權限調整），任何人都不能從客戶端寫——能改就等於能自己升級

@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHmac } from 'node:crypto'
-import { verifySignature, paymentDocId, parseEvent, isEmail, buildEmail, sendWithResend, handleDonation, handleRefund, CODE_VALID_DAYS } from './bmcWebhook.js'
+import { verifyToken, parseBody, paymentDocId, parseEvent, isEmail, buildEmail, sendWithResend, handleDonation, CODE_VALID_DAYS } from './kofiWebhook.js'
 
 // 最小的記憶體 Firestore：doc(path).get/create/set/update/delete，runTransaction 的 tx.get/set/create/update/delete
 const fakeDb = () => {
@@ -31,32 +30,35 @@ const fakeDb = () => {
 }
 
 const NOW = 1_800_000_000_000
-const donation = (over = {}) => ({ type: 'donation.created', live_mode: true, data: { id: 9, transaction_id: 'pi_ABC123', supporter_email: 'a@example.com', supporter_name: 'Alex', amount: 5, currency: 'USD', ...over } })
+const donation = (over = {}) => ({ type: 'Donation', kofi_transaction_id: 'tx-ABC123', message_id: 'm1', email: 'a@example.com', from_name: 'Alex', amount: '5.00', currency: 'USD', is_subscription_payment: false, ...over })
 
-test('verifySignature：正確簽章通過；改內容、密鑰不對、缺少、長度不對都失敗', () => {
-  const body = '{"a":1}'
-  const sig = createHmac('sha256', 'sek').update(body).digest('hex')
-  assert.equal(verifySignature(body, 'sek', sig), true)
-  assert.equal(verifySignature(body, 'sek', sig.toUpperCase()), true)
-  assert.equal(verifySignature(body + ' ', 'sek', sig), false)
-  assert.equal(verifySignature(body, 'other', sig), false)
-  for (const bad of [undefined, null, '', 'abc']) assert.equal(verifySignature(body, 'sek', bad), false)
-  assert.equal(verifySignature(body, '', sig), false)
+test('verifyToken：相同通過；不同、缺少、空字串都失敗', () => {
+  assert.equal(verifyToken('tok-123', 'tok-123'), true)
+  assert.equal(verifyToken('tok-124', 'tok-123'), false)
+  for (const bad of [undefined, null, '', 123]) assert.equal(verifyToken(bad, 'tok-123'), false, String(bad))
+  assert.equal(verifyToken('tok-123', ''), false)
+  assert.equal(verifyToken('tok-123', undefined), false)
 })
 
-test('paymentDocId：只留安全字元；沒有 transaction_id 用 BMC 付款 id；都沒有回 null', () => {
-  assert.equal(paymentDocId({ transaction_id: 'pi_3Qx/../y' }), 'pi_3Qx____y')
-  assert.equal(paymentDocId({ id: 77 }), 'bmc_77')
+test('parseBody：data 是 JSON 字串或物件；壞掉回 null', () => {
+  assert.deepEqual(parseBody({ data: '{"a":1}' }), { a: 1 })
+  assert.deepEqual(parseBody({ data: { a: 1 } }), { a: 1 })
+  for (const bad of [undefined, null, {}, { data: '{oops' }, { data: '5' }, { data: 'null' }]) assert.equal(parseBody(bad), null, JSON.stringify(bad))
+})
+
+test('paymentDocId：只留安全字元；沒有交易編號用 message_id；都沒有回 null', () => {
+  assert.equal(paymentDocId({ kofi_transaction_id: 'a/../b' }), 'a____b')
+  assert.equal(paymentDocId({ message_id: 'm-77' }), 'm-77')
   assert.equal(paymentDocId({}), null)
   assert.equal(paymentDocId(undefined), null)
 })
 
-test('parseEvent：只處理 donation.created 與 donation.refunded', () => {
-  const e = parseEvent(donation())
-  assert.deepEqual(e, { type: 'donation.created', liveMode: true, id: 'pi_ABC123', email: 'a@example.com', name: 'Alex', amount: 5, currency: 'USD' })
-  assert.equal(parseEvent({ ...donation(), live_mode: false }).liveMode, false)
-  assert.equal(parseEvent({ type: 'membership.started', data: { id: 1 } }), null)
-  assert.equal(parseEvent({ type: 'donation.created', data: {} }), null)
+test('parseEvent：只處理一次性贊助（Donation），訂閱款項、其他類型、沒有編號都忽略', () => {
+  assert.deepEqual(parseEvent(donation()), { id: 'tx-ABC123', email: 'a@example.com', name: 'Alex', amount: 5, currency: 'USD' })
+  assert.equal(parseEvent(donation({ amount: 'abc' })).amount, null)
+  assert.equal(parseEvent(donation({ is_subscription_payment: true })), null)
+  for (const type of ['Subscription', 'Shop Order', 'Commission', undefined]) assert.equal(parseEvent(donation({ type })), null, String(type))
+  assert.equal(parseEvent(donation({ kofi_transaction_id: '', message_id: '' })), null)
   assert.equal(parseEvent(null), null)
 })
 
@@ -89,10 +91,10 @@ test('handleDonation：新贊助產生 paid 碼、寄信、標記已寄；同一
   assert.deepEqual(await handleDonation(db, evt, { nowMs: NOW, sendEmail }), { status: 'sent' })
   assert.equal(sent.length, 1)
   assert.equal(sent[0].to, 'a@example.com')
-  const pay = db.store.get('bmcPayments/pi_ABC123')
+  const pay = db.store.get('kofiPayments/tx-ABC123')
   assert.equal(pay.emailSent, true)
   const code = db.store.get(`inviteCodes/${pay.code}`)
-  assert.deepEqual({ role: code.role, maxUses: code.maxUses, usedCount: code.usedCount, createdBy: code.createdBy }, { role: 'paid', maxUses: 1, usedCount: 0, createdBy: 'bmc' })
+  assert.deepEqual({ role: code.role, maxUses: code.maxUses, usedCount: code.usedCount, createdBy: code.createdBy }, { role: 'paid', maxUses: 1, usedCount: 0, createdBy: 'kofi' })
   assert.equal(code.expireAtMs, NOW + CODE_VALID_DAYS * 24 * 3600 * 1000)
   assert.deepEqual(await handleDonation(db, evt, { nowMs: NOW, sendEmail }), { status: 'duplicate' })
   assert.equal(sent.length, 1)
@@ -104,7 +106,7 @@ test('handleDonation：寄信失敗丟錯，重送時沿用同一組碼補寄，
   await assert.rejects(() => handleDonation(db, evt, { nowMs: NOW, sendEmail: async () => { throw new Error('boom') } }), /boom/)
   const codes1 = [...db.store.keys()].filter((k) => k.startsWith('inviteCodes/'))
   assert.equal(codes1.length, 1)
-  assert.equal(db.store.get('bmcPayments/pi_ABC123').emailSent, false)
+  assert.equal(db.store.get('kofiPayments/tx-ABC123').emailSent, false)
   const sent = []
   assert.deepEqual(await handleDonation(db, evt, { nowMs: NOW, sendEmail: async (m) => { sent.push(m) } }), { status: 'resent' })
   assert.equal([...db.store.keys()].filter((k) => k.startsWith('inviteCodes/')).length, 1)
@@ -114,28 +116,9 @@ test('handleDonation：寄信失敗丟錯，重送時沿用同一組碼補寄，
 test('handleDonation：沒有可用 email 只記錄，不發碼、不寄信', async () => {
   const db = fakeDb()
   let called = false
-  const evt = parseEvent(donation({ supporter_email: '' }))
+  const evt = parseEvent(donation({ email: '' }))
   assert.deepEqual(await handleDonation(db, evt, { nowMs: NOW, sendEmail: async () => { called = true } }), { status: 'no_email' })
   assert.equal(called, false)
-  assert.equal(db.store.get('bmcPayments/pi_ABC123').status, 'no_email')
+  assert.equal(db.store.get('kofiPayments/tx-ABC123').status, 'no_email')
   assert.equal([...db.store.keys()].some((k) => k.startsWith('inviteCodes/')), false)
-})
-
-test('handleRefund：碼未兌換就刪除；已兌換只記錄；沒有付款記錄忽略；重複退款不重做', async () => {
-  const db = fakeDb()
-  const evt = parseEvent(donation())
-  assert.deepEqual(await handleRefund(db, { ...evt, type: 'donation.refunded' }, { nowMs: NOW }), { status: 'unknown_payment' })
-  await handleDonation(db, evt, { nowMs: NOW, sendEmail: async () => {} })
-  const code = db.store.get('bmcPayments/pi_ABC123').code
-  assert.deepEqual(await handleRefund(db, evt, { nowMs: NOW }), { status: 'refunded' })
-  assert.equal(db.store.has(`inviteCodes/${code}`), false)
-  assert.deepEqual(await handleRefund(db, evt, { nowMs: NOW }), { status: 'duplicate' })
-
-  const db2 = fakeDb()
-  const e2 = parseEvent(donation({ transaction_id: 'pi_USED' }))
-  await handleDonation(db2, e2, { nowMs: NOW, sendEmail: async () => {} })
-  const c2 = db2.store.get('bmcPayments/pi_USED').code
-  db2.store.set(`inviteCodes/${c2}`, { ...db2.store.get(`inviteCodes/${c2}`), usedCount: 1, usedBy: ['u1'] })
-  assert.deepEqual(await handleRefund(db2, e2, { nowMs: NOW }), { status: 'refunded_used' })
-  assert.equal(db2.store.has(`inviteCodes/${c2}`), true)
 })

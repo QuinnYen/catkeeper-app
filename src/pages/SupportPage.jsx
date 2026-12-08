@@ -1,4 +1,4 @@
-// /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Buy Me a Coffee 連結；Google Play 版：原生付款，尚未開放）、
+// /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Ko-fi 連結；Google Play 版：原生付款，尚未開放）、
 // 以及邀請碼兌換。入口在頭像選單（components/useAccountMenu.js）。權限與額度見 docs/guides/permissions.md。
 import { useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'

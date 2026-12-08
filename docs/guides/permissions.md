@@ -67,31 +67,33 @@
 
 入口在頭像選單的「贊助」（`components/useAccountMenu.js`，訪客看不到；訪客直接開網址會被導回分帳列表）。頁面（`pages/SupportPage.jsx`）顯示目前權限、付費用戶得到什麼、贊助入口與邀請碼兌換（`InviteCodeCard`，與設定頁共用）。
 
-- **贊助連結**：網頁版顯示 Buy Me a Coffee 連結（`https://buymeacoffee.com/catkeeper`），網址在 `src/config/support.js` 的 `SUPPORT_URL`；改成空字串時只顯示「贊助管道即將開放」。
+- **贊助連結**：網頁版顯示 Ko-fi 連結（Buy Me a Coffee 不支援台灣，改用 Ko-fi），網址在 `src/config/support.js` 的 `SUPPORT_URL`；空字串時只顯示「贊助管道即將開放」（Ko-fi 頁面網址確定後再填）。
 - **Google Play（TWA）版**：`utils/twa.js` 的 `isTwa()` 用 `document.referrer` 是 `android-app://` 偵測（偵測到記在 `sessionStorage`），TWA 內一律不顯示外部連結，只顯示「應用程式內購買即將開放」（Play 政策不允許在 App 內導向外部付款，原生付款待 P20 上架時一起做）。
 - 付款後取得權限：見下一節的自動發碼；webhook 沒設定好時仍可人工發邀請碼。
 
-## 贊助自動發碼（Buy Me a Coffee webhook）
+## 贊助自動發碼（Ko-fi webhook）
 
-雲端函式 `bmcWebhook`（`functions/bmcWebhook.js`，端點在 `functions/index.js`）：贊助成功後自動產生一組 `paid` 邀請碼並寄到贊助者的 email，使用者在贊助頁輸入就升級。權限仍然只靠既有的兌換流程寫入 `plans/{uid}`，帳號合併時「取較高權限」的邏輯不用改。
+雲端函式 `kofiWebhook`（`functions/kofiWebhook.js`，端點在 `functions/index.js`）：贊助成功後自動產生一組 `paid` 邀請碼並寄到贊助者的 email，使用者在贊助頁輸入就升級。權限仍然只靠既有的兌換流程寫入 `plans/{uid}`，帳號合併時「取較高權限」的邏輯不用改。
 
-- **驗簽**：標頭 `x-signature-sha256` 是 HMAC-SHA256（原始請求內容、Signing Secret）的十六進位字串，用定時比較；驗不過回 401。
-- **處理的事件**：只有 `donation.created`（一次性贊助）與 `donation.refunded`。其他事件（會員、商品、每月贊助等）回 200 並忽略。`live_mode` 為 `false` 的測試事件只記 log，不發碼不寄信。
-- **只處理一次**：以 `transaction_id`（沒有就用 BMC 付款 id）當文件 id 寫入 `bmcPayments/{id}`（含贊助者 email，rules 全拒客戶端）。同一筆重送不會再發碼。
-- **邀請碼**：`role: paid`、1 次可用、60 天內有效（`CODE_VALID_DAYS`），`createdBy: 'bmc'`。與管理員頁發的碼同一個集合，管理頁看得到。
-- **寄信**：用 Resend REST（`sendWithResend`），寄件人 `CatKeeper <noreply@catkeeper.org>`（`functions/index.js` 的 `MAIL_FROM`，網域要在 Resend 驗證過）。寄信失敗回 500，BMC 會在 15、30、45、60 分鐘後重送（最多 4 次，連續失敗 10 次會自動停用 webhook 並寄通知給你）；重送沿用同一組碼補寄。
-- **沒有可用 email**：只記錄 `status: 'no_email'`，不發碼，要人工在 Firestore Console 查 `bmcPayments` 後用邀請碼頁發碼。
-- **退款**（`donation.refunded`）：碼還沒兌換就刪除；已經兌換的只標記 `refunded_used`，**不自動降級**（降級在管理員頁的「使用者」分頁手動做）。
-- **log**：只留事件類型、付款 id 與結果，不記 email 與邀請碼。
+> Ko-fi 的欄位資訊來自第三方整理，尚未對照官方文件；上線前用 Ko-fi 後台的測試 webhook 驗證一次實際內容（`parseBody`、`parseEvent` 若欄位名不同要調整）。
+
+- **驗證**：Ko-fi 不簽章，請求內容的 `verification_token` 要等於後台 Webhooks 頁的 Verification Token（Secret `KOFI_VERIFICATION_TOKEN`，定時比較）；不符回 401。內容是 form 編碼，欄位 `data` 為 JSON 字串。
+- **處理的事件**：只有 `type` 為 `Donation` 且不是訂閱扣款的一次性贊助。其他（Subscription、Shop Order、Commission）回 200 並忽略。
+- **只處理一次**：以 `kofi_transaction_id`（沒有就用 `message_id`）當文件 id 寫入 `kofiPayments/{id}`（含贊助者 email，rules 全拒客戶端）。同一筆重送不會再發碼。
+- **邀請碼**：`role: paid`、1 次可用、60 天內有效（`CODE_VALID_DAYS`），`createdBy: 'kofi'`。與管理員頁發的碼同一個集合，管理頁看得到。
+- **寄信**：用 Resend REST（`sendWithResend`），寄件人 `CatKeeper <noreply@catkeeper.org>`（`functions/index.js` 的 `MAIL_FROM`，網域要在 Resend 驗證過）。寄信失敗回 500；Ko-fi 是否重送沒有文件，所以失敗的付款記錄會留著（`emailSent: false`），要在 Firestore Console 查 `kofiPayments` 人工補寄；若 Ko-fi 重送，沿用同一組碼補寄。
+- **沒有可用 email**：只記錄 `status: 'no_email'`，不發碼，要人工查 `kofiPayments` 後用邀請碼頁發碼。
+- **退款**：Ko-fi 沒有退款事件，退款要人工處理（碼還沒兌換就在管理頁刪除；已兌換的在「使用者」分頁手動降級）。
+- **log**：只留付款 id 與結果，不記 email 與邀請碼。
 - **不設最低金額**：任何金額的一次性贊助都會發碼。
 
 ### 設定步驟（部署前一次性）
 
 1. Resend：註冊、驗證網域 `catkeeper.org`（照畫面在 DNS 加紀錄）、建立 API 金鑰。
-2. 存成 Firebase Secret：`firebase functions:secrets:set RESEND_API_KEY`，貼上金鑰。
-3. 部署 functions 後，網址是 `https://asia-east1-catsplit-app.cloudfunctions.net/bmcWebhook`。
-4. Buy Me a Coffee 後台「Integrations → Webhooks → New webhook」：填這個網址，勾選 `donation.created` 與 `donation.refunded`，存檔後複製詳情頁的 Signing Secret。
-5. 存成 Secret：`firebase functions:secrets:set BMC_WEBHOOK_SECRET`，貼上 Signing Secret，再部署一次讓函式讀到。
-6. 用後台的「Send test event」測試：應該回 200 且 log 出現 `bmcWebhook test event`（測試事件不會寄信）。實際寄信要用真的小額贊助驗證一次。
+2. 存成 Firebase Secret：`firebase functions:secrets:set RESEND_API_KEY --project catsplit-app`，貼上金鑰。
+3. Ko-fi 後台「More → API」的 Webhooks 區：複製 Verification Token，存成 Secret：`firebase functions:secrets:set KOFI_VERIFICATION_TOKEN --project catsplit-app`。
+4. 部署 functions 後，網址是 `https://asia-east1-catsplit-app.cloudfunctions.net/kofiWebhook`，填到 Ko-fi 的 Webhook URL。
+5. 若先前部署過舊的 `bmcWebhook`，刪除：`firebase functions:delete bmcWebhook --region asia-east1 --project catsplit-app`（CI 非互動部署遇到被移除的函式可能卡住）。
+6. 用 Ko-fi 後台的測試功能驗證：測試事件沒有 `live_mode` 標記，可能真的建立邀請碼並寄信，請用自己的 email。
 
-注意：輪替（Roll）Signing Secret 會讓舊密鑰立刻失效，要先更新 Firebase Secret 再輪替。
+注意：Ko-fi 重新產生 Verification Token 會讓舊的立刻失效，要先更新 Firebase Secret 再重新產生。

@@ -24,7 +24,7 @@ import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
 import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, scanLimitsFor } from './receiptScan.js'
 import { getRole, hasUnlimitedScan, hasCsvExport } from './plan.js'
-import { verifySignature, parseEvent, handleDonation, handleRefund, sendWithResend } from './bmcWebhook.js'
+import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } from './kofiWebhook.js'
 import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { runAdminAction } from './adminOps.js'
 import { summarizeCspReport } from './cspReport.js'
@@ -38,8 +38,8 @@ const googleClient = new OAuth2Client()
 const LINE_CHANNEL_SECRET = defineSecret('LINE_CHANNEL_SECRET')
 // 收據辨識（Gemini）的金鑰：要用「有開帳單的付費金鑰」（免費層的內容 Google 可能用來改進產品），建立方式見 docs/guides/operations.md
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY')
-// 贊助自動發碼（bmcWebhook）：BMC webhook 詳情頁的 Signing Secret 與 Resend 的 API 金鑰；寄件人要用 Resend 驗證過的網域
-const BMC_WEBHOOK_SECRET = defineSecret('BMC_WEBHOOK_SECRET')
+// 贊助自動發碼（kofiWebhook）：Ko-fi webhook 頁面的 Verification Token 與 Resend 的 API 金鑰；寄件人要用 Resend 驗證過的網域
+const KOFI_VERIFICATION_TOKEN = defineSecret('KOFI_VERIFICATION_TOKEN')
 const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
 const MAIL_FROM = 'CatKeeper <noreply@catkeeper.org>'
 
@@ -782,47 +782,37 @@ export const redeemInviteCode = onRequest(
 )
 
 /**
- * Buy Me a Coffee webhook（見 bmcWebhook.js）：贊助後自動產生 paid 邀請碼並寄到贊助者 email。不用登入，憑證是 x-signature-sha256（簽原始內容）。
- * 只處理 donation.created / donation.refunded；測試事件（live_mode 為 false）只記 log。寄信失敗回 500，BMC 會重送（最多 4 次）。
- * log 只留付款 id 與結果，不記 email 與碼。
+ * Ko-fi webhook（見 kofiWebhook.js）：贊助後自動產生 paid 邀請碼並寄到贊助者 email。不用登入，憑證是內容裡的 verification_token。
+ * Ko-fi 以 form 編碼送出，欄位 data 是 JSON 字串。只處理一次性贊助（type 為 Donation），其他類型回 200 並忽略。
+ * 寄信失敗回 500（付款記錄與碼已寫入，可在 Firestore Console 人工補寄）。log 只留付款 id 與結果，不記 email 與碼。
  */
-export const bmcWebhook = onRequest(
-  { secrets: [BMC_WEBHOOK_SECRET, RESEND_API_KEY], cors: false, region: 'asia-east1', maxInstances: 3 },
+export const kofiWebhook = onRequest(
+  { secrets: [KOFI_VERIFICATION_TOKEN, RESEND_API_KEY], cors: false, region: 'asia-east1', maxInstances: 3 },
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ error: 'method_not_allowed' })
       return
     }
-    const raw = req.rawBody
-    if (!raw || !verifySignature(raw, BMC_WEBHOOK_SECRET.value(), req.get('x-signature-sha256'))) {
-      res.status(401).json({ error: 'bad_signature' })
-      return
-    }
-    let evt
-    try {
-      evt = parseEvent(JSON.parse(raw.toString('utf8')))
-    } catch {
+    const data = parseBody(req.body)
+    if (!data) {
       res.status(400).json({ error: 'invalid_body' })
       return
     }
+    if (!verifyToken(data.verification_token, KOFI_VERIFICATION_TOKEN.value())) {
+      res.status(401).json({ error: 'bad_token' })
+      return
+    }
+    const evt = parseEvent(data)
     if (!evt) {
       res.json({ ok: true, ignored: true })
       return
     }
-    if (!evt.liveMode) {
-      console.log('bmcWebhook test event', JSON.stringify({ type: evt.type, id: evt.id }))
-      res.json({ ok: true, test: true })
-      return
-    }
     try {
-      const db = getFirestore()
-      const result = evt.type === 'donation.refunded'
-        ? await handleRefund(db, evt)
-        : await handleDonation(db, evt, { sendEmail: (m) => sendWithResend({ apiKey: RESEND_API_KEY.value(), from: MAIL_FROM, ...m }) })
-      console.log('bmcWebhook', JSON.stringify({ type: evt.type, id: evt.id, status: result.status }))
+      const result = await handleDonation(getFirestore(), evt, { sendEmail: (m) => sendWithResend({ apiKey: RESEND_API_KEY.value(), from: MAIL_FROM, ...m }) })
+      console.log('kofiWebhook', JSON.stringify({ id: evt.id, status: result.status }))
       res.json({ ok: true, status: result.status })
     } catch (e) {
-      console.error('bmcWebhook error', e?.message)
+      console.error('kofiWebhook error', JSON.stringify({ id: evt.id, message: e?.message }))
       res.status(500).json({ error: 'internal_error' })
     }
   }

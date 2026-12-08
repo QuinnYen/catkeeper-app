@@ -1,45 +1,52 @@
-// Buy Me a Coffee webhook（贊助後自動寄 paid 邀請碼，見 docs/guides/permissions.md「贊助自動發碼」）。
-// 這個檔案放純函式與「接 db／fetch 參數」的邏輯，方便測試；HTTP 端點（bmcWebhook）在 index.js。
-// 流程：驗簽 → 只處理 donation.created（live_mode 為 true）→ 同一筆贊助只處理一次（以 transaction_id 為準）→
-//   產生 1 次可用的 paid 邀請碼寫進 inviteCodes → 寄到贊助者 email。寄信失敗就回 500，BMC 會重送（最多 4 次），重送沿用同一組碼。
-// donation.refunded：碼還沒被兌換就作廢；已兌換的只記錄，不自動降級。
-import { createHmac, timingSafeEqual } from 'node:crypto'
+// Ko-fi webhook（贊助後自動寄 paid 邀請碼，見 docs/guides/permissions.md「贊助自動發碼」）。
+// 這個檔案放純函式與「接 db／fetch 參數」的邏輯，方便測試；HTTP 端點（kofiWebhook）在 index.js。
+// Ko-fi 的 webhook 是 form 編碼，欄位 data 裡放 JSON 字串；驗證靠內容裡的 verification_token（後台顯示的私密 token，不是簽章）。
+// 流程：驗 token → 只處理 type 為 Donation 的一次性贊助 → 同一筆贊助只處理一次（以 kofi_transaction_id 為準）→
+//   產生 1 次可用的 paid 邀請碼寫進 inviteCodes → 寄到贊助者 email。寄信失敗回 500；Ko-fi 是否會重送沒有文件說明，所以付款記錄與碼先寫入，
+//   失敗的記錄（emailSent 為 false）可以在 Firestore Console 看到並人工補寄。Ko-fi 沒有退款事件，退款要人工處理。
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { generateCode } from './adminOps.js'
 import { formatCode } from './inviteCode.js'
 
 const DAY_MS = 24 * 3600 * 1000
 export const CODE_VALID_DAYS = 60
 
-/** 驗證 x-signature-sha256：HMAC-SHA256(原始內容, 簽署密鑰) 的十六進位字串，用定時比較；缺少或長度不對一律失敗 */
-export const verifySignature = (rawBody, secret, signature) => {
-  if (!secret || typeof signature !== 'string' || !signature) return false
-  const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
-  const a = Buffer.from(expected)
-  const b = Buffer.from(signature.trim().toLowerCase())
-  return a.length === b.length && timingSafeEqual(a, b)
+/** 驗證 verification_token：與後台的 token 相同。先各自雜湊再用定時比較（長度固定）；缺少一律失敗 */
+export const verifyToken = (given, secret) => {
+  if (!secret || typeof given !== 'string' || !given) return false
+  const h = (v) => createHash('sha256').update(v).digest()
+  return timingSafeEqual(h(given), h(secret))
 }
 
-/** 付款文件 id：Stripe 的 transaction_id（pi_…）只留安全字元，沒有就用 BMC 的付款 id */
+/** 取出 Ko-fi 的內容：form 欄位 data 是 JSON 字串（也容忍已經是物件）；解析失敗回傳 null */
+export const parseBody = (body) => {
+  try {
+    const raw = body?.data
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw
+    return obj && typeof obj === 'object' ? obj : null
+  } catch {
+    return null
+  }
+}
+
+/** 付款文件 id：kofi_transaction_id 只留安全字元；沒有就用 message_id；都沒有回 null */
 export const paymentDocId = (data) => {
-  const raw = String(data?.transaction_id || (data?.id != null ? `bmc_${data.id}` : ''))
+  const raw = String(data?.kofi_transaction_id || data?.message_id || '')
   const id = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100)
   return id || null
 }
 
-/** 把 webhook 內容整理成要用的欄位；不是我們處理的事件回傳 null */
-export const parseEvent = (body) => {
-  const type = body?.type
-  if (type !== 'donation.created' && type !== 'donation.refunded') return null
-  const data = body.data || {}
+/** 把 Ko-fi 的內容整理成要用的欄位；只處理一次性贊助（type 為 Donation 且不是訂閱款項），其他回傳 null */
+export const parseEvent = (data) => {
+  if (!data || data.type !== 'Donation' || data.is_subscription_payment === true) return null
   const id = paymentDocId(data)
   if (!id) return null
+  const amount = Number.parseFloat(data.amount)
   return {
-    type,
-    liveMode: body.live_mode === true,
     id,
-    email: typeof data.supporter_email === 'string' ? data.supporter_email.trim() : '',
-    name: typeof data.supporter_name === 'string' ? data.supporter_name.slice(0, 60) : '',
-    amount: typeof data.amount === 'number' ? data.amount : null,
+    email: typeof data.email === 'string' ? data.email.trim() : '',
+    name: typeof data.from_name === 'string' ? data.from_name.slice(0, 60) : '',
+    amount: Number.isFinite(amount) ? amount : null,
     currency: typeof data.currency === 'string' ? data.currency : null,
   }
 }
@@ -85,12 +92,12 @@ export const sendWithResend = async ({ apiKey, from, to, subject, text, fetchImp
 }
 
 /**
- * 處理 donation.created。回傳 { status }：
+ * 處理一次性贊助。回傳 { status }：
  *  - 'sent'：新的贊助，已產生碼並寄出；'resent'：重送時補寄；'duplicate'：已處理過；'no_email'：沒有可用的 email（已記錄，要人工處理）
- * 寄信失敗會丟錯（呼叫端回 500）；碼與付款記錄已先寫入，重送時沿用。
+ * 寄信失敗會丟錯（呼叫端回 500）；碼與付款記錄已先寫入，重送（若有）時沿用。
  */
 export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEmail }) => {
-  const payRef = db.doc(`bmcPayments/${evt.id}`)
+  const payRef = db.doc(`kofiPayments/${evt.id}`)
   const expireAtMs = nowMs + CODE_VALID_DAYS * DAY_MS
   const rec = await db.runTransaction(async (tx) => {
     const snap = await tx.get(payRef)
@@ -103,8 +110,8 @@ export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEma
     }
     const code = generateCode(rng)
     const codeRef = db.doc(`inviteCodes/${code}`)
-    if ((await tx.get(codeRef)).exists) throw new Error('code_collision') // 機率趨近於零；丟錯讓 BMC 重送
-    tx.create(codeRef, { role: 'paid', maxUses: 1, usedCount: 0, usedBy: [], expireAtMs, createdAtMs: nowMs, createdBy: 'bmc', note: `bmc ${evt.id}`.slice(0, 30) })
+    if ((await tx.get(codeRef)).exists) throw new Error('code_collision') // 機率趨近於零；丟錯回 500
+    tx.create(codeRef, { role: 'paid', maxUses: 1, usedCount: 0, usedBy: [], expireAtMs, createdAtMs: nowMs, createdBy: 'kofi', note: `kofi ${evt.id}`.slice(0, 30) })
     tx.set(payRef, { ...base, code, expireAtMs })
     return { ...base, code, expireAtMs, fresh: true }
   })
@@ -114,26 +121,4 @@ export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEma
   await sendEmail({ to: rec.email, ...mail })
   await payRef.update({ emailSent: true, emailSentAtMs: nowMs })
   return { status: rec.fresh ? 'sent' : 'resent' }
-}
-
-/** 處理 donation.refunded：碼還沒兌換就刪除；已兌換只記錄。沒有對應的付款記錄就忽略 */
-export const handleRefund = async (db, evt, { nowMs = Date.now() } = {}) => {
-  const payRef = db.doc(`bmcPayments/${evt.id}`)
-  return db.runTransaction(async (tx) => {
-    const snap = await tx.get(payRef)
-    if (!snap.exists) return { status: 'unknown_payment' }
-    const rec = snap.data()
-    if (rec.status === 'refunded' || rec.status === 'refunded_used') return { status: 'duplicate' }
-    let status = 'refunded'
-    if (rec.code) {
-      const codeRef = db.doc(`inviteCodes/${rec.code}`)
-      const codeSnap = await tx.get(codeRef)
-      if (codeSnap.exists) {
-        if ((codeSnap.data().usedCount || 0) > 0) status = 'refunded_used'
-        else tx.delete(codeRef)
-      }
-    }
-    tx.update(payRef, { status, refundedAtMs: nowMs })
-    return { status }
-  })
 }
