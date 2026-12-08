@@ -9,11 +9,12 @@ import GroupTabBar from '../components/GroupTabBar'
 import SplitModeToggle from '../components/SplitModeToggle'
 import ExpenseForm from '../components/ExpenseForm'
 import useExchangeRate from '../hooks/useExchangeRate'
-import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, validateItems, excludeFromItems, itemsForSave, feeForSave, applyExchangeRate, buildPayments, payerLabel, computeMemberBalances, buildHomeRef } from '../utils/expenseHelpers'
+import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, validateItems, excludeFromItems, itemsForSave, feeForSave, applyExchangeRate, buildPayments, payerLabel, buildHomeRef } from '../utils/expenseHelpers'
 import { getCurrency, fetchExchangeRate } from '../config/currencies'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES } from '../config/expenseForm'
 import { useI18n } from '../i18n/I18nProvider'
-import { computeBudgetStatus, budgetCategoryOf, categoryBudgetPreview } from '../utils/budget'
+import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
+import { expenseDeltas, incomeDeltas, toIncrements } from '../utils/groupWrites'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
 import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
@@ -196,17 +197,7 @@ const AddExpensePage = () => {
           hasTime: true,
           addedAt: serverTimestamp(),
         })
-        const incomeDelta = computeMemberBalances([], [], [], [{ received: basePayments, splits: baseSplits }])
-        const incomeBalanceDelta = {}
-        Object.entries(incomeDelta).forEach(([uid, amt]) => {
-          incomeBalanceDelta[`memberBalances.${uid}`] = increment(amt)
-        })
-        // 贊助只動餘額，不算收入（不進總收入、淨支出與預算）
-        incomeBatch.update(doc(db, 'groups', id), kind === 'sponsorship' ? incomeBalanceDelta : {
-          totalIncome: increment(baseAmount),
-          incomeCount: increment(1),
-          ...incomeBalanceDelta,
-        })
+        incomeBatch.update(doc(db, 'groups', id), toIncrements(incomeDeltas({ baseAmount, received: basePayments, splits: baseSplits, sponsorship: kind === 'sponsorship' }), increment))
         await incomeBatch.commit()
         navigate(ROUTES.group(id))
         return
@@ -236,28 +227,7 @@ const AddExpensePage = () => {
         addedAt: serverTimestamp(),
       })
 
-      // 付款人可能也在分攤名單內，需先合併再寫入，避免同一個 key 互相覆蓋
-      const netDelta = { ...basePayments }
-      Object.entries(baseSplits).forEach(([uid, amt]) => {
-        netDelta[uid] = (netDelta[uid] || 0) - amt
-      })
-      const balanceDelta = {}
-      Object.entries(netDelta).forEach(([uid, amt]) => {
-        balanceDelta[`memberBalances.${uid}`] = increment(amt)
-      })
-      const countDelta = {}
-      Object.keys(baseSplits).forEach(uid => {
-        countDelta[`memberExpenseCounts.${uid}`] = increment(1)
-      })
-      // 分類預算用的各分類加總：內建分類才記（自訂分類只計入總額）；dot-path 的鍵是固定的分類代碼，rules 只收這份清單
-      const budgetCategory = budgetCategoryOf(category)
-      batch.update(doc(db, 'groups', id), {
-        totalAmount: increment(baseAmount),
-        totalExpenses: increment(1),
-        ...(budgetCategory && { [`categoryTotals.${budgetCategory}`]: increment(baseAmount) }),
-        ...balanceDelta,
-        ...countDelta,
-      })
+      batch.update(doc(db, 'groups', id), toIncrements(expenseDeltas({ baseAmount, basePayments, baseSplits, category }), increment))
       await batch.commit()
       markGroupChanged(localStorage, id) // 個人帳本的群組同步時間間隔作廢，下次開記帳就同步
 
