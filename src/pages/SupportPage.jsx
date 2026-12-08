@@ -44,7 +44,7 @@ const SupportPage = () => {
         <div style={card}>
           <div style={heading}>{t('support.benefitsTitle')}</div>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {['support.benefit.scan', 'support.benefit.more'].map((key) => (
+            {['support.benefit.scan', 'support.benefit.csv', 'support.benefit.more'].map((key) => (
               <li key={key} style={{ display: 'flex', gap: 8, fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.5 }}>
                 <Check size={16} color="var(--cs-success)" strokeWidth={3} aria-hidden="true" style={{ flexShrink: 0, marginTop: 3 }} />
                 <span>{t(key)}</span>

@@ -55,10 +55,18 @@
 
 `adminAction` 的 action：`createCodes`、`listCodes`、`updateCode`、`deleteCode`、`listPlans`、`setUserRole`。log 只留 uid 與 action，不記碼。
 
+## 匯出 CSV 是付費功能
+
+群組帳目匯出（群組頁選單）與個人帳本 CSV 匯出（設定的資料分頁）只有 `paid`、`vip`、`admin` 能用；免費用戶點了會詢問是否前往贊助頁，訪客只提示需要登入帳號。個人帳本的 **JSON 備份與還原不受限**，資料仍然是使用者的。
+
+- 前端：`hooks/useCsvGate.js`（提示與導向）、`utils/planAccess.js` 的 `canExportCsv`。
+- 後端：LINE 內建瀏覽器走的 `exportCsv` 函式對 CSV 格式檢查 `functions/plan.js` 的 `hasCsvExport`，免費回 403 `paid_required`；JSON 備份格式不檢查。
+- **一般瀏覽器的匯出是在前端組出檔案再下載，伺服器端擋不到**，所以這個限制在一般瀏覽器只是前端提示，懂的人可以繞過；LINE 內建瀏覽器則由伺服器端強制。
+
 ## 贊助頁（`/support`）
 
 入口在頭像選單的「贊助」（`components/useAccountMenu.js`，訪客看不到；訪客直接開網址會被導回分帳列表）。頁面（`pages/SupportPage.jsx`）顯示目前權限、付費用戶得到什麼、贊助入口與邀請碼兌換（`InviteCodeCard`，與設定頁共用）。
 
-- **贊助連結**：網頁版顯示 Buy Me a Coffee 連結，網址在 `src/config/support.js` 的 `SUPPORT_URL`；**空字串時只顯示「贊助管道即將開放」**，填入網址後才會出現按鈕。
+- **贊助連結**：網頁版顯示 Buy Me a Coffee 連結（`https://buymeacoffee.com/catkeeper`），網址在 `src/config/support.js` 的 `SUPPORT_URL`；改成空字串時只顯示「贊助管道即將開放」。
 - **Google Play（TWA）版**：`utils/twa.js` 的 `isTwa()` 用 `document.referrer` 是 `android-app://` 偵測（偵測到記在 `sessionStorage`），TWA 內一律不顯示外部連結，只顯示「應用程式內購買即將開放」（Play 政策不允許在 App 內導向外部付款，原生付款待 P20 上架時一起做）。
 - 付款後取得權限目前仍是人工發邀請碼；自動發碼（Buy Me a Coffee webhook）還沒做。

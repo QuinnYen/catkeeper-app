@@ -26,6 +26,7 @@ import GroupIcon from '../components/GroupIcon'
 import { getCurrency } from '../config/currencies'
 import { payerLabel, expenseTimeStr } from '../utils/expenseHelpers'
 import { buildCsv, csvFileName } from '../utils/csvExport'
+import useCsvGate from '../hooks/useCsvGate'
 import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { computeBudgetStatus } from '../utils/budget'
@@ -42,6 +43,7 @@ const EXPORT_CSV_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLo
 const GroupPage = () => {
   const { id } = useParams()
   const { user, claimMember, liffInstance } = useApp()
+  const ensureCsvAllowed = useCsvGate()
   const { t, fmt, lang } = useI18n()
   const navigate = useNavigate()
   const goRoot = useGoRoot()
@@ -223,7 +225,7 @@ const GroupPage = () => {
   const budget = computeBudgetStatus(group?.budget, { totalAmount: total, totalIncome: incomeTotal })
 
   const handleExportCSV = async () => {
-    if (exporting) return
+    if (exporting || !ensureCsvAllowed()) return
     // 畫面上只載入部分月份，匯出要抓全部帳目
     setExporting(true)
     let csv, filename

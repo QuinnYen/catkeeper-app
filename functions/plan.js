@@ -18,6 +18,9 @@ export const isUpgrade = (current, target) => RANK[normalizeRole(target)] > RANK
 /** 收據辨識不限次數（個人與全站每日上限都不擋）：vip 以上 */
 export const hasUnlimitedScan = (role) => RANK[normalizeRole(role)] >= RANK.vip
 
+/** 匯出 CSV：paid 以上才行（個人帳本的 JSON 備份不受限） */
+export const hasCsvExport = (role) => RANK[normalizeRole(role)] >= RANK.paid
+
 /**
  * 讀使用者權限。讀不到、讀取出錯或值不認得都當 free：權限只會放寬額度，出錯時取較嚴格的一邊
  */

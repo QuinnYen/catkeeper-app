@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { getDocs, collection } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { useApp } from '../../context/AppContext'
+import useCsvGate from '../../hooks/useCsvGate'
 import { useI18n } from '../../i18n/I18nProvider'
 import { uploadLedgerCsv, canExportViaFunction } from '../../utils/ledgerApi'
 import { useLedger } from './LedgerContext'
@@ -24,6 +25,7 @@ const button = (busy) => ({ width: '100%', padding: '10px 0', borderRadius: 6, b
 const LedgerDataSettings = () => {
   const { uid, ledger, ledgers, accounts, categories, categoryDocs, recurringRules, trips, setActiveLedger, showToast } = useLedger()
   const { liffInstance } = useApp()
+  const ensureCsvAllowed = useCsvGate()
   const { t } = useI18n()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -70,7 +72,7 @@ const LedgerDataSettings = () => {
     setBusy(false)
   }
 
-  const exportCsv = () => run(async () => {
+  const exportCsv = () => ensureCsvAllowed() && run(async () => {
     const csv = buildLedgerCsv({ ledger, accounts, categories, trips, transactions: await loadTransactions(), t })
     await deliver({ content: csv, filename: ledgerCsvFileName(ledger), mime: 'text/csv;charset=utf-8;', format: 'csv' })
   })

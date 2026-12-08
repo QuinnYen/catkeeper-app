@@ -23,7 +23,7 @@ import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } 
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
 import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, scanLimitsFor } from './receiptScan.js'
-import { getRole, hasUnlimitedScan } from './plan.js'
+import { getRole, hasUnlimitedScan, hasCsvExport } from './plan.js'
 import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { runAdminAction } from './adminOps.js'
 import { summarizeCspReport } from './cspReport.js'
@@ -1036,6 +1036,11 @@ export const exportCsv = onRequest(
     }
 
     try {
+      // CSV 匯出是付費功能（paid 以上）；個人帳本的 JSON 備份不受限
+      if (spec.ext === 'csv' && !hasCsvExport(await getRole(getFirestore(), caller.uid))) {
+        res.status(403).json({ error: 'paid_required' })
+        return
+      }
       // 群組明細（groupId，必須是成員）或個人帳本（ledgerId，必須是自己的帳本）
       let prefix
       if (ledgerId !== undefined) {
