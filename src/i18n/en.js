@@ -1326,7 +1326,7 @@ export default {
   'support.currentPlan': 'Current plan',
   'support.thanks': 'Thank you for your support!',
   'support.hero.title': 'Help CatKeeper go further',
-  'support.hero.body': 'CatKeeper is maintained by one person. Your support goes to cloud and receipt-scanning costs, and to keeping the app updated.',
+  'support.hero.body': 'Your support goes to cloud and receipt-scanning costs, and to keeping the app updated.',
   'support.benefitsTitle': 'What changes when you support',
   'support.cmp.free': 'Free',
   'support.cmp.paid': 'Supporter',

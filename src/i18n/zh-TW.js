@@ -1319,7 +1319,7 @@ export default {
   'support.currentPlan': '目前權限',
   'support.thanks': '謝謝你的支持！',
   'support.hero.title': '一起讓貓掌櫃走更遠',
-  'support.hero.body': '貓掌櫃由個人維護。你的贊助會用在雲端與收據辨識的費用，以及持續更新。',
+  'support.hero.body': '你的贊助會用在雲端與收據辨識的費用，以及持續更新。',
   'support.benefitsTitle': '贊助後的差別',
   'support.cmp.free': '免費',
   'support.cmp.paid': '贊助',

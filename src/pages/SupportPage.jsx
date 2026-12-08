@@ -113,6 +113,13 @@ const SupportPage = () => {
         </section>
 
         <InviteCodeCard />
+
+        {/* 管理員入口：只有 admin 看得到（真正的權限檢查在雲端函式） */}
+        {role === 'admin' && (
+          <button onClick={() => navigate(ROUTES.adminInvites)} style={{ ...card, width: '100%', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            {t('admin.entry')}<span style={{ color: 'var(--cs-text-sub)' }}>›</span>
+          </button>
+        )}
       </div>
     </div>
   )

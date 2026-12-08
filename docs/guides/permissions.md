@@ -33,7 +33,7 @@
 
 ## 邀請碼兌換
 
-設定頁帳號分頁有「邀請碼」輸入框與綠色勾勾，呼叫雲端函式 `redeemInviteCode`（`functions/inviteCode.js`）。
+贊助頁（`/support`）最下方有「邀請碼」輸入框與綠色勾勾，呼叫雲端函式 `redeemInviteCode`（`functions/inviteCode.js`）。
 
 - 資料：`inviteCodes/{碼}`，文件 id 就是正規化後的明碼，客戶端 rules 全拒。欄位 `role`（只能 `vip`、`paid`）、`maxUses`、`usedCount`、`usedBy`（已兌換的 uid）、`expireAtMs`、`createdAtMs`、`createdBy`、`note`。
 - 碼：12 個字元，字元集去掉容易看錯的 I、O、0、1，輸入時不分大小寫、可帶空白與連字號（顯示格式 `XXXX-XXXX-XXXX`）。
@@ -46,7 +46,7 @@
 
 ## 管理員的邀請碼頁
 
-設定頁帳號分頁，**只有 admin 看得到**「邀請碼管理」入口，網址 `/admin/invites`。頁面只是入口，真正的檢查在雲端函式 `adminAction`（`functions/adminOps.js`）：呼叫者的 `plans/{uid}.role` 必須是 `admin`，讀不到權限就當 free，所以出錯時是拒絕（403）。
+贊助頁最下方，**只有 admin 看得到**「邀請碼管理」入口，網址 `/admin/invites`。頁面只是入口，真正的檢查在雲端函式 `adminAction`（`functions/adminOps.js`）：呼叫者的 `plans/{uid}.role` 必須是 `admin`，讀不到權限就當 free，所以出錯時是拒絕（403）。
 
 三個分頁：
 - **發放**：選權限（VIP、付費用戶，不能發管理員）、數量（1 到 50）、每碼可用次數（1 到 1000，預設 1）、到期日（選填，沒選就 30 天後，必須是未來，遠近不限）、備註（選填，30 字內）。產生後顯示碼，可複製全部。
@@ -65,7 +65,7 @@
 
 ## 贊助頁（`/support`）
 
-入口在頭像選單的「贊助」（`components/useAccountMenu.js`，訪客看不到；訪客直接開網址會被導回分帳列表）。頁面（`pages/SupportPage.jsx`）顯示目前權限、付費用戶得到什麼、贊助入口與邀請碼兌換（`InviteCodeCard`，與設定頁共用）。
+入口在頭像選單的「贊助」（`components/useAccountMenu.js`，訪客看不到；訪客直接開網址會被導回分帳列表）。頁面（`pages/SupportPage.jsx`）顯示目前權限、付費用戶得到什麼、贊助入口、邀請碼兌換（`InviteCodeCard`，設定頁已移除，只在這裡）；admin 另外會在最下方看到「管理」入口（進管理員頁）。
 
 - **贊助連結**：網頁版顯示 Ko-fi 連結（Buy Me a Coffee 不支援台灣，改用 Ko-fi），網址在 `src/config/support.js` 的 `SUPPORT_URL`；空字串時只顯示「贊助管道即將開放」（Ko-fi 頁面網址確定後再填）。
 - **Google Play（TWA）版**：`utils/twa.js` 的 `isTwa()` 用 `document.referrer` 是 `android-app://` 偵測（偵測到記在 `sessionStorage`），TWA 內一律不顯示外部連結，只顯示「應用程式內購買即將開放」（Play 政策不允許在 App 內導向外部付款，原生付款待 P20 上架時一起做）。
