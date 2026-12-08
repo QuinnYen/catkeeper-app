@@ -35,7 +35,7 @@
 | `startDate`、`monthDay` | 起始日（建立後不可改）、每月幾日（1–28 或月末） |
 | `endMode`、`endDate`、`endCount` | `never`／`date`／`count` 及其值 |
 | `enabled` | 啟用狀態 |
-| `generatedThrough`、`generatedCount` | 已產生到哪個原定日期、已產生幾筆（次數結束用） |
+| `generatedThrough` | 已產生到哪個原定日期（防重複與補入的進度）。次數結束不另外記已產生幾筆：第 `endCount` 次的原定日期由規則從起始日算出，當作結束日 |
 | `createdBy`、`createdAt`、`updatedAt` | 建立者與時間 |
 
 產生的帳目 id 固定為 `r_{ruleId}_{原定日期}`，欄位與一般帳目相同，另有 `source: { type: 'recurring', ruleId, scheduled }`（明細標示「固定」，可編輯、刪除）。`createdBy` 用規則建立者。
@@ -43,7 +43,7 @@
 ## 補入流程
 
 - 成員開啟群組頁時，用規則算出「到今天為止漏掉的原定日期」（純函式，沿用個人版 `recurring.js` 的日期計算並加上次數結束）。
-- 每個區塊（最多 200 筆）在**同一個 Firestore 交易**裡：確認規則的 `generatedThrough` 沒變（別人已補過就放棄）、寫入帳目、**更新群組彙總**（`memberBalances`、`memberExpenseCounts`、`totalAmount`、`totalExpenses`、`categoryTotals`；收入則是 `totalIncome`、`incomeCount` 與餘額）、推進 `generatedThrough` 與 `generatedCount`。兩人同時開啟不會重複入帳。
+- 每個區塊（最多 200 筆）在**同一個 Firestore 交易**裡：確認規則的 `generatedThrough` 沒變（別人已補過就放棄）、寫入帳目、**更新群組彙總**（`memberBalances`、`memberExpenseCounts`、`totalAmount`、`totalExpenses`、`categoryTotals`；收入則是 `totalIncome`、`incomeCount` 與餘額）、推進 `generatedThrough`。兩人同時開啟不會重複入帳。
 - 彙總的增量邏輯目前寫在 `AddExpensePage.jsx` 裡，要**抽成共用的純函式**給一般新增與補入共用，不複製貼上；補入的測試要驗證彙總與 `computeGroupAggregates` 重算結果一致。
 - 匯率：規則是外幣時，補入當下取最新匯率，算出基準幣金額後寫進帳目（`exchangeRate`、`originalAmount` 與一般帳目相同）。**舊日期的補入也用補入當下的匯率，不是原定日期當天**，因為沒有歷史匯率來源；久沒開才補的規則會有這個誤差，介面要說明，要精確的使用者可以編輯那一筆。取不到匯率時整批不補，下次再試，不寫入錯誤金額。
 - 編輯與刪除規則只影響之後；停用期間不補，重新啟用從昨天之後算起；起始日在過去時，建立前預覽「會補入 N 筆」。

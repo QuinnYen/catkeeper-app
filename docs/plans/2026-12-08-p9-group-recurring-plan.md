@@ -23,7 +23,7 @@
 ## 步驟 2：日期計算抽成共用，加上「次數結束」
 
 - 新增 `src/utils/recurrenceDates.js`：把 `src/features/ledger/recurring.js` 裡的 `addDays`、`scheduledDates`（含月末、每週、每年）搬過來；`recurring.js` 改為從這裡匯入並重新匯出，個人記帳的程式與測試不用改。
-- 新增 `endCount` 的支援：`scheduledDates` 加選項 `alreadyGenerated`，次數用完就停；與 `endDate` 並存時先到者為準。
+- 新增 `endCount` 的支援：從起始日數起第 `endCount` 次的原定日期就是結束日，與 `endDate` 並存時先到者為準。這樣不需要另外記「已產生幾筆」（不會漂移），規則只靠 `generatedThrough` 記進度。內部上限 `MAX_END_COUNT` = 10000，介面另外限制得更小。
 - 測試：既有 `recurring.test.js` 全過；新增次數結束、次數與結束日併用、補入上限的案例。
 - 這一步不改任何行為。
 
@@ -50,7 +50,7 @@
   - `planGroupRecurring({ rules, today, members, cap, chunk })` → 區塊清單（每個區塊含規則 id、預期的 `generatedThrough`、要產生的原定日期）；
   - `buildRecurringEntry({ rule, scheduled, members, rate, homeRef })` → 一般帳目的欄位（`computeSplits`／`buildPayments`／`applyExchangeRate` 沿用現有函式），帶 `source: { type:'recurring', ruleId, scheduled }`、`createdBy` 為規則建立者、id 為 `r_{規則id}_{日期}`；
   - 成員已離開的處理：分攤對象不在現有成員內時，改為均分給現有成員，回傳 `degraded: true` 供介面警示。
-- 新增 `src/utils/groupRecurringRun.js`：`runGroupRecurring({ db, groupId, group, rules, today, fetchRate })`。每個區塊一個 `runTransaction`：讀規則確認 `generatedThrough` 未變、寫帳目、用步驟 3 的函式更新群組彙總、推進 `generatedThrough` 與 `generatedCount`。一個區塊最多 200 筆（連同彙總與規則更新不超過 500 個操作），每次最多 1,000 筆。外幣規則在一次補入中取一次最新匯率（`fetchExchangeRate`），取不到就整批不補、下次再試，不寫入錯誤金額。補入後呼叫 `markGroupChanged`（個人記帳的群組同步）。
+- 新增 `src/utils/groupRecurringRun.js`：`runGroupRecurring({ db, groupId, group, rules, today, fetchRate })`。每個區塊一個 `runTransaction`：讀規則確認 `generatedThrough` 未變、寫帳目、用步驟 3 的函式更新群組彙總、推進 `generatedThrough`。一個區塊最多 200 筆（連同彙總與規則更新不超過 500 個操作），每次最多 1,000 筆。外幣規則在一次補入中取一次最新匯率（`fetchExchangeRate`），取不到就整批不補、下次再試，不寫入錯誤金額。補入後呼叫 `markGroupChanged`（個人記帳的群組同步）。
 - 新增 `src/hooks/useGroupRecurringRun.js`：在 `GroupPage` 載入群組與成員後跑一次；規則存檔後可手動再跑。結果用共用 `Toast`（`useToast`）顯示「已補入 N 筆固定項目」。
 - 測試：純函式（日期、次數結束、補入上限、區塊切分、成員離開、外幣、收入含分攤、`buildRecurringEntry` 與一般新增的欄位一致）；補入後的彙總等於 `computeGroupAggregates` 重算。
 - 驗證：用 Firebase 模擬器加示範資料，Playwright 兩個頁面同時開啟同一群組，只入帳一次；再跑 `check-aggregates` 沒有差異。

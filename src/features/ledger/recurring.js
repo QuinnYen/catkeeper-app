@@ -4,59 +4,16 @@
 // 幣別一律是帳戶幣別；帳戶幣別與統計幣別不同時，統計匯率用規則上固定的 rate。
 import { roundToCurrency } from '../../config/currencies.js'
 import { balanceDeltas } from './balance.js'
+import { addDays, scheduledDates } from '../../utils/recurrenceDates.js'
+
+// 日期計算搬到 utils/recurrenceDates.js（群組的重複支出共用），這裡重新匯出，原本的匯入不用改
+export { addDays, scheduledDates }
 
 export const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly']
 export const RECURRING_KINDS = ['expense', 'income', 'transfer']
 export const MAX_PER_RUN = 1000 // 每次開啟最多補入幾筆，剩下的下次再補
 export const CHUNK = 200 // 一個交易最多幾筆帳目（連同餘額更新，不超過 Firestore 的 500 個操作）
 export const HOLIDAY_ADJUST = ['none', 'before', 'after']
-
-const pad = (n) => String(n).padStart(2, '0')
-const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
-export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return fmt(d) }
-const daysIn = (y, m) => new Date(y, m, 0).getDate()
-// 每月幾日：0 是月末；超過當月天數取當月最後一天
-const dayInMonth = (y, m, day) => (day === 0 ? daysIn(y, m) : Math.min(day, daysIn(y, m)))
-
-/**
- * 規則在 (after, upTo] 之間的原定日期，由早到晚，最多 limit 筆。after 是「已產生到」（不含），null 是從起始日開始。
- * 規則：frequency、startDate、endDate?、dayOfMonth?（每月：1–28 或 0 月末）
- */
-export const scheduledDates = (rule, { after = null, upTo, limit = Infinity }) => {
-  const last = rule.endDate && rule.endDate < upTo ? rule.endDate : upTo
-  const from = after && after >= rule.startDate ? addDays(after, 1) : rule.startDate // 含
-  const out = []
-  if (from > last) return out
-  const push = (d) => { if (d >= from && d <= last && d >= rule.startDate) out.push(d); return out.length >= limit }
-
-  if (rule.frequency === 'daily') {
-    for (let d = from; d <= last; d = addDays(d, 1)) if (push(d)) break
-  } else if (rule.frequency === 'weekly') {
-    const weekday = parse(rule.startDate).getDay()
-    let d = from
-    while (parse(d).getDay() !== weekday) d = addDays(d, 1)
-    for (; d <= last; d = addDays(d, 7)) if (push(d)) break
-  } else if (rule.frequency === 'monthly') {
-    const day = rule.dayOfMonth ?? Math.min(Number(rule.startDate.slice(8)), 28)
-    let [y, m] = from.split('-').map(Number)
-    for (;; m += 1) {
-      if (m > 12) { m = 1; y += 1 }
-      const d = `${y}-${pad(m)}-${pad(dayInMonth(y, m, day))}`
-      if (d > last) break
-      if (push(d)) break
-    }
-  } else if (rule.frequency === 'yearly') {
-    const month = Number(rule.startDate.slice(5, 7))
-    const day = Number(rule.startDate.slice(8))
-    for (let y = Number(from.slice(0, 4)); ; y += 1) {
-      const d = `${y}-${pad(month)}-${pad(dayInMonth(y, month, day))}`
-      if (d > last) break
-      if (push(d)) break
-    }
-  }
-  return out
-}
 
 // 假日調整：none 不動；before 往前找最近的非假日；after 往後找。isHoliday(dateStr) → boolean。找不到（連假超過 31 天）就維持原日期
 export const adjustForHoliday = (date, mode, isHoliday) => {
