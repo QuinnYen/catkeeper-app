@@ -31,6 +31,9 @@ import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { computeBudgetStatus } from '../utils/budget'
 import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
 import { ROUTES } from '../routes'
+import useGroupRecurringRun from '../hooks/useGroupRecurringRun'
+import useToast from '../hooks/useToast'
+import Toast from '../components/Toast'
 
 const EXPORT_CSV_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/exportCsv')
 
@@ -72,6 +75,15 @@ const GroupPage = () => {
   const [loadedCover, setLoadedCover] = useState(null)
 
   const [isMember, setIsMember] = useState(false)
+  // 開啟群組時補入固定項目（P9）；補入後明細與彙總由即時訂閱自動更新
+  const { toast, showToast } = useToast()
+  useGroupRecurringRun({
+    groupId: id, group, isMember,
+    onDone: ({ added, capped, skipped }) => {
+      if (added > 0) showToast(t(capped ? 'groupRecurring.addedMore' : 'groupRecurring.added', { n: added }))
+      else if (skipped > 0) showToast(t('groupRecurring.rateFailed'))
+    },
+  })
   // 群組有預先建好的名字時，先讓人選「我是誰」；選了「不在名單內」才以新成員加入
   const [joinAsNew, setJoinAsNew] = useState(false)
   // 訪客沒經過 LINE 授權，看不到加好友提示；在 LINE 內用提示條補上，關掉後不再顯示
@@ -1010,6 +1022,7 @@ const GroupPage = () => {
       )}
 
       <GroupTabBar groupId={id} active="book" />
+      <Toast message={toast} />
     </div>
   )
 }
