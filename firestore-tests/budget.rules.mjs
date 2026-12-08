@@ -65,21 +65,32 @@ test('成員只改群組名稱允許', async () => {
   await assertSucceeds(updateDoc(groupAs('mem'), { name: 'New name' }))
 })
 
-test('非建立者寫 budget 被拒', async () => {
-  await assertFails(updateDoc(groupAs('mem'), { budget: tripBudget(1000) }))
+test('成員（非建立者）寫 budget 允許', async () => {
+  await assertSucceeds(updateDoc(groupAs('mem'), { budget: tripBudget(1000) }))
 })
 
-test('訪客寫 budget 被拒', async () => {
-  await assertFails(updateDoc(groupAs('p_guest', { guest: true }), { budget: tripBudget(1000) }))
+test('訪客成員寫 budget 允許', async () => {
+  await assertSucceeds(updateDoc(groupAs('p_guest', { guest: true }), { budget: tripBudget(1000) }))
 })
 
-test('非建立者在同一次更新夾帶 budget 與彙總欄位被拒', async () => {
-  await assertFails(updateDoc(groupAs('mem'), { ...accountingUpdate('mem'), budget: tripBudget(1000) }))
+test('成員在同一次更新夾帶 budget 與彙總欄位允許', async () => {
+  await assertSucceeds(updateDoc(groupAs('mem'), { ...accountingUpdate('mem'), budget: tripBudget(1000) }))
 })
 
-test('非建立者清除 budget 被拒', async () => {
+test('成員修改、清除 budget 允許', async () => {
   await seed({ budget: tripBudget(1000) })
-  await assertFails(updateDoc(groupAs('mem'), { budget: deleteField() }))
+  const ref = groupAs('mem')
+  await assertSucceeds(updateDoc(ref, { budget: tripBudget(2000) }))
+  await assertSucceeds(updateDoc(ref, { budget: deleteField() }))
+})
+
+test('成員寫格式不合的 budget 仍被拒', async () => {
+  await assertFails(updateDoc(groupAs('mem'), { budget: tripBudget(0) }))
+  await assertFails(updateDoc(groupAs('mem'), { budget: { ...tripBudget(1000), warnAt: 0.5 } }))
+})
+
+test('非成員（已登入但不在群組）寫 budget 被拒', async () => {
+  await assertFails(updateDoc(groupAs('stranger'), { budget: tripBudget(1000) }))
 })
 
 test('建立者設定、修改、清除 budget 允許', async () => {
@@ -146,9 +157,11 @@ test('建立者設定分類上限允許（單一分類、全部 8 個、空 map�
   await assertSucceeds(updateDoc(ref, { budget: catBudget({}) }))
 })
 
-test('非建立者設定分類上限被拒', async () => {
-  await assertFails(updateDoc(groupAs('mem'), { budget: catBudget({ food: 1000 }) }))
-  await assertFails(updateDoc(groupAs('p_guest', { guest: true }), { budget: catBudget({ food: 1000 }) }))
+test('成員（含訪客）設定分類上限允許；不合法的分類鍵或數值仍被拒', async () => {
+  await assertSucceeds(updateDoc(groupAs('mem'), { budget: catBudget({ food: 1000 }) }))
+  await assertSucceeds(updateDoc(groupAs('p_guest', { guest: true }), { budget: catBudget({ food: 1200 }) }))
+  await assertFails(updateDoc(groupAs('mem'), { budget: catBudget({ 伴手禮: 1000 }) }))
+  await assertFails(updateDoc(groupAs('mem'), { budget: catBudget({ food: 0 }) }))
 })
 
 test('分類上限不合法被拒：0、負數、非數字、超過上限', async () => {

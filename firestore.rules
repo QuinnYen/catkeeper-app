@@ -509,7 +509,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 50;
 
       // 更新：
-      //  - 成員可更新，但不能改 createdBy，也不能新增成員（新增只能由本人加入）；budget 只有建立者能改
+      //  - 成員可更新，但不能改 createdBy，也不能新增成員（新增只能由本人加入）；budget 成員都能改（結構由 validBudget 驗證）
       //  - 成員名單只能減少一人：本人退出，或建立者移除他人（訪客不能退出，否則等於刪掉這個名字）
       //  - 非成員只能把自己加入 members（上限 50 人），並且只新增自己的 memberProfiles；訪客不能加入其他群組
       //  - 成員可新增虛擬成員（訪客名字）
@@ -518,8 +518,7 @@ service cloud.firestore {
           request.auth.uid in resource.data.members
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdBy'])
           && memberUpdateOk()
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['budget'])
-              || (request.auth.uid == resource.data.createdBy && validBudget()))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['budget']) || validBudget())
           && (
             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['members'])
             || (

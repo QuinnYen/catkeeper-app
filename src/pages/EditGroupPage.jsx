@@ -1,4 +1,4 @@
-// /group/:id/edit — 群組設定（建立者有「基本」「預算」兩個分頁，其他成員只有基本）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
+// /group/:id/edit — 群組設定（所有成員都有「基本」「預算」兩個分頁）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
@@ -49,7 +49,7 @@ const EditGroupPage = () => {
   const [savedRecently, setSavedRecently] = useState(false) // 剛自動儲存成功：短暫顯示「已儲存」
   const [catInputs, setCatInputs] = useState({}) // 各分類上限的輸入框：{ 分類代碼: 字串 }
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState(searchParams.get('tab') === 'budget' ? 'budget' : 'basic') // 'basic' | 'budget'（只有建立者看得到分頁；統計頁的「前往設定預算」用 ?tab=budget 直接開預算分頁）
+  const [tab, setTab] = useState(searchParams.get('tab') === 'budget' ? 'budget' : 'basic') // 'basic' | 'budget'（統計頁的「前往設定預算」用 ?tab=budget 直接開預算分頁）
   // 預算輸入框離開時自動儲存：用 ref 讀最新的輸入與已儲存的預算，連續離開兩個輸入框時不會漏存
   const latestInputs = useRef({ budgetInput: '', catInputs: {} })
   useLayoutEffect(() => { latestInputs.current = { budgetInput, catInputs } })
@@ -89,7 +89,7 @@ const EditGroupPage = () => {
     setSaving(false)
   }
 
-  // 群組預算（只有建立者能改，rules 也會擋）；單位為群組基準幣。總預算必填，各分類上限選填（只有內建支出分類）。
+  // 群組預算（所有成員都能改）；單位為群組基準幣。總預算必填，各分類上限選填（只有內建支出分類）。
   // 沒有儲存鈕：輸入框離開時自動存（Enter 等於離開）。沒有變更就不寫；總預算空白或不合法時還原成已存的值（要取消預算用「清除」）
   const saveBudget = async () => {
     if (budgetSaveRunning.current) { budgetSaveAgain.current = true; return }
@@ -296,18 +296,16 @@ const EditGroupPage = () => {
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-        {/* 分頁（只有建立者；其他成員沒有預算可設，維持單頁）。兩個面板都保持掛載、只切換顯示，切換時輸入的內容不會消失 */}
-        {isCreator && (
-          <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
-            {['basic', 'budget'].map((key) => (
-              <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => setTab(key)} style={tabButton(tab === key)}>
-                {t(`eg.tab.${key}`)}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* 分頁（所有成員）。兩個面板都保持掛載、只切換顯示，切換時輸入的內容不會消失 */}
+        <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
+          {['basic', 'budget'].map((key) => (
+            <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+              {t(`eg.tab.${key}`)}
+            </button>
+          ))}
+        </div>
 
-        <div role="tabpanel" id="eg-panel-basic" style={{ display: !isCreator || tab === 'basic' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+        <div role="tabpanel" id="eg-panel-basic" style={{ display: tab === 'basic' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
 
           {/* 群組名稱 */}
           <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
@@ -431,8 +429,8 @@ const EditGroupPage = () => {
 
         </div>
 
-        {/* 預算分頁（建立者）：總預算 + 各分類預算，一次儲存 */}
-        {isCreator && (() => {
+        {/* 預算分頁（所有成員）：總預算 + 各分類預算，輸入框離開就自動儲存 */}
+        {(() => {
           const budgetNum = parseFloat(budgetInput)
           const limits = categoryLimitsFromInputs(catInputs)
           const limitsSum = Object.values(limits).reduce((a, b) => a + b, 0)

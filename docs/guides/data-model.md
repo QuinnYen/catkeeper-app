@@ -98,7 +98,7 @@
 | 欄位 | 說明 |
 |---|---|
 | `name`、`icon`、`iconColor`、`coverUrl` | 群組外觀；`coverUrl` 指向 Storage |
-| `createdBy` | 建立者 uid，不可改；只有建立者能刪除群組、改預算、移除他人 |
+| `createdBy` | 建立者 uid，不可改；只有建立者能刪除群組、移除他人 |
 | `members` | uid 陣列（含訪客 id），上限 50。是首頁查詢 `array-contains` 與 rules `isMemberOf` 的依據 |
 | `memberProfiles` | `{ uid: { name, avatar, placeholder? } }`，**冗餘複本**，見 3.1 |
 | `baseCurrency` | 群組基準幣別，帳目的 `amount` 都換算成這個幣別 |
@@ -117,7 +117,7 @@
 - 單筆讀取：任何登入者（持有群組 id 即可看到，因為加入前要先看到名稱，見邀請連結）。
 - 列表查詢：只能列出 `members` 含自己的群組。
 - 建立：必須是非訪客，`members` 只有自己。
-- 更新：成員可更新（不能改 `createdBy`；`budget` 只有建立者能改；成員名單一次只能少一人，本人退出或建立者移除）；非成員只能把自己加進去；成員可新增一位虛擬成員（`p_…`）。
+- 更新：成員可更新（不能改 `createdBy`；`budget` 成員都能改（結構由 `validBudget` 驗證）；成員名單一次只能少一人，本人退出或建立者移除）；非成員只能把自己加進去；成員可新增一位虛擬成員（`p_…`）。
 - 刪除：只有建立者。刪除群組一律由後端處理（`deleteGroup` 端點，建立者才能呼叫；`detachMember` 對只有自己的群組也走同一個 `deleteGroupCompletely`），用 `recursiveDelete` 刪子集合與群組文件，並刪 Storage 的收據與封面。rules 仍保留「建立者可刪」，只是為了新舊版本部署期間相容，客戶端已不再直接刪。
 
 ### 2.5 `groups/{id}/expenses`、`incomes`、`settlements`

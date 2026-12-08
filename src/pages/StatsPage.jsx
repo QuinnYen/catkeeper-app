@@ -12,7 +12,6 @@ import DonutChart from '../components/DonutChart'
 import { CATEGORY_COLORS } from '../config/chartColors'
 import { sumBySpendMethod, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
-import { useApp } from '../context/AppContext'
 import { computeBudgetStatus, categoryBudgetList, sumByBudgetCategory } from '../utils/budget'
 import BudgetRow from '../features/ledger/BudgetRow'
 
@@ -31,7 +30,6 @@ const MONTH_KEYS = ['stats.month.1', 'stats.month.2', 'stats.month.3', 'stats.mo
 const StatsPage = () => {
   const { t, fmt: i18nFmt } = useI18n()
   const { id } = useParams()
-  const { user } = useApp()
   const navigate = useNavigate()
   const [group, setGroup] = useState(null)
   const [expenses, setExpenses] = useState(null)
@@ -137,7 +135,6 @@ const StatsPage = () => {
     </div>
   )
   // 預算分頁：總預算讀群組彙總（與群組頁、首頁一致）；各分類用已載入的支出即時算，不依賴 categoryTotals
-  const isCreator = user?.uid === group.createdBy
   const budgetTotal = computeBudgetStatus(group.budget, { totalAmount: group.totalAmount, totalIncome: group.totalIncome })
   const budgetCategories = budgetTotal ? categoryBudgetList(group.budget, sumByBudgetCategory(expenses)) : []
   const maxMonth = Math.max(...stats.months.map(m => m.amount), 1)
@@ -281,14 +278,12 @@ const StatsPage = () => {
           {!budgetTotal ? (
             <div style={{ ...cardStyle, textAlign: 'center' }}>
               <div style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('stats.budgetNone')}</div>
-              {isCreator && (
-                <button
-                  onClick={() => navigate(`${ROUTES.groupEdit(id)}?tab=budget`)}
-                  style={{ marginTop: 12, padding: '10px 16px', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
-                >
-                  {t('stats.budgetSet')}
-                </button>
-              )}
+              <button
+                onClick={() => navigate(`${ROUTES.groupEdit(id)}?tab=budget`)}
+                style={{ marginTop: 12, padding: '10px 16px', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                {t('stats.budgetSet')}
+              </button>
             </div>
           ) : (
             <>
