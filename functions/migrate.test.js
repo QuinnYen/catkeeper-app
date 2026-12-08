@@ -72,3 +72,30 @@ test('轉移後以文件重算的餘額，與 moveKey 轉移群組餘額的結�
     assert.ok(Math.abs(after[uid] - movedBalances[uid]) < 0.005, `${uid}: ${after[uid]} vs ${movedBalances[uid]}`)
   }
 })
+
+test('migrationPatch：固定項目規則的付款人、份數、比例、自訂金額、分攤對象與建立者都會轉移，名單去重', () => {
+  const rule = {
+    createdBy: 'p_x',
+    paidBy: { p_x: 6000, u_y: 3000 },
+    splitUids: ['p_x', 'u_y', 'u_new'],
+    shares: { p_x: 1, u_y: 2, u_new: 1 },
+    percentages: { p_x: 30, u_y: 70 },
+    customAmounts: { p_x: 2000.5, u_y: 6999.5 },
+  }
+  const patch = migrationPatch(rule, MIGRATION_FIELDS.recurring, 'p_x', 'u_new')
+  const next = { ...rule, ...patch }
+  assert.deepEqual(next.paidBy, { u_y: 3000, u_new: 6000 })
+  assert.deepEqual(next.splitUids, ['u_y', 'u_new'].sort((a, b) => next.splitUids.indexOf(a) - next.splitUids.indexOf(b)))
+  assert.equal(next.splitUids.length, 2)
+  assert.equal(next.shares.u_new, 2)
+  assert.equal(next.percentages.u_new, 30)
+  assert.equal(next.customAmounts.u_new, 2000.5)
+  assert.equal(next.createdBy, 'u_new')
+  for (const f of ['paidBy', 'shares', 'percentages', 'customAmounts']) assert.ok(!('p_x' in next[f]))
+  assert.ok(!next.splitUids.includes('p_x'))
+})
+
+test('migrationPatch：與成員無關的固定項目規則回傳 null；沒有 lists 欄位的集合不受影響', () => {
+  assert.equal(migrationPatch({ createdBy: 'u_y', paidBy: { u_y: 1 }, splitUids: ['u_y'] }, MIGRATION_FIELDS.recurring, 'p_x', 'u_new'), null)
+  assert.equal(migrationPatch({ createdBy: 'p_x' }, MIGRATION_FIELDS.expenses, 'p_x', 'u_new').createdBy, 'u_new')
+})

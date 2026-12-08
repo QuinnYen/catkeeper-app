@@ -21,7 +21,7 @@ const DROP = 'u_00000000000000000001'
 const THIRD = 'U' + 'c'.repeat(32)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const seedGroup = async (id, { members, createdBy, profiles, expenses = [], settlements = [], incomes = [] }) => {
+const seedGroup = async (id, { members, createdBy, profiles, expenses = [], settlements = [], incomes = [], recurring = [] }) => {
   const ref = db.doc(`groups/${id}`)
   const toDocs = (list) => list.map((d, i) => ({ data: () => d, id: `${i}` }))
   const agg = computeGroupAggregates(members, toDocs(expenses), toDocs(settlements), toDocs(incomes))
@@ -30,7 +30,7 @@ const seedGroup = async (id, { members, createdBy, profiles, expenses = [], sett
     memberProfiles: Object.fromEntries(members.map((m) => [m, profiles?.[m] ?? { name: `N-${m.slice(0, 4)}` }])),
     ...agg,
   })
-  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes]]) {
+  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes], ['recurring', recurring]]) {
     for (const [i, d] of list.entries()) await ref.collection(col).doc(`${col[0]}${i + 1}`).set(d)
   }
 }
@@ -163,6 +163,27 @@ test('重複執行安全：已搬完的群組略過，被併入帳號不再屬�
   assert.deepEqual(again, { migrated: [], failed: [] })
   assert.equal(await migrateMember(db, 'g1', DROP, KEEP), false)
   assert.deepEqual(await findGroupsOf(db, DROP), [])
+})
+
+test('固定項目規則（recurring）跟著搬移：付款人、分攤對象、建立者都換成保留帳號', async () => {
+  await seedGroup('g6', {
+    members: [KEEP, DROP, THIRD], createdBy: KEEP,
+    recurring: [
+      { kind: 'expense', title: '房租', amount: 9000, frequency: 'monthly', paidBy: { [DROP]: 9000 }, splitType: 'subset', splitUids: [DROP, KEEP], createdBy: DROP },
+      { kind: 'income', title: '分租', amount: 100, frequency: 'monthly', paidBy: { [THIRD]: 100 }, splitType: 'percentage', splitUids: [DROP, THIRD], percentages: { [DROP]: 40, [KEEP]: 10, [THIRD]: 50 }, createdBy: THIRD },
+      { kind: 'expense', title: '無關', amount: 1, frequency: 'daily', paidBy: { [THIRD]: 1 }, splitType: 'equal', createdBy: THIRD },
+    ],
+  })
+  const before = await readCol('g6', 'recurring')
+  assert.equal(await migrateMember(db, 'g6', DROP, KEEP), true)
+  const after = await readCol('g6', 'recurring')
+  assert.deepEqual(after.r1.paidBy, { [KEEP]: 9000 })
+  assert.deepEqual(after.r1.splitUids, [KEEP])
+  assert.equal(after.r1.createdBy, KEEP)
+  assert.deepEqual(after.r2.splitUids, [KEEP, THIRD])
+  assert.deepEqual(after.r2.percentages, { [KEEP]: 50, [THIRD]: 50 })
+  assert.deepEqual(after.r3, before.r3) // 沒有牽涉到被併入帳號的規則完全不動
+  assert.ok(!JSON.stringify(after).includes(DROP))
 })
 
 test('斷點續跑：帳目已改完、群組文件還沒更新時重跑，結果正確', async () => {

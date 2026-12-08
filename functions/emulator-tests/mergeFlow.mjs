@@ -24,7 +24,7 @@ const errorOf = async (promise) => {
   assert.fail('expected an error')
 }
 
-const seedGroup = async (id, { members, createdBy, expenses = [], settlements = [], incomes = [] }) => {
+const seedGroup = async (id, { members, createdBy, expenses = [], settlements = [], incomes = [], recurring = [] }) => {
   const ref = db.doc(`groups/${id}`)
   const toDocs = (list) => list.map((d) => ({ data: () => d }))
   await ref.set({
@@ -32,7 +32,7 @@ const seedGroup = async (id, { members, createdBy, expenses = [], settlements = 
     memberProfiles: Object.fromEntries(members.map((m) => [m, { name: `N-${m.slice(0, 4)}` }])),
     ...computeGroupAggregates(members, toDocs(expenses), toDocs(settlements), toDocs(incomes)),
   })
-  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes]]) {
+  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes], ['recurring', recurring]]) {
     for (const [i, d] of list.entries()) await ref.collection(col).doc(`${col[0]}${i + 1}`).set(d)
   }
 }
@@ -61,6 +61,7 @@ const seed = async (s) => {
       { from: L, to: G, amount: 20, settledBy: L },
       { from: G, to: T, amount: 10, settledBy: G },
     ],
+    recurring: [{ kind: 'expense', title: '房租', amount: 9000, frequency: 'monthly', paidBy: { [G]: 9000 }, splitType: 'subset', splitUids: [G, L], createdBy: G }],
   })
   const u = (uid, path) => db.doc(`users/${uid}/${path}`)
   await u(L, 'paymentMethods/pmL').set({ providerId: 'bank', value: '111' })
@@ -158,6 +159,8 @@ test('executeMerge：完整合併（群組、個人資料、對照表、Auth、�
   assert.deepEqual((await db.doc('groups/gG1f').get()).data().members, [L, T])
   assert.equal((await db.doc('groups/gBothf/settlements/s1').get()).exists, false) // L→G 變成自己轉給自己，已刪除
   assert.equal((await db.doc('groups/gBothf/settlements/s2').get()).data().from, L)
+  const rule = (await db.doc('groups/gBothf/recurring/r1').get()).data() // 固定項目規則的 uid 也一起搬
+  assert.deepEqual([rule.paidBy, rule.splitUids, rule.createdBy], [{ [L]: 9000 }, [L], L])
   assert.deepEqual((await db.doc('groups/gL1f').get()).data().members, [L, T]) // 沒動
 
   // 個人資料
@@ -184,6 +187,7 @@ test('executeMerge：完整合併（群組、個人資料、對照表、Auth、�
   assert.ok(groupDocs.gBothf.data.members.includes(G), '備份的是搬移前的群組文件')
   assert.equal(groupDocs['gBothf/settlements/s1'].data.from, L, '會被刪除的自付轉帳也有備份')
   assert.ok(groupDocs.gG1f && groupDocs['gG1f/expenses/e1'])
+  assert.deepEqual(groupDocs['gBothf/recurring/r1'].data.paidBy, { [G]: 9000 }, '規則也有備份（改動前的內容）')
   const personal = (await db.collection(`mergeBackups/${mergeId}/personal`).get()).docs.map((d) => d.data().path).sort()
   assert.deepEqual(personal, ['paymentMethods/pmG', 'savingsGoals/sg1', 'savingsGoals/sg1/entries/en1', 'settings/profile'])
   const overwritten = (await db.collection(`mergeBackups/${mergeId}/keepOverwritten`).get()).docs.map((d) => d.data())

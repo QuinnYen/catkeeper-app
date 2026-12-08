@@ -26,10 +26,11 @@ export const migrateMember = async (db, groupId, fromId, toUid, profileOverride 
   if (!group.members?.includes(fromId)) return false
 
   const writer = db.bulkWriter()
-  const [expenses, settlements, incomes] = await Promise.all([
+  const [expenses, settlements, incomes, recurring] = await Promise.all([
     groupRef.collection('expenses').get(),
     groupRef.collection('settlements').get(),
     groupRef.collection('incomes').get(),
+    groupRef.collection('recurring').get(),
   ])
 
   // 搬移後 toUid 參與分攤的支出有幾筆（splits 內有 toUid 的）。toUid 原本就在群組時，筆數要靠它重算（見下方）
@@ -51,6 +52,12 @@ export const migrateMember = async (db, groupId, fromId, toUid, profileOverride 
 
   incomes.docs.forEach((d) => {
     const patch = migrationPatch(d.data(), MIGRATION_FIELDS.incomes, fromId, toUid)
+    if (patch) writer.update(d.ref, patch)
+  })
+
+  // 固定項目規則裡的付款人、分攤對象也要跟著搬，否則補入時會把帳目記在已不存在的成員名下
+  recurring.docs.forEach((d) => {
+    const patch = migrationPatch(d.data(), MIGRATION_FIELDS.recurring, fromId, toUid)
     if (patch) writer.update(d.ref, patch)
   })
 

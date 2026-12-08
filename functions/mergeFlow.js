@@ -108,7 +108,7 @@ export const bindIdentity = async (db, { callerUid, provider, subject, nowMs }) 
 
 /**
  * 在動任何資料之前，把「被併入帳號」會被改動或刪除的資料備份到 mergeBackups/{mergeId}（保留 30 天，還原靠腳本）：
- * - groupDocs：被併入帳號所在的每個群組文件，以及會被改動的支出、轉帳（含會被刪除的自付轉帳）、收入文件改動前的內容
+ * - groupDocs：被併入帳號所在的每個群組文件，以及會被改動的支出、轉帳（含會被刪除的自付轉帳）、收入、固定項目規則文件改動前的內容
  * - personal：被併入帳號 users/{uid} 底下所有文件
  * - keepOverwritten：解決方案選「用被併入帳號的」而被覆蓋的保留帳號文件
  * meta 文件最後才寫，有 meta 才代表備份完整；重試時 backupDone 為 false 才會重做（此時一定還沒開始搬移）。
@@ -123,7 +123,7 @@ const backupBeforeMerge = async (db, mergeId, merge, nowMs) => {
   for (const g of groups.docs) {
     writer.set(bref.collection('groupDocs').doc(enc(g.id)), { groupId: g.id, col: null, docId: g.id, data: g.data() })
     counts.groupDocs += 1
-    for (const col of ['expenses', 'settlements', 'incomes']) {
+    for (const col of ['expenses', 'settlements', 'incomes', 'recurring']) {
       for (const d of (await g.ref.collection(col).get()).docs) {
         if (!migrationPatch(d.data(), MIGRATION_FIELDS[col], dropUid, keepUid)) continue
         writer.set(bref.collection('groupDocs').doc(enc(`${g.id}/${col}/${d.id}`)), { groupId: g.id, col, docId: d.id, data: d.data() })
