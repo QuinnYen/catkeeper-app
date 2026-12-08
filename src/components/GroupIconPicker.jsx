@@ -7,6 +7,8 @@ import BackClose from './BackClose'
 
 const labelStyle = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 
+const labelInBtn = { fontSize: 13, color: 'var(--cs-text-sub)' }
+
 const Dialog = ({ label, columns, onClose, children }) => {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -29,7 +31,8 @@ const Dialog = ({ label, columns, onClose, children }) => {
   )
 }
 
-const GroupIconPicker = ({ icon, color, onChange, disabled = false }) => {
+// compact：省高度的版本——不顯示上方小標籤，標籤改放進按鈕裡（編輯群組頁用）
+const GroupIconPicker = ({ icon, color, onChange, disabled = false, compact = false }) => {
   const { t } = useI18n()
   const [open, setOpen] = useState(null) // 'color' | 'icon' | null
   const currentIcon = icon || DEFAULT_GROUP_ICON
@@ -46,7 +49,7 @@ const GroupIconPicker = ({ icon, color, onChange, disabled = false }) => {
       aria-label={label}
       aria-haspopup="dialog"
       style={{
-        width: '100%', height: 44, display: 'grid', placeItems: 'center', padding: 0, borderRadius: 6,
+        width: '100%', height: compact ? 40 : 44, display: compact ? 'flex' : 'grid', alignItems: 'center', justifyContent: 'center', gap: 8, placeItems: 'center', padding: 0, borderRadius: 6,
         cursor: disabled ? 'not-allowed' : 'pointer', border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)',
       }}
     >
@@ -58,12 +61,18 @@ const GroupIconPicker = ({ icon, color, onChange, disabled = false }) => {
     <div style={{ opacity: disabled ? 0.6 : 1 }}>
       <div style={{ display: 'flex', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={labelStyle}>{t('picker.color')}</div>
-          {trigger('color', t('picker.color'), <span style={{ width: 24, height: 24, borderRadius: '50%', background: palette.fg }} />)}
+          {!compact && <div style={labelStyle}>{t('picker.color')}</div>}
+          {trigger('color', t('picker.color'), <>
+            <span style={{ width: 24, height: 24, borderRadius: '50%', background: palette.fg }} />
+            {compact && <span style={labelInBtn}>{t('picker.color')}</span>}
+          </>)}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={labelStyle}>{t('picker.icon')}</div>
-          {trigger('icon', t('picker.icon'), <CurrentIcon size={24} color={palette.fg} strokeWidth={2} />)}
+          {!compact && <div style={labelStyle}>{t('picker.icon')}</div>}
+          {trigger('icon', t('picker.icon'), <>
+            <CurrentIcon size={24} color={palette.fg} strokeWidth={2} />
+            {compact && <span style={labelInBtn}>{t('picker.icon')}</span>}
+          </>)}
         </div>
       </div>
 

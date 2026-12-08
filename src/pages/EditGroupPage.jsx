@@ -309,20 +309,20 @@ const EditGroupPage = () => {
 
         <div role="tabpanel" id="eg-panel-basic" style={{ display: tab === 'basic' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
 
-          {/* 群組：標題 → 顏色與圖示（並排，點了跳出選擇框）→ 名稱與儲存（並排） */}
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)', marginBottom: 12 }}>{t('tab.group')}</div>
-            <div style={{ marginBottom: 14 }}>
+          {/* 群組：標題（右側是名稱字數）→ 顏色與圖示（並排，點了跳出選擇框）→ 名稱與儲存（並排） */}
+          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tab.group')}</div>
+              <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
+            </div>
+            <div style={{ marginBottom: 10 }}>
               <GroupIconPicker
+                compact
                 icon={group.icon}
                 color={group.iconColor}
                 onChange={handleChangeIcon}
                 disabled={iconSaving}
               />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
-              <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <input
@@ -331,7 +331,9 @@ const EditGroupPage = () => {
                 onChange={e => setName(e.target.value)}
                 maxLength={20}
                 aria-required="true"
-                style={{ flex: 1, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+                aria-label={t('eg.name')}
+                placeholder={t('eg.name')}
+                style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
               <button
                 onClick={handleSaveName}

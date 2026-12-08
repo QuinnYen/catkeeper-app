@@ -119,7 +119,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{dateStr}{timeStr && ` ${timeStr}`}</div>
               {isRecurringEntry(expense) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: 'var(--cs-text-sub)' }}>
-                  <RecurringTag />
+                  <RecurringTag compact />
                   <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                     {ruleTitle ? t('groupRecurring.detail', { name: ruleTitle, date: expense.source.scheduled }) : t('groupRecurring.detailNoRule', { date: expense.source.scheduled })}
                   </span>
