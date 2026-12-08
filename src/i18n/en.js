@@ -105,6 +105,7 @@ export default {
   'group.unknownDate': 'Unknown date',
   'group.transferTo': 'sent to',
   'group.paidSuffix': 'paid',
+  'group.entryMenu': 'More actions',
   'group.sponsoredSuffix': 'sponsored',
   'group.receivedSuffix': 'received',
   'group.inviteText': '{user} invited you to join the CatKeeper group "{group}"!',

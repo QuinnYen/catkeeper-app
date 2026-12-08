@@ -238,6 +238,7 @@
   bottom: 10px;
   border-left: 2px dotted var(--cs-border);
 }
+.cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
 .cs-ticket:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: 2px; }
 .cs-ticket[aria-disabled="true"] { opacity: 0.5; }
 .cs-ticket-text { flex: 1; min-width: 0; }

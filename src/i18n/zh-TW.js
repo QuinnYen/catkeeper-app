@@ -103,6 +103,7 @@ export default {
   'group.unknownDate': '未知日期',
   'group.transferTo': '轉給',
   'group.paidSuffix': '付款',
+  'group.entryMenu': '更多操作',
   'group.receivedSuffix': '收款',
   'group.sponsoredSuffix': '贊助',
   'group.inviteText': '{user} 邀請你加入 貓掌櫃 CatKeeper 的分帳群組「{group}」！',
