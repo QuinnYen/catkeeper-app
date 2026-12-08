@@ -19,7 +19,7 @@ import GroupTabBar from '../components/GroupTabBar'
 import Avatar from '../components/Avatar'
 import SearchSheet from '../components/SearchSheet'
 import MonthPicker from '../components/MonthPicker'
-import { spendTypeBg, spendTypeColor } from '../utils/spendMethods'
+import { spendTypeBg, spendTypeColor, spendTypeLabel } from '../utils/spendMethods'
 import LineIcon from '../components/LineIcon'
 import OfficialAccountButton from '../components/OfficialAccountButton'
 import GroupIcon from '../components/GroupIcon'
@@ -832,7 +832,7 @@ const GroupPage = () => {
                                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {item.title}
                                 </span>
-                                {isRecurringEntry(item) && <RecurringTag />}
+                                {isRecurringEntry(item) && <RecurringTag compact />}
                               </div>
                               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex' }}>
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -861,11 +861,15 @@ const GroupPage = () => {
                         <div key={item.id} style={{ position: 'relative' }}>
                           <div
                             onClick={() => openDetail(ROUTES.groupEntry(id, 'expense', item.id))}
-                            style={{ background: `linear-gradient(90deg, ${spendTypeBg(item.paymentMethod)}, var(--cs-card) 70%)`, borderRadius: 8, border: foreignBorder(item), borderLeft: `4px solid ${spendTypeColor(item.paymentMethod)}`, padding: '12px 14px 12px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
+                            style={{ background: `linear-gradient(90deg, ${spendTypeBg(item.paymentMethod)}, var(--cs-card) 70%)`, borderRadius: 8, border: foreignBorder(item), borderLeft: `4px solid ${spendTypeColor(item.paymentMethod)}`, padding: '12px 14px 12px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', position: 'relative', overflow: 'hidden' }}
                             onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
                             onTouchEnd={e => e.currentTarget.style.opacity = '1'}
                           >
-                            <div style={{ flex: 1, minWidth: 0 }}>
+                            {/* 付款方式浮水印：置中大字，上下被列邊緣裁掉一部分，內容疊在上面 */}
+                            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', textAlign: 'center', fontSize: 40, lineHeight: 1, fontWeight: 800, letterSpacing: 2, whiteSpace: 'nowrap', color: spendTypeColor(item.paymentMethod), opacity: 0.12, pointerEvents: 'none' }}>
+                              {spendTypeLabel(item.paymentMethod, t)}
+                            </span>
+                            <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 3 }}>
                                 <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-rc-owe)', flexShrink: 0, whiteSpace: 'nowrap' }}>
                                   {categoryLabel(item.category, t)}
@@ -873,7 +877,7 @@ const GroupPage = () => {
                                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {item.title}
                                 </span>
-                                {isRecurringEntry(item) && <RecurringTag />}
+                                {isRecurringEntry(item) && <RecurringTag compact />}
                               </div>
                               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex' }}>
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -882,7 +886,7 @@ const GroupPage = () => {
                                 <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>&nbsp;{t('group.paidSuffix')}{expenseTimeStr(item) && ` · ${expenseTimeStr(item)}`}</span>
                               </div>
                             </div>
-                            <div style={{ flexShrink: 0, textAlign: 'right' }}>
+                            <div style={{ flexShrink: 0, textAlign: 'right', position: 'relative' }}>
                               <div style={{ fontFamily: 'var(--cs-rc-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 15, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>
                                 {fmt.money(item.originalAmount ?? item.amount, item.currency || group.baseCurrency)}
                               </div>
@@ -899,7 +903,7 @@ const GroupPage = () => {
                                 setMenuUp(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 190)
                                 setOpenMenuId(isMenuOpen ? null : item.id)
                               }}
-                              style={{ background: 'none', border: 'none', padding: '4px 6px', cursor: 'pointer', color: 'var(--cs-text-mute)', flexShrink: 0, display: 'flex', alignItems: 'center' }}
+                              style={{ background: 'none', border: 'none', padding: '4px 6px', cursor: 'pointer', color: 'var(--cs-text-mute)', flexShrink: 0, display: 'flex', alignItems: 'center', position: 'relative' }}
                             >
                               <MoreVertical size={18} />
                             </button>
