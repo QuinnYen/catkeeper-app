@@ -19,7 +19,7 @@ import GroupTabBar from '../components/GroupTabBar'
 import Avatar from '../components/Avatar'
 import SearchSheet from '../components/SearchSheet'
 import MonthPicker from '../components/MonthPicker'
-import { spendTypeBg, spendTypeColor, spendTypeLabel } from '../utils/spendMethods'
+import { spendTypeBg, spendTypeColor, spendTypeLabel, watermarkLabel } from '../utils/spendMethods'
 import LineIcon from '../components/LineIcon'
 import OfficialAccountButton from '../components/OfficialAccountButton'
 import GroupIcon from '../components/GroupIcon'
@@ -819,8 +819,12 @@ const GroupPage = () => {
                         return (
                           <div
                             key={item.id}
+                            role="button"
+                            tabIndex={0}
+                            className="cs-row-btn"
                             onClick={() => openDetail(ROUTES.groupEntry(id, 'income', item.id))}
-                            style={{ background: 'var(--cs-info-bg)', borderRadius: 6, border: foreignBorder(item, 'var(--cs-info-border)'), padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
+                            onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(ROUTES.groupEntry(id, 'income', item.id)) } }}
+                            style={{ touchAction: 'manipulation', background: 'var(--cs-info-bg)', borderRadius: 6, border: foreignBorder(item, 'var(--cs-info-border)'), padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
                             onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
                             onTouchEnd={e => e.currentTarget.style.opacity = '1'}
                           >
@@ -871,7 +875,7 @@ const GroupPage = () => {
                           >
                             {/* 付款方式浮水印：置中的淡色小字、完整顯示不裁切；字級隨列寬縮放（cqw，下限 18px、上限 28px），內容疊在上面 */}
                             <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', textAlign: 'center', fontSize: 'clamp(18px, 7cqw, 28px)', lineHeight: 1, fontWeight: 800, letterSpacing: 2, whiteSpace: 'nowrap', color: spendTypeColor(item.paymentMethod), opacity: 0.12, pointerEvents: 'none' }}>
-                              {spendTypeLabel(item.paymentMethod, t)}
+                              {watermarkLabel(spendTypeLabel(item.paymentMethod, t))}
                             </span>
                             <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 3 }}>

@@ -14,6 +14,9 @@ export const spendTypeBg = (raw) => `var(--cs-spend-${normalizeSpendType(raw)}-b
 // 明細列左邊線的顏色
 export const spendTypeColor = (raw) => `var(--cs-spend-${normalizeSpendType(raw)})`
 
+// 浮水印用：兩個字的大類（現金）中間補一個全形空白，字寬與三個字的（信用卡）對齊
+export const watermarkLabel = (label) => (/^[\u4e00-\u9fff]{2}$/.test(label) ? `${label[0]}\u3000${label[1]}` : label)
+
 // 明細顯示：「信用卡・國泰 CUBE」，沒有備註就只有大類
 export const spendMethodText = (expense, t) =>
   [spendTypeLabel(expense.paymentMethod, t), expense.paymentNote].filter(Boolean).join('・')

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sumBySpendMethod, normalizeSpendType, spendMethodText, spendTypeBg, SPEND_TYPES } from './spendMethods.js'
+import { sumBySpendMethod, normalizeSpendType, spendMethodText, spendTypeBg, watermarkLabel, SPEND_TYPES } from './spendMethods.js'
 
 test('spendTypeBg：六個大類顏色互不相同，缺值與不認得的值同現金', () => {
   const colors = SPEND_TYPES.map(spendTypeBg)
@@ -39,4 +39,11 @@ test('normalizeSpendType：缺值當現金', () => {
 test('spendMethodText：大類加備註，沒備註只有大類', () => {
   assert.equal(spendMethodText({ paymentMethod: 'credit', paymentNote: '國泰 CUBE' }, t), '信用卡・國泰 CUBE')
   assert.equal(spendMethodText({}, t), '現金')
+})
+
+test('watermarkLabel：兩個中文字中間補全形空白，其他不動', () => {
+  assert.equal(watermarkLabel('現金'), '現\u3000金')
+  assert.equal(watermarkLabel('信用卡'), '信用卡')
+  assert.equal(watermarkLabel('行動支付'), '行動支付')
+  assert.equal(watermarkLabel('Cash'), 'Cash')
 })
