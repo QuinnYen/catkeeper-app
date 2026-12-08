@@ -122,3 +122,29 @@ test('handleDonation：沒有可用 email 只記錄，不發碼、不寄信', as
   assert.equal(db.store.get('kofiPayments/tx-ABC123').status, 'no_email')
   assert.equal([...db.store.keys()].some((k) => k.startsWith('inviteCodes/')), false)
 })
+
+test('sendWithResend：400、422 帶 rejected 與 Resend 的錯誤說明；401、403、500 不算被拒', async () => {
+  const mk = (status, body) => async () => ({ ok: false, status, json: async () => body })
+  await assert.rejects(
+    () => sendWithResend({ apiKey: 'k', from: 'f', to: 't', subject: 's', text: 'b', fetchImpl: mk(422, { name: 'validation_error', message: 'Invalid `to` field.' }) }),
+    (e) => e.rejected === true && /validation_error: Invalid `to` field\./.test(e.detail) && /resend 422/.test(e.message),
+  )
+  await assert.rejects(() => sendWithResend({ apiKey: 'k', from: 'f', to: 't', subject: 's', text: 'b', fetchImpl: mk(400, null) }), (e) => e.rejected === true)
+  for (const st of [401, 403, 429, 500]) {
+    await assert.rejects(() => sendWithResend({ apiKey: 'k', from: 'f', to: 't', subject: 's', text: 'b', fetchImpl: mk(st, null) }), (e) => !e.rejected)
+  }
+})
+
+test('handleDonation：地址被寄信服務拒絕（rejected）→ 記錄 email_rejected、不丟錯，之後重送不再嘗試寄信', async () => {
+  const db = fakeDb()
+  const evt = parseEvent(donation())
+  const rejected = async () => { const e = new Error('resend 422'); e.rejected = true; e.detail = 'validation_error: Invalid `to` field.'; throw e }
+  assert.deepEqual(await handleDonation(db, evt, { nowMs: NOW, sendEmail: rejected }), { status: 'email_rejected' })
+  const rec = db.store.get('kofiPayments/tx-ABC123')
+  assert.equal(rec.status, 'email_rejected')
+  assert.equal(rec.emailSent, false)
+  assert.match(rec.emailError, /Invalid `to` field/)
+  let called = false
+  assert.deepEqual(await handleDonation(db, evt, { nowMs: NOW, sendEmail: async () => { called = true } }), { status: 'email_rejected' })
+  assert.equal(called, false)
+})

@@ -81,20 +81,33 @@ export const buildEmail = ({ name, code, expireAtMs }) => {
   }
 }
 
-/** 透過 Resend 寄信（REST）。失敗丟錯，讓呼叫端回 500 觸發重送 */
+/** Resend 回這些狀態碼＝請求內容本身被拒（地址不合法等），重送也不會成功；401/403/429 是金鑰、網域、額度問題，不算 */
+const REJECT_STATUS = new Set([400, 422])
+
+/** 透過 Resend 寄信（REST）。失敗丟錯；內容被拒（400、422）的錯誤帶 rejected: true，其餘讓呼叫端回 500 */
 export const sendWithResend = async ({ apiKey, from, to, subject, text, fetchImpl = fetch }) => {
   const res = await fetchImpl('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ from, to: [to], subject, text }),
   })
-  if (!res.ok) throw new Error(`resend ${res.status}`)
+  if (!res.ok) {
+    const err = new Error(`resend ${res.status}`)
+    if (REJECT_STATUS.has(res.status)) {
+      err.rejected = true
+      // Resend 的錯誤內容只有 name、message（說明哪個欄位不合格），只留這兩個
+      const body = typeof res.json === 'function' ? await res.json().catch(() => null) : null
+      err.detail = [body?.name, body?.message].filter((x) => typeof x === 'string').join(': ').slice(0, 200)
+    }
+    throw err
+  }
 }
 
 /**
  * 處理一次性贊助。回傳 { status }：
  *  - 'sent'：新的贊助，已產生碼並寄出；'resent'：重送時補寄；'duplicate'：已處理過；'no_email'：沒有可用的 email（已記錄，要人工處理）
- * 寄信失敗會丟錯（呼叫端回 500）；碼與付款記錄已先寫入，重送（若有）時沿用。
+ * 'email_rejected'：Resend 認為收件地址等內容不合法（重送也沒用），記錄在付款文件（emailError），回 200，要人工處理。
+ * 其他寄信失敗會丟錯（呼叫端回 500）；碼與付款記錄已先寫入，重送（若有）時沿用。
  */
 export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEmail }) => {
   const payRef = db.doc(`kofiPayments/${evt.id}`)
@@ -116,9 +129,16 @@ export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEma
     return { ...base, code, expireAtMs, fresh: true }
   })
   if (rec.status === 'no_email') return { status: 'no_email' }
+  if (rec.status === 'email_rejected') return { status: 'email_rejected' }
   if (rec.emailSent) return { status: 'duplicate' }
   const mail = buildEmail({ name: rec.name, code: rec.code, expireAtMs: rec.expireAtMs })
-  await sendEmail({ to: rec.email, ...mail })
+  try {
+    await sendEmail({ to: rec.email, ...mail })
+  } catch (e) {
+    if (!e?.rejected) throw e
+    await payRef.update({ status: 'email_rejected', emailError: e.detail || e.message })
+    return { status: 'email_rejected' }
+  }
   await payRef.update({ emailSent: true, emailSentAtMs: nowMs })
   return { status: rec.fresh ? 'sent' : 'resent' }
 }
