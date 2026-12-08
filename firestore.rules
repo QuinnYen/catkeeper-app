@@ -562,6 +562,20 @@ service cloud.firestore {
       match /settlements/{settlementId} {
         allow read, write: if isMemberOf(groupId);
       }
+
+      // 固定項目規則（P9）：成員可讀寫，與群組帳目同一個信任模型，只擋明顯不合的形狀。
+      // 規則數上限（20）rules 無法對子集合計數，只在前端限制。
+      match /recurring/{ruleId} {
+        allow read, delete: if isMemberOf(groupId);
+        allow create, update: if isMemberOf(groupId)
+          && request.resource.data.kind in ['expense', 'income']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.frequency in ['daily', 'weekly', 'monthly', 'yearly']
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0;
+      }
     }
   }
 }
