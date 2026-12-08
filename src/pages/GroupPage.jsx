@@ -570,8 +570,12 @@ const GroupPage = () => {
 
         {/* 總金額卡片 */}
         <div
+          role="button"
+          tabIndex={0}
+          className="cs-row-btn cs-row-btn-light"
           onClick={() => navigate(ROUTES.groupStats(id))}
-          style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 6, padding: 14, border: '1px solid rgba(255,255,255,0.3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
+          onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); navigate(ROUTES.groupStats(id)) } }}
+          style={{ touchAction: 'manipulation', background: 'rgba(255,255,255,0.2)', borderRadius: 6, padding: 14, border: '1px solid rgba(255,255,255,0.3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
           onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
           onTouchEnd={e => e.currentTarget.style.opacity = '1'}
         >
@@ -783,8 +787,12 @@ const GroupPage = () => {
                         return (
                           <div
                             key={item.id}
+                            role="button"
+                            tabIndex={0}
+                            className="cs-row-btn"
                             onClick={() => setDetailSettlementId(item.id)}
-                            style={{ background: 'var(--cs-success-bg)', borderRadius: 6, border: foreignBorder(item, 'var(--cs-success-border)'), padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
+                            onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setDetailSettlementId(item.id) } }}
+                            style={{ touchAction: 'manipulation', background: 'var(--cs-success-bg)', borderRadius: 6, border: foreignBorder(item, 'var(--cs-success-border)'), padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}
                           >
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ display: 'flex', fontSize: 13, fontWeight: 500, color: 'var(--cs-success)', marginBottom: 2 }}>

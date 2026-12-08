@@ -93,8 +93,12 @@ const HomePage = () => {
             return (
               <div
                 key={group.id}
+                role="button"
+                tabIndex={0}
+                className="cs-row-btn"
                 onClick={() => navigate(ROUTES.group(group.id))}
-                style={{ background: 'var(--cs-rc-card)', borderRadius: 6, border: '1px solid var(--cs-rc-rule)', padding: '14px 0 14px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', userSelect: 'none', position: 'relative', overflow: 'hidden', isolation: 'isolate' }}
+                onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); navigate(ROUTES.group(group.id)) } }}
+                style={{ touchAction: 'manipulation', background: 'var(--cs-rc-card)', borderRadius: 6, border: '1px solid var(--cs-rc-rule)', padding: '14px 0 14px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', userSelect: 'none', position: 'relative', overflow: 'hidden', isolation: 'isolate' }}
                 onTouchStart={e => e.currentTarget.style.transform = 'scale(0.97)'}
                 onTouchEnd={e => e.currentTarget.style.transform = 'scale(1)'}
               >
