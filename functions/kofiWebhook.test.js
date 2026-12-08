@@ -72,6 +72,11 @@ test('buildEmail：含格式化的碼與期限', () => {
   assert.match(m.text, /ABCD-EFGH-JKMN/)
   assert.match(m.text, /2027-01-31/)
   assert.match(m.text, /Alex/)
+  assert.equal(m.subject, '貓掌櫃 歡迎你的加入')
+  assert.match(m.text, /support\.acorn487@aleeas\.com/)
+  assert.match(m.text, /https:\/\/catkeeper\.org\/support/)
+  assert.match(m.text, /elcome to CatKeeper/)
+  assert.doesNotMatch(buildEmail({ name: '', code: 'ABCDEFGHJKMN', expireAtMs: Date.UTC(2027, 0, 31, 12) }).text, /Hi ,|^，/m)
 })
 
 test('sendWithResend：帶授權標頭與內容；非 2xx 丟錯', async () => {

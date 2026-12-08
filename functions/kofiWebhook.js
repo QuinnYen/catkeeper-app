@@ -54,29 +54,46 @@ export const parseEvent = (data) => {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const isEmail = (s) => typeof s === 'string' && s.length <= 254 && EMAIL_RE.test(s)
 
-/** 寄給贊助者的信（中英文各一段） */
+/** 客服信箱與贊助頁網址（寫在信裡） */
+export const SUPPORT_EMAIL = 'support.acorn487@aleeas.com'
+export const SUPPORT_PAGE_URL = 'https://catkeeper.org/support'
+
+/** 寄給贊助者的歡迎信（純文字，中英文各一段） */
 export const buildEmail = ({ name, code, expireAtMs }) => {
   const shown = formatCode(code)
   const date = new Date(expireAtMs + 8 * 3600 * 1000).toISOString().slice(0, 10)
-  const who = name ? `${name}，` : ''
   return {
-    subject: '貓掌櫃 CatKeeper：你的付費用戶邀請碼 / Your invite code',
+    subject: '貓掌櫃 歡迎你的加入',
     text: [
-      `${who}謝謝你的支持！`,
+      `${name ? `${name}，` : ''}歡迎加入貓掌櫃！`,
       '',
-      `你的邀請碼：${shown}`,
-      `使用期限：${date} 前`,
+      '謝謝你的贊助，有你的支持，貓掌櫃才能一直維護下去。',
+      '這是你的付費用戶邀請碼，兌換後就是永久的付費用戶，可以使用更多收據辨識次數與匯出 CSV：',
       '',
-      '兌換方式：開啟貓掌櫃，點頭像選單的「贊助」，在最下方輸入邀請碼。',
+      `    ${shown}`,
       '',
-      '---',
+      `・這組邀請碼只能使用一次，請在 ${date} 前兌換。`,
+      `・兌換方式：登入貓掌櫃，點頭像選單的「贊助」，在最下方輸入邀請碼（也可以直接開 ${SUPPORT_PAGE_URL}）。`,
+      `・兌換遇到問題，或沒有收到預期的權限，請寄信到 ${SUPPORT_EMAIL}，我們會盡快回覆。`,
       '',
-      `${name ? `Hi ${name}, ` : ''}thank you for your support!`,
+      '再次感謝你！',
+      '貓掌櫃 CatKeeper',
       '',
-      `Your invite code: ${shown}`,
-      `Valid until: ${date}`,
+      '------------------------------',
       '',
-      'To redeem: open CatKeeper, choose "Support" in the avatar menu, and enter the code at the bottom.',
+      `${name ? `Hi ${name}, w` : 'W'}elcome to CatKeeper!`,
+      '',
+      'Thank you for your support. Because of people like you, CatKeeper can keep growing.',
+      'Here is your invite code. Once redeemed, your account becomes a paid member for good, with more receipt scans and CSV export:',
+      '',
+      `    ${shown}`,
+      '',
+      `- The code can be used once. Please redeem it before ${date}.`,
+      `- To redeem: sign in to CatKeeper, choose "Support" in the avatar menu, and enter the code at the bottom (or open ${SUPPORT_PAGE_URL} directly).`,
+      `- If you run into any problem, or your account does not look upgraded, email us at ${SUPPORT_EMAIL}.`,
+      '',
+      'Thank you again!',
+      'CatKeeper',
     ].join('\n'),
   }
 }
