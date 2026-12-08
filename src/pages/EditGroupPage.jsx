@@ -133,22 +133,6 @@ const EditGroupPage = () => {
     setBudgetSaving(false)
   }
 
-  const handleClearBudget = async () => {
-    if (budgetSaving) return
-    setBudgetSaving(true)
-    try {
-      await updateDoc(doc(db, 'groups', id), { budget: deleteField() })
-      savedBudget.current = undefined
-      setGroup(prev => ({ ...prev, budget: undefined }))
-      setBudgetInput('')
-      setCatInputs({})
-    } catch (error) {
-      console.error('Failed to clear budget', error)
-      alert(t('eg.budgetFailed'))
-    }
-    setBudgetSaving(false)
-  }
-
   // 母國貨幣只用於明細頁的參考金額，選了就直接存；空字串代表不顯示
   const handleChangeHomeCurrency = async (code) => {
     try {
@@ -461,7 +445,12 @@ const EditGroupPage = () => {
               </div>
 
               <div style={card}>
-                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.catBudgetTitle')}</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.catBudgetTitle')}</div>
+                  <div role="status" style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>
+                    {budgetSaving ? t('eg.saving') : savedRecently ? t('eg.budgetSaved') : t('eg.budgetAutoHint')}
+                  </div>
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: budgetNum > 0 ? 1 : 0.5 }}>
                   {BUDGET_CATEGORIES.map((code) => (
                     <div key={code} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -491,18 +480,6 @@ const EditGroupPage = () => {
                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.catBudgetHint')}</div>
               </div>
 
-              <div role="status" style={{ minHeight: 16, fontSize: 11.5, textAlign: 'center', color: 'var(--cs-text-mute)' }}>
-                {budgetSaving ? t('eg.saving') : savedRecently ? t('eg.budgetSaved') : t('eg.budgetAutoHint')}
-              </div>
-              {group.budget && (
-                <button
-                  onClick={handleClearBudget}
-                  disabled={budgetSaving}
-                  style={{ padding: '12px 16px', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: budgetSaving ? 'not-allowed' : 'pointer' }}
-                >
-                  {t('eg.budgetClear')}
-                </button>
-              )}
             </div>
           )
         })()}
