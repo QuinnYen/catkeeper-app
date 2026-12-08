@@ -1,9 +1,33 @@
-import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+// 群組的顏色與圖示選擇：兩顆並排的按鈕，點了跳出畫面中央的框（作法比照記帳類別的 features/ledger/IconPicker），
+// 框裡是全部選項，點一個就選好並關閉。新增群組與編輯群組共用。
+import { useEffect, useState } from 'react'
 import { GROUP_ICONS, GROUP_COLORS, DEFAULT_GROUP_ICON, DEFAULT_GROUP_COLOR } from '../config/groupIcons'
 import { useI18n } from '../i18n/I18nProvider'
+import BackClose from './BackClose'
 
 const labelStyle = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
+
+const Dialog = ({ label, columns, onClose, children }) => {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <>
+      <BackClose onClose={onClose} />
+      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--cs-overlay)' }} />
+      <div
+        role="dialog" aria-modal="true" aria-label={label}
+        style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(320px, calc(100vw - 48px))', zIndex: 301, boxSizing: 'border-box', background: 'var(--cs-bg)', borderRadius: 14, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}
+      >
+        <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 8, justifyItems: 'center' }}>
+          {children}
+        </div>
+      </div>
+    </>
+  )
+}
 
 const GroupIconPicker = ({ icon, color, onChange, disabled = false }) => {
   const { t } = useI18n()
@@ -11,77 +35,81 @@ const GroupIconPicker = ({ icon, color, onChange, disabled = false }) => {
   const currentIcon = icon || DEFAULT_GROUP_ICON
   const currentColor = color || DEFAULT_GROUP_COLOR
   const palette = GROUP_COLORS[currentColor] || GROUP_COLORS[DEFAULT_GROUP_COLOR]
-  const CurrentIcon = GROUP_ICONS[currentIcon]
+  const CurrentIcon = GROUP_ICONS[currentIcon] || GROUP_ICONS[DEFAULT_GROUP_ICON]
+  const close = () => setOpen(null)
 
-  const toggle = (name) => setOpen(v => (v === name ? null : name))
-
-  const trigger = (name, children) => (
+  const trigger = (name, label, children) => (
     <button
-      onClick={() => toggle(name)}
+      type="button"
+      onClick={() => setOpen(name)}
       disabled={disabled}
+      aria-label={label}
+      aria-haspopup="dialog"
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderRadius: 6,
-        cursor: disabled ? 'not-allowed' : 'pointer', border: open === name ? '1px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)', background: 'var(--cs-bg)',
+        width: '100%', height: 44, display: 'grid', placeItems: 'center', padding: 0, borderRadius: 6,
+        cursor: disabled ? 'not-allowed' : 'pointer', border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)',
       }}
     >
       {children}
-      <ChevronDown size={16} color="var(--cs-rc-stamp)" style={{ transform: open === name ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
     </button>
   )
 
   return (
-    <div style={{ position: 'relative', opacity: disabled ? 0.6 : 1 }}>
+    <div style={{ opacity: disabled ? 0.6 : 1 }}>
       <div style={{ display: 'flex', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={labelStyle}>{t('picker.color')}</div>
-          {trigger('color', <span style={{ width: 24, height: 24, borderRadius: '50%', background: palette.fg }} />)}
+          {trigger('color', t('picker.color'), <span style={{ width: 24, height: 24, borderRadius: '50%', background: palette.fg }} />)}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={labelStyle}>{t('picker.icon')}</div>
-          {trigger('icon', <CurrentIcon size={24} color={palette.fg} strokeWidth={2} />)}
+          {trigger('icon', t('picker.icon'), <CurrentIcon size={24} color={palette.fg} strokeWidth={2} />)}
         </div>
       </div>
 
-      {open && (
-        <>
-          <div onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, zIndex: 10 }} />
-          <div style={{
-            position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 11, padding: 10,
-            display: 'flex', flexWrap: 'wrap', gap: 8,
-            background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(255,140,66,0.18)',
-          }}>
-            {open === 'color' && Object.entries(GROUP_COLORS).map(([key, c]) => (
+      {open === 'color' && (
+        <Dialog label={t('picker.color')} columns={4} onClose={close}>
+          {Object.entries(GROUP_COLORS).map(([key, c]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={currentColor === key}
+              onClick={() => { close(); onChange({ iconColor: key }) }}
+              aria-label={key}
+              style={{
+                width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', padding: 0,
+                background: c.fg, border: '2px solid var(--cs-bg)',
+                boxShadow: currentColor === key ? `0 0 0 2px ${c.fg}` : 'none',
+              }}
+            />
+          ))}
+        </Dialog>
+      )}
+      {open === 'icon' && (
+        <Dialog label={t('picker.icon')} columns={5} onClose={close}>
+          {Object.entries(GROUP_ICONS).map(([key, Icon]) => {
+            const active = currentIcon === key
+            return (
               <button
                 key={key}
-                onClick={() => { onChange({ iconColor: key }); setOpen(null) }}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => { close(); onChange({ icon: key }) }}
                 aria-label={key}
                 style={{
-                  width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', padding: 0,
-                  background: c.fg, border: '2px solid var(--cs-card)',
-                  boxShadow: currentColor === key ? `0 0 0 2px ${c.fg}` : 'none',
+                  width: '100%', aspectRatio: '1', borderRadius: 10, cursor: 'pointer', padding: 0,
+                  display: 'grid', placeItems: 'center',
+                  border: active ? `1.5px solid ${palette.fg}` : '0.5px solid var(--cs-border)',
+                  background: active ? palette.bg : 'var(--cs-card)',
                 }}
-              />
-            ))}
-            {open === 'icon' && Object.entries(GROUP_ICONS).map(([key, Icon]) => {
-              const active = currentIcon === key
-              return (
-                <button
-                  key={key}
-                  onClick={() => { onChange({ icon: key }); setOpen(null) }}
-                  aria-label={key}
-                  style={{
-                    width: 42, height: 42, borderRadius: 6, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    border: active ? `1.5px solid ${palette.fg}` : '0.5px solid var(--cs-border)',
-                    background: active ? palette.bg : 'var(--cs-bg)',
-                  }}
-                >
-                  <Icon size={20} color={active ? palette.fg : 'var(--cs-text-sub)'} strokeWidth={2} />
-                </button>
-              )
-            })}
-          </div>
-        </>
+              >
+                <Icon size={22} color={active ? palette.fg : 'var(--cs-text-sub)'} strokeWidth={2} />
+              </button>
+            )
+          })}
+        </Dialog>
       )}
     </div>
   )

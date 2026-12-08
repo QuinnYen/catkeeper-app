@@ -331,7 +331,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       >
         {isRecurringEntry(originalExpense) && (
           <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.5 }}>
-            <RecurringTag />
+            <RecurringTag compact />
             <span>{t('groupRecurring.editNote')}</span>
           </div>
         )}
