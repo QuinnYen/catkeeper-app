@@ -1,4 +1,4 @@
-// /group/:id/edit — 群組設定（所有成員都有「基本」「預算」兩個分頁）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
+// /group/:id/edit — 群組設定（所有成員都有「基本」「預算」「進階」三個分頁；進階是固定項目）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
@@ -16,6 +16,7 @@ import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { BUDGET_CATEGORIES, categoryLimitsFromInputs, sameCategoryLimits } from '../utils/budget'
 import { categoryLabel } from '../i18n/codes'
 import { detachFromGroups } from '../utils/deleteMyData'
+import GroupRecurringSettings from '../components/group/GroupRecurringSettings'
 import { ROUTES } from '../routes'
 
 const tabButton = (active) => ({
@@ -49,7 +50,8 @@ const EditGroupPage = () => {
   const [savedRecently, setSavedRecently] = useState(false) // 剛自動儲存成功：短暫顯示「已儲存」
   const [catInputs, setCatInputs] = useState({}) // 各分類上限的輸入框：{ 分類代碼: 字串 }
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState(searchParams.get('tab') === 'budget' ? 'budget' : 'basic') // 'basic' | 'budget'（統計頁的「前往設定預算」用 ?tab=budget 直接開預算分頁）
+  const [tab, setTab] = useState(['budget', 'advanced'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'basic') // 'basic' | 'budget' | 'advanced'（統計頁的「前往設定預算」用 ?tab=budget 直接開預算分頁）
+  const [advancedSeen, setAdvancedSeen] = useState(tab === 'advanced') // 進階分頁第一次開啟才載入規則（訂閱子集合）
   // 預算輸入框離開時自動儲存：用 ref 讀最新的輸入與已儲存的預算，連續離開兩個輸入框時不會漏存
   const latestInputs = useRef({ budgetInput: '', catInputs: {} })
   useLayoutEffect(() => { latestInputs.current = { budgetInput, catInputs } })
@@ -298,8 +300,8 @@ const EditGroupPage = () => {
 
         {/* 分頁（所有成員）。兩個面板都保持掛載、只切換顯示，切換時輸入的內容不會消失 */}
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
-          {['basic', 'budget'].map((key) => (
-            <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+          {['basic', 'budget', 'advanced'].map((key) => (
+            <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => { setTab(key); if (key === 'advanced') setAdvancedSeen(true) }} style={tabButton(tab === key)}>
               {t(`eg.tab.${key}`)}
             </button>
           ))}
@@ -504,6 +506,11 @@ const EditGroupPage = () => {
             </div>
           )
         })()}
+
+        {/* 進階：固定項目（所有成員；第一次開啟才載入，之後保持掛載） */}
+        <div role="tabpanel" id="eg-panel-advanced" style={{ display: tab === 'advanced' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
+          {advancedSeen && <GroupRecurringSettings group={group} user={user} />}
+        </div>
 
       </div>
 
