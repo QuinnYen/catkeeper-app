@@ -865,8 +865,8 @@ const GroupPage = () => {
                             onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
                             onTouchEnd={e => e.currentTarget.style.opacity = '1'}
                           >
-                            {/* 付款方式浮水印：置中大字，上下被列邊緣裁掉一部分，內容疊在上面 */}
-                            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', textAlign: 'center', fontSize: 40, lineHeight: 1, fontWeight: 800, letterSpacing: 2, whiteSpace: 'nowrap', color: spendTypeColor(item.paymentMethod), opacity: 0.12, pointerEvents: 'none' }}>
+                            {/* 付款方式浮水印：靠下置中大字，字的中線對齊列下緣，下半被裁掉只露上半，內容疊在上面 */}
+                            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '100%', transform: 'translateY(-50%)', textAlign: 'center', fontSize: 40, lineHeight: 1, fontWeight: 800, letterSpacing: 2, whiteSpace: 'nowrap', color: spendTypeColor(item.paymentMethod), opacity: 0.12, pointerEvents: 'none' }}>
                               {spendTypeLabel(item.paymentMethod, t)}
                             </span>
                             <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
