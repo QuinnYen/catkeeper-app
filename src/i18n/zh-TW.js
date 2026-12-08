@@ -1325,7 +1325,7 @@ export default {
   'support.coreFree': '記帳、分帳、結算等核心功能永遠免費。',
   'support.web.title': '請我喝杯咖啡',
   'support.web.hint': '贊助完成後會取得一組邀請碼，在下方輸入就能升級為付費用戶。',
-  'support.web.button': '前往贊助頁面',
+  'support.web.button': 'Buy me a chicken thigh',
   'support.soon': '贊助管道即將開放',
   'support.csvOnly': '匯出 CSV 是付費用戶的功能。要前往贊助頁了解嗎？',
   'support.csvGuest': '匯出 CSV 是付費用戶的功能，需要先用帳號登入。',

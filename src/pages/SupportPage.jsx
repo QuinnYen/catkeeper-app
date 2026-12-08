@@ -1,7 +1,7 @@
 // /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Buy Me a Coffee 連結；Google Play 版：原生付款，尚未開放）、
 // 以及邀請碼兌換。入口在頭像選單（components/useAccountMenu.js）。權限與額度見 docs/guides/permissions.md。
 import { useNavigate } from 'react-router-dom'
-import { Check, ExternalLink } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import usePlan from '../hooks/usePlan'
@@ -65,10 +65,11 @@ const SupportPage = () => {
                 href={SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '12px 0', borderRadius: 6, background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, textDecoration: 'none' }}
+                translate="no"
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 0', borderRadius: 8, background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', border: '1.5px solid var(--cs-rc-ink)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
               >
+                <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>🍗</span>
                 {t('support.web.button')}
-                <ExternalLink size={16} aria-hidden="true" />
               </a>
             </>
           )}

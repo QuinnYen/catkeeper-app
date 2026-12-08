@@ -1332,7 +1332,7 @@ export default {
   'support.coreFree': 'Tracking, splitting and settling up stay free.',
   'support.web.title': 'Buy me a coffee',
   'support.web.hint': 'After you support, you get an invite code. Enter it below to upgrade to a paid user.',
-  'support.web.button': 'Go to the support page',
+  'support.web.button': 'Buy me a chicken thigh',
   'support.soon': 'Support options are coming soon',
   'support.csvOnly': 'Exporting CSV is for paid users. Open the support page to learn more?',
   'support.csvGuest': 'Exporting CSV is for paid users. Please sign in with an account first.',
