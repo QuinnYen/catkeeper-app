@@ -9,6 +9,8 @@ import { useApp } from '../context/AppContext'
 import GroupTabBar from '../components/GroupTabBar'
 import SplitModeToggle from '../components/SplitModeToggle'
 import ExpenseForm from '../components/ExpenseForm'
+import RecurringTag from '../components/group/RecurringTag'
+import { isRecurringEntry } from '../utils/groupRecurring'
 import { DEFAULT_CATEGORIES, EDIT_EXPENSE_CATEGORIES, EDIT_INCOME_CATEGORIES } from '../config/expenseForm'
 import useExchangeRate from '../hooks/useExchangeRate'
 import { toLocalDateTimeStr, scrollFocusedIntoView, computeSplits, computeItemSplits, validateItems, excludeFromItems, itemsForSave, feeForSave, itemsToForm, applyExchangeRate, buildPayments, primaryPayer, buildHomeRef, savedHomeRate } from '../utils/expenseHelpers'
@@ -327,6 +329,12 @@ const EditExpensePage = ({ kind = 'expense' }) => {
         onFocus={scrollFocusedIntoView}
         style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 12 }}
       >
+        {isRecurringEntry(originalExpense) && (
+          <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.5 }}>
+            <RecurringTag />
+            <span>{t('groupRecurring.editNote')}</span>
+          </div>
+        )}
         <ExpenseForm
           kind={isSponsorship ? 'sponsorship' : kind}
           scanOverwriteDateCurrency={false}

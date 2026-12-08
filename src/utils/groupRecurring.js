@@ -8,6 +8,9 @@ export const MAX_RULES = 20 // 每個群組最多幾條規則（只在前端限�
 export const RUN_CAP = 1000 // 一次開啟最多補入幾筆
 export const CHUNK_SIZE = 200 // 一個交易最多幾筆（連同群組彙總與規則更新不超過 500 個操作）
 
+// 帳目是不是固定項目產生的（source.type === 'recurring'）
+export const isRecurringEntry = (item) => item?.source?.type === 'recurring'
+
 // 規則欄位 → 日期計算要的欄位（endMode 決定用結束日還是次數；monthDay 對應 dayOfMonth）
 export const scheduleOf = (rule) => ({
   frequency: rule.frequency,

@@ -116,7 +116,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }) => {
               {categoriesOf(form.kind).map((c) => <option key={c} value={c}>{categoryLabel(c, t)}</option>)}
             </select>
           </label>
-          <div style={{ ...labelStyle, width: 96 }}>{t('groupRecurring.currency')}
+          <div style={{ ...labelStyle, width: 132, flexShrink: 0 }}>{t('groupRecurring.currency')}
             <div style={{ marginTop: 6 }}>
               <CurrencySelect value={form.currency} onChange={set('currency')} compact pinned={[baseCurrency, ...PINNED_CURRENCIES]} style={{ ...inputStyle, padding: '10px 8px', gap: 4 }} />
             </div>

@@ -34,6 +34,8 @@ import { ROUTES } from '../routes'
 import useGroupRecurringRun from '../hooks/useGroupRecurringRun'
 import useToast from '../hooks/useToast'
 import Toast from '../components/Toast'
+import RecurringTag from '../components/group/RecurringTag'
+import { isRecurringEntry } from '../utils/groupRecurring'
 
 const EXPORT_CSV_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/exportCsv')
 
@@ -830,6 +832,7 @@ const GroupPage = () => {
                                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {item.title}
                                 </span>
+                                {isRecurringEntry(item) && <RecurringTag />}
                               </div>
                               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex' }}>
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -870,6 +873,7 @@ const GroupPage = () => {
                                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {item.title}
                                 </span>
+                                {isRecurringEntry(item) && <RecurringTag />}
                               </div>
                               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex' }}>
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

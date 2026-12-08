@@ -112,3 +112,11 @@ test('scheduleOf：endMode 決定結束條件', () => {
   assert.deepEqual(scheduleOf(rent()), { frequency: 'monthly', startDate: '2026-09-05', dayOfMonth: 5 })
   assert.equal(scheduleOf(rent({ endMode: 'count', endCount: 3, endDate: '2027-01-01' })).endDate, undefined)
 })
+
+test('isRecurringEntry：看 source.type', async () => {
+  const { isRecurringEntry } = await import('./groupRecurring.js')
+  assert.equal(isRecurringEntry({ source: { type: 'recurring', ruleId: 'r1' } }), true)
+  assert.equal(isRecurringEntry({ source: { type: 'other' } }), false)
+  assert.equal(isRecurringEntry({}), false)
+  assert.equal(isRecurringEntry(null), false)
+})

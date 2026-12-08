@@ -14,6 +14,8 @@ import useExchangeRate from '../hooks/useExchangeRate'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../i18n/codes'
 import { spendMethodText } from '../utils/spendMethods'
+import RecurringTag from '../components/group/RecurringTag'
+import { isRecurringEntry } from '../utils/groupRecurring'
 import { ROUTES } from '../routes'
 
 const SPLIT_LABEL = {
@@ -36,6 +38,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
   const navigate = useNavigate()
   const [group, setGroup] = useState(null)
   const [expense, setExpense] = useState(null)
+  const [ruleTitle, setRuleTitle] = useState(null) // 固定項目帳目：來源規則的名稱（規則已刪除或讀不到時維持 null，只顯示標籤）
   const isSponsorship = !!expense?.isSponsorship
   const receiptUrl = useStorageImage(expense?.receiptPath)
   // 母國貨幣參考：1 基底幣 = ? 母國幣。優先用記帳時存下的匯率，沒有（舊帳目）才抓即時匯率；
@@ -53,7 +56,11 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
       ])
       if (!groupSnap.exists() || !expenseSnap.exists()) return
       setGroup({ id: groupSnap.id, ...groupSnap.data() })
-      setExpense({ id: expenseSnap.id, ...expenseSnap.data() })
+      const data = expenseSnap.data()
+      setExpense({ id: expenseSnap.id, ...data })
+      if (isRecurringEntry(data) && data.source.ruleId) {
+        getDoc(doc(db, 'groups', id, 'recurring', data.source.ruleId)).then((r) => { if (r.exists()) setRuleTitle(r.data().title) }).catch(() => {})
+      }
     }
     fetchData()
   }, [id, expenseId, col])
@@ -114,6 +121,14 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)', marginBottom: 4, wordBreak: 'break-word' }}>{expense.title}</div>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{dateStr}{timeStr && ` ${timeStr}`}</div>
+              {isRecurringEntry(expense) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: 'var(--cs-text-sub)' }}>
+                  <RecurringTag />
+                  <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {ruleTitle ? t('groupRecurring.detail', { name: ruleTitle, date: expense.source.scheduled }) : t('groupRecurring.detailNoRule', { date: expense.source.scheduled })}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
