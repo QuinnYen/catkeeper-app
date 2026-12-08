@@ -1,5 +1,5 @@
 // 群組固定項目（P9）的補入計畫與帳目欄位組裝（純函式，不碰 Firestore，也不抓匯率；寫入見 groupRecurringRun.js）。
-// 規則存在 groups/{id}/recurring/{ruleId}，欄位見 docs/specs/2026-12-08-p9-group-recurring-spec.md。
+// 規則存在 groups/{id}/recurring/{ruleId}，欄位見 docs/guides/data-model.md 的 2.5.1。
 import { scheduledDates } from './recurrenceDates.js'
 import { computeSplits, applyExchangeRate } from './expenseHelpers.js'
 import { expenseDeltas, incomeDeltas } from './groupWrites.js'

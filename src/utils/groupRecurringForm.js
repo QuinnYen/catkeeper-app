@@ -1,5 +1,5 @@
 // 群組固定項目規則的表單 ↔ 規則文件轉換與驗證（純函式）。表單狀態與記帳頁相同（字串輸入、uid 為鍵的對照表），
-// 這樣可直接用 PayerSplitFields 這兩張卡片。規則文件欄位見 docs/specs/2026-12-08-p9-group-recurring-spec.md。
+// 這樣可直接用 PayerSplitFields 這兩張卡片。規則文件欄位見 docs/guides/data-model.md 的 2.5.1。
 import { scheduledDates } from './recurrenceDates.js'
 import { scheduleOf, RUN_CAP } from './groupRecurring.js'
 import { DEFAULT_INCOME_CATEGORIES, EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.js'

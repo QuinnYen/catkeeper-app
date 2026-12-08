@@ -46,6 +46,7 @@
 | `groups/{id}/expenses/{auto}` | 支出 | 群組成員 | 群組成員 | 搬移成員 |
 | `groups/{id}/incomes/{auto}` | 收入與贊助 | 群組成員 | 群組成員 | 搬移成員 |
 | `groups/{id}/settlements/{auto}` | 轉帳（還款）紀錄 | 群組成員 | 群組成員 | 搬移成員 |
+| `groups/{id}/recurring/{auto}` | 固定項目規則（P9，重複的支出與收入） | 群組成員 | 群組成員（rules 只擋明顯不合的形狀） | 搬移成員（含備份）、刪除群組時遞迴刪除 |
 
 「{auto}」是 Firestore 自動產生的文件 id。`users/{uid}` 底下沒有 rules 的路徑一律拒絕。
 
@@ -142,8 +143,29 @@
 | `hasTime` | 是否有真實時間（舊資料只有日期） |
 | `addedAt` | 實際新增的時間 |
 | `receiptPath` | 選填，收據在 Storage 的路徑 |
+| `source` | 選填，固定項目補入的帳目才有：`{ type: 'recurring', ruleId, scheduled }`（`scheduled` 是原定日期）。明細、詳情與編輯頁標示「固定」；帳目 id 固定為 `r_{ruleId}_{scheduled}`，`createdBy` 是規則建立者，`hasTime` 為 `false` |
 
 **incomes（收入、贊助）**：同支出，但付款欄位叫 `received`，另有 `isSponsorship`（贊助只動餘額，不算收入）。
+
+### 2.5.1 `groups/{id}/recurring`（固定項目規則）
+
+規則由所有成員新增、編輯、停用、刪除（UI 在編輯群組的「進階」分頁，每群組最多 20 條，**只在前端限制**，rules 無法替子集合計數）。成員開啟群組頁時補入漏掉的帳目，產生的是一般的 `expenses` 或 `incomes`（見上方 `source`）。
+
+| 欄位 | 說明 |
+|---|---|
+| `kind` | `expense`、`income`（贊助不支援） |
+| `title`、`category`、`note` | 名稱（上限 50 字）、分類（內建分類）、備註 |
+| `currency`、`amount` | 規則的幣別與**原幣**金額；外幣在補入時用當下的最新匯率換算 |
+| `paidBy` | `{ uid: 原幣金額 }`，支出的付款人或收入的收款人 |
+| `splitType` | `equal`、`subset`、`shares`、`percentage`、`custom`（沒有逐項）；收入規則同樣要有（餘額是收款減分攤） |
+| `splitUids`、`shares`、`percentages`、`customAmounts` | 分帳參數：`equal` 都不存（補入時均分給當時所有成員），`subset` 只有 `splitUids`，`shares`／`percentage` 有名單與對應的 map，`custom` 只有 `customAmounts` |
+| `frequency`、`startDate`、`monthDay` | `daily`、`weekly`、`monthly`、`yearly`；起始日（建立後不可改）；每月幾日（1–28，0 是月末，只有每月才有） |
+| `endMode`、`endDate`、`endCount` | `never`、`date`、`count`。次數結束不記已產生幾筆：第 `endCount` 次的原定日期由起始日算出，當作結束日（上限 999 次） |
+| `enabled` | 是否啟用；停用期間不補，重新啟用時 `generatedThrough` 設成昨天 |
+| `generatedThrough` | 已補到哪個原定日期（防重複與補入進度），**只由補入交易與重新啟用更新**，編輯規則時不動 |
+| `createdBy`、`createdAt`、`updatedAt` | 建立者與時間 |
+
+rules：成員可讀、刪；建立與更新要求 `kind`、`title`（1–100 字）、`frequency`、`amount > 0` 的形狀正確。補入對群組文件的更新只動既有的彙總欄位，沿用 `memberUpdateOk()`。
 
 **settlements（轉帳）**：`from`、`to`、`amount`、`currency`、`originalAmount?`、`exchangeRate?`、`paymentMethod`、`note`、`settledBy`、`settledAt`、`createdAt`。
 

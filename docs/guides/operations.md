@@ -163,10 +163,22 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - **刪除帳號時清除對照項**：`detachMember` 在 `deleteAccount` 成功後，依序刪 Auth、`users/{uid}`、`identities`（`uid` 等於自己的所有項目）。對照項放在最後，因為先刪對照項再刪 Auth 若中途失敗，Google 使用者下次登入會被配到新的 uid，舊資料就找不回來。
 - Cloud Functions（`lineLogin`、`verifyLiffToken`、`authExchange`、`listIdentities`、`bindIdentity`、`executeMerge`、`unbindIdentity`、`guestLogin`、`claimMember`、`detachMember`、`exportCsv`、`sharePage`）為公開端點，已設 `maxInstances: 5`。
 
+## 群組固定項目（P9）
+
+- **補入時機**：成員開啟群組頁時（`useGroupRecurringRun`，每個群組每次進入只自動補一次），沒有 Cloud Scheduler、沒有新增任何函式或公開端點。沒有人開啟群組就不會產生，這是已接受的取捨。
+- **補入流程**（`src/utils/groupRecurring.js` 計畫與組裝、`groupRecurringRun.js` 寫入）：讀規則，算出每條啟用中規則漏掉的原定日期（一次最多 1,000 筆），每 200 筆一個 Firestore 交易：確認規則的 `generatedThrough` 沒變（別人已補過就放棄）、寫入帳目（id 固定，重複也不會多一筆）、用 `utils/groupWrites.js` 的增量更新群組彙總、推進 `generatedThrough`。兩個人同時開啟只會入帳一次（有模擬器測試）。
+- **外幣**：補入當下取一次最新匯率，凍結在帳目上；**舊日期也用補入當下的匯率**（沒有歷史匯率來源），久沒開才補的規則會有這個誤差，使用者可編輯那一筆。取不到匯率時該條規則整批不補、下次再試，不寫入錯誤金額。
+- **成員離開**：規則指定的分攤對象有人不在群組內時，補入改為均分給現有成員；付款人不在時記在規則建立者（還在的話）或第一位成員名下。規則列表會標示「成員已離開」。
+- **uid 搬移**：`functions/migrate.js` 的 `MIGRATION_FIELDS.recurring` 讓訪客認領、成員搬移、退出轉訪客與帳號合併（含備份）一併搬移規則裡的 uid；刪除群組由 `recursiveDelete` 涵蓋。帳號合併預覽的受影響筆數沒有計入規則。
+- **彙總增量**：新增帳目（手動與補入）共用 `src/utils/groupWrites.js`，測試確認逐筆累加等於 `computeGroupAggregates` 整批重算，所以 `check-aggregates` 不需要特別處理。
+- **測試**：純函式 `groupRecurring.test.js`、`groupRecurringForm.test.js`、`groupWrites.test.js`、`recurrenceDates.test.js`；rules `firestore-tests/recurring.rules.mjs`；補入整合（同時補入、彙總一致、取不到匯率）`firestore-tests/groupRecurringRun.rules.mjs`；搬移與合併在 `functions/emulator-tests/`。
+- **維運注意**：規則數上限只在前端；假日不調整（維持原定日期）；規則與前端同一次推 `main`，rules 先部署不影響舊版前端。
+
 ## 分帳計算
 
 - 四捨五入的尾差歸最大出資者（不在分攤名單時歸第一位成員），確保各人份額總和等於總額。邏輯在 `applyExchangeRate`。
 - 支出以 `payments`（誰出多少）與 `splits`（誰分攤多少）儲存，金額都換算成群組基準幣別。貨幣、匯率、轉帳幣別與金額取整的細節見[貨幣與匯率](currency.md)。
+- 新增帳目時彙總增量的算法在 `src/utils/groupWrites.js`（手動新增與固定項目補入共用，純函式有測試）。
 - 群組彙總欄位（`totalAmount`、`totalExpenses`、`memberBalances`、`memberExpenseCounts`，以及分類預算用的 `categoryTotals`）：新增支出與轉帳用 `increment()`（支出另以 dot-path `categoryTotals.<分類>` 累加，只記內建分類）；編輯、刪除支出與刪除轉帳都透過 `src/utils/groupAggregates.js` 的 `recomputeGroupAggregates` 讀取全部子集合後重算並寫回（計算在 `computeGroupAggregates`）。重算使用 `runTransaction`：先讀群組文件，再讀子集合，最後寫回；`getDocs` 不在交易的讀取集合內，正確性只靠群組文件的版本。前提是所有影響彙總的寫入，不是在 batch 裡同時寫群組文件（新增支出、新增轉帳），就是寫入後重算（編輯、刪除）。例外：雲端函式 `migrateMember` 不是交易，可能蓋掉同時發生的寫入（既有問題，尚未處理）。
 - 收入存在 `groups/{id}/incomes`，是反向的支出：`balance += splits − received`（分得者加、收款者減），與支出、轉帳一起算進 `memberBalances`。換算成基準幣別時，尾差歸最大收款者（重用 `applyExchangeRate`，把 `received` 當 `payments`）。
 - 收入另有群組彙總欄位 `totalIncome`（各筆 `amount` 加總）與 `incomeCount`；`totalAmount` 仍是純支出。新增收入用 `increment()`（與新增支出一樣，必須和群組文件在同一個 batch）；編輯、刪除收入走 `recomputeGroupAggregates`。只有讀過 `incomes` 的重算才會寫這兩個欄位（沒有收入時寫 0），舊群組沒有這兩個欄位時讀取一律當 0。
@@ -190,7 +202,7 @@ Google 登入用 Google Identity Services 取得 ID token，由 `authExchange` �
 - 每人可建立的群組數無法只靠 rules 限制，目前不限。
 - **CI 部署順序**（`.github/workflows/firebase-hosting-merge.yml`）：先部署 Hosting，再部署 functions、Firestore rules 與 Storage。2026-11-25 曾發生 Hosting 已部署成功、但 Firebase 部署動作最後的收尾步驟報 `Assertion failed: resolving hosting target of a site with no site name or target name` 而整個工作失敗，後面的 rules 與 functions 被跳過（前端已是新版、rules 還是舊的，新欄位會被拒絕）；重跑失敗的工作即恢復。若再發生：先到 Actions 重跑失敗的工作，並確認 rules 有部署；根治可在 `firebase.json` 的 `hosting` 明確寫 `"site": "catsplit-app"`，或把 rules 與 functions 的部署移到 Hosting 之前（rules 向下相容，先上較安全）。
 - 個人記帳的假日資料來自第三方開源資料集 `ruyut/TaiwanCalendar`（經 jsDelivr 或 GitHub raw 取得，瀏覽器快取 30 天），不是官方 API，沒有可用性保證；失敗時只會退回「週六日是假日」。細節見[個人記帳](personal-ledger.md)。
-- 個人記帳沒有後端排程：固定收支在使用者開啟帳本時才補入。
+- 個人記帳與群組都沒有後端排程：固定收支與群組固定項目在使用者開啟帳本或群組時才補入（見「群組固定項目」）。
 - 訪客名字不是專屬的，任何持有群組連結的人都能選用。`guestLogin` 有頻率限制（見下方「訪客入口的頻率限制」），但人數上限 50 人仍可被塞滿（建立者可移除）。
 - LINE 使用者認領訪客名字後沒有復原機制。
 - 清除瀏覽器資料後，訪客記住的名字會消失，需重新點群組連結選名字（帳目不受影響）。
