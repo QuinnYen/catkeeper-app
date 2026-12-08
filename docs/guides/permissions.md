@@ -8,12 +8,12 @@
 |---|---|---|---|
 | `admin` | 管理員 | 只有維運者一人，只能在 Firestore Console 手動設定，邀請碼與管理頁都改不了 | 不限次數 |
 | `vip` | VIP | 由管理員發放 | 不限次數 |
-| `paid` | 付費用戶 | 預留給之後的小額付費，**目前與 free 完全相同** | 與 free 相同 |
+| `paid` | 付費用戶 | 小額付費者，目前由邀請碼兌換取得 | 個人每日 50 次、每月 500 次，全站每日上限與 free 共用（`PAID_LIMITS`） |
 | `free` | 免費用戶 | 預設。沒有權限文件的人就是 free，不需要遷移 | 個人每日 10 次、每月 100 次，全站每日 500 次（`functions/receiptScan.js` 的 `LIMITS`） |
 
 「不限次數」是個人與全站每日上限都不擋，但用量計數照寫。因此 vip 以上的辨識也會計入全站每日計數，量大時 free 使用者會先碰到全站上限；目前只有管理員一人是 vip 以上，影響可忽略。
 
-新增權限差異時，在這張表加一欄或一列，並在 `functions/plan.js` 加對應的判斷函式（目前只有 `hasUnlimitedScan`），後端判斷、不要只靠前端。
+新增權限差異時，在這張表加一欄或一列，並在 `functions/plan.js` 加對應的判斷函式（目前有 `hasUnlimitedScan`；收據辨識依權限選額度用 `functions/receiptScan.js` 的 `scanLimitsFor`），後端判斷、不要只靠前端。
 
 ## 資料
 

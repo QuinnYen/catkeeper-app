@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import {
   validateImageInput, sanitizeReceipt, parseGeminiResponse, callGemini, periodKeys, nextUsage, refundUsage,
-  consumeQuota, refundQuota, QuotaError, buildReceiptPrompt, normalizeTargetLang, LIMITS, NO_LIMITS, IMAGE_MAX_BYTES, RECEIPT_MODEL,
+  consumeQuota, refundQuota, QuotaError, buildReceiptPrompt, normalizeTargetLang, LIMITS, NO_LIMITS, PAID_LIMITS, scanLimitsFor, IMAGE_MAX_BYTES, RECEIPT_MODEL,
 } from './receiptScan.js'
 
 const b64 = (n) => Buffer.alloc(n, 1).toString('base64')
@@ -238,4 +238,28 @@ test('sanitizeReceipt：同一商品疊多個折扣依序扣，浮點數不出�
   assert.equal(r.items[0].amount, 10)
   assert.equal(r.mergedDiscounts, 2)
   assert.equal(r.discount, null)
+})
+
+test('scanLimitsFor：vip 以上不限、paid 放寬、free 與不認得的值用預設', () => {
+  assert.equal(scanLimitsFor('admin'), NO_LIMITS)
+  assert.equal(scanLimitsFor('vip'), NO_LIMITS)
+  assert.equal(scanLimitsFor('paid'), PAID_LIMITS)
+  assert.equal(scanLimitsFor('free'), LIMITS)
+  for (const bad of [undefined, null, '', 'root', 'PAID']) assert.equal(scanLimitsFor(bad), LIMITS)
+  assert.deepEqual(PAID_LIMITS, { userDay: 50, userMonth: 500, globalDay: LIMITS.globalDay })
+})
+
+test('consumeQuota：paid 每日 50 次，第 51 次被擋；free 第 11 次就被擋', async () => {
+  const run = async (limits, n) => {
+    const db = fakeDb()
+    let err
+    for (let i = 0; i < n; i += 1) {
+      try { await consumeQuota(db, { uid: 'p', now: T, limits }) } catch (e) { err = e }
+    }
+    return err
+  }
+  assert.equal(await run(PAID_LIMITS, 50), undefined)
+  assert.ok((await run(PAID_LIMITS, 51)) instanceof QuotaError)
+  assert.equal(await run(LIMITS, 10), undefined)
+  assert.ok((await run(LIMITS, 11)) instanceof QuotaError)
 })

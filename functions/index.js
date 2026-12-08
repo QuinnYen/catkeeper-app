@@ -22,7 +22,7 @@ import { nextProfile } from './profile.js'
 import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.js'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
-import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, LIMITS, NO_LIMITS } from './receiptScan.js'
+import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, scanLimitsFor } from './receiptScan.js'
 import { getRole, hasUnlimitedScan } from './plan.js'
 import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { runAdminAction } from './adminOps.js'
@@ -725,11 +725,12 @@ export const parseReceipt = onRequest(
     if (invalid) throw new MergeError(invalid, 400)
 
     const db = getFirestore()
-    // vip 以上不限次數：不回傳剩餘次數，前端就不顯示「今日剩餘」
-    const unlimited = hasUnlimitedScan(await getRole(db, caller.uid))
+    // vip 以上不限次數：不回傳剩餘次數，前端就不顯示「今日剩餘」；paid 額度放寬（scanLimitsFor）
+    const role = await getRole(db, caller.uid)
+    const unlimited = hasUnlimitedScan(role)
     let remaining
     try {
-      remaining = await consumeQuota(db, { uid: caller.uid, limits: unlimited ? NO_LIMITS : LIMITS })
+      remaining = await consumeQuota(db, { uid: caller.uid, limits: scanLimitsFor(role) })
       if (unlimited) remaining = null
     } catch (e) {
       if (e instanceof QuotaError) throw new MergeError(e.code, e.code === 'quota_unavailable' ? 503 : 429)

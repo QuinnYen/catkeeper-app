@@ -1,6 +1,8 @@
 // 收據辨識（P7 第二階段）：把收據照片交給 Gemini，回傳整理過的品項。這個檔案只放純函式與「接 db／fetch 參數」的邏輯，
 // 方便單元測試；HTTP 端點（parseReceipt）在 index.js。防濫用設計見 docs/guides/operations.md「收據辨識」。
 
+import { hasUnlimitedScan, normalizeRole } from './plan.js'
+
 // 模型代號與單價：2026-12 實測用 gemini-3.5-flash-lite。單價（US$ / 每百萬 token）未經官方確認，只用來估算 log 裡的費用，請對照官方價格頁
 export const RECEIPT_MODEL = 'gemini-3.5-flash-lite'
 export const MODEL_PRICE = { input: 0.30, output: 2.50 }
@@ -9,6 +11,14 @@ export const MODEL_PRICE = { input: 0.30, output: 2.50 }
 export const LIMITS = { userDay: 10, userMonth: 100, globalDay: 500 }
 // vip 以上（見 functions/plan.js）不限次數：個人與全站每日上限都不擋，但計數照寫（看得出用量）
 export const NO_LIMITS = { userDay: Infinity, userMonth: Infinity, globalDay: Infinity }
+// paid（付費用戶）：個人額度放寬為 free 的五倍，全站每日上限照舊（斷路器對所有人一樣）
+export const PAID_LIMITS = { userDay: 50, userMonth: 500, globalDay: LIMITS.globalDay }
+
+/** 依權限選額度：vip 以上不限、paid 放寬、其他（含不認得的值）用 free */
+export const scanLimitsFor = (role) => {
+  if (hasUnlimitedScan(role)) return NO_LIMITS
+  return normalizeRole(role) === 'paid' ? PAID_LIMITS : LIMITS
+}
 
 export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024 // 解碼後；前端縮圖後通常不到 500KB
