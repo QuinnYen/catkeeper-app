@@ -54,3 +54,11 @@
 - **使用者**：列出 admin、vip、paid 的人（名稱取暱稱優先），可改成 VIP、付費用戶或免費用戶（免費就是刪掉 `plans` 文件）。**管理員不能在這裡被修改**，也不能把別人設成管理員。
 
 `adminAction` 的 action：`createCodes`、`listCodes`、`updateCode`、`deleteCode`、`listPlans`、`setUserRole`。log 只留 uid 與 action，不記碼。
+
+## 贊助頁（`/support`）
+
+入口在頭像選單的「贊助」（`components/useAccountMenu.js`，訪客看不到；訪客直接開網址會被導回分帳列表）。頁面（`pages/SupportPage.jsx`）顯示目前權限、付費用戶得到什麼、贊助入口與邀請碼兌換（`InviteCodeCard`，與設定頁共用）。
+
+- **贊助連結**：網頁版顯示 Buy Me a Coffee 連結，網址在 `src/config/support.js` 的 `SUPPORT_URL`；**空字串時只顯示「贊助管道即將開放」**，填入網址後才會出現按鈕。
+- **Google Play（TWA）版**：`utils/twa.js` 的 `isTwa()` 用 `document.referrer` 是 `android-app://` 偵測（偵測到記在 `sessionStorage`），TWA 內一律不顯示外部連結，只顯示「應用程式內購買即將開放」（Play 政策不允許在 App 內導向外部付款，原生付款待 P20 上架時一起做）。
+- 付款後取得權限目前仍是人工發邀請碼；自動發碼（Buy Me a Coffee webhook）還沒做。

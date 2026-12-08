@@ -45,6 +45,7 @@ export const ROUTES = {
 
   // 帳號
   settings: '/settings',
+  support: '/support',
   adminInvites: '/admin/invites',
   merge: '/merge',
   link: '/link',
@@ -60,6 +61,7 @@ export const ROUTE_PATTERNS = {
   fx: `${ROUTES.fx}/*`,
   create: ROUTES.create,
   settings: ROUTES.settings,
+  support: ROUTES.support,
   adminInvites: ROUTES.adminInvites,
   merge: ROUTES.merge,
   paymentMethods: ROUTES.paymentMethods,

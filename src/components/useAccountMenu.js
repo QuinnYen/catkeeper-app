@@ -1,6 +1,6 @@
 // 帳號選單的項目（設定、官方帳號、登出），頂部使用者列與底部列的頭像共用。close：選了項目後要收起選單。
 import { useNavigate } from 'react-router-dom'
-import { Settings, BookOpen, LogOut } from 'lucide-react'
+import { Settings, BookOpen, Heart, LogOut } from 'lucide-react'
 import { OFFICIAL_ACCOUNT_URL } from '../config/liff'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
@@ -21,6 +21,8 @@ export const useAccountMenu = (close) => {
     // 說明網站是 public/learn/ 的靜態頁，不在 SPA 路由內；另開分頁，使用者不會離開正在記的帳。選單項目用 onClick 而不是 href，才能指定另開分頁（不改 UserHeader）
     { Icon: BookOpen, label: t('group.menu.help'), onClick: () => { close(); window.open(learnUrl(lang), '_blank', 'noopener,noreferrer') } },
     { Icon: LineIcon, label: t('group.menu.official'), href: OFFICIAL_ACCOUNT_URL },
+    // 贊助與付費方案：訪客沒有帳號可以升級，不顯示
+    ...(user?.guest ? [] : [{ Icon: Heart, label: t('support.menu'), onClick: () => { close(); navigate(ROUTES.support) } }]),
     { Icon: LogOut, label: t('home.menu.logout'), onClick: handleLogout },
   ]
 }
