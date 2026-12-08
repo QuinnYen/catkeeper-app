@@ -861,12 +861,12 @@ const GroupPage = () => {
                         <div key={item.id} style={{ position: 'relative' }}>
                           <div
                             onClick={() => openDetail(ROUTES.groupEntry(id, 'expense', item.id))}
-                            style={{ background: `linear-gradient(90deg, ${spendTypeBg(item.paymentMethod)}, var(--cs-card) 70%)`, borderRadius: 8, border: foreignBorder(item), borderLeft: `4px solid ${spendTypeColor(item.paymentMethod)}`, padding: '12px 14px 12px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', position: 'relative', overflow: 'hidden' }}
+                            style={{ background: `linear-gradient(90deg, ${spendTypeBg(item.paymentMethod)}, var(--cs-card) 70%)`, borderRadius: 8, border: foreignBorder(item), borderLeft: `4px solid ${spendTypeColor(item.paymentMethod)}`, padding: '12px 14px 12px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', position: 'relative', overflow: 'hidden', containerType: 'inline-size' }}
                             onTouchStart={e => e.currentTarget.style.opacity = '0.75'}
                             onTouchEnd={e => e.currentTarget.style.opacity = '1'}
                           >
-                            {/* 付款方式浮水印：靠下置中大字，字的中線對齊列下緣，下半被裁掉只露上半，內容疊在上面 */}
-                            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '100%', transform: 'translateY(-50%)', textAlign: 'center', fontSize: 40, lineHeight: 1, fontWeight: 800, letterSpacing: 2, whiteSpace: 'nowrap', color: spendTypeColor(item.paymentMethod), opacity: 0.12, pointerEvents: 'none' }}>
+                            {/* 付款方式浮水印：靠下置中大字，字高的 75% 露在列內、下方 25% 被裁掉；字級隨列寬縮放（cqw，下限 26px、上限 44px），內容疊在上面 */}
+                            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '100%', transform: 'translateY(-75%)', textAlign: 'center', fontSize: 'clamp(26px, 11cqw, 44px)', lineHeight: 1, fontWeight: 800, letterSpacing: 2, whiteSpace: 'nowrap', color: spendTypeColor(item.paymentMethod), opacity: 0.12, pointerEvents: 'none' }}>
                               {spendTypeLabel(item.paymentMethod, t)}
                             </span>
                             <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
