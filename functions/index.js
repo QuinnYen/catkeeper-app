@@ -24,6 +24,7 @@ import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
 import { buildCsp, CSP_HEADER_NAME } from './csp.js'
 import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, scanLimitsFor } from './receiptScan.js'
 import { getRole, hasUnlimitedScan, hasCsvExport } from './plan.js'
+import { verifySignature, parseEvent, handleDonation, handleRefund, sendWithResend } from './bmcWebhook.js'
 import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { runAdminAction } from './adminOps.js'
 import { summarizeCspReport } from './cspReport.js'
@@ -37,6 +38,10 @@ const googleClient = new OAuth2Client()
 const LINE_CHANNEL_SECRET = defineSecret('LINE_CHANNEL_SECRET')
 // 收據辨識（Gemini）的金鑰：要用「有開帳單的付費金鑰」（免費層的內容 Google 可能用來改進產品），建立方式見 docs/guides/operations.md
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY')
+// 贊助自動發碼（bmcWebhook）：BMC webhook 詳情頁的 Signing Secret 與 Resend 的 API 金鑰；寄件人要用 Resend 驗證過的網域
+const BMC_WEBHOOK_SECRET = defineSecret('BMC_WEBHOOK_SECRET')
+const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
+const MAIL_FROM = 'CatKeeper <noreply@catkeeper.org>'
 
 // catsplit-app.firebaseapp.com 是 Firebase Auth 的登入網域（VITE_FIREBASE_AUTH_DOMAIN），不能刪；localhost 給本機模擬器（同一份函式程式碼）用。
 // 舊網域 catsplit-app.web.app 已移除（2026-12）：index.html 會把舊網域的連結導到 catkeeper.org
@@ -774,6 +779,53 @@ export const redeemInviteCode = onRequest(
     console.log('redeemInviteCode', JSON.stringify({ uid: caller.uid, role }))
     return { role }
   })
+)
+
+/**
+ * Buy Me a Coffee webhook（見 bmcWebhook.js）：贊助後自動產生 paid 邀請碼並寄到贊助者 email。不用登入，憑證是 x-signature-sha256（簽原始內容）。
+ * 只處理 donation.created / donation.refunded；測試事件（live_mode 為 false）只記 log。寄信失敗回 500，BMC 會重送（最多 4 次）。
+ * log 只留付款 id 與結果，不記 email 與碼。
+ */
+export const bmcWebhook = onRequest(
+  { secrets: [BMC_WEBHOOK_SECRET, RESEND_API_KEY], cors: false, region: 'asia-east1', maxInstances: 3 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'method_not_allowed' })
+      return
+    }
+    const raw = req.rawBody
+    if (!raw || !verifySignature(raw, BMC_WEBHOOK_SECRET.value(), req.get('x-signature-sha256'))) {
+      res.status(401).json({ error: 'bad_signature' })
+      return
+    }
+    let evt
+    try {
+      evt = parseEvent(JSON.parse(raw.toString('utf8')))
+    } catch {
+      res.status(400).json({ error: 'invalid_body' })
+      return
+    }
+    if (!evt) {
+      res.json({ ok: true, ignored: true })
+      return
+    }
+    if (!evt.liveMode) {
+      console.log('bmcWebhook test event', JSON.stringify({ type: evt.type, id: evt.id }))
+      res.json({ ok: true, test: true })
+      return
+    }
+    try {
+      const db = getFirestore()
+      const result = evt.type === 'donation.refunded'
+        ? await handleRefund(db, evt)
+        : await handleDonation(db, evt, { sendEmail: (m) => sendWithResend({ apiKey: RESEND_API_KEY.value(), from: MAIL_FROM, ...m }) })
+      console.log('bmcWebhook', JSON.stringify({ type: evt.type, id: evt.id, status: result.status }))
+      res.json({ ok: true, status: result.status })
+    } catch (e) {
+      console.error('bmcWebhook error', e?.message)
+      res.status(500).json({ error: 'internal_error' })
+    }
+  }
 )
 
 /**

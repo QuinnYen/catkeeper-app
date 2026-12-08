@@ -69,4 +69,29 @@
 
 - **贊助連結**：網頁版顯示 Buy Me a Coffee 連結（`https://buymeacoffee.com/catkeeper`），網址在 `src/config/support.js` 的 `SUPPORT_URL`；改成空字串時只顯示「贊助管道即將開放」。
 - **Google Play（TWA）版**：`utils/twa.js` 的 `isTwa()` 用 `document.referrer` 是 `android-app://` 偵測（偵測到記在 `sessionStorage`），TWA 內一律不顯示外部連結，只顯示「應用程式內購買即將開放」（Play 政策不允許在 App 內導向外部付款，原生付款待 P20 上架時一起做）。
-- 付款後取得權限目前仍是人工發邀請碼；自動發碼（Buy Me a Coffee webhook）還沒做。
+- 付款後取得權限：見下一節的自動發碼；webhook 沒設定好時仍可人工發邀請碼。
+
+## 贊助自動發碼（Buy Me a Coffee webhook）
+
+雲端函式 `bmcWebhook`（`functions/bmcWebhook.js`，端點在 `functions/index.js`）：贊助成功後自動產生一組 `paid` 邀請碼並寄到贊助者的 email，使用者在贊助頁輸入就升級。權限仍然只靠既有的兌換流程寫入 `plans/{uid}`，帳號合併時「取較高權限」的邏輯不用改。
+
+- **驗簽**：標頭 `x-signature-sha256` 是 HMAC-SHA256（原始請求內容、Signing Secret）的十六進位字串，用定時比較；驗不過回 401。
+- **處理的事件**：只有 `donation.created`（一次性贊助）與 `donation.refunded`。其他事件（會員、商品、每月贊助等）回 200 並忽略。`live_mode` 為 `false` 的測試事件只記 log，不發碼不寄信。
+- **只處理一次**：以 `transaction_id`（沒有就用 BMC 付款 id）當文件 id 寫入 `bmcPayments/{id}`（含贊助者 email，rules 全拒客戶端）。同一筆重送不會再發碼。
+- **邀請碼**：`role: paid`、1 次可用、60 天內有效（`CODE_VALID_DAYS`），`createdBy: 'bmc'`。與管理員頁發的碼同一個集合，管理頁看得到。
+- **寄信**：用 Resend REST（`sendWithResend`），寄件人 `CatKeeper <noreply@catkeeper.org>`（`functions/index.js` 的 `MAIL_FROM`，網域要在 Resend 驗證過）。寄信失敗回 500，BMC 會在 15、30、45、60 分鐘後重送（最多 4 次，連續失敗 10 次會自動停用 webhook 並寄通知給你）；重送沿用同一組碼補寄。
+- **沒有可用 email**：只記錄 `status: 'no_email'`，不發碼，要人工在 Firestore Console 查 `bmcPayments` 後用邀請碼頁發碼。
+- **退款**（`donation.refunded`）：碼還沒兌換就刪除；已經兌換的只標記 `refunded_used`，**不自動降級**（降級在管理員頁的「使用者」分頁手動做）。
+- **log**：只留事件類型、付款 id 與結果，不記 email 與邀請碼。
+- **不設最低金額**：任何金額的一次性贊助都會發碼。
+
+### 設定步驟（部署前一次性）
+
+1. Resend：註冊、驗證網域 `catkeeper.org`（照畫面在 DNS 加紀錄）、建立 API 金鑰。
+2. 存成 Firebase Secret：`firebase functions:secrets:set RESEND_API_KEY`，貼上金鑰。
+3. 部署 functions 後，網址是 `https://asia-east1-catsplit-app.cloudfunctions.net/bmcWebhook`。
+4. Buy Me a Coffee 後台「Integrations → Webhooks → New webhook」：填這個網址，勾選 `donation.created` 與 `donation.refunded`，存檔後複製詳情頁的 Signing Secret。
+5. 存成 Secret：`firebase functions:secrets:set BMC_WEBHOOK_SECRET`，貼上 Signing Secret，再部署一次讓函式讀到。
+6. 用後台的「Send test event」測試：應該回 200 且 log 出現 `bmcWebhook test event`（測試事件不會寄信）。實際寄信要用真的小額贊助驗證一次。
+
+注意：輪替（Roll）Signing Secret 會讓舊密鑰立刻失效，要先更新 Firebase Secret 再輪替。
