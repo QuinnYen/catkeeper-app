@@ -69,10 +69,10 @@
     location.replace(u.href);
   });
 
-  // 目錄抽屜：按 Esc 關閉
+  // 目錄抽屜：按 Esc 關閉，焦點回到開關（頂端列的選單按鈕會顯示焦點框）
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     var m = document.getElementById('menu');
-    if (m && m.checked) { m.checked = false; }
+    if (m && m.checked) { m.checked = false; m.focus(); }
   });
 })();

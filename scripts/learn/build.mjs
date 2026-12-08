@@ -87,7 +87,7 @@ const navHtml = (lang, L, active) => {
   out.push('</nav>')
   // 語言切換：同一頁的其他語言；還沒有內容的語言灰色、不能點
   const items = LANGS.map((l) => {
-    if (l.soon) return `<span class="off" lang="${l.code}" title="${esc(L.ui.soon)}">${l.label}</span>`
+    if (l.soon) return `<span class="off" lang="${l.code}" title="${esc(L.ui.soon)}">${l.label}<span class="sr"> ${esc(L.ui.soon)}</span></span>`
     if (l.code === lang.code) return `<a href="${urlOf(l, active)}" lang="${l.code}" hreflang="${l.code}" data-lang="${l.code}" aria-current="true">${l.label}</a>`
     return `<a href="${urlOf(l, active)}" lang="${l.code}" hreflang="${l.code}" data-lang="${l.code}">${l.label}</a>`
   })
@@ -128,6 +128,7 @@ const render = (lang, L, id, p) => {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b2a41">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
 <link rel="canonical" href="${url}">
@@ -152,7 +153,7 @@ ${ld.join('\n')}
 </head>
 <body>
 <a class="skip" href="#main">${L.ui.skip}</a>
-<input type="checkbox" id="menu" aria-label="${esc(L.ui.menuCheckbox)}">
+<input type="checkbox" id="menu" role="switch" aria-controls="side" aria-label="${esc(L.ui.menuCheckbox)}">
 <header class="topbar"><label class="menu-btn" for="menu"><span class="sr">${L.ui.menuToggle}</span>${MENU_ICONS}</label><a class="top-brand" href="${urlOf(lang, 'home')}" aria-label="${esc(L.ui.backHome)}"><img src="/learn/img/logo.webp" width="32" height="32" alt=""><b>${L.ui.topTitle}</b></a></header>
 <label class="scrim" for="menu" aria-hidden="true"></label>
 <div class="layout">
