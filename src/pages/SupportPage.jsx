@@ -1,7 +1,7 @@
 // /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Ko-fi 連結；Google Play 版：原生付款，尚未開放）、
 // 以及邀請碼兌換。入口在頭像選單（components/useAccountMenu.js）。權限與額度見 docs/guides/permissions.md。
 import { useNavigate } from 'react-router-dom'
-import { Check } from 'lucide-react'
+import { Check, Minus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import usePlan from '../hooks/usePlan'
@@ -9,9 +9,26 @@ import InviteCodeCard from '../components/InviteCodeCard'
 import { SUPPORT_URL } from '../config/support'
 import { isTwa } from '../utils/twa'
 import { ROUTES } from '../routes'
+import kofiButton from '../assets/kofi-support-button.webp'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const heading = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
+const heading = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }
+
+// 免費與付費的比較表：[標籤 key, 免費, 付費]；true＝有、false＝沒有，字串＝直接顯示
+const COMPARE = [
+  ['support.cmp.scanDay', '10', '50'],
+  ['support.cmp.scanMonth', '100', '500'],
+  ['support.cmp.csv', false, true],
+  ['support.cmp.core', true, true],
+]
+
+const Cell = ({ v, strong }) => {
+  if (v === true) return <Check size={18} strokeWidth={3} color="var(--cs-success)" aria-label="✓" />
+  if (v === false) return <Minus size={18} color="var(--cs-text-mute)" aria-label="—" />
+  return <span style={{ fontSize: 16, fontWeight: strong ? 800 : 500, color: strong ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)' }}>{v}</span>
+}
+
+const STEPS = ['support.step1', 'support.step2', 'support.step3']
 
 const SupportPage = () => {
   const { user } = useApp()
@@ -35,45 +52,65 @@ const SupportPage = () => {
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={card}>
-          <div style={heading}>{t('support.currentPlan')}</div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t(`plan.role.${role}`)}</div>
-          {supporter && <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', marginTop: 4 }}>{t('support.thanks')}</div>}
-        </div>
+        {/* 開場：貓咪、一句話說明贊助是什麼，已贊助的人顯示感謝與目前身分 */}
+        <section style={{ ...card, textAlign: 'center', padding: '22px 16px 18px' }}>
+          <img src="/cat-logo.webp" alt="" width="64" height="64" style={{ borderRadius: 16, display: 'block', margin: '0 auto 12px' }} />
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--cs-text)', margin: 0, lineHeight: 1.3 }}>{t('support.hero.title')}</h1>
+          <p style={{ fontSize: 14, color: 'var(--cs-text-sub)', lineHeight: 1.7, margin: '8px 0 0' }}>{t('support.hero.body')}</p>
+          <div style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 999, background: supporter ? 'var(--cs-success-bg)' : 'var(--cs-soft)', border: `0.5px solid ${supporter ? 'var(--cs-success-border)' : 'var(--cs-border)'}`, fontSize: 12, color: supporter ? 'var(--cs-success)' : 'var(--cs-text-sub)', fontWeight: 600 }}>
+            {t('support.currentPlan')} · {t(`plan.role.${role}`)}{supporter ? ` · ${t('support.thanks')}` : ''}
+          </div>
+        </section>
 
-        <div style={card}>
+        {/* 免費與贊助的差異：一眼看懂多了什麼 */}
+        <section style={card} aria-label={t('support.benefitsTitle')}>
           <div style={heading}>{t('support.benefitsTitle')}</div>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {['support.benefit.scan', 'support.benefit.csv', 'support.benefit.more'].map((key) => (
-              <li key={key} style={{ display: 'flex', gap: 8, fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.5 }}>
-                <Check size={16} color="var(--cs-success)" strokeWidth={3} aria-hidden="true" style={{ flexShrink: 0, marginTop: 3 }} />
-                <span>{t(key)}</span>
-              </li>
-            ))}
-          </ul>
-          <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 10 }}>{t('support.coreFree')}</div>
-        </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px 76px', alignItems: 'center', rowGap: 0 }}>
+            <div />
+            <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--cs-text-mute)', paddingBottom: 6 }}>{t('support.cmp.free')}</div>
+            <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--cs-rc-stamp-text)', background: 'var(--cs-rc-stamp)', borderRadius: '6px 6px 0 0', padding: '4px 0' }}>{t('support.cmp.paid')}</div>
+            {COMPARE.map(([key, free, paid], i) => {
+              const last = i === COMPARE.length - 1
+              const rowBorder = last ? 'none' : '0.5px solid var(--cs-border)'
+              return [
+                <div key={`${key}-l`} style={{ fontSize: 14, color: 'var(--cs-text)', padding: '12px 8px 12px 0', borderBottom: rowBorder }}>{t(key)}</div>,
+                <div key={`${key}-f`} style={{ display: 'grid', placeItems: 'center', padding: '12px 0', borderBottom: rowBorder }}><Cell v={free} /></div>,
+                <div key={`${key}-p`} style={{ display: 'grid', placeItems: 'center', padding: '12px 0', borderBottom: rowBorder, background: 'var(--cs-soft)', borderRadius: last ? '0 0 6px 6px' : 0 }}><Cell v={paid} strong /></div>,
+              ]
+            })}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 12, lineHeight: 1.6 }}>{t('support.coreFree')} {t('support.benefit.more')}</div>
+        </section>
 
-        <div style={card}>
-          <div style={heading}>{t('support.web.title')}</div>
+        {/* 贊助入口與流程 */}
+        <section style={{ ...card, textAlign: 'center' }}>
           {twa || !SUPPORT_URL ? (
-            <div style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{t(twa ? 'support.twa' : 'support.soon')}</div>
+            <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', padding: '6px 0' }}>{t(twa ? 'support.twa' : 'support.soon')}</div>
           ) : (
             <>
-              <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginBottom: 10 }}>{t('support.web.hint')}</div>
               <a
                 href={SUPPORT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 translate="no"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 0', borderRadius: 8, background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', border: '1.5px solid var(--cs-rc-ink)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+                aria-label={`${t('support.web.button')} (Ko-fi)`}
+                className="cs-row-btn"
+                style={{ display: 'inline-block', borderRadius: 14, lineHeight: 0 }}
               >
-                <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>🍗</span>
-                {t('support.web.button')}
+                <img src={kofiButton} alt="Support me on Ko-fi" width="244" height="49" style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
               </a>
+              <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', margin: '8px 0 14px' }}>{t('support.web.note')}</div>
+              <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
+                {STEPS.map((key, i) => (
+                  <li key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.6 }}>
+                    <span aria-hidden="true" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }}>{i + 1}</span>
+                    <span>{t(key)}</span>
+                  </li>
+                ))}
+              </ol>
             </>
           )}
-        </div>
+        </section>
 
         <InviteCodeCard />
       </div>
