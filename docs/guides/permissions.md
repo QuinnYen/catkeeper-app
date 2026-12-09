@@ -81,6 +81,7 @@
 - **處理的事件**：只有 `type` 為 `Donation` 且不是訂閱扣款的一次性贊助。其他（Subscription、Shop Order、Commission）回 200 並忽略。
 - **只處理一次**：以 `kofi_transaction_id`（沒有就用 `message_id`）當文件 id 寫入 `kofiPayments/{id}`（含贊助者 email，rules 全拒客戶端）。同一筆重送不會再發碼。
 - **邀請碼**：`role: paid`、1 次可用、60 天內有效（`CODE_VALID_DAYS`），`createdBy: 'kofi'`。與管理員頁發的碼同一個集合，管理頁看得到。
+- **信件格式**：HTML 加純文字兩個版本一起寄（`buildEmail`），中英文各一段。HTML 版只用 inline style 與 table，不放圖片也沒有 JavaScript；邀請碼放在色塊裡可整段選取，按鈕連到 `/support`；贊助者名字是外部輸入，進 HTML 前一定先 `escapeHtml`。
 - **寄信**：用 Resend REST（`sendWithResend`），寄件人 `CatKeeper <noreply@catkeeper.org>`（`functions/index.js` 的 `MAIL_FROM`，網域要在 Resend 驗證過）。寄信失敗回 500；Ko-fi 是否重送沒有文件，所以失敗的付款記錄會留著（`emailSent: false`），要在 Firestore Console 查 `kofiPayments` 人工補寄；若 Ko-fi 重送，沿用同一組碼補寄。
 - **地址被 Resend 拒絕**（回 400、422，例如 Ko-fi 測試事件用的 `example.com`）：重送也不會成功，所以不回 500，付款記錄標 `status: 'email_rejected'` 並留下 `emailError`（Resend 的說明），回 200。要人工處理：確認贊助者 email 後，用邀請碼頁發碼，或改正 `email` 後刪除該 `kofiPayments` 文件再重送。401、403、429、5xx 仍回 500。
 - **沒有可用 email**：只記錄 `status: 'no_email'`，不發碼，要人工查 `kofiPayments` 後用邀請碼頁發碼。

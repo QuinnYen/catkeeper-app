@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { verifyToken, parseBody, paymentDocId, parseEvent, isEmail, buildEmail, sendWithResend, handleDonation, CODE_VALID_DAYS } from './kofiWebhook.js'
+import { escapeHtml, verifyToken, parseBody, paymentDocId, parseEvent, isEmail, buildEmail, sendWithResend, handleDonation, CODE_VALID_DAYS } from './kofiWebhook.js'
 
 // 最小的記憶體 Firestore：doc(path).get/create/set/update/delete，runTransaction 的 tx.get/set/create/update/delete
 const fakeDb = () => {
@@ -79,12 +79,31 @@ test('buildEmail：含格式化的碼與期限', () => {
   assert.doesNotMatch(buildEmail({ name: '', code: 'ABCDEFGHJKMN', expireAtMs: Date.UTC(2027, 0, 31, 12) }).text, /Hi ,|^，/m)
 })
 
+test('buildEmail：HTML 版含邀請碼、按鈕連結、客服信箱；名字會跳脫，不能塞進標籤', () => {
+  const m = buildEmail({ name: '<script>alert(1)</script>&"', code: 'ABCDEFGHJKMN', expireAtMs: Date.UTC(2027, 0, 31, 12) })
+  assert.match(m.html, /^<!DOCTYPE html>/)
+  assert.match(m.html, /ABCD-EFGH-JKMN/)
+  assert.match(m.html, /href="https:\/\/catkeeper\.org\/support"/)
+  assert.match(m.html, /mailto:support\.acorn487@aleeas\.com/)
+  assert.match(m.html, /2027-01-31/)
+  assert.doesNotMatch(m.html, /<script/i)
+  assert.match(m.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&amp;&quot;/)
+  assert.doesNotMatch(m.html, /<img/i)
+})
+
+test('escapeHtml：五個特殊字元，空值回空字串', () => {
+  assert.equal(escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
+  assert.equal(escapeHtml(null), '')
+})
+
 test('sendWithResend：帶授權標頭與內容；非 2xx 丟錯', async () => {
   let seen
   await sendWithResend({ apiKey: 'k', from: 'f@x.com', to: 't@x.com', subject: 's', text: 'b', fetchImpl: async (url, init) => { seen = { url, init }; return { ok: true } } })
   assert.equal(seen.url, 'https://api.resend.com/emails')
   assert.equal(seen.init.headers.Authorization, 'Bearer k')
   assert.deepEqual(JSON.parse(seen.init.body), { from: 'f@x.com', to: ['t@x.com'], subject: 's', text: 'b' })
+  await sendWithResend({ apiKey: 'k', from: 'f@x.com', to: 't@x.com', subject: 's', text: 'b', html: '<p>h</p>', fetchImpl: async (url, init) => { seen = { url, init }; return { ok: true } } })
+  assert.equal(JSON.parse(seen.init.body).html, '<p>h</p>')
   await assert.rejects(() => sendWithResend({ apiKey: 'k', from: 'f', to: 't', subject: 's', text: 'b', fetchImpl: async () => ({ ok: false, status: 500 }) }), /resend 500/)
 })
 
