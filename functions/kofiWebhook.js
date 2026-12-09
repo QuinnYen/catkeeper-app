@@ -64,7 +64,7 @@ export const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', Arial, sans-serif"
 
 /** 一段語言的內容（標題、說明、邀請碼色塊、按鈕、備註）。全部用 inline style 與 table，不用圖片與 JavaScript */
-const htmlSection = ({ lang, title, intro, codeLabel, shown, bullets, button, thanks }) => `
+const htmlSection = ({ lang, title, intro, codeLabel, shown, bullets, button }) => `
         <tr><td lang="${lang}" style="padding:28px 28px 8px 28px;font-family:${FONT};color:#1b2a41;">
           <div style="font-size:22px;line-height:1.4;font-weight:700;margin:0 0 10px 0;">${title}</div>
           <div style="font-size:15px;line-height:1.7;margin:0 0 18px 0;">${intro}</div>
@@ -75,42 +75,38 @@ const htmlSection = ({ lang, title, intro, codeLabel, shown, bullets, button, th
           <div style="margin:0 0 18px 0;text-align:center;">
             <a href="${SUPPORT_PAGE_URL}" style="display:inline-block;background-color:#d9540a;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;line-height:1;padding:14px 28px;border-radius:8px;">${button}</a>
           </div>
-          <ul style="font-size:13px;line-height:1.7;color:#3b475a;margin:0 0 14px 0;padding:0 0 0 18px;">${bullets.map((x) => `<li style="margin:0 0 4px 0;">${x}</li>`).join('')}</ul>
-          <div style="font-size:14px;line-height:1.6;margin:0 0 8px 0;">${thanks}</div>
+          <ul style="font-size:13px;line-height:1.7;color:#3b475a;margin:0 0 12px 0;padding:0 0 0 18px;">${bullets.map((x) => `<li style="margin:0 0 4px 0;">${x}</li>`).join('')}</ul>
         </td></tr>`
 
 /** 寄給贊助者的歡迎信（HTML 版）：色塊顯示邀請碼（可整段選取），按鈕連到贊助頁；顏色都明確指定，深色模式被反轉時仍然讀得到 */
 const buildHtml = ({ name, shown, date }) => {
   const n = escapeHtml(name)
   const mail = escapeHtml(SUPPORT_EMAIL)
-  const url = escapeHtml(SUPPORT_PAGE_URL)
   const zh = htmlSection({
     lang: 'zh-Hant',
     title: `${n ? `${n}，` : ''}歡迎加入貓掌櫃！`,
-    intro: '謝謝你的贊助，有你的支持，貓掌櫃才能一直維護下去。這是你的付費用戶邀請碼，兌換後就是永久的付費用戶，可以使用更多收據辨識次數與匯出 CSV。',
+    intro: '謝謝你的贊助。兌換這組邀請碼，就會永久升級為付費用戶。',
     codeLabel: '你的邀請碼',
     shown,
     button: '開啟貓掌櫃兌換',
     bullets: [
-      `這組邀請碼只能使用一次，請在 ${date} 前兌換。`,
-      `兌換方式：登入貓掌櫃，點頭像選單的「贊助」，在最下方輸入邀請碼（或直接開 <a href="${url}" style="color:#b8460a;">${url}</a>）。`,
-      `遇到問題，或沒有收到預期的權限，請寄信到 <a href="mailto:${mail}" style="color:#b8460a;">${mail}</a>。`,
+      `限用一次，請在 ${date} 前兌換。`,
+      '兌換：登入貓掌櫃，頭像選單的「贊助」最下方輸入邀請碼。',
+      `有問題請寄 <a href="mailto:${mail}" style="color:#b8460a;">${mail}</a>。`,
     ],
-    thanks: '再次感謝你！<br>貓掌櫃 CatKeeper',
   })
   const en = htmlSection({
     lang: 'en',
     title: `${n ? `Hi ${n}, w` : 'W'}elcome to CatKeeper!`,
-    intro: 'Thank you for your support. Because of people like you, CatKeeper can keep growing. Here is your invite code. Once redeemed, your account becomes a paid member for good, with more receipt scans and CSV export.',
+    intro: 'Thank you for your support. Redeem this invite code to become a paid member for good.',
     codeLabel: 'Your invite code',
     shown,
     button: 'Open CatKeeper to redeem',
     bullets: [
-      `The code can be used once. Please redeem it before ${date}.`,
-      `To redeem: sign in to CatKeeper, choose "Support" in the avatar menu, and enter the code at the bottom (or open <a href="${url}" style="color:#b8460a;">${url}</a>).`,
-      `If you run into any problem, or your account does not look upgraded, email <a href="mailto:${mail}" style="color:#b8460a;">${mail}</a>.`,
+      `One use only. Please redeem it before ${date}.`,
+      'To redeem: sign in, then enter the code at the bottom of "Support" in the avatar menu.',
+      `Questions? Email <a href="mailto:${mail}" style="color:#b8460a;">${mail}</a>.`,
     ],
-    thanks: 'Thank you again!<br>CatKeeper',
   })
   return `<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>貓掌櫃 歡迎你的加入</title></head>
@@ -137,34 +133,22 @@ export const buildEmail = ({ name, code, expireAtMs }) => {
     html: buildHtml({ name, shown, date }),
     text: [
       `${name ? `${name}，` : ''}歡迎加入貓掌櫃！`,
+      '謝謝你的贊助。兌換這組邀請碼，就會永久升級為付費用戶。',
       '',
-      '謝謝你的贊助，有你的支持，貓掌櫃才能一直維護下去。',
-      '這是你的付費用戶邀請碼，兌換後就是永久的付費用戶，可以使用更多收據辨識次數與匯出 CSV：',
-      '',
-      `    ${shown}`,
-      '',
-      `・這組邀請碼只能使用一次，請在 ${date} 前兌換。`,
-      `・兌換方式：登入貓掌櫃，點頭像選單的「贊助」，在最下方輸入邀請碼（也可以直接開 ${SUPPORT_PAGE_URL}）。`,
-      `・兌換遇到問題，或沒有收到預期的權限，請寄信到 ${SUPPORT_EMAIL}，我們會盡快回覆。`,
-      '',
-      '再次感謝你！',
-      '貓掌櫃 CatKeeper',
+      `邀請碼：${shown}`,
+      `限用一次，請在 ${date} 前兌換。`,
+      `兌換：登入貓掌櫃，頭像選單的「贊助」最下方輸入邀請碼（或開 ${SUPPORT_PAGE_URL}）。`,
+      `有問題請寄 ${SUPPORT_EMAIL}。`,
       '',
       '------------------------------',
       '',
       `${name ? `Hi ${name}, w` : 'W'}elcome to CatKeeper!`,
+      'Thank you for your support. Redeem this invite code to become a paid member for good.',
       '',
-      'Thank you for your support. Because of people like you, CatKeeper can keep growing.',
-      'Here is your invite code. Once redeemed, your account becomes a paid member for good, with more receipt scans and CSV export:',
-      '',
-      `    ${shown}`,
-      '',
-      `- The code can be used once. Please redeem it before ${date}.`,
-      `- To redeem: sign in to CatKeeper, choose "Support" in the avatar menu, and enter the code at the bottom (or open ${SUPPORT_PAGE_URL} directly).`,
-      `- If you run into any problem, or your account does not look upgraded, email us at ${SUPPORT_EMAIL}.`,
-      '',
-      'Thank you again!',
-      'CatKeeper',
+      `Invite code: ${shown}`,
+      `One use only. Please redeem it before ${date}.`,
+      `To redeem: sign in, then enter the code at the bottom of "Support" in the avatar menu (or open ${SUPPORT_PAGE_URL}).`,
+      `Questions? Email ${SUPPORT_EMAIL}.`,
     ].join('\n'),
   }
 }
