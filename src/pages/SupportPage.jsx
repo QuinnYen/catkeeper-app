@@ -16,8 +16,7 @@ const heading = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', ma
 
 // 免費與付費的比較表：[標籤 key, 免費, 付費]；true＝有、false＝沒有，字串＝直接顯示
 const COMPARE = [
-  ['support.cmp.scanDay', 10, 50],
-  ['support.cmp.scanMonth', 100, 500],
+  ['support.cmp.scan', { day: 10, month: 100 }, { day: 50, month: 500 }],
   ['support.cmp.csv', false, true],
   ['support.cmp.core', true, true],
 ]
@@ -26,7 +25,13 @@ const Cell = ({ v, strong }) => {
   const { t } = useI18n()
   if (v === true) return <Check size={18} strokeWidth={3} color="var(--cs-success)" aria-label={t('support.cmp.yes')} />
   if (v === false) return <Minus size={18} color="var(--cs-text-mute)" aria-label={t('support.cmp.no')} />
-  return <span style={{ fontSize: 15, fontWeight: strong ? 800 : 500, color: strong ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)', whiteSpace: 'nowrap' }}>{t('support.cmp.times', { n: v })}</span>
+  // 每日與每月合成一格：每日（大字）加每月（小字）
+  return (
+    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: 15, fontWeight: strong ? 800 : 500, color: strong ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)' }}>{t('support.cmp.perDay', { n: v.day })}</span>
+      <span style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{t('support.cmp.perMonth', { n: v.month })}</span>
+    </span>
+  )
 }
 
 const STEPS = ['support.step1', 'support.step2', 'support.step3']
