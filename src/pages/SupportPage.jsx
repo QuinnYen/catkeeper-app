@@ -16,16 +16,17 @@ const heading = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', ma
 
 // 免費與付費的比較表：[標籤 key, 免費, 付費]；true＝有、false＝沒有，字串＝直接顯示
 const COMPARE = [
-  ['support.cmp.scanDay', '10', '50'],
-  ['support.cmp.scanMonth', '100', '500'],
+  ['support.cmp.scanDay', 10, 50],
+  ['support.cmp.scanMonth', 100, 500],
   ['support.cmp.csv', false, true],
   ['support.cmp.core', true, true],
 ]
 
 const Cell = ({ v, strong }) => {
-  if (v === true) return <Check size={18} strokeWidth={3} color="var(--cs-success)" aria-label="✓" />
-  if (v === false) return <Minus size={18} color="var(--cs-text-mute)" aria-label="—" />
-  return <span style={{ fontSize: 16, fontWeight: strong ? 800 : 500, color: strong ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)' }}>{v}</span>
+  const { t } = useI18n()
+  if (v === true) return <Check size={18} strokeWidth={3} color="var(--cs-success)" aria-label={t('support.cmp.yes')} />
+  if (v === false) return <Minus size={18} color="var(--cs-text-mute)" aria-label={t('support.cmp.no')} />
+  return <span style={{ fontSize: 15, fontWeight: strong ? 800 : 500, color: strong ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)', whiteSpace: 'nowrap' }}>{t('support.cmp.times', { n: v })}</span>
 }
 
 const STEPS = ['support.step1', 'support.step2', 'support.step3']
@@ -65,20 +66,29 @@ const SupportPage = () => {
         {/* 免費與贊助的差異：一眼看懂多了什麼 */}
         <section style={card} aria-label={t('support.benefitsTitle')}>
           <div style={heading}>{t('support.benefitsTitle')}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px 76px', alignItems: 'center', rowGap: 0 }}>
-            <div />
-            <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--cs-text-mute)', paddingBottom: 6 }}>{t('support.cmp.free')}</div>
-            <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--cs-rc-stamp-text)', background: 'var(--cs-rc-stamp)', borderRadius: '6px 6px 0 0', padding: '4px 0' }}>{t('support.cmp.paid')}</div>
-            {COMPARE.map(([key, free, paid], i) => {
-              const last = i === COMPARE.length - 1
-              const rowBorder = last ? 'none' : '0.5px solid var(--cs-border)'
-              return [
-                <div key={`${key}-l`} style={{ fontSize: 14, color: 'var(--cs-text)', padding: '12px 8px 12px 0', borderBottom: rowBorder }}>{t(key)}</div>,
-                <div key={`${key}-f`} style={{ display: 'grid', placeItems: 'center', padding: '12px 0', borderBottom: rowBorder }}><Cell v={free} /></div>,
-                <div key={`${key}-p`} style={{ display: 'grid', placeItems: 'center', padding: '12px 0', borderBottom: rowBorder, background: 'var(--cs-soft)', borderRadius: last ? '0 0 6px 6px' : 0 }}><Cell v={paid} strong /></div>,
-              ]
-            })}
-          </div>
+          {/* 真正的 table：每一列的框線是同一條，欄位對齊；贊助欄用底色與橘色標頭突顯 */}
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <thead>
+              <tr>
+                <td aria-hidden="true" />
+                <th scope="col" style={{ width: 96, textAlign: 'center', fontSize: 12, fontWeight: 500, color: 'var(--cs-text-mute)', padding: '0 0 6px' }}>{t('support.cmp.free')}</th>
+                <th scope="col" style={{ width: 96, textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--cs-rc-stamp-text)', background: 'var(--cs-rc-stamp)', borderRadius: '6px 6px 0 0', padding: '5px 0' }}>{t('support.cmp.paid')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE.map(([key, free, paid], i) => {
+                const last = i === COMPARE.length - 1
+                const line = last ? 'none' : '1px solid var(--cs-border)'
+                return (
+                  <tr key={key} style={{ borderBottom: line }}>
+                    <th scope="row" style={{ textAlign: 'left', fontWeight: 400, fontSize: 14, color: 'var(--cs-text)', padding: '13px 8px 13px 0' }}>{t(key)}</th>
+                    <td style={{ textAlign: 'center', verticalAlign: 'middle', padding: '13px 0' }}><span style={{ display: 'inline-flex' }}><Cell v={free} /></span></td>
+                    <td style={{ textAlign: 'center', verticalAlign: 'middle', padding: '13px 0', background: 'var(--cs-soft)', borderRadius: last ? '0 0 6px 6px' : 0 }}><span style={{ display: 'inline-flex' }}><Cell v={paid} strong /></span></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
           <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 12, lineHeight: 1.6 }}>{t('support.coreFree')} {t('support.benefit.more')}</div>
         </section>
 

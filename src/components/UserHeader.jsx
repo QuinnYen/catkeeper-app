@@ -56,7 +56,6 @@ const UserHeader = ({ right, children }) => {
         <>
           <div onClick={() => setPos(null)} style={{ position: 'fixed', inset: 0, zIndex: 100 }} />
           <div role="menu" style={{ position: 'fixed', top: pos.top, left: pos.left, zIndex: 101, width: 220, background: 'var(--cs-rc-card)', borderRadius: 6, border: '0.5px solid var(--cs-rc-rule)', boxShadow: '0 6px 24px rgba(0,0,0,0.18)', padding: '2px 14px' }}>
-            <div style={{ position: 'absolute', top: -6, left: 14, width: 12, height: 12, background: 'var(--cs-rc-card)', borderTop: '0.5px solid var(--cs-rc-rule)', borderLeft: '0.5px solid var(--cs-rc-rule)', transform: 'rotate(45deg)' }} />
             {items.map(({ Icon, label, href, onClick }, i) => {
               const content = <><Icon size={18} color="var(--cs-rc-sub)" />{label}</>
               return href
