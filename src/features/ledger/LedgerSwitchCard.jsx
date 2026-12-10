@@ -1,5 +1,6 @@
 // 設定頁「基本」分頁最上面的帳本卡片：下拉選單切換帳本；編輯（改名、刪除）目前帳本與新增帳本都在畫面中間的彈出視窗。
 // 新增帳本要先說明統計幣別建立後不可改。手機返回鍵關閉視窗（BackClose），不離開頁面。
+import RequiredMark from '../../components/RequiredMark'
 import { useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import BackClose from '../../components/BackClose'
@@ -115,14 +116,14 @@ const LedgerSwitchCard = () => {
                 {mode === 'edit' ? t('ledger.edit.open', { name: ledger.name }) : t('ledger.new.title')}
               </div>
               <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
-                {t('ledger.new.name')}
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} placeholder={mode === 'add' ? t('ledger.new.namePlaceholder') : undefined} autoFocus style={input} />
+                {t('ledger.new.name')}<RequiredMark />
+                <input aria-required="true" value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} placeholder={mode === 'add' ? t('ledger.new.namePlaceholder') : undefined} autoFocus style={input} />
               </label>
               {mode === 'edit' ? (
                 <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)' }}>{t('ledger.edit.currencyLocked', { currency: ledger.baseCurrency })}</div>
               ) : (
                 <div>
-                  <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginBottom: 6 }}>{t('ledger.new.currency')}</div>
+                  <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginBottom: 6 }}>{t('ledger.new.currency')}<RequiredMark /></div>
                   <CurrencySelect value={currency} onChange={setCurrency} pinned={PINNED_CURRENCIES} />
                   <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }}>{t('ledger.new.currencyHint')}</div>
                 </div>

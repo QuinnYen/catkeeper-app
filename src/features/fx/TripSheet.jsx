@@ -141,13 +141,13 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
         </label>
 
         <div>
-          <div style={labelStyle}>{t('fx.trip.currency')}</div>
+          <div style={labelStyle}>{t('fx.trip.currency')}<RequiredMark /></div>
           <div style={{ marginTop: 6 }}><CurrencySelect value={currency} onChange={setCurrency} exclude={[homeCurrency]} pinned={PINNED_CURRENCIES} /></div>
           <div style={hintStyle}>{t('fx.trip.currencyHint')}</div>
         </div>
 
         <div>
-          <div style={labelStyle}>{t('fx.trip.home')}</div>
+          <div style={labelStyle}>{t('fx.trip.home')}<RequiredMark /></div>
           <div style={{ marginTop: 6 }}><CurrencySelect value={homeCurrency} onChange={setHomeCurrency} exclude={[currency]} pinned={PINNED_CURRENCIES} /></div>
           <div style={hintStyle}>{t('fx.trip.homeHint')}</div>
         </div>
