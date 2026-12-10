@@ -1,6 +1,7 @@
 // 新增／編輯旅程的底部面板：名稱、旅行地貨幣、母國貨幣、預算（選填，母國貨幣）、記帳顯示狀態（不顯示／顯示不計入／顯示並計入）。
 // 「刪除旅程」只是移到垃圾桶（見 trash.js），30 天內可以還原。
-import { useState } from 'react'
+// 新增：按「儲存」建立。編輯：沒有儲存鈕，欄位改了就自動儲存（停止輸入 0.7 秒後寫入；驗證失敗不寫入並提示；關閉時把還沒寫的補寫；判斷在 tripAutosave.js）。
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import RequiredMark from '../../components/RequiredMark'
@@ -10,6 +11,7 @@ import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from '../ledger/LedgerContext'
 import { useGroupLinks } from '../ledger/hooks'
 import { buildTripData, tripHome, TRIP_NAME_MAX } from './trips'
+import { planAutoSave } from './tripAutosave'
 import { tripMode, TRIP_MODES } from '../ledger/summary'
 import { createTrip, updateTrip, trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
@@ -38,6 +40,51 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
   const [groupId, setGroupId] = useState(trip?.groupId ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [status, setStatus] = useState('idle') // 編輯的自動儲存狀態：idle | saving | saved
+  const fields = { name, currency, homeCurrency, budget, statsMode, groupId }
+
+  // ---- 編輯：自動儲存 ----
+  const fieldsRef = useRef(fields)
+  useLayoutEffect(() => { fieldsRef.current = fields })
+  const [initialJson] = useState(() => (trip ? planAutoSave({ name: trip.name, currency: trip.currency, homeCurrency: tripHome(trip, ledger.baseCurrency), budget: trip.budget != null ? String(trip.budget) : '', statsMode: tripMode(trip), groupId: trip.groupId ?? '' }, null).json ?? null : null))
+  const lastJsonRef = useRef(initialJson) // 上次寫入（或剛打開時）的內容
+  const chainRef = useRef(Promise.resolve()) // 寫入排隊，一次一筆，後面的看得到前面更新後的 lastJson
+  const flush = () => {
+    chainRef.current = chainRef.current.then(async () => {
+      const plan = planAutoSave(fieldsRef.current, lastJsonRef.current)
+      if (plan.action !== 'save') return
+      setStatus('saving')
+      try {
+        await updateTrip(uid, ledger.id, trip.id, plan.data)
+        lastJsonRef.current = plan.json
+        setStatus('saved')
+        setError('')
+      } catch (e) {
+        console.error('Failed to auto-save trip', e)
+        setStatus('idle')
+        setError(t('fx.trip.failed'))
+      }
+    })
+    return chainRef.current
+  }
+  const flushRef = useRef(flush)
+  useLayoutEffect(() => { flushRef.current = flush })
+  useEffect(() => {
+    if (!editing) return
+    const plan = planAutoSave(fields, lastJsonRef.current)
+    if (plan.action === 'invalid') { setError(t('fx.trip.notSaved', { reason: t(`fx.trip.err.${plan.reason}`) })); return }
+    setError('')
+    if (plan.action !== 'save') return
+    const timer = setTimeout(() => flushRef.current(), 700)
+    return () => clearTimeout(timer)
+  }, [name, currency, homeCurrency, budget, statsMode, groupId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 面板被卸載（例如直接換頁）時，把還沒寫的補寫
+  useEffect(() => () => { if (editing) flushRef.current() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // 關閉：先補寫再關；驗證失敗的內容不寫入，直接關（畫面上已經提示過未儲存）
+  const close = async () => {
+    if (editing) await flushRef.current()
+    onClose()
+  }
 
   const save = async () => {
     const built = buildTripData({ name, currency, homeCurrency, budget, statsMode, groupId })
@@ -45,13 +92,8 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
     setBusy(true)
     setError('')
     try {
-      if (editing) {
-        await updateTrip(uid, ledger.id, trip.id, built.data)
-        onClose()
-      } else {
-        const id = await createTrip(uid, ledger.id, built.data)
-        onClose(id)
-      }
+      const id = await createTrip(uid, ledger.id, built.data)
+      onClose(id)
     } catch (e) {
       console.error('Failed to save trip', e)
       setError(t('fx.trip.failed'))
@@ -81,15 +123,15 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
   const title = t(editing ? 'fx.trip.edit' : 'fx.trip.new')
   return (
     <>
-      <BackClose onClose={() => onClose()} />
-      <div onClick={() => onClose()} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
+      <BackClose onClose={close} />
+      <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
       <div
         role="dialog" aria-modal="true" aria-label={title}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
-          <button onClick={() => onClose()} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <button onClick={close} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
         </div>
 
         <label style={labelStyle}>
@@ -140,9 +182,15 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
-        <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
-          {busy ? t('common.processing') : t('common.save')}
-        </button>
+        {editing ? (
+          <div role="status" style={{ fontSize: 12, color: 'var(--cs-text-mute)', textAlign: 'center', minHeight: 16 }}>
+            {status === 'saving' ? t('fx.trip.saving') : status === 'saved' && !error ? t('fx.trip.saved') : t('fx.trip.autosaveHint')}
+          </div>
+        ) : (
+          <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+            {busy ? t('common.processing') : t('common.save')}
+          </button>
+        )}
 
         {editing && (
           <>
