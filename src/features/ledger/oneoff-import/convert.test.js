@@ -66,8 +66,23 @@ test('新旅程：旅行地貨幣不是日圓（美元，有小數）也能轉�
   assert.deepEqual([d.currency, d.amount, d.baseAmount, d.accountAmount, d.tripId], ['USD', 10.12, 324, 324, 't2'])
 })
 
-test('旅程母國貨幣與統計幣別不同、旅行地等於母國貨幣、沒有旅程都擋下來', () => {
-  assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { homeCurrency: 'USD' }).errors[0].reason, 'base')
+test('帳本統計幣別 = 旅行地貨幣（旅行 USD、母國 TWD、帳本 USD）：統計金額就是旅行地金額，扣款記台幣', () => {
+  const accs = [{ id: 'a1', name: 'Cube 卡', currency: 'TWD' }, { id: 'a5', name: '美元帳戶', currency: 'USD' }]
+  const run = (accountId) => {
+    const { records, hash } = parseImportCsv(csv('2026-12-01,324,10.12,Cube 卡,食物,,'))
+    return buildImportPlan({ records, hash, tripId: 't2', tripCurrency: 'USD', homeCurrency: 'TWD', accountMap: { 'Cube 卡': accountId }, accounts: accs, baseCurrency: 'USD' })
+  }
+  const twd = run('a1')
+  assert.deepEqual(twd.errors, [])
+  const d = twd.items[0].data
+  assert.deepEqual([d.currency, d.amount, d.exchangeRate, d.baseAmount, d.accountAmount], ['USD', 10.12, 1, 10.12, 324])
+  const usd = run('a5')
+  assert.deepEqual(usd.errors, [])
+  assert.deepEqual([usd.items[0].data.baseAmount, usd.items[0].data.accountAmount], [10.12, undefined])
+})
+
+test('帳本統計幣別與旅行地、母國貨幣都不同（沒有可用匯率）、旅行地等於母國貨幣、沒有旅程都擋下來', () => {
+  assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { baseCurrency: 'EUR' }).errors[0].reason, 'base')
   assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { tripCurrency: 'TWD' }).errors[0].reason, 'sameCurrency')
   assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { tripId: '' }).errors[0].reason, 'trip')
 })

@@ -86,7 +86,8 @@ export const importTxId = (hash, rowNo) => `imp_${hash}_${String(rowNo).padStart
 
 /**
  * 紀錄 → 帳目計畫。
- * accountMap：{ [CSV 帳冊名稱]: accountId }；accounts：帳本帳戶；baseCurrency：帳本統計幣別（必須等於 CSV 的母國幣別 homeCurrency）；
+ * accountMap：{ [CSV 帳冊名稱]: accountId }；accounts：帳本帳戶；baseCurrency：帳本統計幣別。CSV 的母國幣別 homeCurrency 可以和統計幣別不同：
+ * 母國 = 統計幣別時用每列的母國金額換算；旅行地貨幣 = 統計幣別時統計金額就是旅行地金額（匯率 1）；兩者都不是就沒有可用的匯率，列為錯誤；
  * tripCurrency：旅程的旅行地貨幣（任何幣別，不等於母國幣別）；expenseKeys：帳本現有的支出類別 key（沒給就不檢查）；
  * existingIds：已存在的帳目 id（略過，不重複寫）；tripId：目標旅程。
  * 原始輸入判斷：只有母國金額帶多餘小數（旅行地金額是該幣別的合法金額）→ 原始輸入是旅行地貨幣，母國金額四捨五入；
@@ -99,7 +100,7 @@ export const buildImportPlan = ({ records, hash, tripId, tripCurrency, homeCurre
   const errors = []
   const home = homeCurrency ?? baseCurrency
   if (!tripId || !tripCurrency) return { items, errors: [{ rowNo: 0, reason: 'trip' }] }
-  if (home !== baseCurrency) return { items, errors: [{ rowNo: 0, reason: 'base', detail: `${home} ≠ ${baseCurrency}` }] }
+  if (home !== baseCurrency && tripCurrency !== baseCurrency) return { items, errors: [{ rowNo: 0, reason: 'base', detail: `${tripCurrency}／${home} ≠ ${baseCurrency}` }] }
   if (tripCurrency === home) return { items, errors: [{ rowNo: 0, reason: 'sameCurrency' }] }
   for (const r of records) {
     const category = TAG_TO_CATEGORY[r.tag]
@@ -114,7 +115,7 @@ export const buildImportPlan = ({ records, hash, tripId, tripCurrency, homeCurre
     const built = buildTransactionData({
       draft: {
         kind: 'expense', amount, currency: tripCurrency, date: r.date, note: r.note, accountId: account.id, category, tripId,
-        baseRate: homeAmt / amount, // 每列各自的匯率，換算後的母國金額與 CSV 一致
+        ...(home === baseCurrency && { baseRate: homeAmt / amount }), // 每列各自的匯率，換算後的母國金額與 CSV 一致（旅行地貨幣 = 統計幣別時不需要）
         ...(account.currency === home && { accountAmount: homeAmt }),
       },
       accounts, ledgerBaseCurrency: baseCurrency,

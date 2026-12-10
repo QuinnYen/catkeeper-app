@@ -16,7 +16,7 @@ const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px sol
 const select = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const btn = (disabled) => ({ padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const NEW = '__new__'
-const REASONS = { date: '日期格式錯誤', amount: '金額缺漏或不是正數', sameCurrency: '旅行地貨幣與母國貨幣相同', category: '標籤沒有對應的類別', account: '帳冊沒有對應的帳戶', accountCurrency: '帳戶幣別不是旅程的母國貨幣或旅行地貨幣', base: '旅程的母國貨幣與帳本統計幣別不同', trip: '尚未選旅程', header: '缺少欄位', empty: '檔案是空的', amountRule: '金額不合法' }
+const REASONS = { date: '日期格式錯誤', amount: '金額缺漏或不是正數', sameCurrency: '旅行地貨幣與母國貨幣相同', category: '標籤沒有對應的類別', account: '帳冊沒有對應的帳戶', accountCurrency: '帳戶幣別不是旅程的母國貨幣或旅行地貨幣', base: '旅程的旅行地貨幣與母國貨幣都不是帳本的統計幣別，無法換算', trip: '尚未選旅程', header: '缺少欄位', empty: '檔案是空的', amountRule: '金額不合法' }
 const money = (n, c) => `${c} ${n.toLocaleString('en-US', { minimumFractionDigits: getCurrency(c).decimals, maximumFractionDigits: getCurrency(c).decimals })}`
 
 const OneoffImportPage = () => {
@@ -133,16 +133,16 @@ const OneoffImportPage = () => {
                 <div style={{ fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.7 }}>
                   將新增 <b>{summary.fresh}</b> 筆，已存在略過 {summary.skipped} 筆<br />
                   日期 {summary.from} ～ {summary.to}<br />
-                  合計 {money(summary.jpy, tripCur)} ／ {money(summary.twd, homeCur)}（母國金額計入統計幣別）
+                  合計 {money(summary.jpy, tripCur)} ／ {money(summary.twd, ledger.baseCurrency)}（統計幣別 {ledger.baseCurrency}）
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--cs-text-sub)', lineHeight: 1.7 }}>
                   {cards.map((c) => {
                     const id = mapping[c] === NEW ? `${NEW}:${c}` : mapping[c]
                     const s = summary.byAccount[id]
                     const label = mapping[c] === NEW ? `${c}（新建）` : (accounts.find((a) => a.id === id)?.name ?? c)
-                    return <div key={c}>{label}：{s?.count ?? 0} 筆 {s ? money(s.base, homeCur) : ''}</div>
+                    return <div key={c}>{label}：{s?.count ?? 0} 筆 {s ? money(s.base, ledger.baseCurrency) : ''}</div>
                   })}
-                  {Object.keys(TAG_TO_CATEGORY).map((tag) => { const s = summary.byCategory[TAG_TO_CATEGORY[tag]]; return s ? <div key={tag}>{tag}：{s.count} 筆 {money(s.base, homeCur)}</div> : null })}
+                  {Object.keys(TAG_TO_CATEGORY).map((tag) => { const s = summary.byCategory[TAG_TO_CATEGORY[tag]]; return s ? <div key={tag}>{tag}：{s.count} 筆 {money(s.base, ledger.baseCurrency)}</div> : null })}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>前 5 筆：{plan.items.slice(0, 5).map((x) => `${x.data.date} ${x.data.note || x.data.category} ${money(x.data.amount, tripCur)}`).join('；')}</div>
                 <button onClick={run} disabled={!canRun} style={btn(!canRun)}>{busy ? `寫入中 ${progress}` : `確認匯入 ${summary.fresh} 筆`}</button>
