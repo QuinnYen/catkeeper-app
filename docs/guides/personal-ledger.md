@@ -207,6 +207,8 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 - **設定**（帳本設定、帳戶、類別、旅程、固定收支）：雲端備份，見下節。
 
 ### 雲端備份（免費，設定 → 帳號，預設折疊）
+- **畫面刻意極簡**：卡片只有兩行字（條列「帳本設定」＋上次同步時間），三顆按鈕「同步／還原／中斷」（未連接時只有「連接」）。**不對使用者提到帳目備份**（有意保留的後手）；還原彈窗的帳目備份選項由 `RestoreDialog.jsx` 的 `SHOW_TX_RESTORE`（預設 false）關著，後端與程式都在，要開放改成 true。
+- 區塊固定：外框、標題、說明永遠在，只有時間行與按鈕依狀態更新；匯入/匯出 CSV 區塊同樣（外框與說明在 `AccountCsvSection`，帳本載入前按鈕先停用佔位）。
 - 連接：Google 授權彈窗（GIS `initCodeClient`，只要 `drive.appdata`），後端 `connectDrive` 換 refresh token 存在 `driveBackups/{uid}`（`firestore.rules` 全拒絕）。
 - 之後每天 03:00（台北）由排程函式 `driveBackupDaily` 把每個帳本的設定檔（`settings-<帳本id>.json`，格式 `catsplit-settings-backup`）寫進 Drive 的隱藏資料夾；也可「立即備份」（`driveBackupNow`，60 秒內重按回上次結果）。
 - 還原備份（彈窗）：只把缺的設定補進所選帳本（先比 id、再比名稱），不覆蓋也不刪除；帳目請用 CSV 匯入。

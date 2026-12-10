@@ -1,12 +1,10 @@
-// 「匯入/匯出 CSV」區塊（共通元件，付費功能的外框：PaidSection）：放在「設定 → 帳號」，範圍是目前帳本（匯出可再用旅程與日期篩選；匯入可選「全部歸入某旅程」）。
+// 「匯入/匯出 CSV」區塊的內容（外框與說明在 AccountCsvSection，固定不隨帳本載入重畫）：放在「設定 → 帳號」，範圍是目前帳本（匯出可再用旅程與日期篩選；匯入可選「全部歸入某旅程」）。
 // 匯出：固定格式 CSV（export.js）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.js）。
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../../components/BackClose'
-import PaidSection from '../../../components/PaidSection'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
 import useCsvGate from '../../../hooks/useCsvGate'
-import useCsvAccessStatus from '../../../hooks/useCsvAccessStatus'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { useLedger } from '../../ledger/LedgerContext'
 import useDeliverFile from '../../ledger/useDeliverFile'
@@ -46,7 +44,6 @@ const TripCsvPanel = () => {
   const { uid, ledger, accounts, categories, categoryDocs, catName, trips, tripsReady, showToast } = useLedger()
   const { t } = useI18n()
   const ensureCsvAllowed = useCsvGate()
-  const accessStatus = useCsvAccessStatus()
   const deliver = useDeliverFile(ledger.id)
   const fileInput = useRef(null)
   const [busy, setBusy] = useState(false)
@@ -183,8 +180,7 @@ const TripCsvPanel = () => {
   }
 
   return (
-    <PaidSection title={t('tripCsv.title')} status={accessStatus}>
-      <div style={hint}>{t('tripCsv.desc')}</div>
+    <>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={openExport} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.export')}</button>
         <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.import')}</button>
@@ -319,7 +315,7 @@ const TripCsvPanel = () => {
         </div>
         </>
       )}
-    </PaidSection>
+    </>
   )
 }
 

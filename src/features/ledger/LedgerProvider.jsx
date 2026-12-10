@@ -20,7 +20,7 @@ import LedgerEntrySheet from './LedgerEntrySheet'
 import SnapshotTxSheet from './SnapshotTxSheet'
 import { isSnapshotTx } from './source'
 
-const LedgerProvider = ({ lite = false, embedded = false, children }) => {
+const LedgerProvider = ({ lite = false, embedded = false, fallback = null, children }) => {
   const { user } = useApp()
   const { t } = useI18n()
   const uid = user.uid
@@ -64,7 +64,7 @@ const LedgerProvider = ({ lite = false, embedded = false, children }) => {
   if (ledgers !== null && ledgers.length === 0) return embedded ? <div style={{ fontSize: 12.5, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('ledger.embedded.noLedger')}</div> : <DefaultLedgerDialog uid={uid} />
 
   if (!ledger || !accounts) {
-    if (embedded) return <div style={{ fontSize: 12.5, color: 'var(--cs-text-mute)' }}>{t('common.loading')}</div>
+    if (embedded) return fallback ?? <div style={{ fontSize: 12.5, color: 'var(--cs-text-mute)' }}>{t('common.loading')}</div>
     return <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>
   }
 
