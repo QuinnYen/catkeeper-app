@@ -5,7 +5,6 @@ import { db } from '../../config/firebase'
 import { ledgersPath, accountsPath, transactionsPath, groupLinksPath, categoriesPath, recurringPath, tripsPath } from './paths.js'
 import { monthDateBounds, isPersonalTx } from './summary.js'
 import { yearBounds } from './dates.js'
-import { ensureDefaultLedger } from './data.js'
 import { pickActiveLedgerId, readActiveLedgerId, writeActiveLedgerId } from './prefs.js'
 import { monthCacheKey, getCachedMonth, setCachedMonth } from './monthCache.js'
 
@@ -183,19 +182,6 @@ export const useMonthsOnce = (uid, ledgerId, monthKeys, skipKey, startDay = 1, h
     if (!hiddenTrips || state.scope !== scope) return {}
     return Object.fromEntries(Object.entries(state.months).map(([k, list]) => [k, list.filter((tx) => isPersonalTx(tx, hiddenTrips))]))
   }, [state, scope, hiddenTrips])
-}
-
-// 沒有任何帳本時建立預設帳本（名稱由呼叫端依語言傳入）；失敗只記錄，下次進入會再試
-export const useEnsureDefaultLedger = (uid, ledgers, labels) => {
-  const started = useRef(false)
-  useEffect(() => {
-    if (ledgers === null || ledgers.length > 0 || started.current) return
-    started.current = true
-    ensureDefaultLedger(uid, labels).catch((e) => {
-      console.error('Failed to create default ledger', e)
-      started.current = false
-    })
-  }, [uid, ledgers, labels])
 }
 
 // 目前帳本：記在本機，存的帳本已被刪除就退回第一個

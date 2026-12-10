@@ -1,5 +1,5 @@
 // 個人帳本的資料提供者：載入帳本與帳戶，提供 LedgerContext，並放記帳面板與提示。
-// /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份（PersonalArea.jsx 的 PersonalLayout 放一個實例，切換時不卸載），沒有任何帳本時先建立預設帳本（hooks.js 的 useEnsureDefaultLedger）。
+// /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份（PersonalArea.jsx 的 PersonalLayout 放一個實例，切換時不卸載），沒有任何帳本時先問統計幣別再建立預設帳本（DefaultLedgerDialog）。
 // lite：匯率頁用，不訂閱群組連結與固定收支，也不跑群組同步與固定收支補入（那是個人記帳的事，在 /ledger 開啟時才做）。
 import { useCallback, useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
@@ -7,13 +7,14 @@ import { useI18n } from '../../i18n/I18nProvider'
 import useToast from '../../hooks/useToast'
 import Toast from '../../components/Toast'
 import { LedgerContext } from './LedgerContext'
-import { useLedgers, useAccounts, useGroupLinks, useCategoryDocs, useRecurringRules, useTrips, useEnsureDefaultLedger, useActiveLedger } from './hooks'
+import { useLedgers, useAccounts, useGroupLinks, useCategoryDocs, useRecurringRules, useTrips, useActiveLedger } from './hooks'
 import { resolveCategories, categoryKeys, categoryName } from './categories'
 import { hiddenTripIds, excludedTripIds } from './summary'
 import { useLedgerSync } from './useLedgerSync'
 import { useRecurringRun } from './useRecurringRun'
 import { todayStr } from './dates'
 import { subscribeLedgerId } from './prefs'
+import DefaultLedgerDialog from './DefaultLedgerDialog'
 import LedgerEntrySheet from './LedgerEntrySheet'
 import SnapshotTxSheet from './SnapshotTxSheet'
 import { isSnapshotTx } from './source'
@@ -23,8 +24,6 @@ const LedgerProvider = ({ lite = false, children }) => {
   const { t } = useI18n()
   const uid = user.uid
   const ledgers = useLedgers(uid)
-  const labels = useMemo(() => ({ name: t('ledger.default.name'), baseCurrency: 'TWD', cashName: t('ledger.default.cash') }), [t])
-  useEnsureDefaultLedger(uid, ledgers, labels)
   const [ledger, setActiveLedger, savedLedgerId] = useActiveLedger(uid, ledgers)
   // 子集合不等帳本清單：清單還沒回來就先用本機記的上次帳本 id 訂閱，兩段等待變一段（見 prefs.js 的 subscribeLedgerId）
   const ledgerId = subscribeLedgerId(ledger, savedLedgerId)
@@ -59,6 +58,9 @@ const LedgerProvider = ({ lite = false, children }) => {
     () => ({ uid, lite, groupLinks: links, ledger, ledgers, accounts, links: links ?? [], sync, categories, categoryDocs: categoryDocs ?? [], catName, recurringRules: recurringRules ?? [], trips: trips ?? [], tripsReady: trips !== null, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, setSelectedDate, openEntry, showToast }),
     [uid, lite, ledger, ledgers, accounts, links, sync, categories, categoryDocs, catName, recurringRules, trips, hiddenTrips, excludedTrips, runRecurringNow, setActiveLedger, selectedDate, openEntry, showToast],
   )
+
+  // 這個帳號還沒有任何帳本：先讓使用者確認統計幣別（建立後不能改），確認後才建立預設帳本
+  if (ledgers !== null && ledgers.length === 0) return <DefaultLedgerDialog uid={uid} />
 
   if (!ledger || !accounts) {
     return <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>

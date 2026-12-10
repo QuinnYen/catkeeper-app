@@ -21,7 +21,7 @@ users/{uid}/ledgers/{ledgerId}/categories/{id}       類別（自訂與改過的
 users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳的規則
 ```
 
-欄位、rules 與取捨見 [資料模型](data-model.md) 與封存的 spec 第 1 節。第一次進入會自動建立 id 固定為 `default` 的「我的帳本」（TWD）與一個「現金」帳戶；新增帳本時同樣會建立「現金」帳戶（幣別 = 統計幣別）。
+欄位、rules 與取捨見 [資料模型](data-model.md) 與封存的 spec 第 1 節。第一次進入（帳號還沒有任何帳本）會先跳出 `DefaultLedgerDialog`，讓使用者確認統計幣別——用 `detectCurrency` 依裝置語言的地區（zh-HK→HKD）、時區推測並預選，可用下拉選單改選，提示「建立後無法更改」；按「確認並開始」才建立 id 固定為 `default` 的「我的帳本」與一個「現金」帳戶（不改 rules，統計幣別仍建立後不可改）。已有帳本的使用者不會再看到；新增帳本時同樣會建立「現金」帳戶（幣別 = 統計幣別）。
 
 ## 程式在哪裡
 
