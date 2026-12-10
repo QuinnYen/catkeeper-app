@@ -23,7 +23,11 @@ const form = (o) => new URLSearchParams(o)
 export const exchangeCode = async ({ code, clientId, clientSecret, redirectUri = 'postmessage', fetchFn = fetch }) => {
   const res = await fetchFn(TOKEN_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code' }) })
   const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new DriveError(body.error === 'invalid_grant' ? 'code_invalid' : 'exchange_failed', 400)
+  if (!res.ok) {
+    // Google 回的 error 欄位：invalid_grant（code 過期或用過）、redirect_uri_mismatch、invalid_client（用戶端 ID 或密鑰不對）
+    const map = { invalid_grant: 'code_invalid', redirect_uri_mismatch: 'redirect_uri_mismatch', invalid_client: 'invalid_client' }
+    throw new DriveError(map[body.error] ?? 'exchange_failed', 400)
+  }
   if (!body.refresh_token) throw new DriveError('no_refresh_token', 400) // 使用者先前已授權過且沒帶 prompt=consent 時會發生
   if (!String(body.scope ?? '').split(' ').includes(DRIVE_SCOPE)) throw new DriveError('scope_missing', 400)
   return { refreshToken: body.refresh_token }

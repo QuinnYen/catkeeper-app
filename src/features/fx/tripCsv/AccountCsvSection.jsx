@@ -4,6 +4,7 @@ import LedgerProvider from '../../ledger/LedgerProvider'
 import { useLedger } from '../../ledger/LedgerContext'
 import { useI18n } from '../../../i18n/I18nProvider'
 import TripCsvPanel from './TripCsvPanel'
+import CloudBackupCard from '../../cloudBackup/CloudBackupCard'
 
 const LedgerPicker = () => {
   const { ledger, ledgers, setActiveLedger } = useLedger()
@@ -22,6 +23,7 @@ const LedgerPicker = () => {
 const AccountCsvSection = () => (
   <LedgerProvider lite embedded>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <CloudBackupCard />
       <LedgerPicker />
       <TripCsvPanel />
     </div>

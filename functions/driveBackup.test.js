@@ -15,6 +15,12 @@ test('exchangeCode：成功、缺 refresh token、缺 scope、invalid_grant', as
   await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ error: 'invalid_grant' }, 400) }), { code: 'code_invalid' })
 })
 
+test('exchangeCode：Google 的錯誤原因會分開回報', async () => {
+  for (const [err, code] of [['redirect_uri_mismatch', 'redirect_uri_mismatch'], ['invalid_client', 'invalid_client'], ['weird', 'exchange_failed']]) {
+    await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ error: err }, 400) }), { code })
+  }
+})
+
 test('refreshAccessToken：invalid_grant 視為撤銷', async () => {
   assert.equal(await refreshAccessToken({ refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ access_token: 'at' }) }), 'at')
   await assert.rejects(refreshAccessToken({ refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ error: 'invalid_grant' }, 400) }), { code: 'revoked' })

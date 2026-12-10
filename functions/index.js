@@ -1207,6 +1207,30 @@ export const connectDrive = onRequest(
   })
 )
 
+// 立即備份：使用者按「立即備份」。60 秒內重複按直接回上次結果，避免狂按
+export const driveBackupNow = onRequest(
+  { secrets: [GOOGLE_OAUTH_CLIENT_SECRET], cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
+  authedPost(async ({ caller }) => {
+    const db = getFirestore()
+    const ref = db.doc(`driveBackups/${caller.uid}`)
+    const snap = await ref.get()
+    if (!snap.exists) throw new MergeError('not_connected', 404)
+    const d = snap.data()
+    if (d.enabled !== true) throw new MergeError('revoked', 400)
+    if (d.lastBackupAt && Date.now() - d.lastBackupAt < 60_000) return { backedUp: 0, lastBackupAt: d.lastBackupAt, throttled: true }
+    try {
+      const { count } = await runUserBackup({ db, uid: caller.uid, refreshToken: d.refreshToken, clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
+      const now = Date.now()
+      await ref.update({ lastBackupAt: now, lastError: null })
+      return { backedUp: count, lastBackupAt: now }
+    } catch (e) {
+      const code = e instanceof DriveError ? e.code : 'internal'
+      await ref.update(code === 'revoked' ? { enabled: false, lastError: 'revoked' } : { lastError: code })
+      return driveErrorStatus(e)
+    }
+  })
+)
+
 export const disconnectDrive = onRequest(
   { cors: false, region: 'asia-east1', maxInstances: 3 },
   authedPost(async ({ caller }) => {
