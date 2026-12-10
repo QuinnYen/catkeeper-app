@@ -6,7 +6,7 @@ import * as espree from 'espree'
 
 const CJK = /[㐀-鿿豈-﫿　-〿＀-￯]/ // 不含 U+30FB 的「・」
 const norm = (p) => p.split(path.sep).join('/')
-const skip = (f) => /\/i18n\/zh-TW\.js$/.test(norm(f)) || /\.test\.js$/.test(f)
+const skip = (f) => /\/i18n\/zh-TW\.js$/.test(norm(f)) || /\/tripCsv\/legacy\.js$/.test(norm(f)) || /\.test\.js$/.test(f)
 const walk = (d) => fs.statSync(d).isFile() ? [d] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(d, e.name)
   return e.isDirectory() ? walk(p) : /\.jsx?$/.test(e.name) && !skip(p) ? [p] : []

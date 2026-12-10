@@ -1,0 +1,54 @@
+// P28 匯出：帳目 → 固定格式 CSV（純函式）。表頭固定、不隨語言變，匯出的檔案可以原樣再匯入（見 parse.js）。
+// 範圍：tripId 有值就只匯該旅程的帳目，沒有就是整個帳本。只匯支出與收入（轉帳與尚未匯入的群組快照不匯出）。
+// 每一列都帶旅程、帳戶、金額的完整資訊（雙幣別：實際金額與幣別、統計幣別金額、帳戶扣款金額），這樣在空帳號也能重建。
+import { escapeCell } from '../../../utils/csvExport.js'
+import { isSnapshotTx } from '../../ledger/source.js'
+import { categoryName } from '../../ledger/categories.js'
+import { tripHome } from '../trips.js'
+
+const BOM = String.fromCharCode(0xFEFF)
+const createdMs = (tx) => tx.createdAt?.toMillis?.() ?? 0
+
+export const EXPORT_HEADERS = [
+  'id', 'date', 'type', 'category', 'categoryName', 'title', 'note', 'account', 'accountCurrency',
+  'amount', 'currency', 'exchangeRate', 'baseAmount', 'baseCurrency', 'accountAmount', 'accountRate',
+  'tripId', 'trip', 'tripCurrency', 'tripHomeCurrency',
+]
+
+// 這筆帳目會被匯出嗎（支出或收入，且不是群組快照）
+export const isExportable = (tx) => (tx.type === 'expense' || tx.type === 'income') && !isSnapshotTx(tx)
+
+/**
+ * @param ledger       帳本（用到 baseCurrency）
+ * @param accounts     帳戶 [{ id, name, currency }]
+ * @param transactions 帳目 [{ id, ...fields }]（呼叫端已依範圍篩好；這裡再保險篩一次 tripId）
+ * @param categories   resolveCategories 的結果，用來寫自訂類別的名稱
+ * @param trips        旅程 [{ id, name, currency, homeCurrency }]
+ * @param tripId       只匯這趟旅程（選填）
+ * @param t            翻譯函式（只用在標準類別的名稱）
+ * @returns 含 BOM 的 CSV 文字；count 是匯出筆數
+ */
+export const buildTripCsv = ({ ledger, accounts, transactions, categories, trips = [], tripId = null, t }) => {
+  const list = transactions
+    .filter((tx) => isExportable(tx) && (!tripId || tx.tripId === tripId))
+    .sort((a, b) => (a.date === b.date ? createdMs(a) - createdMs(b) : a.date < b.date ? -1 : 1))
+  const account = (id) => accounts.find((a) => a.id === id)
+  const trip = (id) => (id ? trips.find((x) => x.id === id) : null)
+  const rows = list.map((tx) => {
+    const a = account(tx.accountId)
+    const tr = trip(tx.tripId)
+    return [
+      tx.id, tx.date, tx.type, tx.category ?? '', categoryName(categories, tx.type, tx.category, t), tx.title ?? '', tx.note ?? '',
+      a?.name ?? tx.accountId ?? '', a?.currency ?? '',
+      tx.amount, tx.currency, tx.exchangeRate ?? '', tx.baseAmount ?? '', ledger.baseCurrency, tx.accountAmount ?? '', tx.accountRate ?? '',
+      tx.tripId ?? '', tr?.name ?? '', tr?.currency ?? '', tr ? tripHome(tr, ledger.baseCurrency) : '',
+    ]
+  })
+  return { csv: BOM + [EXPORT_HEADERS, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n'), count: list.length }
+}
+
+// 檔名：帳本（或旅程）名稱＋匯出日期（YYYYMMDD）
+export const tripCsvFileName = (name, now = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${name}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.csv`
+}
