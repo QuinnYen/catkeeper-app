@@ -45,7 +45,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `LedgerRecurringSettings.jsx`、`RecurringSheet.jsx` | 「固定收支與轉帳」內頁的固定項目列表與新增、編輯面板 |
 | `budget.js`、`LedgerBudgetSettings.jsx`、`BudgetRow.jsx` | 預算：計算（純函式）、「預算」內頁、進度列 |
 | `LedgerDataSettings.jsx`、`useDeliverFile.js` | 「資料」分頁：備份與還原、重新計算餘額；`useDeliverFile` 是下載（含 LINE 內建瀏覽器）共用 |
-| `fx/tripCsv/*` | 匯入／匯出 CSV（P28）：`export.js` 組 CSV、`parse.js`＋`legacy.js` 解析、`plan.js` 對應與寫入計畫、`write.js` 寫入、`TripCsvPanel.jsx` 畫面（純函式的測試在 `tripCsv.test.js`） |
+| `fx/tripCsv/*` | 匯入／匯出 CSV（P28）：`export.js` 組 CSV、`parse.js` 解析、`plan.js` 對應與寫入計畫、`write.js` 寫入、`TripCsvPanel.jsx` 畫面（純函式的測試在 `tripCsv.test.js`） |
 | `backup.js`、`backupData.js` | 備份的組裝、驗證與還原計畫（純函式）、還原的 Firestore 寫入 |
 | `data.js`、`hooks.js` | Firestore 讀寫與即時訂閱（畫面不直接組路徑或寫 batch） |
 | `entryDraft.js`、`money.js`、`balance.js`、`summary.js` | 草稿轉帳目、換算、餘額增量、月彙總（純函式，有單元測試） |
@@ -189,13 +189,13 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 
 **格式**（固定表頭、不隨語言變、欄位順序不拘）：`id, date, type, category, categoryName, title, note, account, accountCurrency, amount, currency, exchangeRate, baseAmount, baseCurrency, accountAmount, accountRate, tripId, trip, tripCurrency, tripHomeCurrency`。只匯出支出與收入（轉帳與群組快照不匯出），日期由舊到新，開頭 BOM、以 `=+-@` 開頭的文字補單引號。每列都帶旅程、帳戶與雙幣別金額，所以空帳號也能重建。一般瀏覽器直接下載，LINE 內建瀏覽器走 `exportCsv`（見上）。匯出沿用付費閘門（`useCsvGate`）；匯入不限。
 
-**匯入流程**：選檔 → `parse.js` 依表頭判斷格式（固定格式，或 P26 舊格式 `日期, 母國(NT$), 旅行的國家(¥), 帳冊, 標籤, 描述, 註解`，舊格式要先選旅程）→ 預覽（旅程、帳戶、類別三張對應表，金額雙幣別）→ 確認才寫入。
+**匯入流程**：選檔 → `parse.js` 檢查表頭（**只接受本系統匯出的格式**，其他檔案，包括 P26 一次性匯入的舊格式，一律回「這不是由本系統匯出的 CSV」）→ 預覽（旅程、帳戶、類別三張對應表，金額雙幣別）→ 確認才寫入。
 - **旅程**：先比 `tripId`、再比名稱（同名多個不猜）；找不到預設依檔案新建（旅行地與母國貨幣取自檔案，缺的取最常用幣別；旅程文件 id 沿用檔案的 `tripId`，所以再匯入同一個檔案不會建出重複旅程）。可改成既有旅程或「不歸入旅程」。旅程頁匯入時一律歸入該旅程。
 - **帳戶**：依名稱對應（優先幣別相同），找不到預設新建，幣別取自檔案，可填期初餘額（CSV 帶不了期初餘額，預設 0）。
 - **類別**：標準類別 key 直接用；自訂類別依名稱找，找不到預設新建（沿用檔案的 `c_` key）；沒有名稱的未知類別改用「其他」。
 - **統計幣別與檔案不同**：以帳本統計幣別為準重算。同幣別用每列保留的金額；帳戶是統計幣別時用扣款金額的比例；其餘缺匯率的列要按「以目前匯率補算」（估算）才能寫入。預覽標出需重算的筆數。
 - **多幣別旅程**：每筆帳目保持原幣別，旅程幣別取最常用的。
-- **寫入**：類別 → 旅程 → 帳戶 → 帳目。帳目每批一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並用 `increment` 更新餘額（餘額只加一次）；帳目 id 沿用檔案的 `id`（舊格式用 `imp_{檔案雜湊}_{列號}`）。有任何無法對應的列時不能寫入。
+- **寫入**：類別 → 旅程 → 帳戶 → 帳目。帳目每批一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並用 `increment` 更新餘額（餘額只加一次）；帳目 id 沿用檔案的 `id`（手寫的檔案沒有 id 時用 `imp_{檔案雜湊}_{列號}`）。有任何無法對應的列時不能寫入。
 - **CSV 帶不了的**：帳戶期初餘額與封存狀態、類別預算與圖示、固定收支、旅程預算與統計模式、帳本設定、旅程與群組的連結。要完整還原設定用下面的 JSON 備份。
 
 ## 備份與還原

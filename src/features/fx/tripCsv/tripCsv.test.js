@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { parseCsv, hashText } from './csv.js'
 import { buildTripCsv, EXPORT_HEADERS, tripCsvFileName } from './export.js'
 import { parseImportCsv } from './parse.js'
-import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, legacyToRecords, planCategoryAdds, summarizePlan, baseRateFor, NEW, NONE } from './plan.js'
+import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, planCategoryAdds, summarizePlan, baseRateFor, NEW, NONE } from './plan.js'
 import { resolveCategories } from '../../ledger/categories.js'
 
 const t = (k) => ({ 'category.food': '餐飲', 'category.salary': '薪資', 'category.transport': '交通', 'category.other': '其他' }[k] ?? k)
@@ -48,15 +48,16 @@ test('hashText 穩定', () => assert.equal(hashText('a'), hashText('a')))
 
 test('匯入解析：匯出的檔案原樣讀回，欄位完整', () => {
   const p = parseImportCsv(exported().csv)
-  assert.equal(p.format, 'new')
-  assert.deepEqual(p.errors, [])
+    assert.deepEqual(p.errors, [])
   assert.equal(p.records.length, 4)
   const r = p.records.find((x) => x.id === 'x4')
   assert.deepEqual([r.amount, r.currency, r.baseAmount, r.accountAmount, r.accountCurrency, r.tripId], [300, 'JPY', 66, 66, 'TWD', 'tr1'])
 })
 
-test('匯入解析：缺欄位、錯誤列', () => {
+test('匯入解析：缺欄位、錯誤列；非本系統格式（含舊的一次性格式）一律拒絕', () => {
   assert.equal(parseImportCsv('a,b\n1,2').errors[0].reason, 'format')
+  const old = parseImportCsv('日期,母國(NT$),旅行的國家(¥),帳冊,標籤,描述,註解\n2026-11-01,8104,39249,Cube 卡,交通,,租車')
+  assert.deepEqual([old.records.length, old.errors[0].reason], [0, 'format'])
   assert.equal(parseImportCsv('date,amount\n2026-01-01,5').errors[0].reason, 'header')
   const bad = parseImportCsv('date,type,category,account,amount,currency\n2026-02-30,expense,food,現金,5,TWD\n2026-01-01,transfer,food,現金,5,TWD\n2026-01-01,expense,food,現金,0,TWD\n2026-01-01,expense,food,現金,5,TW')
   assert.deepEqual(bad.errors.map((e) => e.reason), ['date', 'type', 'amount', 'currency'])
@@ -154,21 +155,6 @@ test('新建帳戶的期初餘額與同一個檔案再匯入的 id', () => {
   assert.match(again.items[0].id, /^imp_[0-9a-f]{8}_001$/)
 })
 
-test('舊格式（P26）：原始輸入判斷、旅程由外部指定', () => {
-  const csv = '日期,母國(NT$),旅行的國家(¥),帳冊,標籤,描述,註解\n2026-11-01,8104.0578,39249,Cube 卡,交通,,租車\n2026-11-02,14327,69387.51,Cube 卡,住宿,,\n2026-11-03,10,50,Cube 卡,怪標籤,,'
-  const p = parseImportCsv(csv)
-  assert.equal(p.format, 'legacy')
-  const conv = legacyToRecords(p.records, { tripCurrency: 'JPY', homeCurrency: 'TWD' })
-  assert.deepEqual(conv.errors.map((e) => e.reason), ['category'])
-  assert.deepEqual(conv.records.map((r) => [r.amount, r.baseAmount]), [[39249, 8104], [69388, 14327]])
-  const acc = [{ id: 'c1', name: 'Cube 卡', currency: 'TWD' }]
-  const files = { trips: [], accounts: fileAccounts(conv.records), categories: fileCategories(conv.records) }
-  const mapping = defaultMapping(files, { liveTrips: [trips[0]], accounts: acc, categories: cats, nameOf })
-  const plan = buildImportPlan({ records: conv.records, hash: p.hash, ledger, accounts: acc, trips: [trips[0]], categories: cats, mapping, forceTripId: 'tr1' })
-  assert.deepEqual(plan.errors, [])
-  assert.deepEqual(plan.items.map((i) => [i.data.amount, i.data.currency, i.data.baseAmount, i.data.accountAmount, i.data.tripId]), [[39249, 'JPY', 8104, 8104, 'tr1'], [69388, 'JPY', 14327, 14327, 'tr1']])
-})
-
 test('新建類別：沿用檔案的 c_ key、名稱重複會擋、沒有類別文件時一併寫入預設清單', () => {
   const ok = planCategoryAdds([], [{ kind: 'expense', key: 'c_abc', name: '紀念品' }], nameOf)
   assert.ok(ok.sets.some((s) => s.id === 'e_c_abc' && s.data.name === '紀念品'))
@@ -179,3 +165,4 @@ test('新建類別：沿用檔案的 c_ key、名稱重複會擋、沒有類別�
   const dup = planCategoryAdds([], [{ kind: 'expense', key: 'c_x', name: 'food' }, { kind: 'expense', key: 'c_y', name: 'food' }], nameOf)
   assert.equal(dup.error, 'duplicate')
 })
+

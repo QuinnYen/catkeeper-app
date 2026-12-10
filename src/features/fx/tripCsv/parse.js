@@ -1,10 +1,8 @@
-// P28 匯入：CSV 文字 → 標準紀錄（純函式）。依表頭自動判斷格式（舊格式的細節在 legacy.js）：
-//   new    固定格式（export.js 匯出的檔案，表頭是英文欄位名，欄位順序不拘）
-//   legacy P26 的舊格式：日期, 母國(NT$), 旅行的國家(¥), 帳冊, 標籤, 描述, 註解（沒有旅程與幣別，一定要先指定旅程）
-// 回傳 { hash, format, records, errors }；errors 的 reason 對應畫面文字（tripCsv.err.*）。
+// P28 匯入：CSV 文字 → 標準紀錄（純函式）。只接受本系統匯出的固定格式（export.js，表頭是英文欄位名，欄位順序不拘），
+// 其他格式（含舊的一次性匯入格式）一律回 format 錯誤，不嘗試轉換。
+// 回傳 { hash, records, errors }；errors 的 reason 對應畫面文字（tripCsv.err.*）。
 import { parseCsv, hashText } from './csv.js'
 import { isValidDate } from '../../ledger/entryDraft.js'
-import { isLegacyHeader, parseLegacy } from './legacy.js'
 
 const NEW_REQUIRED = ['date', 'type', 'category', 'account', 'amount', 'currency']
 
@@ -18,7 +16,7 @@ const code = (s) => String(s ?? '').trim().toUpperCase()
 
 const parseNew = (table, head, hash) => {
   const missing = NEW_REQUIRED.filter((h) => !head.includes(h))
-  if (missing.length > 0) return { hash, format: 'new', records: [], errors: [{ rowNo: 0, reason: 'header', detail: missing.join(', ') }] }
+  if (missing.length > 0) return { hash, records: [], errors: [{ rowNo: 0, reason: 'header', detail: missing.join(', ') }] }
   const idx = Object.fromEntries(head.map((h, i) => [h, i]))
   const records = []
   const errors = []
@@ -42,15 +40,14 @@ const parseNew = (table, head, hash) => {
       tripId: get('tripId'), trip: get('trip'), tripCurrency: code(get('tripCurrency')), tripHomeCurrency: code(get('tripHomeCurrency')),
     })
   })
-  return { hash, format: 'new', records, errors }
+  return { hash, records, errors }
 }
 
 export const parseImportCsv = (text) => {
   const table = parseCsv(text)
   const hash = hashText(text)
-  if (table.length === 0) return { hash, format: 'new', records: [], errors: [{ rowNo: 0, reason: 'empty' }] }
+  if (table.length === 0) return { hash, records: [], errors: [{ rowNo: 0, reason: 'empty' }] }
   const head = table[0].map((h) => h.trim())
   if (head.includes('date') && head.includes('amount')) return parseNew(table, head, hash)
-  if (isLegacyHeader(head)) return parseLegacy(table, head, hash, parseNum)
-  return { hash, format: 'new', records: [], errors: [{ rowNo: 0, reason: 'format' }] }
+  return { hash, records: [], errors: [{ rowNo: 0, reason: 'format' }] }
 }

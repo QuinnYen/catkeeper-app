@@ -13,10 +13,10 @@ import { useLedger } from '../../ledger/LedgerContext'
 import { transactionsPath } from '../../ledger/paths'
 import useDeliverFile from '../../ledger/useDeliverFile'
 import { loadTripTxs } from '../data'
-import { liveTrips, tripHome } from '../trips'
+import { liveTrips } from '../trips'
 import { buildTripCsv, tripCsvFileName } from './export'
 import { parseImportCsv } from './parse'
-import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, legacyToRecords, summarizePlan, planCategoryAdds, recordTxId, NEW, NONE } from './plan'
+import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, summarizePlan, planCategoryAdds, recordTxId, NEW, NONE } from './plan'
 import { fetchExistingIds, writeImport } from './write'
 
 const hint = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
@@ -50,7 +50,6 @@ const TripCsvPanel = ({ tripId = null }) => {
   const [fileName, setFileName] = useState('')
   const [existing, setExisting] = useState(new Set())
   const [overrides, setOverrides] = useState({ trips: {}, accounts: {}, categories: {}, opening: {} })
-  const [legacyTripId, setLegacyTripId] = useState('')
   const [fallbackRates, setFallbackRates] = useState({})
   const [progress, setProgress] = useState('')
   const [result, setResult] = useState(null)
@@ -59,18 +58,10 @@ const TripCsvPanel = ({ tripId = null }) => {
   const live = useMemo(() => liveTrips(trips), [trips])
   const usable = useMemo(() => accounts.filter((a) => a.kind !== 'group' && !a.archived), [accounts])
   const scopeTrip = tripId ? live.find((x) => x.id === tripId) : null
-  const legacy = parsed?.format === 'legacy'
-  const forceTripId = tripId ?? (legacy ? legacyTripId || null : null)
-  const forceTrip = live.find((x) => x.id === forceTripId)
+  const forceTripId = tripId
+  const forceTrip = scopeTrip
 
-  // 舊格式要先知道旅程的幣別才能轉成標準紀錄
-  const converted = useMemo(() => {
-    if (!parsed) return { records: [], errors: [] }
-    if (!legacy) return { records: parsed.records, errors: [] }
-    if (!forceTrip) return { records: [], errors: [] }
-    return legacyToRecords(parsed.records, { tripCurrency: forceTrip.currency, homeCurrency: tripHome(forceTrip, ledger.baseCurrency) })
-  }, [parsed, legacy, forceTrip, ledger.baseCurrency])
-  const records = converted.records
+  const records = useMemo(() => parsed?.records ?? [], [parsed])
 
   const files = useMemo(() => ({ trips: fileTrips(records), accounts: fileAccounts(records), categories: fileCategories(records) }), [records])
   const defaults = useMemo(() => defaultMapping(files, { liveTrips: live, accounts: usable, categories, nameOf: catName }), [files, live, usable, categories, catName])
@@ -87,16 +78,15 @@ const TripCsvPanel = ({ tripId = null }) => {
   const summary = plan ? summarizePlan(plan.items) : null
 
   const problems = [
-    ...(parsed?.errors ?? []), ...converted.errors, ...(plan?.errors ?? []),
+    ...(parsed?.errors ?? []), ...(plan?.errors ?? []),
     ...(catPlan.error ? [{ rowNo: 0, reason: `cat_${catPlan.error}`, detail: catPlan.detail }] : []),
-    ...(legacy && !forceTrip ? [{ rowNo: 0, reason: 'trip' }] : []),
   ]
   const canRun = !!plan && !busy && !result && problems.length === 0 && summary.fresh > 0
   const missingRates = [...new Set((plan?.errors ?? []).filter((e) => e.reason === 'baseRate').map((e) => e.detail))]
 
   const reset = () => {
     setParsed(null); setFileName(''); setExisting(new Set()); setOverrides({ trips: {}, accounts: {}, categories: {}, opening: {} })
-    setLegacyTripId(''); setFallbackRates({}); setResult(null); setFailed(false); setProgress('')
+    setFallbackRates({}); setResult(null); setFailed(false); setProgress('')
   }
   const closePreview = () => { if (!busy) reset() }
   const setOverride = (section, key, value) => setOverrides((o) => ({ ...o, [section]: { ...o[section], [key]: value } }))
@@ -190,15 +180,6 @@ const TripCsvPanel = ({ tripId = null }) => {
         <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.fileInfo', { name: fileName, n: parsed.records.length })}</div>
 
-          {legacy && !tripId && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={subHeading}>{t('tripCsv.legacyPick')}</div>
-              <select value={legacyTripId} onChange={(e) => setLegacyTripId(e.target.value)} style={select} aria-label={t('tripCsv.trip')}>
-                <option value="">{t('tripCsv.pickTrip')}</option>
-                {live.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
-              </select>
-            </div>
-          )}
           {forceTrip && <div style={hint}>{t('tripCsv.forced', { name: forceTrip.name })}</div>}
 
           {plan && !forceTripId && files.trips.length > 0 && (

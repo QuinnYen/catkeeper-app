@@ -9,7 +9,6 @@ import { buildTransactionData } from '../../ledger/entryDraft.js'
 import { buildTripData } from '../trips.js'
 import { CUSTOM_PREFIX, CATEGORY_NAME_MAX, resolveCategories, planCategoryChange } from '../../ledger/categories.js'
 
-export { legacyToRecords } from './legacy.js'
 export const NEW = '__new__'
 export const NONE = '__none__'
 
