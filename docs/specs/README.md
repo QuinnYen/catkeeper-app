@@ -12,7 +12,7 @@
 | P19 | 離線使用（個人記帳優先；Firestore 離線快取、Service Worker 外殼） | `2026-11-26-p19-offline-backlog.md` | [ ] |
 | P20 | App 化：上架 Google Play（TWA） | `2026-11-26-p20-app-packaging-backlog.md` | [ ] |
 | P25 | 付費功能切割、購買管道、App 內贊助頁入口 | `2026-12-07-p25-paid-features-backlog.md` | [ ] |
-| P26 | 外部 CSV 導入（一次性，用完刪除） | `2026-12-07-p26-csv-import-backlog.md` | [ ] |
+| P26 | 外部 CSV 導入（一次性，用完刪除） | `2026-12-07-p26-csv-import-backlog.md` | [~] |
 | P27 | PWA 桌面小工具（可行性調查） | `2026-12-07-p27-pwa-widget-backlog.md` | [ ] |
 
 編號對照見 [`docs/p-index.md`](../p-index.md)：新項目一律取總表最後一號的下一號，不重用舊編號。

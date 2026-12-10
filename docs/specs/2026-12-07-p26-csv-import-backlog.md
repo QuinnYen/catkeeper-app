@@ -1,6 +1,6 @@
 # P26 外部 CSV 導入（一次性，用完刪除）
 
-日期：2026-12-07　狀態：backlog（只有概要，細節之後再談；動工前先寫正式 spec 與實作計畫）
+日期：2026-12-07　狀態：進行中（2026-12-10 已實作第一份來源「2026 大分溫泉.csv」，等實測；導完刪除）
 
 目標：把**其他記帳 App 匯出的 CSV** 導入個人記帳。這是**使用者自己用的一次性工具**，導完就把相關程式碼整個移除，不是給一般使用者的長期功能。
 
@@ -28,3 +28,11 @@
 ## 完成後
 
 - 導入完成並確認資料無誤後，刪除整個導入資料夾與入口，更新 `docs/`，並從 `docs/specs/README.md` 移除這項。
+
+## 目前實作（2026-12-10）
+
+- 入口：隱藏網址 `/fx/import-csv`（`FxShell.jsx` 一條 lazy 路由，沒有選單入口）；程式全在 `src/features/ledger/oneoff-import/`：`convert.js`（純函式轉換器）、`convert.test.js`、`write.js`（Firestore 寫入）、`OneoffImportPage.jsx`（畫面）。另外 `scripts/check-cjk.mjs` 對這個資料夾有一個例外（畫面文字直接寫中文）。
+- 來源格式：`日期, 母國(NT$), 旅行的國家(¥), 帳冊, 標籤, 描述, 註解`。標籤 → 標準支出類別（交通 transport、住宿 lodging、食物 food、購物 shopping、娛樂 entertainment）；備註 = 描述＋註解；帳冊對應到帳本帳戶（畫面下拉，預設依名稱比對，找不到則「新建台幣信用卡帳戶」，確認時才建立）。
+- 金額：只有 NT$ 帶小數 → 原始輸入是日圓（¥ 為準）；其餘 → 原始輸入是台幣（NT$ 為準，¥ 四捨五入）。帳目幣別記 JPY，每列各自的匯率 = NT$ ÷ ¥，所以統計與扣款的 NT$ 與 CSV 一致；日圓帳戶不帶 `accountAmount`；其他幣別的帳戶不支援。帳本統計幣別必須是 TWD。
+- 寫入：id = `imp_{檔案雜湊 8 碼}_{列號}`；每 150 筆一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並以 `increment` 更新餘額，重複執行不會重複入帳。旅程要選旅行地貨幣為 JPY 的。有任何無法對應的列時不能寫入。
+- 導完後：刪除 `oneoff-import/` 資料夾、`FxShell.jsx` 的 lazy import 與 `import-csv` 路由、`check-cjk.mjs` 的例外，更新本文件與 `docs/specs/README.md`、`docs/p-index.md`。
