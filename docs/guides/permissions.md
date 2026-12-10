@@ -57,7 +57,7 @@
 
 ## 匯出 CSV 是付費功能
 
-群組帳目匯出（群組頁選單）與個人帳本與旅程的 CSV 匯出（匯率設定「基本」分頁的匯入/匯出 CSV；匯入不限）只有 `paid`、`vip`、`admin` 能用；免費用戶點了會詢問是否前往贊助頁，訪客只提示需要登入帳號。個人帳本的 **JSON 備份與還原不受限**，資料仍然是使用者的。
+群組帳目匯出（群組頁選單）與個人帳本與旅程的 CSV 匯出（三個入口共用 `TripCsvPanel`，閘門行為一致：匯率設定「基本」分頁、記帳設定「資料」分頁、旅程明細頁；匯入目前不限）只有 `paid`、`vip`、`admin` 能用；免費用戶點了會詢問是否前往贊助頁，訪客只提示需要登入帳號。個人帳本的 **JSON 備份與還原不受限**，資料仍然是使用者的。
 
 - 前端：`hooks/useCsvGate.js`（提示與導向）、`utils/planAccess.js` 的 `canExportCsv`。
 - 後端：LINE 內建瀏覽器走的 `exportCsv` 函式對 CSV 格式檢查 `functions/plan.js` 的 `hasCsvExport`，免費回 403 `paid_required`；JSON 備份格式不檢查。

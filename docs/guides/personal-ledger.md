@@ -185,7 +185,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 
 ## 匯入／匯出 CSV（P28）
 
-入口在匯率設定「基本」分頁最底下的「匯入/匯出 CSV」（兩顆按鈕並排），旅程明細頁底部也有同一個元件（`TripCsvPanel`，帶 `tripId` 就只處理那一趟）。舊的「資料」分頁匯出與 14 欄格式已被取代。
+同一個元件 `TripCsvPanel` 有三個入口：匯率設定「基本」分頁最底下、記帳設定「資料」分頁最上面（兩處都是整個帳本，含所有旅程與無旅程的帳目），旅程明細頁底部（帶 `tripId`，只處理那一趟）。舊的 14 欄匯出格式已被取代。匯入的預覽是彈窗，對應表每列左右各占一半（容器窄於兩個 140px 欄位時自動改上下排）。
 
 **格式**（固定表頭、不隨語言變、欄位順序不拘）：`id, date, type, category, categoryName, title, note, account, accountCurrency, amount, currency, exchangeRate, baseAmount, baseCurrency, accountAmount, accountRate, tripId, trip, tripCurrency, tripHomeCurrency`。只匯出支出與收入（轉帳與群組快照不匯出），日期由舊到新，開頭 BOM、以 `=+-@` 開頭的文字補單引號。每列都帶旅程、帳戶與雙幣別金額，所以空帳號也能重建。一般瀏覽器直接下載，LINE 內建瀏覽器走 `exportCsv`（見上）。匯出沿用付費閘門（`useCsvGate`）；匯入不限。
 

@@ -1,9 +1,9 @@
 // 設定頁「基本」分頁最上面的帳本卡片：下拉選單切換帳本；編輯（改名、刪除）目前帳本與新增帳本都在畫面中間的彈出視窗。
 // 新增帳本要先說明統計幣別建立後不可改。手機返回鍵關閉視窗（BackClose），不離開頁面。
-import RequiredMark from '../../components/RequiredMark'
 import { useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import BackClose from '../../components/BackClose'
+import RequiredMark from '../../components/RequiredMark'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
