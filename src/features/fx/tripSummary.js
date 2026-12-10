@@ -39,19 +39,3 @@ export const groupByDate = (txs) => {
       return { date, net: tripTotals(sorted, { currency: '' }).base, items: sorted }
     })
 }
-
-// 兩個 YYYY-MM-DD 之間的天數（含頭尾）：同一天是 1 天
-const utcDay = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) }
-const dayDiff = (from, to) => Math.round((utcDay(to) - utcDay(from)) / 86400000) + 1
-
-/**
- * 旅程卡片用的摘要：總花費（同 tripTotals）、期間（最早與最晚的帳目日期）、天數。沒有帳目時 from、to 是 null、days 是 0。
- * 期間取自帳目日期（旅程本身沒有出發與回程日）；轉帳也算在期間內。
- */
-export const tripCardStats = (txs, trip) => {
-  const totals = tripTotals(txs, trip)
-  const dates = txs.map((x) => x.date).filter(Boolean).sort()
-  const from = dates[0] ?? null
-  const to = dates[dates.length - 1] ?? null
-  return { ...totals, from, to, days: from ? dayDiff(from, to) : 0 }
-}

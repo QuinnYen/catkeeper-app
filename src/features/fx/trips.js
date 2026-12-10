@@ -55,14 +55,13 @@ const newestFirst = (a, b) => {
 }
 
 // 管理旅程頁的排序：newest 建立時間新到舊（預設）、oldest 舊到新、name 名稱（中文依筆畫／拼音由瀏覽器的 zh-Hant 規則排，同名再依建立時間新到舊）
-// spend 花費高到低（統計幣別的總花費，statsById[旅程 id].base；還沒載入的排最後）
-export const TRIP_SORTS = ['newest', 'oldest', 'name', 'spend']
+// 沒有依總花費排序：列表沒有讀每趟旅程的帳目，為了排序多讀全部帳目不划算
+export const TRIP_SORTS = ['newest', 'oldest', 'name']
 export const normalizeTripSort = (v) => (TRIP_SORTS.includes(v) ? v : 'newest')
 const collator = new Intl.Collator('zh-Hant-TW', { numeric: true, sensitivity: 'base' })
-export const sortTrips = (trips, sort, statsById = {}) => {
+export const sortTrips = (trips, sort) => {
   const key = normalizeTripSort(sort)
   const list = [...trips]
-  if (key === 'spend') return list.sort((a, b) => (statsById[b.id]?.base ?? -Infinity) - (statsById[a.id]?.base ?? -Infinity) || newestFirst(a, b))
   if (key === 'oldest') return list.sort((a, b) => -newestFirst(a, b))
   if (key === 'name') return list.sort((a, b) => collator.compare(a.name ?? '', b.name ?? '') || newestFirst(a, b))
   return list.sort(newestFirst)
