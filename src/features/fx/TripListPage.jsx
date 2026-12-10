@@ -9,13 +9,16 @@ import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
-import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS, pageCount, clampPage, pageOfId, pageSlice } from './trips'
+import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS, TRIP_PAGE_SIZE, pageCount, clampPage, pageOfId, pageSlice } from './trips'
 import { tripMode } from '../ledger/summary'
 import { readCurrentTripId, writeCurrentTripId, readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 
 const card = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: '9px 12px', cursor: 'pointer' }
-const rowBox = (on) => ({ display: 'flex', alignItems: 'stretch', background: 'var(--cs-card)', borderRadius: 6, border: `${on ? 1.5 : 0.5}px solid ${on ? 'var(--cs-rc-stamp)' : 'var(--cs-border)'}` })
+// 列高固定：清單區的最小高度＝一整頁的高度，最後一頁不足時下方留白，翻頁鈕才不會跳動
+const ROW_H = 56
+const ROW_GAP = 8
+const rowBox = (on) => ({ display: 'flex', alignItems: 'stretch', height: ROW_H, boxSizing: 'border-box', background: 'var(--cs-card)', borderRadius: 6, border: `${on ? 1.5 : 0.5}px solid ${on ? 'var(--cs-rc-stamp)' : 'var(--cs-border)'}` })
 const pagerBtn = (disabled) => ({ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 14px', color: 'var(--cs-text)', display: 'flex', alignItems: 'center', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1 })
 
 // 一列旅程（兩行精簡：名稱，幣別對與計入統計標記）：點列設成目前旅程，右側「明細」進明細
@@ -93,7 +96,9 @@ const TripListPage = () => {
             </label>
           </div>
         )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: ROW_GAP, ...(tripsReady && list.length > 0 && { minHeight: TRIP_PAGE_SIZE * ROW_H + (TRIP_PAGE_SIZE - 1) * ROW_GAP }) }}>
         {pageSlice(list, shownPage).map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
+        </div>
         {tripsReady && pages > 1 && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
             <button onClick={() => setPage(shownPage - 1)} disabled={shownPage === 0} aria-label={t('fx.trips.prevPage')} style={pagerBtn(shownPage === 0)}><ChevronLeft size={18} /></button>

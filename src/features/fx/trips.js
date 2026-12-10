@@ -67,8 +67,8 @@ export const sortTrips = (trips, sort) => {
   return list.sort(newestFirst)
 }
 
-// 管理旅程頁分頁（前端切片，沒有額外讀取）：每頁 TRIP_PAGE_SIZE 趟
-export const TRIP_PAGE_SIZE = 3
+// 管理旅程頁分頁（前端切片，沒有額外讀取）：每頁 TRIP_PAGE_SIZE 趟（畫面上不足一頁也預留整頁高度，翻頁鈕不跳動）
+export const TRIP_PAGE_SIZE = 5
 export const pageCount = (n, size = TRIP_PAGE_SIZE) => Math.max(1, Math.ceil(n / size))
 export const clampPage = (page, n, size = TRIP_PAGE_SIZE) => Math.min(Math.max(0, Number.isInteger(page) ? page : 0), pageCount(n, size) - 1)
 // 某趟旅程在第幾頁（從 0 起）；找不到（例如「不選旅程」）回 0

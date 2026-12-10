@@ -82,18 +82,20 @@ test('sortTrips：新到舊（預設）、舊到新、名稱；沒有時間的�
   assert.equal(trips[0].id, 'a') // 不改動原陣列
 })
 
-test('分頁：每頁 3 趟，頁數至少 1、頁碼夾在範圍內、找得到目前旅程所在頁、切片不改原陣列', () => {
-  const list = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({ id }))
+test('分頁：每頁 5 趟，頁數至少 1、頁碼夾在範圍內、找得到目前旅程所在頁、切片不改原陣列', () => {
+  const list = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].map((id) => ({ id }))
   assert.equal(pageCount(0), 1)
-  assert.equal(pageCount(3), 1)
-  assert.equal(pageCount(7), 3)
-  assert.equal(clampPage(5, 7), 2)
-  assert.equal(clampPage(-1, 7), 0)
-  assert.equal(clampPage(null, 7), 0)
-  assert.equal(pageOfId(list, 'e'), 1)
-  assert.equal(pageOfId(list, 'g'), 2)
+  assert.equal(pageCount(5), 1)
+  assert.equal(pageCount(6), 2)
+  assert.equal(pageCount(12), 3)
+  assert.equal(clampPage(5, 12), 2)
+  assert.equal(clampPage(-1, 12), 0)
+  assert.equal(clampPage(null, 12), 0)
+  assert.equal(pageOfId(list, 'e'), 0)
+  assert.equal(pageOfId(list, 'f'), 1)
+  assert.equal(pageOfId(list, 'l'), 2)
   assert.equal(pageOfId(list, 'nope'), 0)
-  assert.deepEqual(pageSlice(list, 1).map((x) => x.id), ['d', 'e', 'f'])
-  assert.deepEqual(pageSlice(list, 9).map((x) => x.id), ['g']) // 超出範圍停在最後一頁
-  assert.equal(list.length, 7)
+  assert.deepEqual(pageSlice(list, 1).map((x) => x.id), ['f', 'g', 'h', 'i', 'j'])
+  assert.deepEqual(pageSlice(list, 9).map((x) => x.id), ['k', 'l']) // 超出範圍停在最後一頁
+  assert.equal(list.length, 12)
 })
