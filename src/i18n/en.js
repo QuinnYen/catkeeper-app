@@ -1508,6 +1508,7 @@ export default {
   'fx.settings.defaultAmount': 'Default amount',
   'fx.settings.defaultAmountHint': 'Pre-filled when the calculator opens. Use 0 or leave it empty for none.',
   'fx.settings.showSymbol': 'Show currency symbol',
+  'fx.settings.showCurrencyName': 'Show currency name',
   'fx.settings.taxFree': 'Tax-free (price includes tax)',
   'fx.settings.taxFreeHint': 'The tax-free button divides the price by (1 + tax rate) to remove tax, e.g. 10% in Japan.',
   'fx.settings.cardFee': 'Card fee',

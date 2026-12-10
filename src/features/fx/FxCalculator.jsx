@@ -5,7 +5,7 @@ import { ChevronRight, Receipt } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import CurrencySelect from '../../components/CurrencySelect'
 import UserHeader from '../../components/UserHeader'
-import { PINNED_CURRENCIES, getCurrency } from '../../config/currencies'
+import { PINNED_CURRENCIES, getCurrency, currencyName } from '../../config/currencies'
 import { pressKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
 import { todayStr } from '../ledger/dates'
 import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, usesCustom, formatFixed, formatExpr, roundTo, recordAmount } from './fxMath'
@@ -37,7 +37,7 @@ const chip = (on) => ({
  * @param canRecord    能不能記帳（已登入非訪客）；onRecord(preset) 開記帳面板，preset 見 LedgerEntrySheet 的 initialDraft
  */
 const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows, onRowsChange, onManageTrips, onOpenDetail, onOpenCurrencies, onOpenSettings, canRecord, onRecord }) => {
-  const { t, fmt } = useI18n()
+  const { t, fmt, lang } = useI18n()
   const [active, setActive] = useState(0)
   // 預設金額（設定裡填 0 或留空就不預填）；開啟與按 C 都回到它
   const defaultExpr = settings.defaultAmount > 0 ? String(settings.defaultAmount) : ''
@@ -56,7 +56,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
 
   const activeIdx = Math.min(active, rows.length - 1)
   const activeCode = rows[activeIdx]
-  const { decimals, customRates } = settings
+  const { decimals, customRates, showCurrencyName } = settings
   const value = evaluateExpression(expr) // 除以 0 是 null
   const { rates, loading, error, stale, fetchedAt, retry } = useFxRates([...rows, base])
   // 自訂匯率（每種幣別對基準幣）先套進匯率表，之後任兩種幣別的換算都用這一份，結果一致
@@ -164,7 +164,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
       </UserHeader>
 
       {/* 匯率區：撐滿剩下的高度，實付資訊貼在鍵盤上方 */}
-      <div className="cs-body" style={{ maxWidth: CALC_MAX_WIDTH, flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '4px 16px 4px', boxSizing: 'border-box' }}>
+      <div className="cs-body" style={{ maxWidth: CALC_MAX_WIDTH, flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', padding: '4px 16px 4px', boxSizing: 'border-box' }}>
         {/* 換算列：點金額從那一列輸入，點幣別代碼換幣別 */}
         <div style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
           {rows.map((code, i) => {
@@ -173,13 +173,15 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
             const shown = isOn ? formatExpr(expr || '0') : cell(rowValues[code])
             const preview = isOn && hasOperator(expr) && value != null ? `= ${formatFixed(value, decimals)}` : ''
             return (
-              <div key={code} style={{ display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--cs-border)', padding: withPay ? '6px 8px' : '0 8px', margin: '0 -8px', borderRadius: 8, background: isOn ? 'color-mix(in srgb, var(--cs-rc-stamp) 14%, transparent)' : 'transparent', flex: withPay ? '0 0 auto' : '1 1 0', minHeight: 'clamp(40px, 6vh, 58px)', maxHeight: withPay ? 'none' : 92 }}>
+              <div key={code} style={{ display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--cs-border)', padding: withPay ? '6px 8px' : '0 8px', margin: '0 -8px', borderRadius: 8, background: isOn ? 'color-mix(in srgb, var(--cs-rc-stamp) 14%, transparent)' : 'transparent', flex: withPay ? '0 0 auto' : '1 1 0', minHeight: showCurrencyName ? 'clamp(52px, 7vh, 64px)' : 'clamp(40px, 6vh, 58px)', maxHeight: withPay ? 'none' : 92 }}>
                 {/* 選擇鈕本身是撐滿寬度的，要包一層固定寬度，金額才有位置；寬度要放得下「國旗 + 三碼代碼 + 箭頭」 */}
                 <div style={{ width: 116, flexShrink: 0 }}>
+                  {/* 幣別名稱另起一行放在選單下方，不跟金額並排，也就不占金額欄的寬度；換幣別只換這一格，輸入的金額不動 */}
                   <CurrencySelect value={code} onChange={(c) => changeRow(i, c)} compact pinned={PINNED_CURRENCIES} ariaLabel={t('fx.calc.rowCurrency', { n: i + 1 })} style={{ fontWeight: 700, fontSize: 16, padding: '6px 8px', gap: 4 }} />
+                  {showCurrencyName && <div style={{ fontSize: 11, lineHeight: '14px', padding: '0 8px', color: 'var(--cs-text-sub)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currencyName(code, lang)}</div>}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <button onClick={() => activate(i)} aria-pressed={isOn} aria-label={`${code} ${shown}`} style={{ display: 'block', width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'right', padding: '2px 0', lineHeight: 1.2, color: isOn ? 'var(--cs-text)' : 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>
+                  <button onClick={(e) => { activate(i); e.currentTarget.scrollIntoView?.({ block: 'nearest' }) }} aria-pressed={isOn} aria-label={`${code} ${shown}`} style={{ display: 'block', width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'right', padding: '2px 0', lineHeight: 1.2, color: isOn ? 'var(--cs-text)' : 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>
                     <span style={{ fontSize: shown.length > 11 ? 20 : 28, fontWeight: 700, wordBreak: 'break-all' }}>{shown}</span>
                     {isOn && <span aria-hidden="true" style={{ display: 'inline-block', width: 2, height: 28, marginLeft: 3, background: 'var(--cs-rc-stamp)', verticalAlign: 'middle' }} />}
                     {!isOn && usesCustom(customRates, base, activeCode, code) && <span style={{ ...customBadge, marginLeft: 8 }}>{t('fx.calc.custom')}</span>}

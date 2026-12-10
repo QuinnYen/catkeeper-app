@@ -1498,6 +1498,7 @@ export default {
   'fx.settings.defaultAmount': '預設金額',
   'fx.settings.defaultAmountHint': '開啟計算機時預先輸入的金額，填 0 或留空就不預填。',
   'fx.settings.showSymbol': '顯示幣別符號',
+  'fx.settings.showCurrencyName': '顯示幣別名稱',
   'fx.settings.taxFree': '免稅（價格含稅）',
   'fx.settings.taxFreeHint': '「免稅」鈕把價格除以 (1 + 稅率) 扣掉稅金，例如日本 10%。',
   'fx.settings.cardFee': '刷卡手續費',

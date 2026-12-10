@@ -465,10 +465,11 @@ service cloud.firestore {
       return v is number && v >= 0 && v <= 100;
     }
     function validFxSettings(d) {
-      return d.keys().hasOnly(['decimals', 'defaultAmount', 'showSymbol', 'taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent', 'showShortcuts', 'customShortcuts', 'customRates', 'rows', 'rowsByBase'])
+      return d.keys().hasOnly(['decimals', 'defaultAmount', 'showSymbol', 'showCurrencyName', 'taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent', 'showShortcuts', 'customShortcuts', 'customRates', 'rows', 'rowsByBase'])
         && (!('decimals' in d) || (d.decimals is int && d.decimals >= 0 && d.decimals <= 3))
         && (!('defaultAmount' in d) || (d.defaultAmount is number && d.defaultAmount >= 0 && d.defaultAmount < 1000000000))
         && (!('showSymbol' in d) || d.showSymbol is bool)
+        && (!('showCurrencyName' in d) || d.showCurrencyName is bool)
         && (!('taxFreePercent' in d) || validPercent(d.taxFreePercent))
         && (!('cardFeePercent' in d) || validPercent(d.cardFeePercent))
         && (!('serviceFeePercent' in d) || validPercent(d.serviceFeePercent))

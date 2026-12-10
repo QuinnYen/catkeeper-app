@@ -9,6 +9,7 @@ export const BUILTIN_SHORTCUTS = ['card', 'taxFree', 'service', 'addTax', 'tip']
 export const PERCENT_FIELDS = ['taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent']
 const RATE_KEY = /^[A-Z]{3}_[A-Z]{3}$/
 
+export const BOOL_FIELDS = ['showSymbol', 'showCurrencyName']
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
 const inRange = (v, min, max) => isNum(v) && v >= min && v <= max
 
@@ -17,7 +18,7 @@ const inRange = (v, min, max) => isNum(v) && v >= min && v <= max
  * @returns { ok: true, value } | { ok: false, reason }   reason：number（小數位數）、amount（預設金額）、percent（百分比）
  */
 export const parseSetting = (field, raw) => {
-  if (field === 'showSymbol') return typeof raw === 'boolean' ? { ok: true, value: raw } : { ok: false, reason: 'number' }
+  if (BOOL_FIELDS.includes(field)) return typeof raw === 'boolean' ? { ok: true, value: raw } : { ok: false, reason: 'number' }
   const text = String(raw ?? '').trim()
   // 預設金額可以留空（= 0，打開時不預填）；其他欄位不行
   const n = text === '' && field === 'defaultAmount' ? 0 : Number(text)
@@ -74,12 +75,13 @@ export const mergeFxSettings = (stored) => {
   const pick = (field) => {
     if (s[field] === undefined) return DEFAULT_FX_SETTINGS[field]
     const r = parseSetting(field, s[field])
-    return r.ok && typeof s[field] === (field === 'showSymbol' ? 'boolean' : 'number') ? r.value : DEFAULT_FX_SETTINGS[field]
+    return r.ok && typeof s[field] === (BOOL_FIELDS.includes(field) ? 'boolean' : 'number') ? r.value : DEFAULT_FX_SETTINGS[field]
   }
   return {
     decimals: pick('decimals'),
     defaultAmount: pick('defaultAmount'),
     showSymbol: pick('showSymbol'),
+    showCurrencyName: pick('showCurrencyName'),
     taxFreePercent: pick('taxFreePercent'),
     cardFeePercent: pick('cardFeePercent'),
     serviceFeePercent: pick('serviceFeePercent'),

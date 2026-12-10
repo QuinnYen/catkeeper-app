@@ -39,7 +39,7 @@ test('mergeFxSettings：沒有文件或空文件用預設值', () => {
 
 test('mergeFxSettings：有的欄位用存的值，壞掉的欄位退回預設值', () => {
   const m = mergeFxSettings({ decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 999 })
-  assert.deepEqual(m, { decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rows: ['TWD', 'JPY', 'USD'], rowsByBase: {}, legacyRows: null })
+  assert.deepEqual(m, { decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rows: ['TWD', 'JPY', 'USD'], rowsByBase: {}, legacyRows: null, showCurrencyName: false })
   assert.equal(mergeFxSettings({ decimals: '2' }).decimals, DEFAULT_FX_SETTINGS.decimals) // 型別不對
   assert.equal(mergeFxSettings({ decimals: 9 }).decimals, DEFAULT_FX_SETTINGS.decimals)
   assert.equal(mergeFxSettings({ showSymbol: 'no' }).showSymbol, true)
@@ -159,4 +159,12 @@ test('resolveRows：存過的優先；TWD 沿用舊的全域列；其他統計�
   const own = mergeFxSettings({ rows: ['JPY', 'KRW'], rowsByBase: { TWD: ['TWD', 'USD'] } })
   assert.deepEqual(resolveRows(own, 'TWD'), ['TWD', 'USD']) // TWD 自己存過就不再用舊的
   assert.deepEqual(resolveRows(own, 'USD'), ['USD', 'TWD', 'JPY'])
+})
+
+test('showCurrencyName：布林才收，預設關閉，型別不對退回預設', () => {
+  assert.equal(mergeFxSettings({}).showCurrencyName, false)
+  assert.equal(mergeFxSettings({ showCurrencyName: true }).showCurrencyName, true)
+  assert.equal(mergeFxSettings({ showCurrencyName: 'yes' }).showCurrencyName, false)
+  assert.deepEqual(parseSetting('showCurrencyName', true), { ok: true, value: true })
+  assert.equal(parseSetting('showCurrencyName', 'true').ok, false)
 })

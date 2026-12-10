@@ -14,6 +14,7 @@ export const DEFAULT_FX_SETTINGS = {
   decimals: 1, // 換算結果顯示幾位小數
   defaultAmount: 1, // 開啟時輸入列的預設金額
   showSymbol: true,
+  showCurrencyName: false, // 換算列的幣別選單下方另起一行顯示幣別名稱（日圓、美元…），不占金額欄的寬度
   taxFreePercent: 10, // 免稅：價格含稅 10%
   cardFeePercent: 1.5, // 刷卡手續費
   serviceFeePercent: 10, // 服務費（加收，以免稅後的金額為基準）
