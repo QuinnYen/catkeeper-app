@@ -127,8 +127,10 @@ export const convertOnSwitch = ({ value, from, to, rates, decimals }) => {
 }
 
 // 切換選中列的幣別後輸入框的新算式：keep（設定「切換幣別保留金額」）打開 → 換算成新幣別（缺匯率回 null，維持原數字）；關閉 → '1'（金額歸 1）
-export const switchedExpr = ({ keep, value, from, to, rates, decimals }) =>
-  keep ? convertOnSwitch({ value, from, to, rates, decimals }) : '1'
+export const switchedExpr = ({ keep, value, from, to, rates, decimals, isActiveRow = true }) => {
+  if (!keep) return '1' // 關閉：任何一列換幣別都清掉輸入、金額回到 1（不看是不是選中列，也不需要匯率）
+  return isActiveRow ? convertOnSwitch({ value, from, to, rates, decimals }) : null // 打開：只有選中列換幣別才換算，其他列金額不動
+}
 
 // 顯示用：固定小數位數與千分位；沒有值（缺匯率）顯示「—」
 export const formatFixed = (value, decimals) =>

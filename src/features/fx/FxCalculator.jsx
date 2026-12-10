@@ -111,9 +111,9 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
     const next = [...rows]
     if (j >= 0 && j !== i) next[j] = rows[i]
     next[i] = code
-    // 換的是選中那一列時：「切換幣別保留金額」打開 → 把金額依匯率換算成新幣別（價值不變）；關閉 → 金額歸 1。其他列再依新的組合重新計算。缺匯率（打開時）就維持原本的數字
-    if (i === activeIdx && code !== rows[i]) {
-      const nextExpr = switchedExpr({ keep: keepAmountOnSwitch, value, from: rows[i], to: code, rates: effRates, decimals })
+    // 「切換幣別保留金額」打開：換的是選中那一列時，金額依匯率換算成新幣別（價值不變），缺匯率就維持原本的數字；關閉：不論換哪一列，輸入一律清掉、金額回到 1。其他列再依新的組合重新計算
+    if (code !== rows[i]) {
+      const nextExpr = switchedExpr({ keep: keepAmountOnSwitch, value, from: rows[i], to: code, rates: effRates, decimals, isActiveRow: i === activeIdx })
       if (nextExpr != null) { setExpr(nextExpr); setFresh(true) }
     }
     onRowsChange(next)

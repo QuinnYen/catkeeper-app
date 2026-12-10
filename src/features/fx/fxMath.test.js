@@ -154,4 +154,7 @@ test('switchedExpr：打開保留金額 → 換算成新幣別；關閉 → 歸 
   assert.equal(switchedExpr({ keep: false, value: 1500, from: 'JPY', to: 'USD', rates, decimals: 2 }), '1')
   assert.equal(switchedExpr({ keep: false, value: null, from: 'JPY', to: 'USD', rates: null, decimals: 2 }), '1') // 關閉時不需要匯率
   assert.equal(switchedExpr({ keep: true, value: 1500, from: 'JPY', to: 'EUR', rates, decimals: 2 }), null)
+  // 換的不是選中列：打開時不動（null）；關閉時一樣清掉回 1
+  assert.equal(switchedExpr({ keep: true, value: 1500, from: 'TWD', to: 'USD', rates, decimals: 2, isActiveRow: false }), null)
+  assert.equal(switchedExpr({ keep: false, value: 1500, from: 'TWD', to: 'USD', rates, decimals: 2, isActiveRow: false }), '1')
 })
