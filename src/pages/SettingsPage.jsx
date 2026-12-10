@@ -1,5 +1,6 @@
 // /settings — 設定：上方顯示自己的頭像與名稱，下方分兩個分頁：外觀（顯示名稱、語言、外觀）與帳號（登入方式、危險區）；
 // 條款與隱私權連結固定在最下面。
+import { lazy, Suspense } from 'react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore'
@@ -24,6 +25,8 @@ const tabButton = (active) => ({
   fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
 })
 
+const AccountCsvSection = lazy(() => import('../features/fx/tripCsv/AccountCsvSection'))
+
 const SettingsPage = () => {
   const { user, logout, saveNickname } = useApp()
   const { t, lang, setLang } = useI18n()
@@ -38,7 +41,7 @@ const SettingsPage = () => {
   const canDelete = !!user && !user.guest
   const role = usePlan(user?.uid, canDelete)
   // 綁定、合併、連結登入完成後會帶 ?bound= / ?merged= / ?link= 回到設定頁，結果顯示在登入方式，所以直接開帳號分頁
-  const [tab, setTab] = useState(() => (params.has('bound') || params.has('merged') || params.has('link') ? 'account' : 'appearance'))
+  const [tab, setTab] = useState(() => (params.has('bound') || params.has('merged') || params.has('link') || params.get('tab') === 'account' ? 'account' : 'appearance'))
   // 訪客沒有帳號可管理，只有外觀分頁
   const activeTab = canDelete ? tab : 'appearance'
   // 有暱稱時 user.lineName 才有值；輸入框沒動過就顯示目前暱稱
@@ -207,6 +210,11 @@ const SettingsPage = () => {
           <div role="tabpanel" style={{ display: activeTab === 'account' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {/* 登入方式：綁定 LINE／Google、解除綁定；訪客沒有帳號可綁，不顯示 */}
         {canDelete && <LoginMethodsCard />}
+
+        {/* 匯入/匯出 CSV（付費樣式）：只在帳號分頁打開時才載入並訂閱帳本資料 */}
+        {canDelete && activeTab === 'account' && (
+          <Suspense fallback={null}><AccountCsvSection /></Suspense>
+        )}
 
         {/* 危險區：訪客名字屬於群組，不能自行刪除；由群組建立者移除 */}
         {canDelete && (

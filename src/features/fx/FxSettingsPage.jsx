@@ -1,4 +1,4 @@
-// /fx/settings — 計算機設定，分「基本」（小數位數、預設金額、符號，最底下是「匯入/匯出 CSV」）、「捷徑」（刷卡、免稅、服務費、外加稅、小費的百分比，加上自訂捷徑）與「帳戶」（帳本的帳戶管理，和記帳的帳戶頁是同一份資料）三個分頁。
+// /fx/settings — 計算機設定，分「基本」（小數位數、預設金額、符號）、「捷徑」（刷卡、免稅、服務費、外加稅、小費的百分比，加上自訂捷徑）與「帳戶」（帳本的帳戶管理，和記帳的帳戶頁是同一份資料）三個分頁。
 // 選了或輸入完立刻儲存，存雲端（換裝置不用重設）。分頁狀態在網址 ?tab=。
 // 自訂匯率在「幣別」頁（/fx/currencies，每種幣別直接設）。
 import { useState } from 'react'
@@ -9,7 +9,6 @@ import HomeButton from '../../components/HomeButton'
 import PageTitle from '../../components/PageTitle'
 import FxTabBar from './FxTabBar'
 import AccountsPanel from '../ledger/AccountsPanel'
-import TripCsvPanel from './tripCsv/TripCsvPanel'
 import UserHeader from '../../components/UserHeader'
 import { useFxSettings, useFxMemberNav } from './hooks'
 import { saveFxSettings, saveCustomShortcuts, resetFxSettings } from './data'
@@ -211,7 +210,6 @@ const FxSettingsPage = () => {
                 </label>
               </div>
             )}
-            {tab === 'basic' && <TripCsvPanel />}
 
             {tab === 'shortcuts' && (
               <>

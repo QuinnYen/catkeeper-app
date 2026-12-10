@@ -9,13 +9,13 @@ import { RANGE_KEYS } from './exportRange'
 const field = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const label = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
-// trips：可選的旅程 [{ id, name }]；defaultTripId：預設的旅程篩選；busy：匯出進行中；error：驗證或匯出的錯誤文字；onExport({ key, from, to, tripId })
-const ExportDialog = ({ trips, defaultTripId = '', busy, error, onExport, onClose }) => {
+// trips：可選的旅程 [{ id, name }]；busy：匯出進行中；error：驗證或匯出的錯誤文字；onExport({ key, from, to, tripId })
+const ExportDialog = ({ trips, busy, error, onExport, onClose }) => {
   const { t } = useI18n()
   const [key, setKey] = useState('all')
   const [from, setFrom] = useState(todayStr())
   const [to, setTo] = useState(todayStr())
-  const [tripId, setTripId] = useState(defaultTripId)
+  const [tripId, setTripId] = useState('')
   const close = () => { if (!busy) onClose() }
   return (
     <>

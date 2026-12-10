@@ -1,4 +1,4 @@
-// 「匯入/匯出 CSV」區塊（共通元件，付費功能的外框：PaidSection）：匯率設定「基本」分頁最底下放整個帳本的範圍；帶 tripId 時是單一旅程的範圍。
+// 「匯入/匯出 CSV」區塊（共通元件，付費功能的外框：PaidSection）：放在「設定 → 帳號」，範圍是目前帳本（匯出可再用旅程與日期篩選；匯入可選「全部歸入某旅程」）。
 // 匯出：固定格式 CSV（export.js）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.js）。
 import { useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
@@ -41,7 +41,7 @@ const MapRow = ({ label, children }) => (
   </label>
 )
 
-const TripCsvPanel = ({ tripId = null }) => {
+const TripCsvPanel = () => {
   const { uid, ledger, accounts, categories, categoryDocs, catName, trips, tripsReady, showToast } = useLedger()
   const { t } = useI18n()
   const ensureCsvAllowed = useCsvGate()
@@ -62,9 +62,10 @@ const TripCsvPanel = ({ tripId = null }) => {
 
   const live = useMemo(() => liveTrips(trips), [trips])
   const usable = useMemo(() => accounts.filter((a) => a.kind !== 'group' && !a.archived), [accounts])
-  const scopeTrip = tripId ? live.find((x) => x.id === tripId) : null
-  const forceTripId = tripId
-  const forceTrip = scopeTrip
+  // 匯入時「全部歸入旅程」：有選就忽略檔案裡的旅程欄，所有帳目歸入這一趟
+  const [forcedId, setForcedId] = useState('')
+  const forceTripId = forcedId && live.some((x) => x.id === forcedId) ? forcedId : null
+  const forceTrip = live.find((x) => x.id === forceTripId)
 
   const records = useMemo(() => parsed?.records ?? [], [parsed])
 
@@ -91,7 +92,7 @@ const TripCsvPanel = ({ tripId = null }) => {
 
   const reset = () => {
     setParsed(null); setFileName(''); setExisting(new Set()); setOverrides({ trips: {}, accounts: {}, categories: {}, opening: {} })
-    setFallbackRates({}); setResult(null); setFailed(false); setProgress('')
+    setForcedId(''); setFallbackRates({}); setResult(null); setFailed(false); setProgress('')
   }
   const closePreview = () => { if (!busy) reset() }
   const setOverride = (section, key, value) => setOverrides((o) => ({ ...o, [section]: { ...o[section], [key]: value } }))
@@ -173,14 +174,14 @@ const TripCsvPanel = ({ tripId = null }) => {
 
   return (
     <PaidSection title={t('tripCsv.title')} status={accessStatus}>
-      <div style={hint}>{t(tripId ? 'tripCsv.descTrip' : 'tripCsv.desc')}</div>
+      <div style={hint}>{t('tripCsv.desc')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={openExport} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.export')}</button>
         <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.import')}</button>
       </div>
       <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={pickFile} aria-label={t('tripCsv.file')} style={{ display: 'none' }} />
 
-      {exportOpen && <ExportDialog trips={live} defaultTripId={tripId ?? ''} busy={busy} error={exportError} onExport={doExport} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <ExportDialog trips={live} busy={busy} error={exportError} onExport={doExport} onClose={() => setExportOpen(false)} />}
 
       {parsed && (
         <>
@@ -197,6 +198,14 @@ const TripCsvPanel = ({ tripId = null }) => {
         <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.fileInfo', { name: fileName, n: parsed.records.length })}</div>
 
+          {live.length > 0 && (
+            <MapRow label={t('tripCsv.forceTrip')}>
+              <select value={forcedId} onChange={(e) => setForcedId(e.target.value)} style={select} aria-label={t('tripCsv.forceTrip')}>
+                <option value="">{t('tripCsv.forceNone')}</option>
+                {live.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
+              </select>
+            </MapRow>
+          )}
           {forceTrip && <div style={hint}>{t('tripCsv.forced', { name: forceTrip.name })}</div>}
 
           {plan && !forceTripId && files.trips.length > 0 && (

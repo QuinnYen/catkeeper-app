@@ -45,7 +45,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `LedgerRecurringSettings.jsx`、`RecurringSheet.jsx` | 「固定收支與轉帳」內頁的固定項目列表與新增、編輯面板 |
 | `budget.js`、`LedgerBudgetSettings.jsx`、`BudgetRow.jsx` | 預算：計算（純函式）、「預算」內頁、進度列 |
 | `LedgerDataSettings.jsx`、`useDeliverFile.js` | 「資料」分頁：備份與還原、重新計算餘額；`useDeliverFile` 是下載（含 LINE 內建瀏覽器）共用 |
-| `fx/tripCsv/*` | 匯入／匯出 CSV（P28）：`export.js` 組 CSV、`parse.js` 解析、`plan.js` 對應與寫入計畫、`write.js` 寫入、`TripCsvPanel.jsx` 畫面（純函式的測試在 `tripCsv.test.js`） |
+| `fx/tripCsv/*` | 匯入／匯出 CSV（P28，入口在「設定 → 帳號」）：`exportRange.js` 匯出日期範圍、`ExportDialog.jsx` 匯出選項彈窗、`read.js` 讀取、`export.js` 組 CSV、`parse.js` 解析、`plan.js` 對應與寫入計畫、`write.js` 寫入、`TripCsvPanel.jsx` 畫面（純函式的測試在 `tripCsv.test.js`） |
 | `backup.js`、`backupData.js` | 備份的組裝、驗證與還原計畫（純函式）、還原的 Firestore 寫入 |
 | `data.js`、`hooks.js` | Firestore 讀寫與即時訂閱（畫面不直接組路徑或寫 batch） |
 | `entryDraft.js`、`money.js`、`balance.js`、`summary.js` | 草稿轉帳目、換算、餘額增量、月彙總（純函式，有單元測試） |
@@ -185,7 +185,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 
 ## 匯入／匯出 CSV（P28）
 
-同一個元件 `TripCsvPanel` 有三個入口：匯率設定「基本」分頁最底下、記帳設定「資料」分頁最上面（兩處都是整個帳本，含所有旅程與無旅程的帳目），旅程明細頁底部（帶 `tripId`，只處理那一趟）。舊的 14 欄匯出格式已被取代。整個區塊是付費功能的外框（`PaidSection`：免費用戶淺橘底加「付費」標籤，已付費是中性底色加「已解鎖」，預設收合，點標題列展開）。匯入的預覽是彈窗，對應表每列左右各占一半（容器窄於兩個 140px 欄位時自動改上下排）。
+入口只有一個：**設定 → 帳號**（`SettingsPage` 的帳號分頁，登入方式卡片下面、危險區上面；元件 `fx/tripCsv/AccountCsvSection.jsx` 用 `React.lazy` 載入，打開帳號分頁才訂閱帳本資料）。設定頁不在帳本範圍內，所以區塊自己帶一份 `LedgerProvider lite embedded`（embedded：載入中只顯示一行字、沒有帳本只提示、不彈出建帳本對話框），上面有「帳本」下拉（和記帳共用目前帳本）。原本匯率設定、記帳設定「資料」分頁與旅程明細頁的入口都已刪除（記帳設定「資料」分頁留一個前往帳號頁的按鈕）；旅程範圍改成匯出彈窗的「旅程」篩選與匯入預覽的「全部歸入旅程」。整個區塊是付費功能的外框（`PaidSection`：免費用戶淺橘底加「付費」標籤，已付費是中性底色加「已解鎖」，預設收合，點標題列展開）。匯入的預覽是彈窗，對應表每列左右各占一半（容器窄於兩個 140px 欄位時自動改上下排）。
 
 **格式**（固定英文表頭、不隨語言變；人看得懂的欄位在前，系統用的在後；匯入依表頭名稱對應、不依順序，所以舊順序的檔案照樣能匯入）：`date, type, categoryName, title, note, account, amount, currency, baseAmount, baseCurrency, accountAmount, accountCurrency, trip, tripCurrency, tripHomeCurrency`，後面接系統用的 `exchangeRate, accountRate, category, tripId, id`。類別以 `category`（key）為主，沒有時用 `categoryName`（手寫的檔案）。只匯出支出與收入（轉帳與群組快照不匯出），日期由舊到新，開頭 BOM、以 `=+-@` 開頭的文字補單引號。每列都帶旅程、帳戶與雙幣別金額，所以空帳號也能重建。一般瀏覽器直接下載，LINE 內建瀏覽器走 `exportCsv`（見上）。匯出沿用付費閘門（`useCsvGate`）；匯入不限。
 

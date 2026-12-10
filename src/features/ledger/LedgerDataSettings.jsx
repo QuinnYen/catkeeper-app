@@ -1,4 +1,4 @@
-// 設定頁「資料」分頁：匯入/匯出 CSV（整個帳本，含所有旅程與無旅程的帳目；與匯率設定共用 fx/tripCsv 的元件，P28）、備份與還原（單一帳本的 JSON 檔，還原成新帳本）、重新計算帳戶餘額。
+// 設定頁「資料」分頁：匯入/匯出 CSV 已搬到「設定 → 帳號」（fx/tripCsv，P28），這裡只留一個前往的入口、備份與還原（單一帳本的 JSON 檔，還原成新帳本）、重新計算帳戶餘額。
 // 一般瀏覽器直接下載；LINE 內建瀏覽器無法下載 blob，改由雲端函式存檔並回傳下載網址（見 useDeliverFile.js）。
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -6,7 +6,6 @@ import { getDocs, collection } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { useI18n } from '../../i18n/I18nProvider'
 import useDeliverFile from './useDeliverFile'
-import TripCsvPanel from '../fx/tripCsv/TripCsvPanel'
 import { useLedger } from './LedgerContext'
 import { transactionsPath } from './paths'
 import { buildBackup, parseBackup, backupFileName, LIMITS } from './backup'
@@ -108,7 +107,11 @@ const LedgerDataSettings = () => {
   const s = pending?.summary
   return (
     <>
-      <TripCsvPanel />
+      <div style={card}>
+        <div style={heading}>{t('tripCsv.title')}</div>
+        <div style={hint}>{t('tripCsv.moved')}</div>
+        <button onClick={() => navigate(`${ROUTES.settings}?tab=account`)} style={button(false)}>{t('tripCsv.goAccount')}</button>
+      </div>
 
       <div style={card}>
         <div style={heading}>{t('ledger.accounts.repair')}</div>
