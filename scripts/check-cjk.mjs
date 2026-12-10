@@ -6,8 +6,7 @@ import * as espree from 'espree'
 
 const CJK = /[㐀-鿿豈-﫿　-〿＀-￯]/ // 不含 U+30FB 的「・」
 const norm = (p) => p.split(path.sep).join('/')
-// P26 一次性匯入資料夾（oneoff-import）整個略過：畫面文字直接寫中文，用完連同資料夾一起刪除，這個例外也一併拿掉
-const skip = (f) => /\/i18n\/zh-TW\.js$/.test(norm(f)) || /\.test\.js$/.test(f) || /\/oneoff-import\//.test(norm(f))
+const skip = (f) => /\/i18n\/zh-TW\.js$/.test(norm(f)) || /\.test\.js$/.test(f)
 const walk = (d) => fs.statSync(d).isFile() ? [d] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(d, e.name)
   return e.isDirectory() ? walk(p) : /\.jsx?$/.test(e.name) && !skip(p) ? [p] : []

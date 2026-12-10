@@ -1,6 +1,6 @@
 # P28 匯入／匯出 CSV（取代 JSON 備份）
 
-日期：2026-12-10　狀態：**spec 草稿，尚未動工；標「待 Quinn 確認」的項目都要先確認**。接手 P26（一次性匯入，已用完，程式暫時保留到本項完成）。
+日期：2026-12-10　狀態：**spec 草稿，尚未動工；標「待 Quinn 確認」的項目都要先確認**。接手 P26（一次性匯入，已完成並從程式移除；舊程式在 git 歷史，`git show cb06064:src/features/ledger/oneoff-import/convert.js`，同資料夾還有測試、寫入與畫面）。
 
 目標：把「匯入／匯出」整合成一個正式功能，**只用 CSV**，匯出的檔案可以原樣再匯入；不再提供 JSON 備份與還原。
 
@@ -28,11 +28,10 @@
 
 ## 做法
 
-- 程式從 `src/features/ledger/oneoff-import/` 搬到 `src/features/fx/tripCsv/`（轉換器、匯出、寫入、畫面、測試），移除 `scripts/check-cjk.mjs` 對該資料夾的例外，畫面文字改進 i18n（zh-TW、en）。
+- 從 git 歷史（commit `cb06064`）取回 `src/features/ledger/oneoff-import/` 的轉換器、寫入、畫面與測試，放到 `src/features/fx/tripCsv/` 並整理；畫面文字一開始就走 i18n（zh-TW、en），不需要 `check-cjk.mjs` 例外。
 - 轉換器沿用 P26 的規則：表頭幣別符號只比對前綴、原始輸入判斷（只有母國金額帶多餘小數才以旅行地金額為準）、每列各自的匯率、預覽後才寫入、帳戶對應下拉（預設依名稱比對、可新建）、有無法對應的列時不能寫入。
 - 寫入沿用 `write.js`：每批一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並用 `increment` 更新餘額。
 - 匯出重用 `csvExport.js` 的組裝與下載（`deliver`，含 LINE 內建瀏覽器經 `exportCsv` 函式下載的流程）。現有「整本帳本 14 欄 CSV 匯出」是否保留或被取代：**待確認**。
-- 隱藏網址 `/fx/import-csv` 與一次性頁面在新入口上線並驗證後移除（舊網址導向新入口一段時間）。
 
 ## 移除 JSON 備份：受影響的檔案與風險（**等 Quinn 確認才可動手**）
 
@@ -47,7 +46,7 @@
 
 ## 要改的檔案（草案）
 
-`src/features/fx/FxSettingsPage.jsx`（基本分頁底部區塊）、新增 `src/features/fx/tripCsv/*`、`src/features/fx/FxShell.jsx`（舊路由導向）、`scripts/check-cjk.mjs`、`src/i18n/zh-TW.js`／`en.js`、`src/features/ledger/csvExport.js`（視是否保留）、`LedgerDataSettings.jsx` 與 `backup*.js`（依上面決定）、`docs/guides/personal-ledger.md`、`docs/specs/README.md`、`docs/p-index.md`、根目錄 `README.md`。`firestore.rules` 預期不用改（帳目欄位不增加）。每階段完成都要跑 `npm run lint`、`npm test`、`npm run build`。
+`src/features/fx/FxSettingsPage.jsx`（基本分頁底部區塊）、新增 `src/features/fx/tripCsv/*`、`src/i18n/zh-TW.js`／`en.js`、`src/features/ledger/csvExport.js`（視是否保留）、`LedgerDataSettings.jsx` 與 `backup*.js`（依上面決定）、`docs/guides/personal-ledger.md`、`docs/specs/README.md`、`docs/p-index.md`、根目錄 `README.md`。`firestore.rules` 預期不用改（帳目欄位不增加）。每階段完成都要跑 `npm run lint`、`npm test`、`npm run build`。
 
 ## 待 Quinn 決定的事
 
