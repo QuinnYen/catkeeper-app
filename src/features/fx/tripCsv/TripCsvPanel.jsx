@@ -1,6 +1,8 @@
 // 「匯入/匯出 CSV」區塊（共通元件）：匯率設定「基本」分頁最底下放整個帳本的範圍；帶 tripId 時是單一旅程的範圍。
 // 匯出：固定格式 CSV（export.js）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.js）。
 import { useMemo, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import BackClose from '../../../components/BackClose'
 import { getDocs, collection } from 'firebase/firestore'
 import { db } from '../../../config/firebase'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
@@ -19,7 +21,7 @@ import { fetchExistingIds, writeImport } from './write'
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }
 const heading = { fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }
 const hint = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
-const select = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
+const select = { width: '100%', minWidth: 0, boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const outline = (disabled) => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer' })
 const primary = (disabled) => ({ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const subHeading = { fontSize: 13, color: 'var(--cs-text-sub)' }
@@ -30,9 +32,10 @@ const money = (n, c) => {
   return `${c} ${n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })}`
 }
 
+// 對應表的一列：左右各占一半（標題｜選單）。容器窄到放不下兩個 140px 的欄位時，auto-fit 會自動改成上下排
 const MapRow = ({ label, children }) => (
-  <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)' }}>
-    <span style={{ width: 96, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+  <label style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', alignItems: 'center', gap: '4px 12px', fontSize: 14, color: 'var(--cs-text)' }}>
+    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', overflowWrap: 'anywhere' }}>{label}</span>
     {children}
   </label>
 )
@@ -96,6 +99,7 @@ const TripCsvPanel = ({ tripId = null }) => {
     setParsed(null); setFileName(''); setExisting(new Set()); setOverrides({ trips: {}, accounts: {}, categories: {}, opening: {} })
     setLegacyTripId(''); setFallbackRates({}); setResult(null); setFailed(false); setProgress('')
   }
+  const closePreview = () => { if (!busy) reset() }
   const setOverride = (section, key, value) => setOverrides((o) => ({ ...o, [section]: { ...o[section], [key]: value } }))
 
   const exportCsv = () => {
@@ -174,7 +178,18 @@ const TripCsvPanel = ({ tripId = null }) => {
       <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={pickFile} aria-label={t('tripCsv.file')} style={{ display: 'none' }} />
 
       {parsed && (
-        <div role="region" aria-label={t('tripCsv.preview')} style={{ display: 'flex', flexDirection: 'column', gap: 12, borderTop: '0.5px solid var(--cs-border)', paddingTop: 12 }}>
+        <>
+        <BackClose onClose={closePreview} />
+        <div onClick={closePreview} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
+        <div
+          role="dialog" aria-modal="true" aria-label={t('tripCsv.preview')}
+          style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 520, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+        >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tripCsv.title')}</div>
+          <button onClick={closePreview} disabled={busy} aria-label={t('tripCsv.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: busy ? 'not-allowed' : 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+        </div>
+        <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.fileInfo', { name: fileName, n: parsed.records.length })}</div>
 
           {legacy && !tripId && (
@@ -281,11 +296,13 @@ const TripCsvPanel = ({ tripId = null }) => {
           <div style={hint}>{t('tripCsv.limits')}</div>
           {failed && <div role="alert" style={{ fontSize: 12.5, color: 'var(--cs-danger)' }}>{t('tripCsv.failed')}</div>}
           {result && <div role="status" style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.done', { written: result.written, skipped: result.skipped })}</div>}
-          <div style={{ display: 'flex', gap: 8 }}>
-            {!result && <button onClick={run} disabled={!canRun} style={primary(!canRun)}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</button>}
-            <button onClick={reset} disabled={busy} style={outline(busy)}>{result ? t('tripCsv.close') : t('common.cancel')}</button>
-          </div>
         </div>
+        <div style={{ display: 'flex', gap: 8, padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px)', borderTop: '0.5px solid var(--cs-border)' }}>
+          {!result && <button onClick={run} disabled={!canRun} style={primary(!canRun)}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</button>}
+          <button onClick={closePreview} disabled={busy} style={outline(busy)}>{result ? t('tripCsv.close') : t('common.cancel')}</button>
+        </div>
+        </div>
+        </>
       )}
     </div>
   )
