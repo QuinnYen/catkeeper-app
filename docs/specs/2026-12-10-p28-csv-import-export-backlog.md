@@ -136,3 +136,7 @@ Quinn 的要求：(1) 兩處 CSV 入口搬到「設定 → 帳號」統一管理
 3. 入口搬到「設定 → 帳號」、刪舊入口、`/settings` 放進 `PersonalLayout`。
 4. 雲端備份：4a 設定檔格式與還原（純函式＋測試）→ 4b 授權與函式（需先完成主控台前置）→ 4c 畫面 → 4d 帳號刪除與合併清理 → 4e 帳目 CSV 每週備份。
 5. 凍結並移除舊 JSON 備份；Quinn 啟用 Firestore 排程備份。
+
+## 雲端備份進度
+- 4a（已完成）：`src/features/cloudBackup/settingsBackup.js` 設定檔格式 `catsplit-settings-backup`（帳本設定、帳戶、類別、旅程、固定項目；不含帳目與餘額）、驗證、合併計畫（先比 id 再比名稱，只補缺，不覆蓋）＋測試。
+- 待做：4b 授權碼流程與排程函式、4c 設定→帳號「雲端備份」、4d 帳號刪除/合併清理憑證、4e 每週帳目 CSV 備份、最後移除舊 JSON 備份。
