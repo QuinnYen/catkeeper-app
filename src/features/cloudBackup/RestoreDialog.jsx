@@ -1,5 +1,9 @@
 // 「還原備份」彈窗：自帶一份輕量帳本資料（LedgerProvider lite embedded），所以只有彈窗打開時才訂閱帳本，卡片本身不依賴帳本載入。
-// 目前畫面上只提供設定備份的還原；帳目備份的還原（程式與後端都在）刻意不對使用者顯示，要開放時把 SHOW_TX_RESTORE 改成 true。
+// ★維護者內部資訊（不對使用者顯示）：帳目可由每週 CSV 備份還原。
+//   目前畫面上只提供設定備份的還原；帳目備份的還原（程式與後端 readDriveBackups 的 kind: 'transactions' 都在）被 SHOW_TX_RESTORE 關著。
+//   要協助使用者還原帳目：把 SHOW_TX_RESTORE 改成 true 並部署 → 請使用者在「設定 → 帳號 → 雲端備份 → 還原」選「帳目備份」→ 按「帶入匯入預覽」
+//   （會關掉彈窗並開啟 CSV 匯入預覽，確認後才寫入，已存在的帳目自動略過）→ 完成後改回 false 再部署。
+//   備份檔在使用者自己 Google 雲端硬碟的隱藏資料夾，只有本人授權後才讀得到，維護者無法代為讀取。完整步驟見 docs/guides/personal-ledger.md。
 import { useMemo, useState, useEffect } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../components/BackClose'

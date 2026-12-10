@@ -216,6 +216,21 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 - LINE 內建瀏覽器擋 Google 授權視窗，連接按鈕停用並提示改用手機瀏覽器。
 - **帳目每週備份**：排程 `driveTxBackupWeekly`（每天 04:00 台北檢查，每人間隔至少 6 天），每個帳本存一份與匯出相同格式的 CSV（`transactions-<帳本id>-<日期>.csv`），保留最近 4 份，單帳本最多 5 萬筆（最新優先）。還原時在「還原備份」彈窗選「帳目備份」，會帶進匯入預覽（已存在的帳目略過）。
 
+### 維護者內部資訊：帳目備份的還原（不對使用者公開）
+
+> 這一節只給維護者／管理員。使用者畫面上刻意不提帳目備份（Quinn 的決定，有意保留的後手），請不要把它寫進對外說明、`public/` 頁面或使用者可見的文字。
+
+- **備份內容**：`transactions-<帳本id>-<YYYYMMDD>.csv`，每個帳本最近 4 份，格式與「匯出 CSV」相同（可原樣經匯入預覽還原），放在使用者 Google 雲端硬碟的隱藏資料夾（appDataFolder）。排程 `driveTxBackupWeekly`（見 `functions/driveBackup.js`）。
+- **維護者讀不到檔案**：檔案在使用者自己的隱藏資料夾，只有本人授權過的本 App 讀得到；維護者不能代為下載，必須由使用者本人在 App 內操作。
+- **開啟還原入口**：
+  1. 把 `src/features/cloudBackup/RestoreDialog.jsx` 的 `SHOW_TX_RESTORE` 改成 `true`，推 main 部署（或在本機 `npm run dev` 讓使用者以自己的帳號使用不可行，所以要部署）。
+  2. 請使用者到「設定 → 帳號 → 雲端備份」，按「還原」，在彈窗最上面選「帳目備份」。
+  3. 選要還原的備份檔（顯示帳本名稱、日期、大小）與目標帳本。**建議先在同一個彈窗用「設定備份」還原帳戶、類別、旅程**，帳目才對得到。
+  4. 按「帶入匯入預覽」：彈窗關閉並開啟與「匯入 CSV」相同的預覽，確認對應表後才寫入；備份裡已存在的帳目（依 `id`）會自動略過，餘額只加一次。
+  5. 完成後把 `SHOW_TX_RESTORE` 改回 `false` 再部署。
+- **相關程式**：後端 `readDriveBackups`（`kind: 'transactions'` 列清單、帶 `name` 讀內容，檔名必須符合固定格式）、`importBridge.js`（把 CSV 文字交給 `TripCsvPanel` 的匯入預覽）、`i18n` 的 `cloudBackup.kindTx`、`cloudBackup.toImport`、`cloudBackup.txRestoreHint`。
+- **限制**：單帳本最多備份最新 5 萬筆；標準類別在檔案裡寫的是 key（匯入以 key 為準）；已刪除帳本的舊備份檔不會自動清。
+
 ## 刪除
 
 - **帳本改名與刪除**：設定「基本」的帳本卡片按「編輯」，彈出視窗裡有名稱（統計幣別唯讀）與「刪除這個帳本」，至少要保留一個。客戶端不能刪帳本文件（rules 擋掉），由後端 `deleteLedger` 用 `recursiveDelete` 刪整棵子樹（帳戶、帳目、類別、固定項目、群組連結），沒有 500 筆上限。備份還原中途失敗時也用它清除寫到一半的資料。

@@ -17,7 +17,8 @@
 | [使用者權限](guides/permissions.md) | admin、vip、paid、free 的權限對照表、`plans` 資料與 rules、邀請碼兌換與管理員頁 |
 | [收款方式](guides/payment-methods.md) | 支援的收款方式、資料結構、可見範圍 |
 | [儲蓄目標](guides/savings-goals.md) | 頁面、資料結構、金額規則與刪除流程 |
-| [個人記帳](guides/personal-ledger.md) | 多帳本、帳戶、多幣別帳目、圖表與預算、類別、固定收支、期間設定、群組同步、CSV 與備份 |
+| [個人記帳](guides/personal-ledger.md) | 多帳本、帳戶、多幣別帳目、圖表與預算、類別、固定收支、期間設定、群組同步、CSV 匯入匯出、雲端備份 |
+| [雲端備份的 Google Cloud 設定](guides/gcp-drive-backup-setup.md) | Drive API、OAuth 同意畫面、密鑰、Cloud Scheduler 的設定步驟與常見錯誤（已完成，留作重建環境用） |
 | [啟動速度](guides/startup-performance.md) | 登入快速路徑與載入策略 |
 | [搜尋排名維護（SEO）](guides/seo-maintenance.md) | `/learn/` 說明網站的結構與維護、部署後與上線後的檢查清單、可再做的內容 |
 
@@ -29,7 +30,7 @@
 
 ## specs — 規劃
 
-- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P17、P19 離線、P20 上架 Google Play、P25 付費功能、P26 CSV 導入、P27 PWA 小工具等）；P 編號總表見 [p-index.md](p-index.md)。
+- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P17、P19 離線、P20 上架 Google Play、P25 付費功能、P27 PWA 小工具、P28 CSV 與雲端備份等）；P 編號總表見 [p-index.md](p-index.md)。
 
 ## 整理規則
 

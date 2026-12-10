@@ -1,6 +1,7 @@
 # Google Cloud 主控台設定：雲端備份（Drive appDataFolder）
 
-> 對象：Quinn（非工程師也能照做）。專案 ID：`catsplit-app`。
+> **狀態（2026-12-10）：以下步驟都已完成並驗證**（Drive API、同意畫面正式版含 `drive.appdata`、密鑰 `GOOGLE_OAUTH_CLIENT_SECRET`、Cloud Scheduler、部署用服務帳號的 Scheduler 管理員角色）。本檔留作日後重建環境或換專案時的步驟。
+> 對象：維護者（非工程師也能照做）。專案 ID：`catsplit-app`。
 > 這些步驟只能用你的 Google 帳號在 <https://console.cloud.google.com/> 操作，Claude 做不到。
 > 標「未核對」的名稱是依官方文件推測，畫面若不同請以實際為準，並回報給 Claude。
 
@@ -34,7 +35,7 @@
 2. 「已授權的 JavaScript 來源」應有：
    `https://catkeeper.org`、`https://catsplit-app.firebaseapp.com`、`http://localhost:5173`。
 3. 授權碼流程（彈窗模式）的 redirect URI 預設為呼叫頁面的來源（官方：<https://developers.google.com/identity/oauth2/web/guides/use-code-model>）。
-   伺服器換 token 時的 redirect_uri 寫法（可能是 `postmessage`）**未核對**，實作時我會查證，你先不用填。
+   伺服器換 token 時的 redirect_uri 用 `postmessage`（官方文件未明載，實測連接成功）；若換了網域或用戶端，連接時出現 `redirect_uri_mismatch` 就回頭檢查這裡。
 4. 在用戶端頁面按「新增密鑰」取得 client secret（只會顯示一次，不要貼到聊天或存進程式碼）。
 
 ## 步驟 4：把 client secret 存進 Secret Manager（PowerShell）
@@ -53,8 +54,11 @@ firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_SECRET --project catsplit-app
 ## 步驟 6：另外建議（與雲端備份無關但互補）
 Firebase 主控台 → Firestore → 備份：設定每日排程（保留 7 天）與每週排程（保留 4～8 週）。
 
-## 完成後請回報
-告訴我：1) Drive API 已啟用 2) 同意畫面已是正式版且含 drive.appdata 3) 網域/來源已確認 4) secret 已設定 5) Scheduler API 已啟用。我再開始寫程式。
+## 補充：部署用服務帳號要有 Cloud Scheduler 權限
+部署排程函式（`driveBackupDaily`、`driveTxBackupWeekly`）時，GitHub Actions 用的服務帳號要有 `roles/cloudscheduler.admin`，否則部署會失敗；設定 secret 後函式的執行帳號也要能讀取（Secret Manager Secret Accessor）。
+```bash
+gcloud projects add-iam-policy-binding catsplit-app --member="serviceAccount:<服務帳號信箱>" --role="roles/cloudscheduler.admin"
+```
 
 ## 常見錯誤
 | 現象 | 原因 / 處理 |
@@ -65,6 +69,6 @@ Firebase 主控台 → Firestore → 備份：設定每日排程（保留 7 天�
 | 看到「Google 尚未驗證這個應用程式」 | 品牌未驗證或仍在測試；`drive.appdata` 非敏感，通常正式版後不會出現 |
 | `access_denied` | 測試狀態下使用者不在測試名單 |
 
-## Claude 能做 vs 只能你做
-- 只能你做：以上所有主控台操作、`firebase login`、設定 secret。
-- Claude 能做：程式、測試、文件、推到 main；不會要求你貼任何密鑰。
+## 分工
+- 只能由有 Google Cloud 權限的人做：以上所有主控台操作、`firebase login`、設定 secret。
+- 程式、測試、文件由 Claude 處理；任何人都不該把密鑰貼到聊天或存進程式碼。

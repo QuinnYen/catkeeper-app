@@ -1,6 +1,7 @@
 // 「設定 → 帳號」的雲端備份卡片（免費，預設折疊）：把帳本設定備份到使用者自己 Google 雲端硬碟的隱藏資料夾（appDataFolder）。
 // 區塊固定：標題、條列「帳本設定」、時間行與按鈕列一直在，只有時間行與按鈕依連線狀態更新，不因載入而整塊消失或重畫。
 // 卡片上只有兩行字（條列項目與時間）；帳目備份（每週，見 functions/driveBackup.js）刻意不在畫面上提及。
+// ★維護者內部資訊：帳目可由每週 CSV 備份還原，入口由 RestoreDialog.jsx 的 SHOW_TX_RESTORE 控制（預設關），步驟寫在該檔註解與 docs/guides/personal-ledger.md。
 // 連接 = Google 授權彈窗（只要求 drive.appdata）；之後每天自動備份；還原只把缺的設定補進所選帳本，不覆蓋（RestoreDialog）。
 import { useEffect, useState } from 'react'
 import PaidSection from '../../components/PaidSection'

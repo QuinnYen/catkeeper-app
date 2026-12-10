@@ -24,6 +24,7 @@
 | `mergeBackups/{id}` | 合併前的備份，30 天後清除 | 否 | 否 | 是 |
 | `linkCodes/{id}` | LINE 內一次性連結碼（只存雜湊），5 分鐘 | 否 | 否 | 是 |
 | `rateLimits/{key}` | 沒登入就能呼叫的端點（目前是 `guestLogin`）的頻率限制計數 | 否 | 否 | 是 |
+| `driveBackups/{uid}` | 雲端備份的憑證與狀態（Google Drive refresh token、`enabled`、`lastBackupAt`、`lastError`、`lastTxBackupAt`、`lastTxError`），見 `personal-ledger.md`「雲端備份」 | **否（連本人都不能）** | 否 | 是 |
 | `aiUsage/{id}` | 收據辨識（`parseReceipt`）的用量計數：`global` 全站、`u_{uid}` 個人 | 否 | 否 | 是 |
 | `plans/{uid}` | 使用者權限（admin、vip、paid、free），沒有文件就是 free；見[使用者權限](permissions.md) | **本人只能讀自己的** | 否 | 是 |
 | `inviteCodes/{碼}` | 邀請碼（兌換後升級權限），文件 id 是明碼；見[使用者權限](permissions.md) | 否 | 否 | 是 |
