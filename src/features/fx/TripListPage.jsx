@@ -9,9 +9,9 @@ import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
-import { liveTrips, tripHome } from './trips'
+import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS } from './trips'
 import { tripMode } from '../ledger/summary'
-import { readCurrentTripId, writeCurrentTripId } from './fxLocalPrefs'
+import { readCurrentTripId, writeCurrentTripId, readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 
 const card = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: 14, cursor: 'pointer' }
@@ -46,7 +46,9 @@ const TripListPage = () => {
   const { t } = useI18n()
   const navigate = useNavigate()
   const [sheet, setSheet] = useState(false)
-  const list = liveTrips(trips)
+  const [sort, setSort] = useState(() => normalizeTripSort(readTripSort(localStorage, uid)))
+  const list = sortTrips(liveTrips(trips), sort)
+  const pickSort = (v) => { setSort(v); writeTripSort(localStorage, uid, v) }
   const currentId = readCurrentTripId(localStorage, uid, ledger.id)
   const detail = (id) => navigate(ROUTES.fxTrip(id))
   // 設成目前旅程（null＝不選旅程，只換算）後回計算機
@@ -78,7 +80,17 @@ const TripListPage = () => {
         {tripsReady && list.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trips.empty')}</div>
         )}
-        {tripsReady && list.length > 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '8px 2px -4px' }}>{t('fx.trips.listLabel', { n: list.length })}</div>}
+        {tripsReady && list.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '8px 2px -4px' }}>
+            <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('fx.trips.listLabel', { n: list.length })}</span>
+            <label style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              {t('fx.trips.sort')}
+              <select value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')} style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 6px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }}>
+                {TRIP_SORTS.map((k) => <option key={k} value={k}>{t(`fx.trips.sort.${k}`)}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
         {list.map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
       </div>
       <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} action={{ label: 'fx.tab.addTrip', onClick: () => setSheet(true) }} end={{ Icon: Trash2, label: 'fx.tab.trash', onClick: () => navigate(ROUTES.fxTrash) }} />

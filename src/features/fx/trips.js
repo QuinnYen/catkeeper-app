@@ -54,5 +54,18 @@ const newestFirst = (a, b) => {
   return Number.isNaN(d) ? 0 : d
 }
 
+// 管理旅程頁的排序：newest 建立時間新到舊（預設）、oldest 舊到新、name 名稱（中文依筆畫／拼音由瀏覽器的 zh-Hant 規則排，同名再依建立時間新到舊）
+// 沒有依總花費排序：列表沒有讀每趟旅程的帳目，為了排序多讀全部帳目不划算
+export const TRIP_SORTS = ['newest', 'oldest', 'name']
+export const normalizeTripSort = (v) => (TRIP_SORTS.includes(v) ? v : 'newest')
+const collator = new Intl.Collator('zh-Hant-TW', { numeric: true, sensitivity: 'base' })
+export const sortTrips = (trips, sort) => {
+  const key = normalizeTripSort(sort)
+  const list = [...trips]
+  if (key === 'oldest') return list.sort((a, b) => -newestFirst(a, b))
+  if (key === 'name') return list.sort((a, b) => collator.compare(a.name ?? '', b.name ?? '') || newestFirst(a, b))
+  return list.sort(newestFirst)
+}
+
 // 列表用：垃圾桶中（有 deletedAt）的旅程不列出，新到舊
 export const liveTrips = (trips) => trips.filter((t) => !t.deletedAt).sort(newestFirst)

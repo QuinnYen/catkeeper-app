@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readCurrentTripId, writeCurrentTripId, readLocalCalc, writeLocalCalc } from './fxLocalPrefs.js'
+import { readCurrentTripId, writeCurrentTripId, readLocalCalc, writeLocalCalc, readTripSort, writeTripSort } from './fxLocalPrefs.js'
 
 const memory = () => {
   const m = new Map()
@@ -38,4 +38,14 @@ test('localStorage 不能用（無痕模式、容量滿）時不丟錯', () => {
   assert.doesNotThrow(() => writeCurrentTripId(broken, 'u1', 'l1', null))
   assert.deepEqual(readLocalCalc(broken, 'u1'), {})
   assert.doesNotThrow(() => writeLocalCalc(broken, 'u1', { pay: 'JPY' }))
+})
+
+test('旅程排序偏好：每個使用者一份，沒存回 null，儲存失敗不丟錯', () => {
+  const s = memory()
+  assert.equal(readTripSort(s, 'u1'), null)
+  writeTripSort(s, 'u1', 'name')
+  assert.equal(readTripSort(s, 'u1'), 'name')
+  assert.equal(readTripSort(s, 'u2'), null)
+  assert.equal(readTripSort(broken, 'u1'), null)
+  assert.doesNotThrow(() => writeTripSort(broken, 'u1', 'name'))
 })

@@ -19,6 +19,21 @@ export const writeCurrentTripId = (storage, uid, ledgerId, tripId) => {
   } catch { /* 存不了就不記 */ }
 }
 
+// 管理旅程頁的排序（每個使用者一份）；值由呼叫端用 trips.js 的 normalizeTripSort 檢查
+const sortKey = (uid) => `cs-fx-trip-sort:${uid}`
+export const readTripSort = (storage, uid) => {
+  try {
+    return storage.getItem(sortKey(uid)) || null
+  } catch {
+    return null
+  }
+}
+export const writeTripSort = (storage, uid, sort) => {
+  try {
+    storage.setItem(sortKey(uid), sort)
+  } catch { /* 存不了就不記 */ }
+}
+
 // { rows?, pay? }；壞掉的內容回 {}
 export const readLocalCalc = (storage, uid) => {
   try {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTripData, liveTrips, tripHome, selectableTrips, TRIP_NAME_MAX } from './trips.js'
+import { buildTripData, liveTrips, tripHome, selectableTrips, sortTrips, normalizeTripSort, TRIP_NAME_MAX } from './trips.js'
 
 test('buildTripData：名稱去空白、字數上限；預算選填，沒填就不放欄位', () => {
   assert.deepEqual(buildTripData({ name: '  大分溫泉 ', currency: 'JPY', homeCurrency: 'TWD' }), { ok: true, data: { name: '大分溫泉', currency: 'JPY', homeCurrency: 'TWD', statsMode: 'show', countInStats: false } })
@@ -66,4 +66,18 @@ test('selectableTrips：排除垃圾桶；目前的旅程不在清單時標 miss
   assert.equal(selectableTrips(trips, 'a').missingCurrent, false)
   assert.equal(selectableTrips(trips, 't').missingCurrent, true) // 在垃圾桶
   assert.equal(selectableTrips(trips, 'ghost').missingCurrent, true) // 找不到
+})
+
+test('sortTrips：新到舊（預設）、舊到新、名稱；沒有時間的新旅程排最前；不認得的排序用預設', () => {
+  const at = (ms) => ({ toMillis: () => ms })
+  const trips = [{ id: 'a', name: 'B 旅行', createdAt: at(2) }, { id: 'b', name: 'A 旅行', createdAt: at(1) }, { id: 'c', name: 'C 旅行', createdAt: at(3) }, { id: 'n', name: 'D 旅行', createdAt: null }]
+  const ids = (s) => sortTrips(trips, s).map((x) => x.id).join('')
+  assert.equal(ids('newest'), 'ncab')
+  assert.equal(ids('oldest'), 'bacn')
+  assert.equal(ids('name'), 'bacn')
+  assert.deepEqual(sortTrips(trips, 'name').slice(0, 3).map((x) => x.id), ['b', 'a', 'c'])
+  assert.equal(ids('bogus'), 'ncab')
+  assert.equal(normalizeTripSort('name'), 'name')
+  assert.equal(normalizeTripSort('x'), 'newest')
+  assert.equal(trips[0].id, 'a') // 不改動原陣列
 })
