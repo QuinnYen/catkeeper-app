@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Pencil, ArrowLeftRight, Plane, Trash2 } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import FeatureTabBar from '../../components/FeatureTabBar'
+import TripCsvPanel from './tripCsv/TripCsvPanel'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import TxBadge from '../ledger/TxBadge'
@@ -151,6 +152,7 @@ const TripDetailPage = () => {
             {g.items.map(renderRow)}
           </div>
         ))}
+        <TripCsvPanel tripId={trip.id} />
       </div>
 
       <FeatureTabBar

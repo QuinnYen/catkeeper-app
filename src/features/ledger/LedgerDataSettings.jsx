@@ -1,16 +1,14 @@
-// 設定頁「資料」分頁：匯出 CSV（整個帳本的全部帳目）、備份與還原（單一帳本的 JSON 檔，還原成新帳本）、重新計算帳戶餘額。
-// 一般瀏覽器直接下載；LINE 內建瀏覽器無法下載 blob，改由雲端函式存檔並回傳下載網址（見 utils/ledgerApi.js）。
+// 設定頁「資料」分頁：備份與還原（單一帳本的 JSON 檔，還原成新帳本）、重新計算帳戶餘額。
+// 匯出／匯入 CSV 已搬到匯率設定「基本」分頁最底下（fx/tripCsv，P28）。
+// 一般瀏覽器直接下載；LINE 內建瀏覽器無法下載 blob，改由雲端函式存檔並回傳下載網址（見 useDeliverFile.js）。
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getDocs, collection } from 'firebase/firestore'
 import { db } from '../../config/firebase'
-import { useApp } from '../../context/AppContext'
-import useCsvGate from '../../hooks/useCsvGate'
 import { useI18n } from '../../i18n/I18nProvider'
-import { uploadLedgerCsv, canExportViaFunction } from '../../utils/ledgerApi'
+import useDeliverFile from './useDeliverFile'
 import { useLedger } from './LedgerContext'
 import { transactionsPath } from './paths'
-import { buildLedgerCsv, ledgerCsvFileName } from './csvExport'
 import { buildBackup, parseBackup, backupFileName, LIMITS } from './backup'
 import { restoreBackup } from './backupData'
 import { repairBalances } from './data'
@@ -23,9 +21,8 @@ const hint = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, ma
 const button = (busy) => ({ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' })
 
 const LedgerDataSettings = () => {
-  const { uid, ledger, ledgers, accounts, categories, categoryDocs, recurringRules, trips, setActiveLedger, showToast } = useLedger()
-  const { liffInstance } = useApp()
-  const ensureCsvAllowed = useCsvGate()
+  const { uid, ledger, ledgers, accounts, categoryDocs, recurringRules, trips, setActiveLedger, showToast } = useLedger()
+  const deliver = useDeliverFile(ledger.id)
   const { t } = useI18n()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -38,28 +35,6 @@ const LedgerDataSettings = () => {
   // 畫面只載入單月帳目，匯出與備份要抓整個帳本
   const loadTransactions = async () => (await getDocs(collection(db, ...transactionsPath(uid, ledger.id)))).docs.map((d) => ({ id: d.id, ...d.data() }))
 
-  // 一般瀏覽器下載；LINE 內建瀏覽器請雲端函式存檔，複製 5 分鐘有效的下載連結
-  const deliver = async ({ content, filename, mime, format }) => {
-    if (liffInstance?.isInClient?.() && canExportViaFunction()) {
-      const url = await uploadLedgerCsv(ledger.id, content, filename, format)
-      try {
-        await navigator.clipboard.writeText(url)
-        alert(t('group.exportLinkCopied'))
-      } catch {
-        window.prompt(t('group.exportLinkManual'), url)
-      }
-      return
-    }
-    const blobUrl = URL.createObjectURL(new Blob([content], { type: mime }))
-    const a = document.createElement('a')
-    a.href = blobUrl
-    a.download = filename
-    document.body.appendChild(a) // 部分瀏覽器要掛在頁面上才認 download 檔名
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
-  }
-
   const run = async (fn) => {
     if (busy) return
     setBusy(true)
@@ -71,11 +46,6 @@ const LedgerDataSettings = () => {
     }
     setBusy(false)
   }
-
-  const exportCsv = () => ensureCsvAllowed() && run(async () => {
-    const csv = buildLedgerCsv({ ledger, accounts, categories, trips, transactions: await loadTransactions(), t })
-    await deliver({ content: csv, filename: ledgerCsvFileName(ledger), mime: 'text/csv;charset=utf-8;', format: 'csv' })
-  })
 
   const downloadBackup = () => run(async () => {
     const backup = buildBackup({ ledger, accounts, transactions: await loadTransactions(), categories: categoryDocs, recurring: recurringRules, trips })
@@ -138,12 +108,6 @@ const LedgerDataSettings = () => {
   const s = pending?.summary
   return (
     <>
-      <div style={card}>
-        <div style={heading}>{t('ledger.data.exportTitle')}</div>
-        <div style={hint}>{t('ledger.data.exportDesc', { name: ledger.name })}</div>
-        <button onClick={exportCsv} disabled={busy} style={button(busy)}>{busy ? t('common.processing') : t('ledger.data.export')}</button>
-      </div>
-
       <div style={card}>
         <div style={heading}>{t('ledger.accounts.repair')}</div>
         <div style={hint}>{t('ledger.accounts.repairHint')}</div>
