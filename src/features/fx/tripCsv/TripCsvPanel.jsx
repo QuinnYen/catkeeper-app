@@ -8,6 +8,7 @@ import { getDocs, collection } from 'firebase/firestore'
 import { db } from '../../../config/firebase'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
 import useCsvGate from '../../../hooks/useCsvGate'
+import useCsvAccessStatus from '../../../hooks/useCsvAccessStatus'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { useLedger } from '../../ledger/LedgerContext'
 import { transactionsPath } from '../../ledger/paths'
@@ -43,6 +44,7 @@ const TripCsvPanel = ({ tripId = null }) => {
   const { uid, ledger, accounts, categories, categoryDocs, catName, trips, tripsReady, showToast } = useLedger()
   const { t } = useI18n()
   const ensureCsvAllowed = useCsvGate()
+  const accessStatus = useCsvAccessStatus()
   const deliver = useDeliverFile(ledger.id)
   const fileInput = useRef(null)
   const [busy, setBusy] = useState(false)
@@ -157,7 +159,7 @@ const TripCsvPanel = ({ tripId = null }) => {
   }
 
   return (
-    <PaidSection title={t('tripCsv.title')}>
+    <PaidSection title={t('tripCsv.title')} status={accessStatus}>
       <div style={hint}>{t(tripId ? 'tripCsv.descTrip' : 'tripCsv.desc')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={exportCsv} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{busy && !parsed ? t('common.processing') : t('tripCsv.export')}</button>

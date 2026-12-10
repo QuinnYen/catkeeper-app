@@ -1490,6 +1490,7 @@ export default {
   'fx.settings.cardFeeHint': '「刷卡」鈕在其他捷徑加總後的金額上加這個百分比。',
   'fx.settings.reset': '還原預設值',
   'paid.badge': '付費',
+  'paid.unlocked': '已解鎖',
   'tripCsv.title': '匯入/匯出 CSV',
   'tripCsv.desc': '匯出整個帳本的支出與收入（含旅程、帳戶與雙幣別金額）；匯入之前匯出的檔案，空帳號也能依檔案重建旅程與帳戶。',
   'tripCsv.descTrip': '只匯出這趟旅程的支出與收入；匯入的帳目一律歸入這趟旅程。',

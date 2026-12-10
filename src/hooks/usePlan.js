@@ -7,19 +7,23 @@ import { db } from '../config/firebase'
 // enabled 為 false（沒登入或是訪客）時不訂閱
 const ROLES = ['admin', 'vip', 'paid', 'free']
 
-const usePlan = (uid, enabled = true) => {
-  const [role, setRole] = useState('free')
+// { role, ready }：ready 是第一次回應（成功或失敗）之後才 true；不訂閱時（訪客、沒登入）直接是 true。給要區分「載入中」與「免費」的畫面用
+export const usePlanState = (uid, enabled = true) => {
+  const [state, setState] = useState({ role: 'free', loadedFor: null })
   useEffect(() => {
     if (!uid || !enabled) return
     return onSnapshot(doc(db, 'plans', uid), (snap) => {
       const r = snap.exists() ? snap.data().role : null
-      setRole(ROLES.includes(r) ? r : 'free')
+      setState({ role: ROLES.includes(r) ? r : 'free', loadedFor: uid })
     }, (err) => {
       console.error('Failed to load plan', err)
-      setRole('free')
+      setState({ role: 'free', loadedFor: uid })
     })
   }, [uid, enabled])
-  return role
+  const subscribed = !!uid && enabled
+  return { role: subscribed ? state.role : 'free', ready: !subscribed || state.loadedFor === uid }
 }
+
+const usePlan = (uid, enabled = true) => usePlanState(uid, enabled).role
 
 export default usePlan
