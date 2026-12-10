@@ -13,7 +13,7 @@ const accounts = [
 const map = { 'Cube 卡': 'a1', '熊本熊 卡': 'a2' }
 const plan = (text, extra = {}) => {
   const { hash, records } = parseImportCsv(text)
-  return buildImportPlan({ records, hash, tripId: 't1', accountMap: map, accounts, baseCurrency: 'TWD', ...extra })
+  return buildImportPlan({ records, hash, tripId: 't1', tripCurrency: 'JPY', homeCurrency: 'TWD', accountMap: map, accounts, baseCurrency: 'TWD', ...extra })
 }
 
 test('parseCsv：BOM、CRLF、引號內的逗號與換行', () => {
@@ -26,24 +26,50 @@ test('hashText：同內容同結果，8 碼', () => {
   assert.match(hashText('x'), /^[0-9a-f]{8}$/)
 })
 
-test('原始輸入判斷：NT$ 帶小數是日圓輸入，¥ 帶小數是台幣輸入，兩欄都整數視為台幣', () => {
-  const { records, errors } = parseImportCsv(csv(
-    '2026-11-01,8104.0578,39249,熊本熊 卡,交通,,租車',
-    '2026-11-02,14327,69387.51,Cube 卡,住宿,,博多 二人飯店',
-    '2026-11-05,102,494,熊本熊 卡,購物,,',
-  ))
+test('欄位解析：表頭的幣別符號可以不同，金額與備註照原值', () => {
+  const { records, errors } = parseImportCsv('日期,母國(NT$),旅行的國家(₩),帳冊,標籤,描述,註解\n2026-11-01,8104.0578,39249,熊本熊 卡,交通,,租車\n2026-11-05,102,494,熊本熊 卡,購物,,')
   assert.deepEqual(errors, [])
-  assert.deepEqual(records.map((r) => [r.origin, r.twd, r.jpy]), [['jpy', 8104, 39249], ['twd', 14327, 69388], ['twd', 102, 494]])
-  assert.equal(records[0].note, '租車')
-  assert.equal(records[2].note, '')
+  assert.deepEqual(records.map((r) => [r.home, r.trip, r.note]), [[8104.0578, 39249, '租車'], [102, 494, '']])
 })
 
-test('兩欄都有小數、日期錯誤、金額缺漏、缺欄位都列為錯誤', () => {
-  const { records, errors } = parseImportCsv(csv('2026-11-01,10.5,20.5,Cube 卡,食物,,', '2026/11/01,10,20,Cube 卡,食物,,', '2026-11-01,,20,Cube 卡,食物,,'))
+test('原始輸入判斷：只有母國金額有多餘小數 → 旅行地金額為準；其餘 → 母國金額為準', () => {
+  const d = (line) => plan(csv(line)).items[0].data
+  const a = d('2026-11-01,8104.0578,39249,熊本熊 卡,交通,,租車')
+  assert.deepEqual([a.amount, a.baseAmount], [39249, 8104])
+  const b = d('2026-11-02,14327,69387.51,Cube 卡,住宿,,')
+  assert.deepEqual([b.amount, b.baseAmount], [69388, 14327])
+  const c = d('2026-11-05,102,494,熊本熊 卡,購物,,')
+  assert.deepEqual([c.amount, c.baseAmount], [494, 102])
+})
+
+test('兩欄都有小數不再是錯誤：以母國金額為準，兩邊各自四捨五入', () => {
+  const { items, errors } = plan(csv('2026-11-01,10.5,20.5,Cube 卡,食物,,'))
+  assert.deepEqual(errors, [])
+  assert.equal(items[0].data.baseAmount, 11)
+  assert.equal(items[0].data.amount, 21)
+})
+
+test('日期錯誤、金額缺漏、缺欄位都列為錯誤', () => {
+  const { records, errors } = parseImportCsv(csv('2026/11/01,10,20,Cube 卡,食物,,', '2026-11-01,,20,Cube 卡,食物,,'))
   assert.equal(records.length, 0)
-  assert.deepEqual(errors.map((e) => e.reason), ['ambiguous', 'date', 'amount'])
+  assert.deepEqual(errors.map((e) => e.reason), ['date', 'amount'])
   assert.equal(parseImportCsv('a,b\n1,2').errors[0].reason, 'header')
   assert.equal(parseImportCsv('').errors[0].reason, 'empty')
+})
+
+test('新旅程：旅行地貨幣不是日圓（美元，有小數）也能轉換，金額依幣別小數位數', () => {
+  const usd = [{ id: 'a1', name: 'Cube 卡', currency: 'TWD' }]
+  const { records, hash } = parseImportCsv(csv('2026-12-01,324,10.12,Cube 卡,食物,,'))
+  const { items, errors } = buildImportPlan({ records, hash, tripId: 't2', tripCurrency: 'USD', homeCurrency: 'TWD', accountMap: map, accounts: usd, baseCurrency: 'TWD' })
+  assert.deepEqual(errors, [])
+  const d = items[0].data
+  assert.deepEqual([d.currency, d.amount, d.baseAmount, d.accountAmount, d.tripId], ['USD', 10.12, 324, 324, 't2'])
+})
+
+test('旅程母國貨幣與統計幣別不同、旅行地等於母國貨幣、沒有旅程都擋下來', () => {
+  assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { homeCurrency: 'USD' }).errors[0].reason, 'base')
+  assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { tripCurrency: 'TWD' }).errors[0].reason, 'sameCurrency')
+  assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { tripId: '' }).errors[0].reason, 'trip')
 })
 
 test('台幣帳戶：日圓金額、台幣扣款與統計金額和 CSV 完全一致', () => {
@@ -77,13 +103,10 @@ test('日圓帳戶：不帶 accountAmount；其他幣別的帳戶是錯誤', () 
   assert.deepEqual(bad.errors.map((e) => e.reason), ['accountCurrency'])
 })
 
-test('標籤、帳戶對不上、帳本類別不存在、統計幣別不是 TWD、沒有旅程都擋下來', () => {
+test('標籤、帳戶對不上、帳本類別不存在都擋下來', () => {
   const t = csv('2026-11-01,100,484,Cube 卡,醫療,,', '2026-11-01,100,484,黑狗 卡,食物,,', '2026-11-01,100,484,Cube 卡,食物,,')
   assert.deepEqual(plan(t).errors.map((e) => e.reason), ['category', 'account'])
   assert.deepEqual(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { expenseKeys: ['transport'] }).errors.map((e) => e.reason), ['category'])
-  assert.equal(plan(csv('2026-11-01,100,484,Cube 卡,食物,,'), { baseCurrency: 'USD' }).errors[0].reason, 'base')
-  const { records, hash } = parseImportCsv(csv('2026-11-01,100,484,Cube 卡,食物,,'))
-  assert.equal(buildImportPlan({ records, hash, tripId: '', accountMap: map, accounts, baseCurrency: 'TWD' }).errors[0].reason, 'trip')
 })
 
 test('同日同金額的列 id 不同，不會被當成重複；已存在的 id 標記略過', () => {

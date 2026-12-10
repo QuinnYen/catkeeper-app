@@ -33,6 +33,6 @@
 
 - 入口：隱藏網址 `/fx/import-csv`（`FxShell.jsx` 一條 lazy 路由，沒有選單入口）；程式全在 `src/features/ledger/oneoff-import/`：`convert.js`（純函式轉換器）、`convert.test.js`、`write.js`（Firestore 寫入）、`OneoffImportPage.jsx`（畫面）。另外 `scripts/check-cjk.mjs` 對這個資料夾有一個例外（畫面文字直接寫中文）。
 - 來源格式：`日期, 母國(NT$), 旅行的國家(¥), 帳冊, 標籤, 描述, 註解`。標籤 → 標準支出類別（交通 transport、住宿 lodging、食物 food、購物 shopping、娛樂 entertainment）；備註 = 描述＋註解；帳冊對應到帳本帳戶（畫面下拉，預設依名稱比對，找不到則「新建台幣信用卡帳戶」，確認時才建立）。
-- 金額：只有 NT$ 帶小數 → 原始輸入是日圓（¥ 為準）；其餘 → 原始輸入是台幣（NT$ 為準，¥ 四捨五入）。帳目幣別記 JPY，每列各自的匯率 = NT$ ÷ ¥，所以統計與扣款的 NT$ 與 CSV 一致；日圓帳戶不帶 `accountAmount`；其他幣別的帳戶不支援。帳本統計幣別必須是 TWD。
+- 金額與幣別（2026-12-10 修正為通用）：幣別取自所選旅程——旅行地貨幣 = 旅程 `currency`，母國貨幣 = 旅程母國貨幣（必須等於帳本統計幣別），表頭的符號（`母國(NT$)`、`旅行的國家(¥)`）只比對前綴。原始輸入判斷：只有母國金額帶多餘小數（旅行地金額是該幣別的合法金額）→ 原始輸入是旅行地貨幣；其餘（含兩欄都有小數、兩欄都整數）→ 原始輸入是母國貨幣，旅行地金額依幣別小數位數四捨五入。兩欄都有小數**不再是錯誤**。帳目記旅行地貨幣，每列各自的匯率 = 母國金額 ÷ 旅行地金額，所以統計與扣款的母國金額與 CSV 一致；帳戶幣別 = 母國貨幣時帶 `accountAmount`，= 旅行地貨幣時不帶，其他幣別的帳戶不支援。
 - 寫入：id = `imp_{檔案雜湊 8 碼}_{列號}`；每 150 筆一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並以 `increment` 更新餘額，重複執行不會重複入帳。旅程要選旅行地貨幣為 JPY 的。有任何無法對應的列時不能寫入。
 - 導完後：刪除 `oneoff-import/` 資料夾、`FxShell.jsx` 的 lazy import 與 `import-csv` 路由、`check-cjk.mjs` 的例外，更新本文件與 `docs/specs/README.md`、`docs/p-index.md`。

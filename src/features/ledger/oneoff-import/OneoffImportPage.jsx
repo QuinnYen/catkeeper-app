@@ -6,8 +6,9 @@ import UserHeader from '../../../components/UserHeader'
 import HomeButton from '../../../components/HomeButton'
 import { useLedger } from '../LedgerContext'
 import { createAccount } from '../data.js'
-import { liveTrips } from '../../fx/trips'
-import { parseImportCsv, buildImportPlan, summarizePlan, TAG_TO_CATEGORY, HOME_CURRENCY, TRIP_CURRENCY } from './convert.js'
+import { liveTrips, tripHome } from '../../fx/trips'
+import { getCurrency } from '../../../config/currencies'
+import { parseImportCsv, buildImportPlan, summarizePlan, TAG_TO_CATEGORY } from './convert.js'
 import { fetchExistingIds, writeImport } from './write.js'
 import { ROUTES } from '../../../routes'
 
@@ -15,8 +16,8 @@ const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px sol
 const select = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const btn = (disabled) => ({ padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const NEW = '__new__'
-const REASONS = { date: '日期格式錯誤', amount: '金額缺漏或不是正數', ambiguous: '兩欄金額都有小數，無法判斷原始輸入', category: '標籤沒有對應的類別', account: '帳冊沒有對應的帳戶', accountCurrency: '帳戶幣別不是台幣或日圓', base: '帳本統計幣別不是 TWD', trip: '尚未選旅程', header: '缺少欄位', empty: '檔案是空的', amountRule: '金額不合法' }
-const money = (n, c) => `${c === 'JPY' ? '¥' : 'NT$'} ${Math.round(n).toLocaleString('en-US')}`
+const REASONS = { date: '日期格式錯誤', amount: '金額缺漏或不是正數', sameCurrency: '旅行地貨幣與母國貨幣相同', category: '標籤沒有對應的類別', account: '帳冊沒有對應的帳戶', accountCurrency: '帳戶幣別不是旅程的母國貨幣或旅行地貨幣', base: '旅程的母國貨幣與帳本統計幣別不同', trip: '尚未選旅程', header: '缺少欄位', empty: '檔案是空的', amountRule: '金額不合法' }
+const money = (n, c) => `${c} ${n.toLocaleString('en-US', { minimumFractionDigits: getCurrency(c).decimals, maximumFractionDigits: getCurrency(c).decimals })}`
 
 const OneoffImportPage = () => {
   const { uid, ledger, accounts, trips, tripsReady, categories, showToast } = useLedger()
@@ -35,6 +36,8 @@ const OneoffImportPage = () => {
   const cards = useMemo(() => [...new Set((parsed?.records ?? []).map((r) => r.card))], [parsed])
   const expenseKeys = useMemo(() => categories.expense.map((c) => c.key), [categories])
   const trip = tripList.find((x) => x.id === tripId)
+  const homeCur = trip ? tripHome(trip, ledger.baseCurrency) : ledger.baseCurrency
+  const tripCur = trip?.currency
 
   const pickFile = async (e) => {
     const file = e.target.files?.[0]
@@ -50,25 +53,24 @@ const OneoffImportPage = () => {
   }
 
   // 預覽：「新建」的帳戶先用虛擬的台幣帳戶代入（確認時才真正建立）
-  const virtual = useMemo(() => cards.filter((c) => mapping[c] === NEW).map((c) => ({ id: `${NEW}:${c}`, name: c, currency: HOME_CURRENCY, kind: 'normal' })), [cards, mapping])
+  const virtual = useMemo(() => cards.filter((c) => mapping[c] === NEW).map((c) => ({ id: `${NEW}:${c}`, name: c, currency: homeCur, kind: 'normal' })), [cards, mapping, homeCur])
   const plan = useMemo(() => {
     if (!parsed) return null
     const map = Object.fromEntries(cards.map((c) => [c, mapping[c] === NEW ? `${NEW}:${c}` : mapping[c]]))
-    return buildImportPlan({ records: parsed.records, hash: parsed.hash, tripId, accountMap: map, accounts: [...accounts, ...virtual], baseCurrency: ledger.baseCurrency, expenseKeys, existingIds: existing })
-  }, [parsed, cards, mapping, tripId, accounts, virtual, ledger.baseCurrency, expenseKeys, existing])
+    return buildImportPlan({ records: parsed.records, hash: parsed.hash, tripId, accountMap: map, accounts: [...accounts, ...virtual], baseCurrency: ledger.baseCurrency, homeCurrency: homeCur, tripCurrency: tripCur, expenseKeys, existingIds: existing })
+  }, [parsed, cards, mapping, tripId, accounts, virtual, ledger.baseCurrency, homeCur, tripCur, expenseKeys, existing])
   const summary = plan ? summarizePlan(plan.items) : null
   const problems = [...(parsed?.errors ?? []), ...(plan?.errors ?? [])]
-  const tripOk = !trip || (trip.currency === TRIP_CURRENCY)
-  const canRun = !!plan && !busy && problems.length === 0 && summary.fresh > 0 && !!trip && tripOk && !result
+  const canRun = !!plan && !busy && problems.length === 0 && summary.fresh > 0 && !!trip && !result
 
   const run = async () => {
     setBusy(true)
     try {
       const ids = { ...mapping }
       for (const c of cards) {
-        if (ids[c] === NEW) ids[c] = await createAccount(uid, ledger.id, { name: c, type: 'credit', currency: HOME_CURRENCY, initialBalance: 0 })
+        if (ids[c] === NEW) ids[c] = await createAccount(uid, ledger.id, { name: c, type: 'credit', currency: homeCur, initialBalance: 0 })
       }
-      const real = buildImportPlan({ records: parsed.records, hash: parsed.hash, tripId, accountMap: ids, accounts: [...accounts, ...virtual.map((v) => ({ ...v, id: ids[v.name] }))], baseCurrency: ledger.baseCurrency, expenseKeys, existingIds: new Set() })
+      const real = buildImportPlan({ records: parsed.records, hash: parsed.hash, tripId, accountMap: ids, accounts: [...accounts, ...virtual.map((v) => ({ ...v, id: ids[v.name] }))], baseCurrency: ledger.baseCurrency, homeCurrency: homeCur, tripCurrency: tripCur, expenseKeys, existingIds: new Set() })
       if (real.errors.length > 0) throw new Error('plan changed')
       const r = await writeImport(uid, ledger.id, real.items, (d, n) => setProgress(`${d} / ${n}`))
       setResult(r)
@@ -97,12 +99,12 @@ const OneoffImportPage = () => {
         {parsed && (
           <>
             <div style={card}>
-              <div style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>匯入到哪一趟旅程（旅行地貨幣需為 {TRIP_CURRENCY}）</div>
+              <div style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>匯入到哪一趟旅程（CSV 的母國欄 = 旅程母國貨幣，旅行的國家欄 = 旅行地貨幣）</div>
               <select value={tripId} onChange={(e) => setTripId(e.target.value)} style={select} aria-label="旅程" disabled={!tripsReady}>
                 <option value="">請選擇旅程</option>
                 {tripList.map((x) => <option key={x.id} value={x.id}>{x.name}（{x.currency}）</option>)}
               </select>
-              {!tripOk && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>這趟旅程的旅行地貨幣是 {trip.currency}，不是 {TRIP_CURRENCY}。</div>}
+              {trip && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{trip.currency} → {homeCur}</div>}
             </div>
 
             <div style={card}>
@@ -111,7 +113,7 @@ const OneoffImportPage = () => {
                 <label key={c} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)' }}>
                   <span style={{ width: 90, flexShrink: 0 }}>{c}</span>
                   <select value={mapping[c] ?? NEW} onChange={(e) => setMapping({ ...mapping, [c]: e.target.value })} style={select} aria-label={`帳冊 ${c}`}>
-                    <option value={NEW}>新建台幣信用卡帳戶「{c}」</option>
+                    <option value={NEW}>新建 {homeCur} 信用卡帳戶「{c}」</option>
                     {usable.map((a) => <option key={a.id} value={a.id}>{a.name}（{a.currency}）</option>)}
                   </select>
                 </label>
@@ -131,18 +133,18 @@ const OneoffImportPage = () => {
                 <div style={{ fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.7 }}>
                   將新增 <b>{summary.fresh}</b> 筆，已存在略過 {summary.skipped} 筆<br />
                   日期 {summary.from} ～ {summary.to}<br />
-                  合計 {money(summary.jpy, 'JPY')} ／ {money(summary.twd, 'TWD')}（以 NT$ 計入統計幣別）
+                  合計 {money(summary.jpy, tripCur)} ／ {money(summary.twd, homeCur)}（母國金額計入統計幣別）
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--cs-text-sub)', lineHeight: 1.7 }}>
                   {cards.map((c) => {
                     const id = mapping[c] === NEW ? `${NEW}:${c}` : mapping[c]
                     const s = summary.byAccount[id]
                     const label = mapping[c] === NEW ? `${c}（新建）` : (accounts.find((a) => a.id === id)?.name ?? c)
-                    return <div key={c}>{label}：{s?.count ?? 0} 筆 {s ? money(s.base, 'TWD') : ''}</div>
+                    return <div key={c}>{label}：{s?.count ?? 0} 筆 {s ? money(s.base, homeCur) : ''}</div>
                   })}
-                  {Object.keys(TAG_TO_CATEGORY).map((tag) => { const s = summary.byCategory[TAG_TO_CATEGORY[tag]]; return s ? <div key={tag}>{tag}：{s.count} 筆 {money(s.base, 'TWD')}</div> : null })}
+                  {Object.keys(TAG_TO_CATEGORY).map((tag) => { const s = summary.byCategory[TAG_TO_CATEGORY[tag]]; return s ? <div key={tag}>{tag}：{s.count} 筆 {money(s.base, homeCur)}</div> : null })}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>前 5 筆：{plan.items.slice(0, 5).map((x) => `${x.data.date} ${x.data.note || x.data.category} ${money(x.data.amount, 'JPY')}`).join('；')}</div>
+                <div style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>前 5 筆：{plan.items.slice(0, 5).map((x) => `${x.data.date} ${x.data.note || x.data.category} ${money(x.data.amount, tripCur)}`).join('；')}</div>
                 <button onClick={run} disabled={!canRun} style={btn(!canRun)}>{busy ? `寫入中 ${progress}` : `確認匯入 ${summary.fresh} 筆`}</button>
               </div>
             )}

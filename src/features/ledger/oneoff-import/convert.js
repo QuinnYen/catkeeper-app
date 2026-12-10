@@ -1,13 +1,15 @@
 // P26 一次性 CSV 匯入的轉換器（純函式）：CSV 文字 → 旅程帳目。用完整個資料夾連同入口一起刪除。
 // 來源格式：日期, 母國(NT$), 旅行的國家(¥), 帳冊, 標籤, 描述, 註解。
 import { buildTransactionData } from '../entryDraft.js'
+import { roundToCurrency } from '../../../config/currencies.js'
 
-export const HOME_CURRENCY = 'TWD'
-export const TRIP_CURRENCY = 'JPY'
 // CSV 標籤 → 本專案的標準支出類別 key
 export const TAG_TO_CATEGORY = { 交通: 'transport', 住宿: 'lodging', 食物: 'food', 購物: 'shopping', 娛樂: 'entertainment' }
 
-const HEADERS = ['日期', '母國(NT$)', '旅行的國家(¥)', '帳冊', '標籤', '描述', '註解']
+// 金額欄的表頭帶貨幣符號（例如「母國(NT$)」「旅行的國家(¥)」），符號依旅程而變，所以只比對前綴
+const HOME_PREFIX = '母國('
+const TRIP_PREFIX = '旅行的國家('
+const HEADERS = ['日期', '帳冊', '標籤', '描述', '註解']
 
 // 簡單 CSV 解析：支援 BOM、雙引號、引號內的逗號與換行、CRLF
 export const parseCsv = (text) => {
@@ -43,7 +45,6 @@ export const hashText = (text) => {
   return h.toString(16).padStart(8, '0')
 }
 
-const isInt = (n) => Math.abs(n - Math.round(n)) < 1e-9
 const parseNum = (s) => {
   const t = String(s ?? '').trim()
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null
@@ -51,63 +52,70 @@ const parseNum = (s) => {
 
 /**
  * CSV 文字 → 紀錄。回傳 { hash, records, errors }
- * record：{ rowNo（資料列序號，從 1 起）, date, twd, jpy, origin: 'twd' | 'jpy', card, tag, note }
- * 原始輸入判斷：只有 NT$ 帶小數 → 原始輸入是日圓（¥ 為準，NT$ 四捨五入）；
- * 其餘 → 原始輸入是台幣（NT$ 為準，¥ 四捨五入）。兩欄都有小數無法判斷，列為錯誤。
+ * record：{ rowNo（資料列序號，從 1 起）, date, home（母國金額）, trip（旅行地金額）, card, tag, note }
+ * 兩個金額維持原值；哪一欄是原始輸入、怎麼取整，要知道幣別的小數位數，留到 buildImportPlan 判斷。
  */
 export const parseImportCsv = (text) => {
   const table = parseCsv(text)
-  const errors = []
-  if (table.length === 0) return { hash: hashText(text), records: [], errors: [{ rowNo: 0, reason: 'empty' }] }
+  const hash = hashText(text)
+  if (table.length === 0) return { hash, records: [], errors: [{ rowNo: 0, reason: 'empty' }] }
   const head = table[0].map((h) => h.trim())
   const idx = Object.fromEntries(HEADERS.map((h) => [h, head.indexOf(h)]))
-  const missing = HEADERS.filter((h) => h !== '描述' && idx[h] < 0)
-  if (missing.length > 0) return { hash: hashText(text), records: [], errors: [{ rowNo: 0, reason: 'header', detail: missing.join('、') }] }
+  idx.home = head.findIndex((h) => h.startsWith(HOME_PREFIX))
+  idx.trip = head.findIndex((h) => h.startsWith(TRIP_PREFIX))
+  const missing = [...HEADERS.filter((h) => h !== '描述' && idx[h] < 0), idx.home < 0 && '母國(幣別)', idx.trip < 0 && '旅行的國家(幣別)'].filter(Boolean)
+  if (missing.length > 0) return { hash, records: [], errors: [{ rowNo: 0, reason: 'header', detail: missing.join('、') }] }
   const records = []
+  const errors = []
   table.slice(1).forEach((cells, i) => {
     const rowNo = i + 1
-    const get = (h) => (idx[h] >= 0 ? (cells[idx[h]] ?? '').trim() : '')
-    const twd = parseNum(get('母國(NT$)'))
-    const jpy = parseNum(get('旅行的國家(¥)'))
+    const get = (k) => (idx[k] >= 0 ? (cells[idx[k]] ?? '').trim() : '')
+    const home = parseNum(get('home'))
+    const trip = parseNum(get('trip'))
     if (!/^\d{4}-\d{2}-\d{2}$/.test(get('日期'))) return errors.push({ rowNo, reason: 'date' })
-    if (!(twd > 0) || !(jpy > 0)) return errors.push({ rowNo, reason: 'amount' })
-    if (!isInt(twd) && !isInt(jpy)) return errors.push({ rowNo, reason: 'ambiguous' })
-    const origin = !isInt(twd) && isInt(jpy) ? 'jpy' : 'twd'
-    records.push({
-      rowNo, date: get('日期'),
-      twd: origin === 'twd' ? twd : Math.round(twd),
-      jpy: origin === 'jpy' ? jpy : Math.round(jpy),
-      origin, card: get('帳冊'), tag: get('標籤'), note: [get('描述'), get('註解')].filter(Boolean).join(' '),
-    })
+    if (!(home > 0) || !(trip > 0)) return errors.push({ rowNo, reason: 'amount' })
+    records.push({ rowNo, date: get('日期'), home, trip, card: get('帳冊'), tag: get('標籤'), note: [get('描述'), get('註解')].filter(Boolean).join(' ') })
   })
-  return { hash: hashText(text), records, errors }
+  return { hash, records, errors }
 }
+
+// 這個金額在該幣別本身就是合法的（沒有多出來的小數），代表它可能是原始輸入
+const exact = (v, cur) => Math.abs(roundToCurrency(v, cur) - v) < 1e-9
 
 export const importTxId = (hash, rowNo) => `imp_${hash}_${String(rowNo).padStart(3, '0')}`
 
 /**
  * 紀錄 → 帳目計畫。
- * accountMap：{ [CSV 帳冊名稱]: accountId }；accounts：帳本帳戶；baseCurrency：帳本統計幣別（必須是 TWD）；
- * expenseKeys：帳本現有的支出類別 key（沒給就不檢查）；existingIds：已存在的帳目 id（略過，不重複寫）；tripId：目標旅程。
+ * accountMap：{ [CSV 帳冊名稱]: accountId }；accounts：帳本帳戶；baseCurrency：帳本統計幣別（必須等於 CSV 的母國幣別 homeCurrency）；
+ * tripCurrency：旅程的旅行地貨幣（任何幣別，不等於母國幣別）；expenseKeys：帳本現有的支出類別 key（沒給就不檢查）；
+ * existingIds：已存在的帳目 id（略過，不重複寫）；tripId：目標旅程。
+ * 原始輸入判斷：只有母國金額帶多餘小數（旅行地金額是該幣別的合法金額）→ 原始輸入是旅行地貨幣，母國金額四捨五入；
+ * 其餘（包含兩欄都有多餘小數、兩欄都合法）→ 原始輸入是母國貨幣，旅行地金額四捨五入。兩欄都有小數時兩邊本來就各自四捨五入過，誰為準差不到一個單位。
  * 回傳 { items: [{ id, rowNo, record, data, skip }], errors: [{ rowNo, reason }] }
- * data 是 buildTransactionData 的結果（不含 createdAt）。台幣與日圓帳戶都支援，其他幣別的帳戶視為錯誤。
+ * data 是 buildTransactionData 的結果（不含 createdAt）。帳戶幣別限母國或旅行地貨幣，其他視為錯誤。
  */
-export const buildImportPlan = ({ records, hash, tripId, accountMap, accounts, baseCurrency, expenseKeys, existingIds = new Set() }) => {
+export const buildImportPlan = ({ records, hash, tripId, tripCurrency, homeCurrency, accountMap, accounts, baseCurrency, expenseKeys, existingIds = new Set() }) => {
   const items = []
   const errors = []
-  if (baseCurrency !== HOME_CURRENCY) return { items, errors: [{ rowNo: 0, reason: 'base' }] }
-  if (!tripId) return { items, errors: [{ rowNo: 0, reason: 'trip' }] }
+  const home = homeCurrency ?? baseCurrency
+  if (!tripId || !tripCurrency) return { items, errors: [{ rowNo: 0, reason: 'trip' }] }
+  if (home !== baseCurrency) return { items, errors: [{ rowNo: 0, reason: 'base', detail: `${home} ≠ ${baseCurrency}` }] }
+  if (tripCurrency === home) return { items, errors: [{ rowNo: 0, reason: 'sameCurrency' }] }
   for (const r of records) {
     const category = TAG_TO_CATEGORY[r.tag]
     if (!category || (expenseKeys && !expenseKeys.includes(category))) { errors.push({ rowNo: r.rowNo, reason: 'category', detail: r.tag }); continue }
     const account = accounts.find((a) => a.id === accountMap[r.card] && a.kind !== 'group')
     if (!account) { errors.push({ rowNo: r.rowNo, reason: 'account', detail: r.card }); continue }
-    if (account.currency !== HOME_CURRENCY && account.currency !== TRIP_CURRENCY) { errors.push({ rowNo: r.rowNo, reason: 'accountCurrency', detail: r.card }); continue }
+    if (account.currency !== home && account.currency !== tripCurrency) { errors.push({ rowNo: r.rowNo, reason: 'accountCurrency', detail: r.card }); continue }
+    const tripOrigin = !exact(r.home, home) && exact(r.trip, tripCurrency)
+    const amount = tripOrigin ? r.trip : roundToCurrency(r.trip, tripCurrency)
+    const homeAmt = roundToCurrency(r.home, home)
+    if (!(amount > 0) || !(homeAmt > 0)) { errors.push({ rowNo: r.rowNo, reason: 'amount' }); continue }
     const built = buildTransactionData({
       draft: {
-        kind: 'expense', amount: r.jpy, currency: TRIP_CURRENCY, date: r.date, note: r.note, accountId: account.id, category, tripId,
-        baseRate: r.twd / r.jpy, // 每列各自的匯率，換算後的 NT$ 與 CSV 一致
-        ...(account.currency === HOME_CURRENCY && { accountAmount: r.twd }),
+        kind: 'expense', amount, currency: tripCurrency, date: r.date, note: r.note, accountId: account.id, category, tripId,
+        baseRate: homeAmt / amount, // 每列各自的匯率，換算後的母國金額與 CSV 一致
+        ...(account.currency === home && { accountAmount: homeAmt }),
       },
       accounts, ledgerBaseCurrency: baseCurrency,
     })
