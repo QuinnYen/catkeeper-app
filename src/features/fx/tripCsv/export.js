@@ -9,11 +9,14 @@ import { tripHome } from '../trips.js'
 const BOM = String.fromCharCode(0xFEFF)
 const createdMs = (tx) => tx.createdAt?.toMillis?.() ?? 0
 
-export const EXPORT_HEADERS = [
-  'id', 'date', 'type', 'category', 'categoryName', 'title', 'note', 'account', 'accountCurrency',
-  'amount', 'currency', 'exchangeRate', 'baseAmount', 'baseCurrency', 'accountAmount', 'accountRate',
-  'tripId', 'trip', 'tripCurrency', 'tripHomeCurrency',
+// 欄位順序：前面是人看得懂的（日期、類型、類別、標題、備註、帳戶、金額與幣別、旅程），後面是系統用的（匯率、類別 key、旅程 id、帳目 id）。
+// 匯入依表頭名稱對應、不依順序，所以舊檔（不同順序）照樣能匯入。
+export const READABLE_HEADERS = [
+  'date', 'type', 'categoryName', 'title', 'note', 'account', 'amount', 'currency', 'baseAmount', 'baseCurrency',
+  'accountAmount', 'accountCurrency', 'trip', 'tripCurrency', 'tripHomeCurrency',
 ]
+export const SYSTEM_HEADERS = ['exchangeRate', 'accountRate', 'category', 'tripId', 'id']
+export const EXPORT_HEADERS = [...READABLE_HEADERS, ...SYSTEM_HEADERS]
 
 // 這筆帳目會被匯出嗎（支出或收入，且不是群組快照）
 export const isExportable = (tx) => (tx.type === 'expense' || tx.type === 'income') && !isSnapshotTx(tx)
@@ -37,12 +40,13 @@ export const buildTripCsv = ({ ledger, accounts, transactions, categories, trips
   const rows = list.map((tx) => {
     const a = account(tx.accountId)
     const tr = trip(tx.tripId)
-    return [
-      tx.id, tx.date, tx.type, tx.category ?? '', categoryName(categories, tx.type, tx.category, t), tx.title ?? '', tx.note ?? '',
-      a?.name ?? tx.accountId ?? '', a?.currency ?? '',
-      tx.amount, tx.currency, tx.exchangeRate ?? '', tx.baseAmount ?? '', ledger.baseCurrency, tx.accountAmount ?? '', tx.accountRate ?? '',
-      tx.tripId ?? '', tr?.name ?? '', tr?.currency ?? '', tr ? tripHome(tr, ledger.baseCurrency) : '',
-    ]
+    const cells = {
+      date: tx.date, type: tx.type, categoryName: categoryName(categories, tx.type, tx.category, t), title: tx.title ?? '', note: tx.note ?? '',
+      account: a?.name ?? tx.accountId ?? '', amount: tx.amount, currency: tx.currency, baseAmount: tx.baseAmount ?? '', baseCurrency: ledger.baseCurrency,
+      accountAmount: tx.accountAmount ?? '', accountCurrency: a?.currency ?? '', trip: tr?.name ?? '', tripCurrency: tr?.currency ?? '', tripHomeCurrency: tr ? tripHome(tr, ledger.baseCurrency) : '',
+      exchangeRate: tx.exchangeRate ?? '', accountRate: tx.accountRate ?? '', category: tx.category ?? '', tripId: tx.tripId ?? '', id: tx.id,
+    }
+    return EXPORT_HEADERS.map((h) => cells[h])
   })
   return { csv: BOM + [EXPORT_HEADERS, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n'), count: list.length }
 }

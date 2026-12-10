@@ -111,7 +111,7 @@ Quinn 的要求：(1) 兩處 CSV 入口搬到「設定 → 帳號」統一管理
 - 自訂範圍驗證：兩個日期都要填、都是有效日期、起始日不晚於結束日；結束日預設今天。
 - 讀取：有日期範圍就用 `date` 範圍查詢（單欄位，不需要新索引），旅程篩選在前端過濾（避免新增複合索引）；沒有範圍就讀全部。檔名帶範圍，例如 `帳本_20260101-20261210.csv`。範圍內沒有帳目就提示「沒有可匯出的帳目」。
 
-### 3. CSV 欄位重排
+### 3. CSV 欄位重排（**已實作**，表頭維持固定英文，Quinn 已確認）
 新順序（人看得懂的在前，系統用的在後）：
 `date, type, categoryName, title, note, account, amount, currency, baseAmount, baseCurrency, accountAmount, accountCurrency, trip, tripCurrency, tripHomeCurrency, exchangeRate, accountRate, category, tripId, id`
 - 匯入本來就**依表頭名稱對應、不依順序**，所以已匯出的舊檔完全相容，只是排列順序不同。

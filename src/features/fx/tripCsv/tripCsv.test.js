@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseCsv, hashText } from './csv.js'
-import { buildTripCsv, EXPORT_HEADERS, tripCsvFileName } from './export.js'
+import { buildTripCsv, EXPORT_HEADERS, READABLE_HEADERS, SYSTEM_HEADERS, tripCsvFileName } from './export.js'
 import { parseImportCsv } from './parse.js'
 import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, planCategoryAdds, summarizePlan, baseRateFor, NEW, NONE } from './plan.js'
 import { resolveCategories } from '../../ledger/categories.js'
@@ -30,7 +30,7 @@ test('匯出：固定表頭、依日期排序、不含轉帳、整本帳本含�
   assert.equal(count, 4)
   const table = parseCsv(csv)
   assert.deepEqual(table[0], EXPORT_HEADERS)
-  assert.deepEqual(table.slice(1).map((r) => r[0]), ['x4', 'x1', 'x2', 'x3'])
+  assert.deepEqual(table.slice(1).map((r) => r[EXPORT_HEADERS.indexOf('id')]), ['x4', 'x1', 'x2', 'x3'])
   const row = Object.fromEntries(EXPORT_HEADERS.map((h, i) => [h, table[2][i]]))
   assert.equal(row.note, '拉麵, 好吃')
   assert.deepEqual([row.trip, row.tripCurrency, row.tripHomeCurrency, row.accountCurrency, row.baseCurrency], ['大阪', 'JPY', 'TWD', 'JPY', 'TWD'])
@@ -166,3 +166,25 @@ test('新建類別：沿用檔案的 c_ key、名稱重複會擋、沒有類別�
   assert.equal(dup.error, 'duplicate')
 })
 
+
+test('欄位順序：人看的在前、系統用的在後，沒有重複或遺漏', () => {
+  assert.deepEqual(EXPORT_HEADERS, [...READABLE_HEADERS, ...SYSTEM_HEADERS])
+  assert.equal(new Set(EXPORT_HEADERS).size, EXPORT_HEADERS.length)
+  assert.deepEqual(EXPORT_HEADERS.slice(0, 3), ['date', 'type', 'categoryName'])
+  assert.deepEqual(EXPORT_HEADERS.slice(-5), ['exchangeRate', 'accountRate', 'category', 'tripId', 'id'])
+  const table = parseCsv(exported().csv)
+  assert.equal(table[1][0], '2026-11-01')
+  assert.equal(table[1].at(-1), 'x4')
+})
+
+test('舊順序的檔案照樣能匯入（依表頭名稱對應）；沒有類別 key 時用類別名稱', () => {
+  const old = 'id,date,type,category,categoryName,title,note,account,accountCurrency,amount,currency,exchangeRate,baseAmount,baseCurrency,accountAmount,accountRate,tripId,trip,tripCurrency,tripHomeCurrency\nq1,2026-01-01,expense,food,餐飲,,,現金,TWD,100,TWD,1,100,TWD,,,,,,'
+  const a = parseImportCsv(old)
+  assert.deepEqual([a.errors.length, a.records[0].id, a.records[0].category, a.records[0].amount], [0, 'q1', 'food', 100])
+  const noKey = parseImportCsv('date,type,categoryName,account,amount,currency\n2026-01-01,expense,餐飲,現金,100,TWD')
+  assert.deepEqual([noKey.errors.length, noKey.records[0].category, noKey.records[0].categoryName], [0, '餐飲', '餐飲'])
+  const { mapping, plan } = planFor('date,type,categoryName,account,amount,currency\n2026-01-01,expense,餐飲,現金,100,TWD')
+  assert.equal(mapping.categories['expense:餐飲'], 'food')
+  assert.equal(plan.items[0].data.category, 'food')
+  assert.equal(parseImportCsv('date,type,account,amount,currency\n2026-01-01,expense,現金,1,TWD').errors[0].reason, 'header')
+})

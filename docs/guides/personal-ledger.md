@@ -187,7 +187,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 
 同一個元件 `TripCsvPanel` 有三個入口：匯率設定「基本」分頁最底下、記帳設定「資料」分頁最上面（兩處都是整個帳本，含所有旅程與無旅程的帳目），旅程明細頁底部（帶 `tripId`，只處理那一趟）。舊的 14 欄匯出格式已被取代。整個區塊是付費功能的外框（`PaidSection`：免費用戶淺橘底加「付費」標籤，已付費是中性底色加「已解鎖」，預設收合，點標題列展開）。匯入的預覽是彈窗，對應表每列左右各占一半（容器窄於兩個 140px 欄位時自動改上下排）。
 
-**格式**（固定表頭、不隨語言變、欄位順序不拘）：`id, date, type, category, categoryName, title, note, account, accountCurrency, amount, currency, exchangeRate, baseAmount, baseCurrency, accountAmount, accountRate, tripId, trip, tripCurrency, tripHomeCurrency`。只匯出支出與收入（轉帳與群組快照不匯出），日期由舊到新，開頭 BOM、以 `=+-@` 開頭的文字補單引號。每列都帶旅程、帳戶與雙幣別金額，所以空帳號也能重建。一般瀏覽器直接下載，LINE 內建瀏覽器走 `exportCsv`（見上）。匯出沿用付費閘門（`useCsvGate`）；匯入不限。
+**格式**（固定英文表頭、不隨語言變；人看得懂的欄位在前，系統用的在後；匯入依表頭名稱對應、不依順序，所以舊順序的檔案照樣能匯入）：`date, type, categoryName, title, note, account, amount, currency, baseAmount, baseCurrency, accountAmount, accountCurrency, trip, tripCurrency, tripHomeCurrency`，後面接系統用的 `exchangeRate, accountRate, category, tripId, id`。類別以 `category`（key）為主，沒有時用 `categoryName`（手寫的檔案）。只匯出支出與收入（轉帳與群組快照不匯出），日期由舊到新，開頭 BOM、以 `=+-@` 開頭的文字補單引號。每列都帶旅程、帳戶與雙幣別金額，所以空帳號也能重建。一般瀏覽器直接下載，LINE 內建瀏覽器走 `exportCsv`（見上）。匯出沿用付費閘門（`useCsvGate`）；匯入不限。
 
 **匯入流程**：選檔 → `parse.js` 檢查表頭（**只接受本系統匯出的格式**，其他檔案，包括 P26 一次性匯入的舊格式，一律回「這不是由本系統匯出的 CSV」）→ 預覽（旅程、帳戶、類別三張對應表，金額雙幣別）→ 確認才寫入。
 - **旅程**：先比 `tripId`、再比名稱（同名多個不猜）；找不到預設依檔案新建（旅行地與母國貨幣取自檔案，缺的取最常用幣別；旅程文件 id 沿用檔案的 `tripId`，所以再匯入同一個檔案不會建出重複旅程）。可改成既有旅程或「不歸入旅程」。旅程頁匯入時一律歸入該旅程。

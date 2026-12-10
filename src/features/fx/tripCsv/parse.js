@@ -4,7 +4,7 @@
 import { parseCsv, hashText } from './csv.js'
 import { isValidDate } from '../../ledger/entryDraft.js'
 
-const NEW_REQUIRED = ['date', 'type', 'category', 'account', 'amount', 'currency']
+const NEW_REQUIRED = ['date', 'type', 'account', 'amount', 'currency']
 
 // 空字串 → null；合法數字 → Number；其他 → NaN（呼叫端視為格式錯誤）
 const parseNum = (s) => {
@@ -15,7 +15,7 @@ const parseNum = (s) => {
 const code = (s) => String(s ?? '').trim().toUpperCase()
 
 const parseNew = (table, head, hash) => {
-  const missing = NEW_REQUIRED.filter((h) => !head.includes(h))
+  const missing = [...NEW_REQUIRED.filter((h) => !head.includes(h)), ...(head.includes('category') || head.includes('categoryName') ? [] : ['categoryName'])]
   if (missing.length > 0) return { hash, records: [], errors: [{ rowNo: 0, reason: 'header', detail: missing.join(', ') }] }
   const idx = Object.fromEntries(head.map((h, i) => [h, i]))
   const records = []
@@ -33,8 +33,10 @@ const parseNew = (table, head, hash) => {
     const num = (k) => { const n = parseNum(get(k)); return n > 0 ? n : null }
     if (['baseAmount', 'accountAmount', 'exchangeRate', 'accountRate'].some((k) => Number.isNaN(parseNum(get(k))))) return errors.push({ rowNo, reason: 'amount' })
     if (!get('account')) return errors.push({ rowNo, reason: 'account', detail: '' })
+    // 類別以 key 為主；沒有 key（手寫的檔案）就用名稱，預設對應會依名稱找同名類別
+    if (!get('category') && !get('categoryName')) return errors.push({ rowNo, reason: 'category', detail: '' })
     records.push({
-      rowNo, id: get('id'), date: get('date'), type, category: get('category'), categoryName: get('categoryName'), title: get('title'), note: get('note'),
+      rowNo, id: get('id'), date: get('date'), type, category: get('category') || get('categoryName'), categoryName: get('categoryName'), title: get('title'), note: get('note'),
       account: get('account'), accountCurrency: code(get('accountCurrency')), amount, currency,
       exchangeRate: num('exchangeRate'), baseAmount: num('baseAmount'), baseCurrency: code(get('baseCurrency')), accountAmount: num('accountAmount'), accountRate: num('accountRate'),
       tripId: get('tripId'), trip: get('trip'), tripCurrency: code(get('tripCurrency')), tripHomeCurrency: code(get('tripHomeCurrency')),
