@@ -44,7 +44,8 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 | `recurring.js`、`recurringRun.js`、`useRecurringRun.js`、`holidays.js` | 固定收支與固定轉帳：規則產生計畫（純函式）、開啟帳本時補入（交易）、國定假日資料 |
 | `LedgerRecurringSettings.jsx`、`RecurringSheet.jsx` | 「固定收支與轉帳」內頁的固定項目列表與新增、編輯面板 |
 | `budget.js`、`LedgerBudgetSettings.jsx`、`BudgetRow.jsx` | 預算：計算（純函式）、「預算」內頁、進度列 |
-| `LedgerDataSettings.jsx`、`csvExport.js` | 「資料」分頁：匯出 CSV（整個帳本）與 CSV 組裝（純函式）、備份與還原 |
+| `LedgerDataSettings.jsx`、`useDeliverFile.js` | 「資料」分頁：備份與還原、重新計算餘額；`useDeliverFile` 是下載（含 LINE 內建瀏覽器）共用 |
+| `fx/tripCsv/*` | 匯入／匯出 CSV（P28）：`export.js` 組 CSV、`parse.js`＋`legacy.js` 解析、`plan.js` 對應與寫入計畫、`write.js` 寫入、`TripCsvPanel.jsx` 畫面（純函式的測試在 `tripCsv.test.js`） |
 | `backup.js`、`backupData.js` | 備份的組裝、驗證與還原計畫（純函式）、還原的 Firestore 寫入 |
 | `data.js`、`hooks.js` | Firestore 讀寫與即時訂閱（畫面不直接組路徑或寫 batch） |
 | `entryDraft.js`、`money.js`、`balance.js`、`summary.js` | 草稿轉帳目、換算、餘額增量、月彙總（純函式，有單元測試） |
@@ -95,7 +96,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 - **記帳面板的「旅程」欄位**（`LedgerEntrySheet`）：支出與收入可以選要歸到哪一趟旅程（下拉：「無」＋未刪除的旅程，新到舊，`fx/trips.js` 的 `selectableTrips`）。位置在第三行的左半（類別底下），右半（帳戶底下）刻意留空給之後要加的欄位，備註才不會每加一個就被擠短。沒有任何旅程、這筆也沒歸旅程時整行不顯示；轉帳不顯示，但原有的 `tripId` 保留。原本的旅程已進垃圾桶或找不到時多一個「（已刪除的旅程）」選項。還沒手動改過幣別時，選旅程會把幣別換成旅行地貨幣、拿掉旅程回到帳戶幣別；選到「不顯示」的旅程會提示儲存後記帳頁看不到。新增帳目不記住上次選的旅程，只有從匯率頁進來才預設帶旅程；`saveTransaction` 是整份覆寫，草稿拿掉 `tripId` 就會從帳目移除。
 - **帳戶頁兩個分頁**（`LedgerAccountsPage`，網址 `?tab=trips`）：「帳戶」是淨資產與帳戶清單，點帳戶進 `/ledger/accounts/:accountId`（`LedgerAccountDetailPage`：該帳戶依月份、日期分組的帳目，點一筆開記帳面板編輯；明細頁沒有編輯帳戶的入口）。**編輯帳戶只有一個入口：清單每列右邊的鉛筆**（直接開 `AccountSheet`，封存與刪除也在裡面；封存區的列一樣有）；整列其他地方是進明細。明細**不套用旅程的「不顯示」**，旅程帳目與轉帳都列出（金額顯示該帳戶的增減，用 `balance.js` 的 `balanceDeltas`），所以明細加總對得上餘額。「旅程」分頁（`AccountTripsTab`）每趟一列：展開看帳目並編輯、下拉切換三種狀態（`fx/data.js` 的 `setTripMode`）、鉛筆開旅程面板。列表列共用 `TxRow`。
 - **帳戶餘額照常計算**，「重新計算餘額」也包含旅程帳目。
-- 備份帶 `trips` 與 `tripId`（舊備份沒有 `trips` 仍可還原）；CSV 最後多一欄「旅程」。
+- 備份帶 `trips` 與 `tripId`（舊備份沒有 `trips` 仍可還原）；CSV 的旅程欄見下面「匯入／匯出 CSV」。
 
 ## 記帳面板
 
@@ -182,12 +183,20 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 - **匯入到帳戶**：選群組與一般帳戶，預覽筆數與餘額變動；帳目與目標帳戶幣別不同時顯示匯率（自動帶入、可修改，抓不到要手動輸入），只新增 `accountAmount`／`accountRate`，統計金額不變。帳目以固定 id 就地改成 `detached` 一般帳目（可編輯、計入餘額、不再同步，編輯時保留 `source` 與標題），分批寫入並以 `increment` 更新餘額與快照帳戶；完成後詢問是否停止同步。
 - **無法讀取的群組**（已退出或已刪除）：不動既有快照帳目，顯示提示，使用者可匯入保留或關閉同步。
 
-## 匯出 CSV
+## 匯入／匯出 CSV（P28）
 
-設定頁「資料」分頁，匯出**整個帳本**的全部帳目（不提供範圍選項），日期由舊到新。欄位：類型、日期、標題、類別、帳戶、金額、幣別、統計金額（統計幣別）、扣款金額（跨幣別才有）、轉入帳戶、轉入金額、備註、來源（手動／固定收支／群組同步／群組（已匯入））。格式沿用群組匯出：開頭 BOM（Excel 不亂碼）、以 `=+-@` 開頭的文字補單引號、金額一律正數。
+入口在匯率設定「基本」分頁最底下的「匯入/匯出 CSV」（兩顆按鈕並排），旅程明細頁底部也有同一個元件（`TripCsvPanel`，帶 `tripId` 就只處理那一趟）。舊的「資料」分頁匯出與 14 欄格式已被取代。
 
-- 一般瀏覽器直接下載；LINE 內建瀏覽器無法下載 blob，改呼叫 `exportCsv`（傳 `ledgerId`），後端驗證帳本屬於呼叫者後存到 `exports/{uid}/{ledgerId}/`，回傳 5 分鐘有效的簽名網址，由使用者貼到手機瀏覽器開啟。檔案 1 天後由 bucket 生命週期規則清除。
-- 讀取：按下匯出時 `getDocs` 讀整個帳本的帳目。
+**格式**（固定表頭、不隨語言變、欄位順序不拘）：`id, date, type, category, categoryName, title, note, account, accountCurrency, amount, currency, exchangeRate, baseAmount, baseCurrency, accountAmount, accountRate, tripId, trip, tripCurrency, tripHomeCurrency`。只匯出支出與收入（轉帳與群組快照不匯出），日期由舊到新，開頭 BOM、以 `=+-@` 開頭的文字補單引號。每列都帶旅程、帳戶與雙幣別金額，所以空帳號也能重建。一般瀏覽器直接下載，LINE 內建瀏覽器走 `exportCsv`（見上）。匯出沿用付費閘門（`useCsvGate`）；匯入不限。
+
+**匯入流程**：選檔 → `parse.js` 依表頭判斷格式（固定格式，或 P26 舊格式 `日期, 母國(NT$), 旅行的國家(¥), 帳冊, 標籤, 描述, 註解`，舊格式要先選旅程）→ 預覽（旅程、帳戶、類別三張對應表，金額雙幣別）→ 確認才寫入。
+- **旅程**：先比 `tripId`、再比名稱（同名多個不猜）；找不到預設依檔案新建（旅行地與母國貨幣取自檔案，缺的取最常用幣別；旅程文件 id 沿用檔案的 `tripId`，所以再匯入同一個檔案不會建出重複旅程）。可改成既有旅程或「不歸入旅程」。旅程頁匯入時一律歸入該旅程。
+- **帳戶**：依名稱對應（優先幣別相同），找不到預設新建，幣別取自檔案，可填期初餘額（CSV 帶不了期初餘額，預設 0）。
+- **類別**：標準類別 key 直接用；自訂類別依名稱找，找不到預設新建（沿用檔案的 `c_` key）；沒有名稱的未知類別改用「其他」。
+- **統計幣別與檔案不同**：以帳本統計幣別為準重算。同幣別用每列保留的金額；帳戶是統計幣別時用扣款金額的比例；其餘缺匯率的列要按「以目前匯率補算」（估算）才能寫入。預覽標出需重算的筆數。
+- **多幣別旅程**：每筆帳目保持原幣別，旅程幣別取最常用的。
+- **寫入**：類別 → 旅程 → 帳戶 → 帳目。帳目每批一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並用 `increment` 更新餘額（餘額只加一次）；帳目 id 沿用檔案的 `id`（舊格式用 `imp_{檔案雜湊}_{列號}`）。有任何無法對應的列時不能寫入。
+- **CSV 帶不了的**：帳戶期初餘額與封存狀態、類別預算與圖示、固定收支、旅程預算與統計模式、帳本設定、旅程與群組的連結。要完整還原設定用下面的 JSON 備份。
 
 ## 備份與還原
 
@@ -212,7 +221,7 @@ users/{uid}/ledgers/{ledgerId}/recurring/{id}        固定收支與固定轉帳
 
 ## 測試
 
-- 純函式：`npm test`（`src/features/ledger/*.test.js`：期間、預算、類別、固定收支、假日、備份、同步與匯入計畫、CSV 等）。
+- 純函式：`npm test`（`src/features/ledger/*.test.js`：期間、預算、類別、固定收支、假日、備份、同步與匯入計畫等；CSV 匯入匯出在 `src/features/fx/tripCsv/tripCsv.test.js`）。
 - rules：`npm run test:rules`（`firestore-tests/ledger.rules.mjs`，涵蓋帳本、帳戶、帳目、類別、固定項目、預算與期間欄位）。
 - 後端整合：`npm run test:merge`（`functions/emulator-tests/`：刪除帳本、匯出路徑與格式、帳號合併時重算餘額與合併 `groupLinks`）。
 - 介面：用模擬器開發（`npm run emulators` 與 `npm run dev`，開發模式會自動匿名登入），進 `/ledger` 實際操作；`deleteLedger` 需要含 functions 的模擬器，本機通常不啟動。
