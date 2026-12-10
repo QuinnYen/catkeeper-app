@@ -2,7 +2,7 @@
 
 日期：2026-12-07　狀態：進行中（已完成：paid 收據辨識額度、匯出 CSV 限付費、贊助頁與頭像入口與贊助連結；webhook 自動發碼（程式完成，改用 Ko-fi，待設定 Resend 與 Ko-fi 後台與贊助頁網址）；待做：TWA 原生付款；其他付費功能暫不做。做法見 [使用者權限](../guides/permissions.md)）
 
-補充（P28，2026-12）：匯出 CSV 付費、**匯入 CSV 與雲端備份免費**（已決定），詳見 [P28](2026-12-10-p28-csv-import-export-backlog.md)。
+補充（P28，2026-12）：匯出 CSV 付費、**匯入 CSV 與雲端備份免費**（已決定）；P28 的待實測與已知限制見本檔最後的「P28 收尾」。
 
 目標：決定哪些功能維持免費、哪些要付費，使用者怎麼付款，以及 App 內贊助頁的入口放在哪裡。
 
@@ -77,3 +77,30 @@
 - 再納入匯率換算頁設定（逐欄位補缺）與付款方式。
 - 其他（儲蓄目標、暱稱）看使用者需求；收款方式與群組連結不備份。
 - 處理固定項目 `generatedThrough` 的還原行為。
+
+## P28 收尾：待實測與已知限制（2026-12-10，P28 spec 已刪除，內容移到這裡）
+
+匯入／匯出 CSV 與雲端備份（P28）已實作並部署。長期說明在 [個人記帳](../guides/personal-ledger.md)（CSV 格式與流程、雲端備份、維護者內部資訊）、[使用者權限](../guides/permissions.md)（付費閘門）、[雲端備份的 Google Cloud 設定](../guides/gcp-drive-backup-setup.md)，這裡只放尚未收進那些文件的事。已決定：匯出付費、匯入與雲端備份免費；只接受本系統匯出的 CSV；JSON 備份完全移除（手上有舊 JSON 檔的人無法再還原）；雲端備份卡片極簡，帳目備份刻意不對使用者顯示。
+
+### 待實測（Quinn）
+- **設定備份**：連接已驗證；同步、還原（補缺）、中斷、授權失效後「重新授權」尚未逐項驗證。
+- **排程**：函式日誌確認 `driveBackupDaily`（03:00 台北）與 `driveTxBackupWeekly`（04:00，每人至少間隔 6 天）有跑。不想等可在 Cloud Shell 強制：`gcloud scheduler jobs run firebase-schedule-driveTxBackupWeekly-asia-east1 --location=asia-east1 --project=catsplit-app`（名稱不符用 `gcloud scheduler jobs list --location=asia-east1` 查）。
+- **帳目備份**：檔案真的出現在隱藏資料夾（Google 帳戶 → 第三方存取，或雲端硬碟 → 設定 → 管理應用程式看資料量）；開啟 `SHOW_TX_RESTORE` 後能經匯入預覽還原，已存在的帳目略過（步驟見 personal-ledger.md 的維護者內部資訊）。
+- **帳號合併**：被併入帳號的備份憑證會被清除。emulator 測試已寫在 `functions/emulator-tests/mergeFlow.mjs`，但**還沒跑過**（開發環境沒有 Firebase CLI），要在本機或 CI 執行 `npm run test:merge`；規則測試 `npm run test:rules`（含 `driveBackups`）同樣還沒跑過。
+- **CSV**：匯出（日期範圍、旅程篩選、LINE 內建瀏覽器下載）、匯入預覽與寫入、用 Excel 開啟。
+- **畫面**：窄手機（約 320px）上雲端備份三顆按鈕、匯入預覽彈窗的兩欄對應表；雲端備份卡與 CSV 區塊載入時外框固定、只更新狀態。
+- 另外請在 Firebase 啟用 Firestore 排程備份（每日留 7 天、每週留 4–8 週）。
+
+### 已知限制與取捨
+- **refresh token 沒有做應用層加密**：存在 `driveBackups/{uid}`，靠 Firestore 預設加密與 rules 全拒絕（連本人都不能讀）。要加密需再多一把金鑰與解密流程。
+- 伺服器換 token 的 `redirect_uri` 用 `postmessage`，Google 官方文件未明載，實測連接成功；換網域或用戶端後若出現 `redirect_uri_mismatch` 要回頭檢查。
+- OAuth 同意畫面必須維持「正式版」，否則 refresh token 7 天失效；使用者撤銷或超過 6 個月沒用會 `invalid_grant`，卡片會顯示需要重新授權。
+- LINE 內建瀏覽器擋 Google 授權彈窗，連接按鈕停用，提示改用手機瀏覽器。
+- 帳目備份：單帳本最多備份最新 5 萬筆；CSV 超過 4MB 走 resumable 上傳；函式 1GiB、540 秒、480 秒時間預算，沒做完的人隔天補；已刪除帳本的舊備份檔不會自動清。
+- 設定備份只新增缺少的項目、不更新現有項目；欄位白名單漏了幾個欄位、固定項目 `generatedThrough` 的還原風險，見上一節「追加：雲端備份還可以納入哪些設定」。
+- 「立即備份（同步）」只備份設定，不含帳目，避免按鈕觸發大量讀取。
+- 備份檔在使用者自己的隱藏資料夾，維護者讀不到，帳目還原一定要使用者本人在 App 內操作。
+- **帳目備份刻意不對使用者顯示**（Quinn 的決定，有意保留的後手）：不要寫進對外文字；還原入口由 `RestoreDialog.jsx` 的 `SHOW_TX_RESTORE`（預設 false）控制。
+
+### 驗證完成後
+上述全部驗證完，把本節與 P25 spec 裡不再需要的段落清掉；P28 沒有獨立 spec 了，`p-index.md` 的 P28 狀態改成「已完成」。

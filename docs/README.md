@@ -30,7 +30,7 @@
 
 ## specs — 規劃
 
-- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P17、P19 離線、P20 上架 Google Play、P25 付費功能、P27 PWA 小工具、P28 CSV 與雲端備份等）；P 編號總表見 [p-index.md](p-index.md)。
+- [Specs 與 Backlog 索引](specs/README.md)：進行中與待辦項目（P17、P19 離線、P20 上架 Google Play、P25 付費功能（含 P28 雲端備份的待實測與後續）、P27 PWA 小工具等）；P 編號總表見 [p-index.md](p-index.md)。
 
 ## 整理規則
 

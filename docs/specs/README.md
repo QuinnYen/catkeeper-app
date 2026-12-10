@@ -13,6 +13,5 @@
 | P20 | App 化：上架 Google Play（TWA） | `2026-11-26-p20-app-packaging-backlog.md` | [ ] |
 | P25 | 付費功能切割、購買管道、App 內贊助頁入口 | `2026-12-07-p25-paid-features-backlog.md` | [ ] |
 | P27 | PWA 桌面小工具（可行性調查） | `2026-12-07-p27-pwa-widget-backlog.md` | [ ] |
-| P28 | 匯入／匯出 CSV 與雲端備份（JSON 備份已移除） | `2026-12-10-p28-csv-import-export-backlog.md` | [~] 已實作並部署，待實測；驗證完刪除此 spec |
 
 編號對照見 [`docs/p-index.md`](../p-index.md)：新項目一律取總表最後一號的下一號，不重用舊編號。
