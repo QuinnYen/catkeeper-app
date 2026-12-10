@@ -1433,6 +1433,8 @@ export default {
   'fx.trips.listLabel': 'My trips ({n})',
   'fx.trips.current': 'Current trip',
   'fx.tab.detail': 'Detail',
+  'fx.tab.tripList': 'Trips',
+  'fx.tab.deleteTrip': 'Delete',
   'fx.tab.edit': 'Edit',
   'fx.calc.needTripDetail': 'Choose or create a trip first',
   'fx.calc.service': 'Service +{pct}%',

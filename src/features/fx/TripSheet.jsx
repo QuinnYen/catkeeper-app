@@ -23,7 +23,8 @@ const hintStyle = { fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, 
 // 預設旅行地貨幣：日圓；母國貨幣本身就是日圓時改美元
 const defaultCurrency = (base) => (base === 'JPY' ? 'USD' : 'JPY')
 
-// trip：編輯時傳旅程文件；新增不傳。onClose(newTripId?)：新增成功時帶回新旅程 id。onTrashed：旅程移到垃圾桶後呼叫（明細頁用來離開這一頁）
+// trip：編輯時傳旅程文件；新增不傳。onClose(newTripId?)：新增成功時帶回新旅程 id。onTrashed：有給才顯示「刪除旅程」，旅程移到垃圾桶後呼叫
+// （旅程明細頁的刪除在底部列，不傳；帳戶頁的旅程分頁沒有別的刪除入口，所以傳）
 const TripSheet = ({ trip, onClose, onTrashed }) => {
   const { uid, lite, groupLinks, ledger, trips } = useLedger()
   // 記帳底下 Provider 已經訂閱了群組連結，直接用；匯率頁（lite）沒有訂閱，才自己訂一份
@@ -192,7 +193,7 @@ const TripSheet = ({ trip, onClose, onTrashed }) => {
           </button>
         )}
 
-        {editing && (
+        {editing && onTrashed && (
           <>
             <button onClick={moveToTrash} disabled={busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}>{t('fx.trip.delete')}</button>
             <div style={{ ...hintStyle, marginTop: -6 }}>{t('fx.trip.deleteHint', { days: TRASH_DAYS })}</div>

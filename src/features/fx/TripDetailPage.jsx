@@ -2,7 +2,7 @@
 // 帳目就是個人記帳的一般帳目（只是帶 tripId），點一筆開同一個面板編輯。
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Pencil, ArrowLeftRight } from 'lucide-react'
+import { Pencil, ArrowLeftRight, Plane, Trash2 } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
@@ -17,11 +17,13 @@ import { tripHome } from './trips'
 import { tripTotals, groupByDate } from './tripSummary'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
+import { trashTrip } from './data'
+import { TRASH_DAYS } from './trash'
 import { ROUTES } from '../../routes'
 
 const TripDetailPage = () => {
   const { tripId } = useParams()
-  const { uid, ledger, accounts, trips, tripsReady, catName, openEntry } = useLedger()
+  const { uid, ledger, accounts, trips, tripsReady, catName, openEntry, showToast } = useLedger()
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
@@ -37,6 +39,18 @@ const TripDetailPage = () => {
   const totals = useMemo(() => (trip && txs ? tripTotals(txs, trip) : null), [trip, txs])
   const groups = useMemo(() => (txs ? groupByDate(txs) : []), [txs])
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
+
+  // 刪除旅程＝移到垃圾桶（30 天內可還原）；底部列最右一格
+  const deleteTrip = async () => {
+    if (!window.confirm(t('fx.trip.deleteConfirm', { name: trip.name, days: TRASH_DAYS }))) return
+    try {
+      await trashTrip(uid, ledger.id, trip.id)
+      navigate(ROUTES.fxTrips, { replace: true })
+    } catch (e) {
+      console.error('Failed to move trip to trash', e)
+      showToast?.(t('fx.trip.failed'))
+    }
+  }
 
   const back = <button onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}>‹</button>
 
@@ -139,8 +153,14 @@ const TripDetailPage = () => {
         ))}
       </div>
 
-      <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} action={{ label: 'fx.trip.addEntry', onClick: () => openEntry(undefined, { tripId: trip.id, currency: trip.currency, date: todayStr() }) }} end={{ Icon: Pencil, label: 'fx.tab.edit', onClick: () => setEditing(true) }} />
-      {editing && <TripSheet trip={trip} onClose={() => setEditing(false)} onTrashed={() => navigate(ROUTES.fxTrips, { replace: true })} />}
+      <FeatureTabBar
+        start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }}
+        second={{ Icon: Plane, label: 'fx.tab.tripList', onClick: () => navigate(ROUTES.fxTrips) }}
+        action={{ label: 'fx.trip.addEntry', onClick: () => openEntry(undefined, { tripId: trip.id, currency: trip.currency, date: todayStr() }) }}
+        fourth={{ Icon: Pencil, label: 'fx.tab.edit', onClick: () => setEditing(true) }}
+        end={{ Icon: Trash2, label: 'fx.tab.deleteTrip', danger: true, onClick: deleteTrip }}
+      />
+      {editing && <TripSheet trip={trip} onClose={() => setEditing(false)} />}
     </div>
   )
 }

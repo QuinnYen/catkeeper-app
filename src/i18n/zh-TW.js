@@ -1424,6 +1424,8 @@ export default {
   'fx.trips.listLabel': '我的旅程（{n}）',
   'fx.tab.detail': '明細',
   'fx.tab.edit': '編輯',
+  'fx.tab.tripList': '旅程總覽',
+  'fx.tab.deleteTrip': '刪除',
   'fx.calc.needTripDetail': '請先選擇或新增旅程',
   'fx.calc.service': '服務費 +{pct}%',
   'fx.calc.addTax': '外加稅 +{pct}%',
