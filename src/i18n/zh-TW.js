@@ -1422,6 +1422,7 @@ export default {
   'fx.calc.shortcuts': '捷徑',
   'fx.settings.tab.basic': '基本',
   'fx.settings.tab.shortcuts': '捷徑',
+  'fx.settings.tab.accounts': '帳戶',
   'fx.settings.serviceFee': '服務費',
   'fx.settings.serviceFeeHint': '「服務費」鈕在免稅後的金額上加收這個百分比，例如餐廳 10%。',
   'fx.settings.addTax': '外加稅（價格不含稅）',

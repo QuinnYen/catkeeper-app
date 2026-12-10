@@ -1432,6 +1432,7 @@ export default {
   'fx.calc.shortcuts': 'Shortcuts',
   'fx.settings.tab.basic': 'Basic',
   'fx.settings.tab.shortcuts': 'Shortcuts',
+  'fx.settings.tab.accounts': 'Accounts',
   'fx.settings.serviceFee': 'Service charge',
   'fx.settings.serviceFeeHint': 'The Service button adds this percentage to the amount after tax-free, e.g. 10% at restaurants.',
   'fx.settings.addTax': 'Sales tax (not included)',

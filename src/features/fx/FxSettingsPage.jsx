@@ -1,4 +1,4 @@
-// /fx/settings — 計算機設定，分「基本」（小數位數、預設金額、符號）與「捷徑」（刷卡、免稅、服務費、外加稅、小費的百分比，加上自訂捷徑）兩個分頁。
+// /fx/settings — 計算機設定，分「基本」（小數位數、預設金額、符號）、「捷徑」（刷卡、免稅、服務費、外加稅、小費的百分比，加上自訂捷徑）與「帳戶」（帳本的帳戶管理，和記帳的帳戶頁是同一份資料）三個分頁。
 // 選了或輸入完立刻儲存，存雲端（換裝置不用重設）。分頁狀態在網址 ?tab=。
 // 自訂匯率在「幣別」頁（/fx/currencies，每種幣別直接設）。
 import { useState } from 'react'
@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import HomeButton from '../../components/HomeButton'
 import PageTitle from '../../components/PageTitle'
 import FxTabBar from './FxTabBar'
+import AccountsPanel from '../ledger/AccountsPanel'
 import UserHeader from '../../components/UserHeader'
 import { useFxSettings, useFxMemberNav } from './hooks'
 import { saveFxSettings, saveCustomShortcuts, resetFxSettings } from './data'
@@ -139,7 +140,8 @@ const FxSettingsPage = () => {
   const { settings, ready } = useFxSettings(uid)
   const [error, setError] = useState('')
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'shortcuts' ? 'shortcuts' : 'basic'
+  const rawTab = params.get('tab')
+  const tab = rawTab === 'shortcuts' || rawTab === 'accounts' ? rawTab : 'basic'
 
   const save = async (patch) => {
     setError('')
@@ -180,7 +182,7 @@ const FxSettingsPage = () => {
         {!ready ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (
           <>
             <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
-              {['basic', 'shortcuts'].map((key) => (
+              {['basic', 'shortcuts', 'accounts'].map((key) => (
                 <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams({ tab: key }, { replace: true })} style={tabButton(tab === key)}>{t(`fx.settings.tab.${key}`)}</button>
               ))}
             </div>
@@ -238,9 +240,12 @@ const FxSettingsPage = () => {
                 <div style={hintStyle}>{t('fx.settings.customShortcutsHint', { max: MAX_SHORTCUTS })}</div>
               </>
             )}
+            {tab === 'accounts' && <AccountsPanel inlineAdd />}
             {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
+            {tab !== 'accounts' && (<>
             <button onClick={reset} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}>{t('fx.settings.reset')}</button>
             <div style={hintStyle}>{t('fx.settings.resetHint')}</div>
+            </>)}
           </>
         )}
       </div>
