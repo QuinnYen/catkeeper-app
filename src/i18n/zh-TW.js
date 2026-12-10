@@ -1500,7 +1500,6 @@ export default {
   'fx.settings.showSymbol': '顯示幣別符號',
   'fx.settings.showCurrencyName': '顯示幣別名稱',
   'fx.settings.keepAmount': '切換幣別保留金額',
-  'fx.settings.keepAmountHint': '打開：換輸入列的幣別時，金額依匯率換算成新幣別、價值不變（1,000 日圓改成美元約 6.4 美元）。關閉：金額歸 1，其他列依 1 重新計算。',
   'fx.settings.taxFree': '免稅（價格含稅）',
   'fx.settings.taxFreeHint': '「免稅」鈕把價格除以 (1 + 稅率) 扣掉稅金，例如日本 10%。',
   'fx.settings.cardFee': '刷卡手續費',
