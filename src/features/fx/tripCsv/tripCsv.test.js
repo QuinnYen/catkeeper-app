@@ -42,7 +42,10 @@ test('匯出：帶 tripId 只匯該旅程', () => {
   assert.ok(!csv.includes('首爾'))
 })
 
-test('檔名含日期', () => assert.equal(tripCsvFileName('大阪', new Date(2026, 10, 5)), '大阪_20261105.csv'))
+test('檔名含日期；有範圍時用範圍', () => {
+  assert.equal(tripCsvFileName('大阪', new Date(2026, 10, 5)), '大阪_20261105.csv')
+  assert.equal(tripCsvFileName('大阪', new Date(2026, 10, 5), '20261101-20261130'), '大阪_20261101-20261130.csv')
+})
 
 test('hashText 穩定', () => assert.equal(hashText('a'), hashText('a')))
 

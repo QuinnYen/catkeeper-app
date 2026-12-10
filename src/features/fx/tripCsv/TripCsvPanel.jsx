@@ -4,14 +4,11 @@ import { useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../../components/BackClose'
 import PaidSection from '../../../components/PaidSection'
-import { getDocs, collection } from 'firebase/firestore'
-import { db } from '../../../config/firebase'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
 import useCsvGate from '../../../hooks/useCsvGate'
 import useCsvAccessStatus from '../../../hooks/useCsvAccessStatus'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { useLedger } from '../../ledger/LedgerContext'
-import { transactionsPath } from '../../ledger/paths'
 import useDeliverFile from '../../ledger/useDeliverFile'
 import { loadTripTxs } from '../data'
 import { liveTrips } from '../trips'
@@ -19,6 +16,10 @@ import { buildTripCsv, tripCsvFileName } from './export'
 import { parseImportCsv } from './parse'
 import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, summarizePlan, planCategoryAdds, recordTxId, NEW, NONE } from './plan'
 import { fetchExistingIds, writeImport } from './write'
+import { loadLedgerTransactions } from './read'
+import { resolveRange, rangeLabel } from './exportRange'
+import ExportDialog from './ExportDialog'
+import { todayStr, periodSettings } from '../../ledger/dates'
 
 const hint = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
 const select = { width: '100%', minWidth: 0, boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
@@ -56,6 +57,8 @@ const TripCsvPanel = ({ tripId = null }) => {
   const [progress, setProgress] = useState('')
   const [result, setResult] = useState(null)
   const [failed, setFailed] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [exportError, setExportError] = useState('')
 
   const live = useMemo(() => liveTrips(trips), [trips])
   const usable = useMemo(() => accounts.filter((a) => a.kind !== 'group' && !a.archived), [accounts])
@@ -93,22 +96,32 @@ const TripCsvPanel = ({ tripId = null }) => {
   const closePreview = () => { if (!busy) reset() }
   const setOverride = (section, key, value) => setOverrides((o) => ({ ...o, [section]: { ...o[section], [key]: value } }))
 
-  const exportCsv = () => {
+  // 按「匯出 CSV」：先過付費閘門，再開選項彈窗；彈窗按「匯出」才真的讀資料
+  const openExport = () => {
     if (busy || !ensureCsvAllowed()) return
+    setExportError('')
+    setExportOpen(true)
+  }
+  const doExport = async ({ key, from, to, tripId: pickedTrip }) => {
+    const resolved = resolveRange({ key, today: todayStr(), period: periodSettings(ledger), from, to })
+    if (!resolved.ok) return setExportError(t(`tripCsv.rangeErr.${resolved.reason}`))
     setBusy(true)
-    ;(async () => {
-      try {
-        const txs = tripId ? await loadTripTxs(uid, ledger.id, tripId) : (await getDocs(collection(db, ...transactionsPath(uid, ledger.id)))).docs.map((d) => ({ id: d.id, ...d.data() }))
-        const { csv, count } = buildTripCsv({ ledger, accounts, transactions: txs, categories, trips, tripId, t })
-        if (count === 0) return showToast?.(t('tripCsv.exportEmpty'))
-        await deliver({ content: csv, filename: tripCsvFileName(scopeTrip?.name ?? ledger.name), mime: 'text/csv;charset=utf-8;', format: 'csv' })
-      } catch (e) {
-        console.error('Trip CSV export failed', e)
-        alert(t('group.exportFailed'))
-      } finally {
-        setBusy(false)
-      }
-    })()
+    setExportError('')
+    try {
+      const { range } = resolved
+      const wanted = pickedTrip || null
+      const txs = !range && wanted ? await loadTripTxs(uid, ledger.id, wanted) : await loadLedgerTransactions(uid, ledger.id, range)
+      const { csv, count } = buildTripCsv({ ledger, accounts, transactions: txs, categories, trips, tripId: wanted, t })
+      if (count === 0) return setExportError(t('tripCsv.exportEmpty'))
+      const base = trips.find((x) => x.id === wanted)?.name ?? ledger.name
+      await deliver({ content: csv, filename: tripCsvFileName(base, new Date(), rangeLabel(range)), mime: 'text/csv;charset=utf-8;', format: 'csv' })
+      setExportOpen(false)
+    } catch (e) {
+      console.error('Trip CSV export failed', e)
+      setExportError(t('group.exportFailed'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const pickFile = async (e) => {
@@ -162,10 +175,12 @@ const TripCsvPanel = ({ tripId = null }) => {
     <PaidSection title={t('tripCsv.title')} status={accessStatus}>
       <div style={hint}>{t(tripId ? 'tripCsv.descTrip' : 'tripCsv.desc')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={exportCsv} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{busy && !parsed ? t('common.processing') : t('tripCsv.export')}</button>
+        <button onClick={openExport} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.export')}</button>
         <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.import')}</button>
       </div>
       <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={pickFile} aria-label={t('tripCsv.file')} style={{ display: 'none' }} />
+
+      {exportOpen && <ExportDialog trips={live} defaultTripId={tripId ?? ''} busy={busy} error={exportError} onExport={doExport} onClose={() => setExportOpen(false)} />}
 
       {parsed && (
         <>

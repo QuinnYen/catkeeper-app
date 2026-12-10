@@ -51,8 +51,8 @@ export const buildTripCsv = ({ ledger, accounts, transactions, categories, trips
   return { csv: BOM + [EXPORT_HEADERS, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n'), count: list.length }
 }
 
-// 檔名：帳本（或旅程）名稱＋匯出日期（YYYYMMDD）
-export const tripCsvFileName = (name, now = new Date()) => {
+// 檔名：帳本（或旅程）名稱＋日期範圍（YYYYMMDD-YYYYMMDD，見 exportRange.js 的 rangeLabel），全部則是匯出日期（YYYYMMDD）
+export const tripCsvFileName = (name, now = new Date(), range = '') => {
   const pad = (n) => String(n).padStart(2, '0')
-  return `${name}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.csv`
+  return `${name}_${range || `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`}.csv`
 }
