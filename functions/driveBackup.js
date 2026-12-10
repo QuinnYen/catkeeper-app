@@ -4,6 +4,8 @@
 // functions 不能 import src/，設定檔格式在這裡重述一份，與 src/features/cloudBackup/settingsBackup.js 一致（有對照測試）。
 // 所有對外的 fetch 與 Firestore 都由呼叫端注入，方便測試。
 
+import { Buffer } from 'node:buffer'
+
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const SETTINGS_FORMAT = 'catsplit-settings-backup'
 export const SETTINGS_VERSION = 1
@@ -91,16 +93,35 @@ const findFile = async (accessToken, name, fetchFn) => {
   return (await res.json()).files?.[0]?.id ?? null
 }
 
-// 建立或覆蓋 appDataFolder 裡的 JSON 檔（同名只留一份）
-export const putAppDataFile = async ({ accessToken, name, json, fetchFn = fetch }) => {
+const RESUMABLE_ABOVE = 4 * 1024 * 1024 // multipart 上傳官方建議 5MB 以內；超過改用 resumable
+
+// 建立或覆蓋 appDataFolder 裡的檔案（同名只留一份）。json 或 text 擇一；超過 4MB 走 resumable 上傳
+export const putAppDataFile = async ({ accessToken, name, json, text, mime = 'application/json', fetchFn = fetch }) => {
   const id = await findFile(accessToken, name, fetchFn)
-  const content = JSON.stringify(json)
+  const content = text ?? JSON.stringify(json)
   const meta = id ? { name } : { name, parents: ['appDataFolder'] }
+  const denied = (res) => new DriveError(res.status === 401 || res.status === 403 ? 'drive_denied' : 'drive_failed', 502)
+  if (Buffer.byteLength(content) > RESUMABLE_ABOVE) {
+    const start = await fetchFn(`${UPLOAD_URL}${id ? `/${id}` : ''}?uploadType=resumable`, { method: id ? 'PATCH' : 'POST', headers: { ...auth(accessToken), 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime }, body: JSON.stringify(meta) })
+    const location = start.ok ? start.headers?.get?.('location') : null
+    if (!location) throw denied(start)
+    const put = await fetchFn(location, { method: 'PUT', headers: { 'Content-Type': mime }, body: content })
+    if (!put.ok) throw denied(put)
+    return
+  }
   const boundary = 'catsplit_boundary'
-  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n${content}\r\n--${boundary}--`
   const url = id ? `${UPLOAD_URL}/${id}?uploadType=multipart` : `${UPLOAD_URL}?uploadType=multipart`
   const res = await fetchFn(url, { method: id ? 'PATCH' : 'POST', headers: { ...auth(accessToken), 'Content-Type': `multipart/related; boundary=${boundary}` }, body })
+  if (!res.ok) throw denied(res)
+}
+
+// 列出 appDataFolder 裡檔名以 prefix 開頭的檔案：[{ id, name, size, modifiedTime }]，名稱由新到舊（檔名內含日期）
+export const listAppDataFiles = async ({ accessToken, prefix, fetchFn = fetch }) => {
+  const q = encodeURIComponent(`name contains '${prefix.replace(/'/g, "\\'")}' and trashed = false`)
+  const res = await fetchFn(`${FILES_URL}?spaces=appDataFolder&q=${q}&pageSize=200&fields=files(id,name,size,modifiedTime)`, { headers: auth(accessToken) })
   if (!res.ok) throw new DriveError(res.status === 401 || res.status === 403 ? 'drive_denied' : 'drive_failed', 502)
+  return ((await res.json()).files ?? []).filter((f) => f.name.startsWith(prefix)).sort((a, b) => (a.name < b.name ? 1 : -1))
 }
 
 // 讀回設定檔（還原用）。回傳 [{ name, json }]
@@ -151,4 +172,109 @@ export const deleteDriveBackupOf = async (db, uid, fetchFn = fetch) => {
   const snap = await ref.get()
   if (snap.exists && snap.data().refreshToken) await revokeToken(snap.data().refreshToken, fetchFn)
   await ref.delete()
+}
+
+// ---------- 帳目每週備份（CSV，與前端匯出同一格式，可原樣用匯入還原）----------
+export const TX_KEEP = 4 // 每個帳本保留最近 4 份
+export const TX_CAP = 50_000 // 單一帳本最多備份的筆數（最新的優先）；超過時只備份最新的並回報 tx_truncated
+export const TX_INTERVAL_MS = 6 * 24 * 3600 * 1000 // 每個使用者至少相隔 6 天才再備份（排程每天跑，失敗或超時的人隔天自動補）
+const TX_BUDGET_MS = 480_000 // 一次排程最多花的時間（函式上限 540 秒，留餘裕）
+
+// 與 src/features/fx/tripCsv/export.js 的 EXPORT_HEADERS 一致（有對照測試）
+export const TX_HEADERS = ['date', 'type', 'categoryName', 'title', 'note', 'account', 'amount', 'currency', 'baseAmount', 'baseCurrency', 'accountAmount', 'accountCurrency', 'trip', 'tripCurrency', 'tripHomeCurrency', 'exchangeRate', 'accountRate', 'category', 'tripId', 'id']
+const isSnapshotTx = (tx) => tx?.source?.type === 'group' && tx.source.detached !== true
+const escapeCell = (v) => {
+  const s = String(v)
+  return `"${(typeof v === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`
+}
+
+// 帳目 → CSV（含 BOM）。標準類別沒有顯示名稱，categoryName 寫 key（匯入以 key 為準）；自訂類別寫名稱
+export const buildTransactionsCsv = ({ ledger, accounts, categories, trips, transactions }) => {
+  const createdMs = (tx) => ms(tx.createdAt) ?? 0
+  const list = transactions
+    .filter((tx) => (tx.type === 'expense' || tx.type === 'income') && !isSnapshotTx(tx))
+    .sort((a, b) => (a.date === b.date ? createdMs(a) - createdMs(b) : a.date < b.date ? -1 : 1))
+  const accById = new Map(accounts.map((a) => [a.id, a]))
+  const tripById = new Map(trips.map((t) => [t.id, t]))
+  const catName = new Map(categories.filter((c) => c.name).map((c) => [`${c.kind}:${c.key}`, c.name]))
+  const validCode = (v) => typeof v === 'string' && v.length === 3
+  const rows = list.map((tx) => {
+    const a = accById.get(tx.accountId)
+    const tr = tx.tripId ? tripById.get(tx.tripId) : null
+    const cells = {
+      date: tx.date, type: tx.type, categoryName: catName.get(`${tx.type}:${tx.category}`) ?? tx.category ?? '', title: tx.title ?? '', note: tx.note ?? '',
+      account: a?.name ?? tx.accountId ?? '', amount: tx.amount, currency: tx.currency, baseAmount: tx.baseAmount ?? '', baseCurrency: ledger.baseCurrency,
+      accountAmount: tx.accountAmount ?? '', accountCurrency: a?.currency ?? '', trip: tr?.name ?? '', tripCurrency: tr?.currency ?? '', tripHomeCurrency: tr ? (validCode(tr.homeCurrency) ? tr.homeCurrency : ledger.baseCurrency) : '',
+      exchangeRate: tx.exchangeRate ?? '', accountRate: tx.accountRate ?? '', category: tx.category ?? '', tripId: tx.tripId ?? '', id: tx.id,
+    }
+    return TX_HEADERS.map((h) => cells[h])
+  })
+  return { csv: String.fromCharCode(0xFEFF) + [TX_HEADERS, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n'), count: list.length }
+}
+
+const dateStamp = (now) => new Date(now + 8 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '') // 台北日期
+export const txFileName = (ledgerId, now) => `transactions-${ledgerId}-${dateStamp(now)}.csv`
+export const TX_FILE_RE = /^transactions-([A-Za-z0-9_-]{1,40})-(\d{8})\.csv$/
+
+// 備份一個使用者所有帳本的帳目；每個帳本獨立，一個失敗不影響其他（回傳 errors 讓呼叫端記錄）
+export const runUserTxBackup = async ({ db, uid, refreshToken, clientId, clientSecret, fetchFn = fetch, now = Date.now(), cap = TX_CAP, keep = TX_KEEP }) => {
+  const accessToken = await refreshAccessToken({ refreshToken, clientId, clientSecret, fetchFn })
+  const ledgers = await readAll(db, `users/${uid}/ledgers`)
+  const result = { count: 0, errors: [], truncated: false }
+  for (const ledger of ledgers) {
+    try {
+      const base = `users/${uid}/ledgers/${ledger.id}`
+      const [accounts, categories, trips] = await Promise.all(['accounts', 'categories', 'trips'].map((c) => readAll(db, `${base}/${c}`)))
+      // 最新的優先，最多 cap+1 筆用來判斷是否超過
+      const snap = await db.collection(`${base}/transactions`).orderBy('date', 'desc').limit(cap + 1).get()
+      const truncated = snap.docs.length > cap
+      const transactions = snap.docs.slice(0, cap).map((d) => ({ id: d.id, ...d.data() }))
+      const { csv } = buildTransactionsCsv({ ledger, accounts, categories, trips, transactions })
+      await putAppDataFile({ accessToken, name: txFileName(ledger.id, now), text: csv, mime: 'text/csv', fetchFn })
+      const files = (await listAppDataFiles({ accessToken, prefix: `transactions-${ledger.id}-`, fetchFn })).filter((f) => TX_FILE_RE.test(f.name))
+      for (const old of files.slice(keep)) await fetchFn(`${FILES_URL}/${old.id}`, { method: 'DELETE', headers: auth(accessToken) })
+      result.count++
+      if (truncated) result.truncated = true
+    } catch (e) {
+      if (e instanceof DriveError && (e.code === 'revoked' || e.code === 'drive_denied')) throw e
+      result.errors.push(`${ledger.id}:${e instanceof DriveError ? e.code : 'internal'}`)
+    }
+  }
+  return result
+}
+
+// 排程：每天跑，但每個人至少相隔 TX_INTERVAL_MS 才備份；到期最久的先做，用完時間預算就停（沒做到的隔天接著做）
+export const runAllTxBackups = async ({ db, clientId, clientSecret, fetchFn = fetch, now = Date.now(), nowFn = Date.now, budgetMs = TX_BUDGET_MS, log = console }) => {
+  const snap = await db.collection('driveBackups').where('enabled', '==', true).get()
+  const due = snap.docs.filter((d) => !d.data().lastTxBackupAt || now - d.data().lastTxBackupAt >= TX_INTERVAL_MS)
+    .sort((a, b) => (a.data().lastTxBackupAt ?? 0) - (b.data().lastTxBackupAt ?? 0))
+  const stats = { ok: 0, failed: 0, revoked: 0, deferred: 0 }
+  const started = nowFn()
+  for (const [i, d] of due.entries()) {
+    if (nowFn() - started > budgetMs) { stats.deferred = due.length - i; break }
+    try {
+      const r = await runUserTxBackup({ db, uid: d.id, refreshToken: d.data().refreshToken, clientId, clientSecret, fetchFn, now })
+      const lastTxError = r.errors.length ? r.errors.join(',') : r.truncated ? 'tx_truncated' : null
+      await d.ref.update({ lastTxBackupAt: now, lastTxError })
+      stats.ok++
+    } catch (e) {
+      const code = e instanceof DriveError ? e.code : 'internal'
+      if (code === 'revoked') { stats.revoked++; await d.ref.update({ enabled: false, lastError: 'revoked' }) } else { stats.failed++; await d.ref.update({ lastTxError: code }) }
+      log.error?.('driveTxBackup failed', d.id, code)
+    }
+  }
+  return stats
+}
+
+// 還原用：列出帳目備份檔（不含內容）與讀一份的內容
+export const listTxBackups = async ({ accessToken, fetchFn = fetch }) =>
+  (await listAppDataFiles({ accessToken, prefix: 'transactions-', fetchFn })).filter((f) => TX_FILE_RE.test(f.name)).map((f) => ({ name: f.name, size: Number(f.size ?? 0), modifiedTime: f.modifiedTime }))
+
+export const readTxBackup = async ({ accessToken, name, fetchFn = fetch }) => {
+  if (!TX_FILE_RE.test(name)) throw new DriveError('invalid_name', 400)
+  const f = (await listAppDataFiles({ accessToken, prefix: name, fetchFn })).find((x) => x.name === name)
+  if (!f) throw new DriveError('file_not_found', 404)
+  const r = await fetchFn(`${FILES_URL}/${f.id}?alt=media`, { headers: auth(accessToken) })
+  if (!r.ok) throw new DriveError('drive_failed', 502)
+  return { name, csv: await r.text() }
 }

@@ -29,7 +29,7 @@ import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { runAdminAction } from './adminOps.js'
 import { summarizeCspReport } from './cspReport.js'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
-import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, runAllBackups, deleteDriveBackupOf, DriveError } from './driveBackup.js'
+import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, runAllBackups, runAllTxBackups, listTxBackups, readTxBackup, deleteDriveBackupOf, DriveError } from './driveBackup.js'
 
 initializeApp()
 
@@ -1245,18 +1245,23 @@ export const driveStatus = onRequest(
     const snap = await getFirestore().doc(`driveBackups/${caller.uid}`).get()
     if (!snap.exists) return { connected: false }
     const d = snap.data()
-    return { connected: true, enabled: d.enabled === true, lastBackupAt: d.lastBackupAt ?? null, lastError: d.lastError ?? null }
+    return { connected: true, enabled: d.enabled === true, lastBackupAt: d.lastBackupAt ?? null, lastError: d.lastError ?? null, lastTxBackupAt: d.lastTxBackupAt ?? null, lastTxError: d.lastTxError ?? null }
   })
 )
 
-// 讀回 Drive 裡的設定檔給前端做「合併還原」（前端驗證與合併，不在這裡寫入帳本）
+// 讀回 Drive 裡的設定檔給前端做「合併還原」；帳目備份（CSV）也由這裡列出與讀取，前端再丟進匯入預覽（前端驗證與合併，不在這裡寫入帳本）
 export const readDriveBackups = onRequest(
   { secrets: [GOOGLE_OAUTH_CLIENT_SECRET], cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
-  authedPost(async ({ caller }) => {
+  authedPost(async ({ req, caller }) => {
     const snap = await getFirestore().doc(`driveBackups/${caller.uid}`).get()
     if (!snap.exists) throw new MergeError('not_connected', 404)
     try {
       const accessToken = await refreshAccessToken({ refreshToken: snap.data().refreshToken, clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
+      // kind: 'transactions' 且沒有 name → 帳目備份檔清單；有 name → 該檔的 CSV 內容；預設是設定檔
+      if (req.body?.kind === 'transactions') {
+        const name = req.body.name
+        return name === undefined ? { files: await listTxBackups({ accessToken }) } : await readTxBackup({ accessToken, name: String(name) })
+      }
       return { files: await readSettingsFiles({ accessToken }) }
     } catch (e) { return driveErrorStatus(e) }
   })
@@ -1268,5 +1273,15 @@ export const driveBackupDaily = onSchedule(
   async () => {
     const stats = await runAllBackups({ db: getFirestore(), clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
     console.log('driveBackupDaily', JSON.stringify(stats))
+  }
+)
+
+// 帳目 CSV 備份：每天 04:00（台北）檢查，但每個使用者至少相隔 6 天才備份一次（實質每週一次）；
+// 時間預算用完就停，沒做到的人隔天優先補上；單一使用者或帳本失敗不影響其他人
+export const driveTxBackupWeekly = onSchedule(
+  { schedule: 'every day 04:00', timeZone: 'Asia/Taipei', region: 'asia-east1', secrets: [GOOGLE_OAUTH_CLIENT_SECRET], timeoutSeconds: 540, memory: '1GiB' },
+  async () => {
+    const stats = await runAllTxBackups({ db: getFirestore(), clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
+    console.log('driveTxBackupWeekly', JSON.stringify(stats))
   }
 )

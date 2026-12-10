@@ -11,6 +11,7 @@ import { canUseDriveBackup, driveStatus, connectDrive, driveBackupNow, disconnec
 import { requestDriveCode, driveErrorKey } from './googleCode'
 import { parseSettingsBackup, planSettingsMerge, hasAnythingToAdd } from './settingsBackup'
 import { loadCurrentSettings, writeSettingsMerge } from './write'
+import { sendToImport } from '../fx/tripCsv/importBridge'
 
 const hint = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
 const outline = (disabled) => ({ flex: 1, padding: '10px 4px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
@@ -34,6 +35,9 @@ const CloudBackupCard = () => {
   const [files, setFiles] = useState(null) // 還原：[{ name, summary, settings }]
   const [pick, setPick] = useState('')
   const [preview, setPreview] = useState(null) // { plan }
+  const [kind, setKind] = useState('settings') // 還原彈窗：'settings' 設定備份｜'transactions' 帳目備份
+  const [txFiles, setTxFiles] = useState(null) // [{ name, size, modifiedTime }]
+  const [txPick, setTxPick] = useState('')
 
   const refresh = async () => {
     try { setStatus(await driveStatus()) } catch { setStatus({ connected: false, failed: true }) }
@@ -69,26 +73,40 @@ const CloudBackupCard = () => {
   // 還原備份：開彈窗並讀回雲端的備份檔；錯誤顯示在彈窗內
   const [restoreOpen, setRestoreOpen] = useState(false)
   const [modalError, setModalError] = useState('')
-  const closeRestore = () => { setRestoreOpen(false); setFiles(null); setPreview(null); setModalError('') }
+  const closeRestore = () => { setRestoreOpen(false); setFiles(null); setTxFiles(null); setPreview(null); setModalError('') }
   const onRestore = async () => {
-    setRestoreOpen(true); setBusy('restore'); setModalError(''); setFiles(null); setPreview(null)
+    setRestoreOpen(true); setBusy('restore'); setModalError(''); setFiles(null); setPreview(null); setTxFiles(null); setKind('settings')
     try {
-      const { files: raw } = await readDriveBackups()
+      const [{ files: raw }, tx] = await Promise.all([readDriveBackups(), readDriveBackups({ kind: 'transactions' })])
       const parsed = raw.map((f) => ({ name: f.name, ...parseSettingsBackup(f.json) })).filter((f) => f.ok)
-      if (parsed.length === 0) setModalError(t('cloudBackup.noFiles'))
-      else {
-        setFiles(parsed)
-        setPick((parsed.find((f) => f.name === `settings-${ledger.id}.json`) ?? parsed[0]).name)
-      }
+      setFiles(parsed)
+      setPick((parsed.find((f) => f.name === `settings-${ledger.id}.json`) ?? parsed[0])?.name ?? '')
+      setTxFiles(tx.files)
+      const own = tx.files.find((f) => f.name.startsWith(`transactions-${ledger.id}-`)) ?? tx.files[0]
+      setTxPick(own?.name ?? '')
+      if (parsed.length === 0 && tx.files.length === 0) setModalError(t('cloudBackup.noFiles'))
+      else if (parsed.length === 0) setKind('transactions')
     } catch (e) { setModalError(t(driveErrorKey(e.code ?? e.message))) } finally { setBusy(null) }
   }
-
-  const chosen = useMemo(() => files?.find((f) => f.name === pick) ?? null, [files, pick])
 
   const inModal = async (fn) => {
     setBusy('apply'); setModalError('')
     try { await fn() } catch (e) { setModalError(t(driveErrorKey(e.code ?? e.message))) } finally { setBusy(null) }
   }
+  // 帳目備份：把選好的 CSV 讀回來，交給匯入預覽（與自己選檔相同：預覽、對應、已存在的帳目略過）
+  const onTxToImport = () => inModal(async () => {
+    const { name, csv } = await readDriveBackups({ kind: 'transactions', name: txPick })
+    closeRestore()
+    if (!sendToImport(name, csv)) setError(t('cloudBackup.noImportPanel'))
+  })
+  const txLabel = (f) => {
+    const m = /^transactions-(.+)-(\d{4})(\d{2})(\d{2})\.csv$/.exec(f.name)
+    if (!m) return f.name
+    return `${ledgers.find((l) => l.id === m[1])?.name ?? m[1]} · ${m[2]}-${m[3]}-${m[4]} · ${Math.max(1, Math.round(f.size / 1024))} KB`
+  }
+
+  const chosen = useMemo(() => files?.find((f) => f.name === pick) ?? null, [files, pick])
+
   const onPreview = () => inModal(async () => {
     const current = await loadCurrentSettings(uid, ledger.id)
     setPreview({ plan: planSettingsMerge(chosen.settings, current) })
@@ -130,6 +148,8 @@ const CloudBackupCard = () => {
             {status.lastBackupAt ? t('cloudBackup.last', { time: fmt(status.lastBackupAt) }) : t('cloudBackup.never')}
           </div>
           {lastErr && <div style={{ ...hint, color: 'var(--cs-danger)' }}>{lastErr}</div>}
+          <div style={hint}>{status.lastTxBackupAt ? t('cloudBackup.txLast', { time: fmt(status.lastTxBackupAt) }) : t('cloudBackup.txNever')}</div>
+          {status.lastTxError && <div style={{ ...hint, color: 'var(--cs-danger)' }}>{status.lastTxError === 'tx_truncated' ? t('cloudBackup.txTruncated') : t('cloudBackup.txError', { code: status.lastTxError })}</div>}
           <div style={triple}>
             <button type="button" disabled={busy !== null} onClick={onNow} style={tripleBtn(busy !== null, { border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontWeight: 600 })}>{busy === 'now' ? t('cloudBackup.backing') : t('cloudBackup.now')}</button>
             <button type="button" disabled={busy !== null} onClick={onRestore} style={tripleBtn(busy !== null, { border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)' })}>{t('cloudBackup.restore')}</button>
@@ -149,8 +169,33 @@ const CloudBackupCard = () => {
               <button type="button" onClick={closeRestore} disabled={busy !== null} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', padding: 4, display: 'flex', cursor: busy ? 'not-allowed' : 'pointer' }}><X size={20} /></button>
             </div>
             <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {!files && !modalError && <div style={hint}>{t('cloudBackup.loading')}</div>}
-              {files && (
+              {!files && !txFiles && !modalError && <div style={hint}>{t('cloudBackup.loading')}</div>}
+              {files && txFiles && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  {[['settings', 'cloudBackup.kindSettings', files.length], ['transactions', 'cloudBackup.kindTx', txFiles.length]].map(([k, label, n]) => (
+                    <button key={k} type="button" disabled={busy !== null || n === 0} onClick={() => { setKind(k); setPreview(null) }} aria-pressed={kind === k}
+                      style={{ padding: '9px 4px', borderRadius: 6, fontSize: 13, border: `1px solid ${kind === k ? 'var(--cs-text)' : 'var(--cs-border)'}`, background: kind === k ? 'var(--cs-card)' : 'transparent', color: 'var(--cs-text)', fontWeight: kind === k ? 600 : 400, opacity: n === 0 ? 0.4 : 1 }}>{t(label)}</button>
+                  ))}
+                </div>
+              )}
+              {txFiles && kind === 'transactions' && (
+                <>
+                  <label style={{ ...hint, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {t('cloudBackup.pickFile')}
+                    <select value={txPick} onChange={(e) => setTxPick(e.target.value)} style={selectStyle}>
+                      {txFiles.map((f) => <option key={f.name} value={f.name}>{txLabel(f)}</option>)}
+                    </select>
+                  </label>
+                  <label style={{ ...hint, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {t('cloudBackup.pickTarget')}
+                    <select value={ledger.id} onChange={(e) => setActiveLedger(e.target.value)} style={selectStyle}>
+                      {ledgers.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.baseCurrency})</option>)}
+                    </select>
+                  </label>
+                  <div style={hint}>{t('cloudBackup.txRestoreHint')}</div>
+                </>
+              )}
+              {files && kind === 'settings' && (
                 <>
                   <label style={{ ...hint, display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {t('cloudBackup.pickFile')}
@@ -180,8 +225,9 @@ const CloudBackupCard = () => {
             </div>
             <div style={{ display: 'flex', gap: 8, padding: '10px 16px 14px', borderTop: '0.5px solid var(--cs-border)' }}>
               <button type="button" disabled={busy !== null} onClick={closeRestore} style={outline(busy !== null)}>{t('common.cancel')}</button>
-              {files && !preview && <button type="button" disabled={busy !== null || !chosen} onClick={onPreview} style={primary(busy !== null || !chosen)}>{t('cloudBackup.preview')}</button>}
-              {preview && hasAnythingToAdd(preview.plan) && <button type="button" disabled={busy !== null} onClick={onApply} style={primary(busy !== null)}>{t('cloudBackup.apply')}</button>}
+              {kind === 'settings' && files && !preview && <button type="button" disabled={busy !== null || !chosen} onClick={onPreview} style={primary(busy !== null || !chosen)}>{t('cloudBackup.preview')}</button>}
+              {kind === 'transactions' && txFiles && <button type="button" disabled={busy !== null || !txPick} onClick={onTxToImport} style={primary(busy !== null || !txPick)}>{t('cloudBackup.toImport')}</button>}
+              {kind === 'settings' && preview && hasAnythingToAdd(preview.plan) && <button type="button" disabled={busy !== null} onClick={onApply} style={primary(busy !== null)}>{t('cloudBackup.apply')}</button>}
             </div>
           </div>
         </>

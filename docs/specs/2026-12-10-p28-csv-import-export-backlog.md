@@ -144,4 +144,9 @@ Quinn 的要求：(1) 兩處 CSV 入口搬到「設定 → 帳號」統一管理
 - 4c 已驗證可用（Quinn 實測連接成功）；後續調整：卡片預設折疊、還原備份改彈窗、三按鈕並排、登入方式卡片載入時不整塊重畫。
 - 4d（已完成）：刪除帳號（`detachMember`）與帳號合併（`mergeFlow` 的 `finalizeMerge`，透過 `deps.deleteDriveBackup`）都會撤銷被刪／被併入帳號的 token 並刪憑證；合併時是盡力而為，失敗只記錄、不擋合併（有 emulator 測試 `functions/emulator-tests/mergeFlow.mjs`，需 `npm run test:merge` 執行）。保留帳號自己的連線不動。
 - JSON 備份移除（已完成，2026-12-10）：刪除 `backup.js`、`backup.test.js`、`backupData.js`、「資料」分頁的備份與還原區塊與 `ledger.backup.*` 文字、`exportCsv` 的 json 格式與 300 萬字元上限（現在 `format: 'json'` 回 400）、`useDeliverFile`／`uploadLedgerCsv` 的 format 參數。`settingsBackup.js` 改成自給自足，不再依賴舊的 `backup.js`。帳號合併用的 `mergeBackups`（`functions/mergeFlow.js`）是另一套獨立程式，不受影響。影響：手上有舊 JSON 檔的人無法再還原。
-- 待做：4d 合併時的憑證處理、4e 每週帳目 CSV 備份（Quinn 之後再決定）。
+- 4e（已寫、未實測）帳目每週備份：`functions/driveBackup.js` 的 `buildTransactionsCsv`（與前端匯出同一個格式，表頭有對照測試，也用匯入解析器驗證可讀回）、`runUserTxBackup`、`runAllTxBackups`；排程 `driveTxBackupWeekly`（每天 04:00 台北檢查，每人至少相隔 6 天才備份，實質每週一次）。
+  - 檔案：每個帳本一份 `transactions-<帳本id>-<YYYYMMDD>.csv` 放在 appDataFolder，**保留最近 4 份**（舊的自動刪）。已刪除帳本的舊備份檔不會自動清（只留在使用者自己的隱藏資料夾）。
+  - 成本與上限：每個帳本讀一次 `transactions`（最多 50,000 筆，最新優先；超過就只備份最新的並在卡片顯示提醒）、每週一次；Firestore 讀取約 0.06 美元／10 萬筆，單人影響極小。CSV 超過 4MB 改走 Drive resumable 上傳。函式 1GiB、540 秒，用 480 秒時間預算，用完就停，沒做到的人隔天優先補；每個使用者與每個帳本各自 try/catch，互不影響（授權撤銷會把該使用者標成需要重新授權）。標準類別在檔案裡寫 key（匯入以 key 為準），自訂類別寫名稱。
+  - 還原：「還原備份」彈窗分「設定備份｜帳目備份」。帳目備份選檔後經 `importBridge.js` 交給 `TripCsvPanel` 的匯入預覽（跟自己選檔一樣：對應表、確認才寫入、已存在帳目略過）。後端 `readDriveBackups` 帶 `kind: 'transactions'` 列清單，再帶 `name` 讀內容（檔名必須符合固定格式）。
+  - 「立即備份」只備份設定，不含帳目（避免按鈕觸發大量讀取）；卡片另顯示帳目備份上次時間。
+- 待做：無（雲端備份計畫完成，待 Quinn 實測 4e）。

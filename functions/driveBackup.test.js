@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deleteDriveBackupOf, exchangeCode, refreshAccessToken, putAppDataFile, buildSettingsFile, runAllBackups, DRIVE_SCOPE, DriveError } from './driveBackup.js'
+import { buildTransactionsCsv, TX_HEADERS, runUserTxBackup, runAllTxBackups, txFileName, listTxBackups, readTxBackup } from './driveBackup.js'
+import { EXPORT_HEADERS } from '../src/features/fx/tripCsv/export.js'
+import { parseImportCsv } from '../src/features/fx/tripCsv/parse.js'
 import { buildSettingsBackup } from '../src/features/cloudBackup/settingsBackup.js'
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
@@ -76,4 +79,77 @@ test('deleteDriveBackupOf：撤銷失敗仍會刪文件；沒有文件也不出�
   await deleteDriveBackupOf(mk(false), 'u1', async () => { revoked++ })
   assert.equal(revoked, 0)
   assert.equal(deleted, 2)
+})
+
+const ledgerX = { id: 'L1', name: 'x', baseCurrency: 'TWD' }
+const txs = [
+  { id: 't2', type: 'expense', date: '2026-02-02', amount: 100, currency: 'JPY', exchangeRate: 0.2, baseAmount: 20, accountId: 'a1', category: 'food', title: '=SUM(1)', source: { type: 'manual' }, tripId: 'tr1' },
+  { id: 't1', type: 'income', date: '2026-01-01', amount: 50, currency: 'TWD', exchangeRate: 1, baseAmount: 50, accountId: 'a1', category: 'c_x', source: { type: 'manual' } },
+  { id: 'tt', type: 'transfer', date: '2026-01-05', amount: 1, currency: 'TWD', accountId: 'a1', toAccountId: 'a2', toAmount: 1, source: {} },
+  { id: 'snap', type: 'expense', date: '2026-01-06', amount: 1, currency: 'TWD', accountId: 'a1', source: { type: 'group', detached: false } },
+]
+const ctx = { ledger: ledgerX, accounts: [{ id: 'a1', name: '現金', currency: 'TWD' }], categories: [{ kind: 'income', key: 'c_x', name: '兼職' }], trips: [{ id: 'tr1', name: '日本', currency: 'JPY' }], transactions: txs }
+
+test('帳目備份 CSV：表頭與前端匯出一致，只含支出收入，可被匯入解析器原樣讀回', () => {
+  assert.deepEqual(TX_HEADERS, EXPORT_HEADERS)
+  const { csv, count } = buildTransactionsCsv(ctx)
+  assert.equal(count, 2)
+  const parsed = parseImportCsv(csv)
+  assert.deepEqual(parsed.errors, [])
+  assert.equal(parsed.records.length, 2)
+  assert.deepEqual(parsed.records.map((r) => r.date), ['2026-01-01', '2026-02-02']) // 依日期排序
+  assert.match(csv, /兼職/) // 自訂類別寫名稱
+  assert.match(csv, /"'=SUM\(1\)"/) // 公式開頭加單引號防注入
+})
+
+const fakeDb = ({ ledgers = [{ id: 'L1', baseCurrency: 'TWD', name: 'x' }], tx = txs, docs = [] } = {}) => ({
+  collection: (p) => {
+    if (p === 'driveBackups') return { where: () => ({ get: async () => ({ docs }) }) }
+    if (p.endsWith('/transactions')) return { orderBy: () => ({ limit: (n) => ({ get: async () => ({ docs: tx.slice(0, n).map((x) => ({ id: x.id, data: () => x })) }) }) }) }
+    return { get: async () => ({ docs: (p.endsWith('/ledgers') ? ledgers : p.endsWith('/accounts') ? ctx.accounts : []).map((x) => ({ id: x.id, data: () => x })) }) }
+  },
+})
+
+test('runUserTxBackup：上傳 CSV、只保留最近 4 份、超過上限標記截斷', async () => {
+  const calls = []
+  const old = ['20260101', '20260108', '20260115', '20260122', '20260129'].map((d, i) => ({ id: `F${i}`, name: `transactions-L1-${d}.csv` }))
+  const fetchFn = async (url, init = {}) => {
+    calls.push({ url, method: init.method ?? 'GET' })
+    if (url.startsWith('https://oauth2')) return json({ access_token: 'at' })
+    if (url.includes('upload')) return json({})
+    if (init.method === 'DELETE') return json({})
+    if (url.includes('name%20contains')) return json({ files: old })
+    return json({ files: [] })
+  }
+  const r = await runUserTxBackup({ db: fakeDb(), uid: 'u', refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn, now: Date.UTC(2026, 1, 3), cap: 3 })
+  assert.deepEqual([r.count, r.truncated, r.errors], [1, true, []])
+  assert.equal(calls.filter((c) => c.method === 'DELETE').length, 1) // 5 份 → 刪最舊 1 份
+  assert.equal(txFileName('L1', Date.UTC(2026, 1, 3)), 'transactions-L1-20260203.csv')
+})
+
+test('runAllTxBackups：未滿 6 天的跳過、時間預算用完就延後、失敗不影響其他人', async () => {
+  const mk = (id, last) => ({ id, data: () => ({ refreshToken: id, lastTxBackupAt: last }), ref: { update: async (v) => { updates[id] = v } } })
+  const updates = {}
+  const now = 10 * 24 * 3600 * 1000
+  const docs = [mk('recent', now - 1000), mk('bad', 0), mk('good', 5)]
+  const fetchFn = async (url, init = {}) => {
+    if (url.startsWith('https://oauth2')) return init.body.toString().includes('bad') ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'at' })
+    return json({ files: [] })
+  }
+  const stats = await runAllTxBackups({ db: fakeDb({ docs, ledgers: [] }), clientId: 'i', clientSecret: 's', fetchFn, now, log: {} })
+  assert.deepEqual(stats, { ok: 1, failed: 0, revoked: 1, deferred: 0 })
+  assert.equal(updates.recent, undefined)
+  assert.equal(updates.good.lastTxBackupAt, now)
+  assert.equal(updates.bad.enabled, false)
+  // 預算 0：第一個之後全部延後
+  let t = 0
+  const s2 = await runAllTxBackups({ db: fakeDb({ docs: [mk('a', 0), mk('b', 0)], ledgers: [] }), clientId: 'i', clientSecret: 's', fetchFn, now, nowFn: () => (t += 1000), budgetMs: 500, log: {} })
+  assert.equal(s2.deferred, 2)
+})
+
+test('listTxBackups / readTxBackup：只認帳目備份檔名，不接受任意檔名', async () => {
+  const fetchFn = async (url) => (url.includes('alt=media') ? { ok: true, text: async () => 'csv' } : json({ files: [{ id: 'F', name: 'transactions-L1-20260101.csv', size: '12' }, { id: 'G', name: 'settings-L1.json' }] }))
+  assert.deepEqual((await listTxBackups({ accessToken: 't', fetchFn })).map((f) => f.name), ['transactions-L1-20260101.csv'])
+  assert.deepEqual(await readTxBackup({ accessToken: 't', name: 'transactions-L1-20260101.csv', fetchFn }), { name: 'transactions-L1-20260101.csv', csv: 'csv' })
+  await assert.rejects(readTxBackup({ accessToken: 't', name: '../x', fetchFn }), { code: 'invalid_name' })
 })

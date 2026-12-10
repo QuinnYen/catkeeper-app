@@ -22,4 +22,5 @@ export const driveStatus = () => call('driveStatus')
 export const connectDrive = (code) => call('connectDrive', { code })
 export const driveBackupNow = () => call('driveBackupNow')
 export const disconnectDrive = () => call('disconnectDrive')
-export const readDriveBackups = () => call('readDriveBackups')
+// 沒帶參數：設定檔；{ kind: 'transactions' }：帳目備份清單；再加 name：該檔 CSV 內容
+export const readDriveBackups = (body = {}) => call('readDriveBackups', body)

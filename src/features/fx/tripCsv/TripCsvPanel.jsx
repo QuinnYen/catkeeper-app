@@ -1,6 +1,6 @@
 // 「匯入/匯出 CSV」區塊（共通元件，付費功能的外框：PaidSection）：放在「設定 → 帳號」，範圍是目前帳本（匯出可再用旅程與日期篩選；匯入可選「全部歸入某旅程」）。
 // 匯出：固定格式 CSV（export.js）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.js）。
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../../components/BackClose'
 import PaidSection from '../../../components/PaidSection'
@@ -17,6 +17,7 @@ import { parseImportCsv } from './parse'
 import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, summarizePlan, planCategoryAdds, recordTxId, NEW, NONE } from './plan'
 import { fetchExistingIds, writeImport } from './write'
 import { loadLedgerTransactions } from './read'
+import { registerImportHandler } from './importBridge'
 import { resolveRange, rangeLabel } from './exportRange'
 import ExportDialog from './ExportDialog'
 import { todayStr, periodSettings } from '../../ledger/dates'
@@ -125,19 +126,28 @@ const TripCsvPanel = () => {
     }
   }
 
-  const pickFile = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = '' // 同一個檔案可以再選一次
-    if (!file) return
+  // 讀進一段 CSV 文字並開預覽：選檔與雲端備份的「還原備份」共用
+  const loadText = async (name, text) => {
     reset()
-    setFileName(file.name)
-    const p = parseImportCsv(await file.text())
+    setFileName(name)
+    const p = parseImportCsv(text)
     setParsed(p)
     try {
       setExisting(await fetchExistingIds(uid, ledger.id, p.records.map((r) => recordTxId(r, p.hash))))
     } catch (err) {
       console.error('Failed to check existing entries', err)
     }
+  }
+  // 處理函式放 ref：它依賴目前帳本，重新渲染後要用最新的
+  const loadTextRef = useRef(loadText)
+  useEffect(() => { loadTextRef.current = loadText })
+  useEffect(() => registerImportHandler((name, text) => loadTextRef.current(name, text)), [])
+
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 同一個檔案可以再選一次
+    if (!file) return
+    await loadText(file.name, await file.text())
   }
 
   const loadRates = async () => {
