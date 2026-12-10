@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { tripTotals, groupByDate } from './tripSummary.js'
+import { tripTotals, groupByDate, tripCardStats } from './tripSummary.js'
 
 const ts = (ms) => ({ toMillis: () => ms })
 const tx = (o) => ({ type: 'expense', currency: 'JPY', amount: 1000, baseAmount: 210, date: '2026-11-08', createdAt: ts(1), ...o })
@@ -37,4 +37,17 @@ test('groupByDate：日期新到舊，同日依建立時間新到舊（剛寫入
   assert.equal(g[0].net, 340) // 300 + 50 + 10 − 20
   assert.equal(g[1].net, 100)
   assert.deepEqual(groupByDate([]), [])
+})
+
+test('tripCardStats：總花費、期間與天數（含頭尾，跨月也對）；沒有帳目時沒有期間', () => {
+  const trip = { currency: 'JPY' }
+  const txs = [
+    { type: 'expense', baseAmount: 100, amount: 400, currency: 'JPY', date: '2026-11-08' },
+    { type: 'expense', baseAmount: 50, amount: 200, currency: 'JPY', date: '2026-11-01' },
+    { type: 'income', baseAmount: 10, amount: 40, currency: 'JPY', date: '2026-11-05' },
+  ]
+  assert.deepEqual(tripCardStats(txs, trip), { base: 140, own: 560, count: 3, from: '2026-11-01', to: '2026-11-08', days: 8 })
+  assert.equal(tripCardStats([{ type: 'expense', baseAmount: 1, amount: 1, currency: 'JPY', date: '2026-10-30' }, { type: 'expense', baseAmount: 1, amount: 1, currency: 'JPY', date: '2026-11-02' }], trip).days, 4)
+  assert.equal(tripCardStats([{ type: 'expense', baseAmount: 1, amount: 1, currency: 'JPY', date: '2026-11-02' }], trip).days, 1)
+  assert.deepEqual(tripCardStats([], trip), { base: 0, own: 0, count: 0, from: null, to: null, days: 0 })
 })

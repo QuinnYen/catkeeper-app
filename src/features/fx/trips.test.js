@@ -77,6 +77,8 @@ test('sortTrips：新到舊（預設）、舊到新、名稱；沒有時間的�
   assert.equal(ids('name'), 'bacn')
   assert.deepEqual(sortTrips(trips, 'name').slice(0, 3).map((x) => x.id), ['b', 'a', 'c'])
   assert.equal(ids('bogus'), 'ncab')
+  assert.deepEqual(sortTrips(trips, 'spend', { a: { base: 50 }, b: { base: 900 }, c: { base: 10 } }).map((x) => x.id), ['b', 'a', 'c', 'n']) // 沒載入花費的排最後
+  assert.equal(normalizeTripSort('spend'), 'spend')
   assert.equal(normalizeTripSort('name'), 'name')
   assert.equal(normalizeTripSort('x'), 'newest')
   assert.equal(trips[0].id, 'a') // 不改動原陣列
