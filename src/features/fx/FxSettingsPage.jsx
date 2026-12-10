@@ -197,6 +197,13 @@ const FxSettingsPage = () => {
                 </label>
                 <NumberRow key={`defaultAmount:${settings.defaultAmount}`} field="defaultAmount" label={t('fx.settings.defaultAmount')} hint={t('fx.settings.defaultAmountHint')} value={settings.defaultAmount} onSave={save} />
                 <label style={rowStyle}>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ ...labelStyle, display: 'block' }}>{t('fx.settings.keepAmount')}</span>
+                    <span style={{ ...hintStyle, display: 'block' }}>{t('fx.settings.keepAmountHint')}</span>
+                  </span>
+                  <input type="checkbox" role="switch" checked={settings.keepAmountOnSwitch} onChange={(e) => save({ keepAmountOnSwitch: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                </label>
+                <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.showSymbol')}</span>
                   <input type="checkbox" role="switch" checked={settings.showSymbol} onChange={(e) => save({ showSymbol: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
                 </label>

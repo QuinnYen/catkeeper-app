@@ -9,7 +9,7 @@ export const BUILTIN_SHORTCUTS = ['card', 'taxFree', 'service', 'addTax', 'tip']
 export const PERCENT_FIELDS = ['taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent']
 const RATE_KEY = /^[A-Z]{3}_[A-Z]{3}$/
 
-export const BOOL_FIELDS = ['showSymbol', 'showCurrencyName']
+export const BOOL_FIELDS = ['showSymbol', 'showCurrencyName', 'keepAmountOnSwitch']
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
 const inRange = (v, min, max) => isNum(v) && v >= min && v <= max
 
@@ -82,6 +82,7 @@ export const mergeFxSettings = (stored) => {
     defaultAmount: pick('defaultAmount'),
     showSymbol: pick('showSymbol'),
     showCurrencyName: pick('showCurrencyName'),
+    keepAmountOnSwitch: pick('keepAmountOnSwitch'),
     taxFreePercent: pick('taxFreePercent'),
     cardFeePercent: pick('cardFeePercent'),
     serviceFeePercent: pick('serviceFeePercent'),

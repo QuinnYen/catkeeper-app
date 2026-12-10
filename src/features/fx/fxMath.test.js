@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from './fxMath.js'
+import { convertOnSwitch, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from './fxMath.js'
 
 // 以 USD 為 1 的匯率表（數字是為了好算，不是真實匯率）
 const rates = { USD: 1, JPY: 160, TWD: 32, CNY: 7.2 }
@@ -8,7 +8,7 @@ const rates = { USD: 1, JPY: 160, TWD: 32, CNY: 7.2 }
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`)
 
 test('預設設定：截圖的預設值', () => {
-  assert.deepEqual(DEFAULT_FX_SETTINGS, { rows: ['TWD', 'JPY', 'USD'], decimals: 1, defaultAmount: 1, showSymbol: true, taxFreePercent: 10, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rowsByBase: {}, legacyRows: null, showCurrencyName: false })
+  assert.deepEqual(DEFAULT_FX_SETTINGS, { rows: ['TWD', 'JPY', 'USD'], decimals: 1, defaultAmount: 1, showSymbol: true, taxFreePercent: 10, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rowsByBase: {}, legacyRows: null, keepAmountOnSwitch: true, showCurrencyName: false })
 })
 
 test('預設換算列是台幣、日圓、美元', () => {
@@ -135,4 +135,15 @@ test('formatFixed：固定小數位數與千分位，沒有值顯示 —', () =>
 test('recordAmount：記帳金額照實付幣別的小數位數（日圓整數、美元到分）', () => {
   assert.equal(recordAmount(11749.73, 'JPY'), 11750)
   assert.equal(recordAmount(80.456, 'USD'), 80.46)
+})
+
+test('convertOnSwitch：把數字換算成新幣別並取整；缺匯率或數字不是正數回 null', () => {
+  const rates = { USD: 1, JPY: 150, TWD: 30 }
+  assert.equal(convertOnSwitch({ value: 1500, from: 'JPY', to: 'USD', rates, decimals: 2 }), '10')
+  assert.equal(convertOnSwitch({ value: 100, from: 'USD', to: 'TWD', rates, decimals: 1 }), '3000')
+  assert.equal(convertOnSwitch({ value: 100, from: 'USD', to: 'USD', rates, decimals: 1 }), '100')
+  assert.equal(convertOnSwitch({ value: 1, from: 'JPY', to: 'TWD', rates, decimals: 3 }), '0.2')
+  assert.equal(convertOnSwitch({ value: 100, from: 'USD', to: 'EUR', rates, decimals: 1 }), null)
+  assert.equal(convertOnSwitch({ value: 0, from: 'USD', to: 'JPY', rates, decimals: 1 }), null)
+  assert.equal(convertOnSwitch({ value: null, from: 'USD', to: 'JPY', rates, decimals: 1 }), null)
 })

@@ -68,6 +68,8 @@ test('欄位驗證：小數位數、預設金額、符號、百分比、自訂�
   await assertFails(w({ rows: [] }))
   await assertFails(w({ rows: ['TWD', 'JPY', 'USD', 'EUR', 'CNY', 'KRW', 'HKD'] }))
   await assertFails(w({ rows: 'TWD' }))
+  await assertSucceeds(w({ keepAmountOnSwitch: false }))
+  await assertFails(w({ keepAmountOnSwitch: 'no' }))
   await assertSucceeds(w({ showCurrencyName: true }))
   await assertFails(w({ showCurrencyName: 'yes' }))
   // rowsByBase：每種統計幣別各一份，是 map、最多 20 種
