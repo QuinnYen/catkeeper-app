@@ -57,11 +57,11 @@
 
 ## 匯出 CSV 是付費功能
 
-群組帳目匯出（群組頁選單）與個人帳本與旅程的 CSV 匯出（入口只有「設定 → 帳號」的匯入/匯出 CSV，元件 `TripCsvPanel`；按「匯出 CSV」先過閘門再開選項彈窗）**）只有 `paid`、`vip`、`admin` 能用；免費用戶點了會詢問是否前往贊助頁，訪客只提示需要登入帳號。個人帳本的 **JSON 備份與還原不受限**，資料仍然是使用者的。
+群組帳目匯出（群組頁選單）與個人帳本與旅程的 CSV 匯出（入口只有「設定 → 帳號」的匯入/匯出 CSV，元件 `TripCsvPanel`；按「匯出 CSV」先過閘門再開選項彈窗）**）只有 `paid`、`vip`、`admin` 能用；免費用戶點了會詢問是否前往贊助頁，訪客只提示需要登入帳號。JSON 備份與還原功能已於 2026-12 移除；雲端備份（設定檔自動備份到使用者自己的 Google 雲端硬碟）**免費**，資料仍然是使用者的。
 
 - 外觀：付費功能的區塊用 `components/PaidSection.jsx`（淺橘底 `--cs-paid-*`、標題旁「付費」標籤、預設收合；依使用者狀態區分：免費用戶與訪客是淺橘底加「付費」標籤；已付費是一般中性底色加低調的「已解鎖」標籤；方案還在載入時用中性樣式且沒有標籤，避免橘色閃一下（狀態來自 `hooks/useCsvAccessStatus.js`，只影響外觀）。目前只有「匯入/匯出 CSV」用它；區塊裡的按鈕仍可按，免費用戶按匯出會被詢問是否前往贊助頁。
 - 前端：`hooks/useCsvGate.js`（提示與導向）、`utils/planAccess.js` 的 `canExportCsv`。
-- 後端：LINE 內建瀏覽器走的 `exportCsv` 函式對 CSV 格式檢查 `functions/plan.js` 的 `hasCsvExport`，免費回 403 `paid_required`；JSON 備份格式不檢查。
+- 後端：LINE 內建瀏覽器走的 `exportCsv` 函式對 CSV 格式檢查 `functions/plan.js` 的 `hasCsvExport`，免費回 403 `paid_required`；已不接受 JSON 格式（`format: 'json'` 回 400）。
 - **一般瀏覽器的匯出是在前端組出檔案再下載，伺服器端擋不到**，所以這個限制在一般瀏覽器只是前端提示，懂的人可以繞過；LINE 內建瀏覽器則由伺服器端強制。
 
 ## 贊助頁（`/support`）

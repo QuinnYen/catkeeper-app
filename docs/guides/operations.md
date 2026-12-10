@@ -23,7 +23,7 @@ gcloud storage buckets update gs://catsplit-app.firebasestorage.app --cors-file=
 
 CSV 內容由前端的 `src/utils/csvExport.js` 組出：明細（支出、收入、轉帳）加彙總（群組總額與「我」的收支），金額一律是群組基準幣。
 
-LINE 內建瀏覽器無法下載 blob，所以在 LINE 裡匯出時：前端把 CSV 傳給 `exportCsv`，函式驗證登入與群組成員身分（個人帳本則驗證帳本屬於本人）後存到 Storage 的 `exports/`，回傳 **5 分鐘有效的簽名網址**（個人帳本還可存 JSON 備份檔，`format: 'json'`，上限 300 萬字元），LINE 內無法從網頁開啟外部瀏覽器（`liff.openWindow` 實測無效），所以前端自動複製這個網址並用彈窗提示，由使用者貼到手機瀏覽器的網址列下載；無法自動複製時改用輸入框顯示網址。一般瀏覽器仍直接下載，不經過函式。
+LINE 內建瀏覽器無法下載 blob，所以在 LINE 裡匯出時：前端把 CSV 傳給 `exportCsv`，函式驗證登入與群組成員身分（個人帳本則驗證帳本屬於本人）後存到 Storage 的 `exports/`，回傳 **5 分鐘有效的簽名網址**（只收 CSV，上限 100 萬字元；JSON 帳本備份已於 2026-12 移除），LINE 內無法從網頁開啟外部瀏覽器（`liff.openWindow` 實測無效），所以前端自動複製這個網址並用彈窗提示，由使用者貼到手機瀏覽器的網址列下載；無法自動複製時改用輸入框顯示網址。一般瀏覽器仍直接下載，不經過函式。
 
 首次部署前要手動設定兩件事（不會隨部署更新）：
 
@@ -99,7 +99,8 @@ node scripts/check-aggregates.mjs --project demo-catsplit
 - **進行中或卡住的合併**：Firestore Console 的 `merges/{id}`，`state` 不是 `done` 就是還沒完成。使用者用同一個 `mergeId` 再按一次確認就會從斷點繼續（`failedGroups` 有值代表哪些群組失敗）；`lease` 有值且 `untilMs` 在未來，代表上一次還在執行，約 6 分鐘後可重試。`error` 欄位是上一次失敗的原因。
 - **備份**：`mergeBackups/{mergeId}`，子集合 `groupDocs`（被併入帳號所在群組的改動前內容，含會被刪除的自付轉帳）、`personal`（個人資料）、`keepOverwritten`（被覆蓋的保留帳號文件）；meta 的 `dropIdentities`、`dropUserDoc` 是被併入帳號的對照項與 `users` 文件。保留 30 天。**沒有一鍵還原**，要還原就依內容用腳本寫回。
 - **自動清除**：`.github/workflows/purge-merge-backups.yml` 每天 19:37（UTC）執行，刪除過期的 `merges`、`mergeBackups`（含子集合）與一次性連結碼 `linkCodes`。到 Actions 頁面可手動執行，預設 dry-run，勾選 `apply` 才真的刪；腳本是 `functions/scripts/purge-merge-backups.mjs`。進行中的合併不會被刪。`executeMerge` 每次也會順便清幾筆當備援。
-- **為什麼不用 Cloud Scheduler 排程函式**：部署它需要額外啟用 API 與權限，部署失敗會連帶讓所有函式部署失敗；GitHub Actions 沿用已有的服務帳號，沒有額外風險。
+- **Cloud Scheduler 排程函式**：原本刻意避免（部署需要額外啟用 API 與權限，失敗會連帶讓其他函式部署失敗）；2026-12 為了雲端備份（`driveBackupDaily`）才引入，部署用的服務帳號需有 Cloud Scheduler 管理員角色，已補上。其他定期工作仍用 GitHub Actions。
+- **雲端備份的前置設定**：Drive API 與 Cloud Scheduler API 已啟用、OAuth 同意畫面加 `drive.appdata` 並發布為正式版、密鑰 `GOOGLE_OAUTH_CLIENT_SECRET` 存入 Secret Manager（步驟見 `docs/guides/gcp-drive-backup-setup.md`）。
 - **同時合併的限制**：同一對帳號固定同一份 `merges` 紀錄；任一帳號有進行中的其他合併時，新的預覽會被拒絕。這個檢查不是交易，兩個極短時間內同時開始的不同合併理論上可能都通過，因為兩個預覽都需要使用者本人通過兩邊驗證，風險很低。
 - **憑證驗證**：Google ID token 簽發 10 分鐘內才接受；呼叫者本身的 session 只要是有效的 Firebase ID token（不另外要求剛登入）。
 

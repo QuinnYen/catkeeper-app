@@ -1,4 +1,4 @@
-# P28 匯入／匯出 CSV（取代 JSON 備份）
+# P28 匯入／匯出 CSV（取代 JSON 備份；JSON 已移除）
 
 日期：2026-12-10　狀態：**已實作（2026-12-10），待部署後實測**。待確認項目 Quinn 都已同意，見最後「補充決定與設計」；下面「移除 JSON 備份」那節這次**不做**，改成後續項目。接手 P26（一次性匯入，已完成並從程式移除；舊程式在 git 歷史，`git show cb06064:src/features/ledger/oneoff-import/convert.js`，同資料夾還有測試、寫入與畫面）。
 
@@ -33,7 +33,7 @@
 - 寫入沿用 `write.js`：每批一個 Firestore 交易，先讀 id 是否存在、只寫不存在的並用 `increment` 更新餘額。
 - 匯出重用 `csvExport.js` 的組裝與下載（`deliver`，含 LINE 內建瀏覽器經 `exportCsv` 函式下載的流程）。現有「整本帳本 14 欄 CSV 匯出」是否保留或被取代：**待確認**。
 
-## 移除 JSON 備份：受影響的檔案與風險（**等 Quinn 確認才可動手**）
+## 移除 JSON 備份：受影響的檔案與風險（**已執行，2026-12-10**，Quinn 確認；以下為當時的評估）
 
 受影響檔案：`src/features/ledger/backup.js`、`backup.test.js`、`backupData.js`、`LedgerDataSettings.jsx`（備份與還原區塊與相關 i18n，約 27 個 key 在 `zh-TW.js`／`en.js`）、`docs/guides/personal-ledger.md`、`docs/guides/operations.md`、`README.md`；後端 `deleteLedger`（還原失敗清理用）可能只剩其他用途，要確認。`functions/` 裡的 `mergeBackups` 是帳號合併的備份，**與這個無關，不動**。
 
@@ -51,7 +51,7 @@
 ## 待 Quinn 決定的事
 
 1. 上面「待 Quinn 確認的預設」每一條是否同意。
-2. JSON 備份怎麼處理：(a) 完全移除、(b) 還原保留一個版本期後移除（建議）、(c) 保留。
+2. ~~JSON 備份怎麼處理~~：已決定 (a) 完全移除並執行。
 3. 現有「整本帳本 14 欄 CSV 匯出」要保留、還是被新的固定格式取代。
 4. 是否要支援整個帳本（不限旅程）的匯入匯出，還是第一版只做單一旅程。
 
@@ -60,7 +60,7 @@
 
 ### 已決定
 - 先前 4 個問題的預設都同意：固定格式帶 id；（舊格式可匯入：已取消，見上）；第一版支出＋收入；整本帳本與單一旅程**同一套邏輯**（旅程頁 = 帶 `tripId` 篩選）；現有 14 欄匯出被新格式取代。
-- **JSON 備份這次不動**。後續項目（P28 之後，不在本次範圍）：JSON 移到雲端函式、變成付費功能、平常折疊。前提：先有 P25（付費切割與購買管道）。風險：付費後免費使用者就沒有「設定類資料」的備份；既有 JSON 檔仍須可還原；雲端函式要有大小與逾時限制。
+- ~~JSON 備份這次不動~~（已取消：2026-12-10 Quinn 確認直接移除，見下方「JSON 備份移除」）。後續項目（P28 之後，不在本次範圍）：JSON 移到雲端函式、變成付費功能、平常折疊。前提：先有 P25（付費切割與購買管道）。風險：付費後免費使用者就沒有「設定類資料」的備份；既有 JSON 檔仍須可還原；雲端函式要有大小與逾時限制。
 
 ### 情境：全新空帳號匯入先前匯出的 CSV（多旅程、多幣別）
 **結論：帳目、旅程、帳戶的「骨架」一個 CSV 帶得動；設定類資料帶不動。**
@@ -141,4 +141,7 @@ Quinn 的要求：(1) 兩處 CSV 入口搬到「設定 → 帳號」統一管理
 - 4a（已完成）：`src/features/cloudBackup/settingsBackup.js` 設定檔格式 `catsplit-settings-backup`（帳本設定、帳戶、類別、旅程、固定項目；不含帳目與餘額）、驗證、合併計畫（先比 id 再比名稱，只補缺，不覆蓋）＋測試。
 - 4b（已寫、未實測）：`functions/driveBackup.js`＋`functions/index.js` 新增 `connectDrive`（授權碼換 refresh token 並立刻備份）、`disconnectDrive`、`driveStatus`、`readDriveBackups`（讀回設定檔給前端合併）、`driveBackupDaily`（每天 03:00 台北，onSchedule）。憑證存 `driveBackups/{uid}`（`firestore.rules` 全拒絕，測試 `firestore-tests/driveBackups.rules.mjs`）；密鑰 `GOOGLE_OAUTH_CLIENT_SECRET`。刪帳號（detachMember）會撤銷 token 並刪憑證。伺服器換 token 的 redirect_uri 預設 `postmessage`，官方文件未明載，需實測。refresh token 沒有另外做應用層加密（靠 Firestore 預設加密＋客戶端全拒絕），如要加密需再多一把金鑰。
 - 4c（已寫、未實測）：設定→帳號最上方（在 CSV 區塊上方）的 `src/features/cloudBackup/CloudBackupCard.jsx`：連接（GIS `initCodeClient` 彈窗，只要 `drive.appdata`）、立即備份（新增函式 `driveBackupNow`，60 秒內重按回上次結果）、中斷、狀態與失效提示、還原設定（`readDriveBackups` → 驗證 → 預覽 → `writeSettingsMerge` 只補缺）。LINE 內建瀏覽器停用連接並提示改用手機瀏覽器。錯誤分類：彈窗被擋/關閉、拒絕、code 過期、沒有 refresh token（先前授權過，需到 Google 帳戶移除後重連）、scope 沒勾、`redirect_uri_mismatch`、`invalid_client`。CSP：彈窗與 token 交換都不經本站頁面的 connect-src，現有 `accounts.google.com/gsi/client` 腳本已放行，沒改；目前仍是 Report-Only，實測時看 cspReport 有沒有新違規。
-- 待做：4c 設定→帳號「雲端備份」、4d 帳號刪除/合併清理憑證、4e 每週帳目 CSV 備份、最後移除舊 JSON 備份。
+- 4c 已驗證可用（Quinn 實測連接成功）；後續調整：卡片預設折疊、還原備份改彈窗、三按鈕並排、登入方式卡片載入時不整塊重畫。
+- 4d（部分完成）：刪除帳號（`detachMember`）會撤銷 token 並刪憑證；帳號合併（`mergeFlow`）時的憑證處理尚未做（被併入帳號的 `driveBackups/{uid}` 目前不會清）。
+- JSON 備份移除（已完成，2026-12-10）：刪除 `backup.js`、`backup.test.js`、`backupData.js`、「資料」分頁的備份與還原區塊與 `ledger.backup.*` 文字、`exportCsv` 的 json 格式與 300 萬字元上限（現在 `format: 'json'` 回 400）、`useDeliverFile`／`uploadLedgerCsv` 的 format 參數。`settingsBackup.js` 改成自給自足，不再依賴舊的 `backup.js`。帳號合併用的 `mergeBackups`（`functions/mergeFlow.js`）是另一套獨立程式，不受影響。影響：手上有舊 JSON 檔的人無法再還原。
+- 待做：4d 合併時的憑證處理、4e 每週帳目 CSV 備份（Quinn 之後再決定）。

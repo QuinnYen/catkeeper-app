@@ -1060,7 +1060,7 @@ export const detachMember = onRequest(
 /**
  * 把前端產生的 CSV 存到 Storage（exports/，由 bucket 的生命週期規則 1 天後清除），
  * 回傳 5 分鐘內有效的簽名網址，開啟即下載。需登入且是該群組成員（訪客也可）。
- * body { groupId | ledgerId, csv, filename, format? }。個人帳本（ledgerId）可帶 format: 'json'，存帳本備份檔（內容仍放在 csv 欄位）。簽名需要服務帳號有 Service Account Token Creator 權限（見 docs/guides/operations.md）。
+ * body { groupId | ledgerId, csv, filename }。簽名需要服務帳號有 Service Account Token Creator 權限（見 docs/guides/operations.md）。
  */
 export const exportCsv = onRequest(
   { cors: false, region: 'asia-east1', maxInstances: 5 },
@@ -1083,15 +1083,14 @@ export const exportCsv = onRequest(
 
     const { groupId, ledgerId, csv, filename, format } = req.body || {}
     const spec = exportFileSpec(format)
-    // json 只給個人帳本備份用，群組明細一律是 csv
-    if (!spec || (spec.ext === 'json' && ledgerId === undefined) || typeof csv !== 'string' || csv.length === 0 || csv.length > spec.maxChars) {
+    if (!spec || typeof csv !== 'string' || csv.length === 0 || csv.length > spec.maxChars) {
       res.status(400).json({ error: 'invalid_csv' })
       return
     }
 
     try {
-      // CSV 匯出是付費功能（paid 以上）；個人帳本的 JSON 備份不受限
-      if (spec.ext === 'csv' && !hasCsvExport(await getRole(getFirestore(), caller.uid))) {
+      // CSV 匯出是付費功能（paid 以上）
+      if (!hasCsvExport(await getRole(getFirestore(), caller.uid))) {
         res.status(403).json({ error: 'paid_required' })
         return
       }
@@ -1112,8 +1111,8 @@ export const exportCsv = onRequest(
         prefix = `exports/${groupId}`
       }
 
-      // 檔名只留可見字元，去掉路徑與控制字元，副檔名依格式（.csv 或 .json）
-      const base = String(filename || 'export').replace(/[\u0000-\u001f\\/:*?"<>|]/g, '_').replace(/\.(csv|json)$/i, '').slice(0, 80) || 'export'
+      // 檔名只留可見字元，去掉路徑與控制字元，副檔名固定 .csv
+      const base = String(filename || 'export').replace(/[\u0000-\u001f\\/:*?"<>|]/g, '_').replace(/\.csv$/i, '').slice(0, 80) || 'export'
       const file = getStorage().bucket().file(`${prefix}/${randomBytes(16).toString('hex')}.${spec.ext}`)
       await file.save(Buffer.from(csv, 'utf8'), { contentType: spec.contentType, resumable: false })
       const [url] = await file.getSignedUrl({

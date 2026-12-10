@@ -1,6 +1,5 @@
 // 雲端備份的「設定檔」（純函式）：帳本設定、帳戶、類別、旅程、固定項目規則，不含帳目。
 // 還原一律是「合併」：只補現有帳本缺的項目，先比 id，再比名稱，絕不覆蓋或刪除現有資料。
-import { buildBackup, BACKUP_VERSION } from '../ledger/backup.js'
 import { LEDGER_NAME_MAX, ACCOUNT_NAME_MAX } from '../ledger/constants.js'
 import { CATEGORY_NAME_MAX } from '../ledger/categories.js'
 
@@ -12,21 +11,29 @@ const norm = (s) => String(s ?? '').trim().toLowerCase()
 const ID_RE = /^[A-Za-z0-9_-]{1,120}$/
 const isCode = (v) => typeof v === 'string' && v.length === 3
 
-// 組設定檔：沿用整本備份的欄位白名單，但拿掉帳目與帳戶餘額（餘額由帳目決定，不是設定）
-export const buildSettingsBackup = ({ ledger, accounts, categories, recurring, trips = [], now = Date.now() }) => {
-  const full = buildBackup({ ledger, accounts, transactions: [], categories, recurring, trips, now })
-  return {
-    format: SETTINGS_FORMAT,
-    version: SETTINGS_VERSION,
-    sourceVersion: BACKUP_VERSION,
-    exportedAt: now,
-    ledger: full.ledger,
-    accounts: full.accounts.map((a) => { const c = { ...a }; delete c.balance; return c }),
-    categories: full.categories,
-    recurring: full.recurring,
-    trips: full.trips,
-  }
-}
+// 欄位白名單（與 functions/driveBackup.js 一致，有對照測試）。帳戶不含 balance：餘額由帳目決定，不是設定
+const LEDGER_FIELDS = ['name', 'baseCurrency', 'icon', 'color', 'monthStartDay', 'weekStartDay', 'yearStartMonth', 'monthBudget', 'yearBudget', 'holidayAdjust']
+const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived']
+const TRIP_FIELDS = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId']
+const CATEGORY_FIELDS = ['kind', 'key', 'name', 'order', 'budget']
+const RULE_FIELDS = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'rate', 'enabled', 'generatedThrough']
+// Firestore Timestamp、Date、毫秒數 → 毫秒
+const ms = (v) => (typeof v?.toMillis === 'function' ? v.toMillis() : v instanceof Date ? v.getTime() : typeof v === 'number' ? v : null)
+const pick = (obj, fields) => Object.fromEntries(fields.filter((k) => obj[k] !== undefined && obj[k] !== null).map((k) => [k, obj[k]]))
+const withMeta = (doc, fields) => ({ id: doc.id, ...pick(doc, fields), createdAt: ms(doc.createdAt) })
+
+// 組設定檔（快照帳戶 kind: 'group' 不備份）
+export const buildSettingsBackup = ({ ledger, accounts, categories, recurring, trips = [], now = Date.now() }) => ({
+  format: SETTINGS_FORMAT,
+  version: SETTINGS_VERSION,
+  sourceVersion: 1,
+  exportedAt: now,
+  ledger: withMeta(ledger, LEDGER_FIELDS),
+  accounts: accounts.filter((a) => a.kind !== 'group').map((a) => withMeta(a, ACCOUNT_FIELDS)),
+  categories: categories.map((c) => ({ id: c.id, ...pick(c, CATEGORY_FIELDS) })),
+  recurring: recurring.map((r) => withMeta(r, RULE_FIELDS)),
+  trips: trips.map((t) => ({ ...withMeta(t, TRIP_FIELDS), ...(ms(t.deletedAt) != null && { deletedAt: ms(t.deletedAt) }) })),
+})
 
 // 驗證（已 JSON.parse）。回傳 { ok:true, settings, summary } 或 { ok:false, reason }
 export const parseSettingsBackup = (json) => {

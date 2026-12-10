@@ -1,5 +1,5 @@
 // 把產生好的檔案交給使用者：一般瀏覽器直接下載；LINE 內建瀏覽器無法下載 blob，改由雲端函式存檔並複製 5 分鐘有效的下載連結。
-// 匯出 CSV（匯率設定）與 JSON 備份（記帳設定的資料分頁）共用。
+// 匯出 CSV 用（設定 → 帳號）。
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { uploadLedgerCsv, canExportViaFunction } from '../../utils/ledgerApi'
@@ -7,9 +7,9 @@ import { uploadLedgerCsv, canExportViaFunction } from '../../utils/ledgerApi'
 const useDeliverFile = (ledgerId) => {
   const { liffInstance } = useApp()
   const { t } = useI18n()
-  return async ({ content, filename, mime, format }) => {
+  return async ({ content, filename, mime }) => {
     if (liffInstance?.isInClient?.() && canExportViaFunction()) {
-      const url = await uploadLedgerCsv(ledgerId, content, filename, format)
+      const url = await uploadLedgerCsv(ledgerId, content, filename)
       try {
         await navigator.clipboard.writeText(url)
         alert(t('group.exportLinkCopied'))
