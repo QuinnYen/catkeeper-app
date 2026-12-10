@@ -28,6 +28,8 @@ import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } fr
 import { redeemInviteCode as redeemInvite } from './inviteCode.js'
 import { runAdminAction } from './adminOps.js'
 import { summarizeCspReport } from './cspReport.js'
+import { onSchedule } from 'firebase-functions/v2/scheduler'
+import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, runAllBackups, deleteDriveBackupOf, DriveError } from './driveBackup.js'
 
 initializeApp()
 
@@ -41,6 +43,9 @@ const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY')
 // 贊助自動發碼（kofiWebhook）：Ko-fi webhook 頁面的 Verification Token 與 Resend 的 API 金鑰；寄件人要用 Resend 驗證過的網域
 const KOFI_VERIFICATION_TOKEN = defineSecret('KOFI_VERIFICATION_TOKEN')
 const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
+// 雲端備份（Drive appDataFolder）用的 OAuth 用戶端密鑰，與登入用同一個用戶端（GOOGLE_CLIENT_ID）。
+// 設定：firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_SECRET --project catsplit-app
+const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET')
 const MAIL_FROM = 'CatKeeper <noreply@catkeeper.org>'
 
 // catsplit-app.firebaseapp.com 是 Firebase Auth 的登入網域（VITE_FIREBASE_AUTH_DOMAIN），不能刪；localhost 給本機模擬器（同一份函式程式碼）用。
@@ -1031,6 +1036,13 @@ export const detachMember = onRequest(
           console.error('detachMember delete plan error', e)
           failed.push('plan')
         }
+        // 雲端備份的憑證（撤銷 refresh token 並刪文件）。失敗不擋刪帳號流程，但要回報
+        try {
+          await deleteDriveBackupOf(getFirestore(), caller.uid)
+        } catch (e) {
+          console.error('detachMember delete drive backup error', e)
+          failed.push('driveBackup')
+        }
         // 牽涉到這個 uid 的合併紀錄與備份（備份裡有被併入帳號的資料）也一併刪除
         try {
           await deleteMergeDataOf(getFirestore(), caller.uid)
@@ -1163,5 +1175,74 @@ export const sharePage = onRequest(
       console.error('sharePage error', e)
       res.redirect(302, groupId ? `/group/${groupId}` : '/')
     }
+  }
+)
+
+// ---------- 雲端備份（Google Drive appDataFolder）----------
+// 詳見 functions/driveBackup.js。refresh token 存在 driveBackups/{uid}，客戶端不能讀寫（firestore.rules）。
+const driveErrorStatus = (e) => { if (e instanceof DriveError) throw new MergeError(e.code, e.status); throw e }
+
+// 前端用 GIS initCodeClient 取得 code 後呼叫：換 refresh token、存起來並立刻備份一次
+export const connectDrive = onRequest(
+  { secrets: [GOOGLE_OAUTH_CLIENT_SECRET], cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
+  authedPost(async ({ req, caller }) => {
+    const code = req.body?.code
+    if (typeof code !== 'string' || !code) throw new MergeError('missing_params', 400)
+    const clientSecret = GOOGLE_OAUTH_CLIENT_SECRET.value()
+    let refreshToken
+    try {
+      ;({ refreshToken } = await exchangeCode({ code, clientId: GOOGLE_CLIENT_ID, clientSecret }))
+    } catch (e) { driveErrorStatus(e) }
+    const db = getFirestore()
+    await db.doc(`driveBackups/${caller.uid}`).set({ refreshToken, enabled: true, connectedAt: Date.now(), lastBackupAt: null, lastError: null })
+    try {
+      const { count } = await runUserBackup({ db, uid: caller.uid, refreshToken, clientId: GOOGLE_CLIENT_ID, clientSecret })
+      await db.doc(`driveBackups/${caller.uid}`).update({ lastBackupAt: Date.now() })
+      return { connected: true, backedUp: count }
+    } catch (e) {
+      const errCode = e instanceof DriveError ? e.code : 'internal'
+      await db.doc(`driveBackups/${caller.uid}`).update({ lastError: errCode })
+      return { connected: true, backedUp: 0, error: errCode }
+    }
+  })
+)
+
+export const disconnectDrive = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 3 },
+  authedPost(async ({ caller }) => {
+    await deleteDriveBackupOf(getFirestore(), caller.uid)
+    return { connected: false }
+  })
+)
+
+export const driveStatus = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 5 },
+  authedPost(async ({ caller }) => {
+    const snap = await getFirestore().doc(`driveBackups/${caller.uid}`).get()
+    if (!snap.exists) return { connected: false }
+    const d = snap.data()
+    return { connected: true, enabled: d.enabled === true, lastBackupAt: d.lastBackupAt ?? null, lastError: d.lastError ?? null }
+  })
+)
+
+// 讀回 Drive 裡的設定檔給前端做「合併還原」（前端驗證與合併，不在這裡寫入帳本）
+export const readDriveBackups = onRequest(
+  { secrets: [GOOGLE_OAUTH_CLIENT_SECRET], cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
+  authedPost(async ({ caller }) => {
+    const snap = await getFirestore().doc(`driveBackups/${caller.uid}`).get()
+    if (!snap.exists) throw new MergeError('not_connected', 404)
+    try {
+      const accessToken = await refreshAccessToken({ refreshToken: snap.data().refreshToken, clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
+      return { files: await readSettingsFiles({ accessToken }) }
+    } catch (e) { return driveErrorStatus(e) }
+  })
+)
+
+// 每天 03:00（台北）備份所有已連結的使用者；單一使用者失敗不影響其他人
+export const driveBackupDaily = onSchedule(
+  { schedule: 'every day 03:00', timeZone: 'Asia/Taipei', region: 'asia-east1', secrets: [GOOGLE_OAUTH_CLIENT_SECRET], timeoutSeconds: 540, memory: '512MiB' },
+  async () => {
+    const stats = await runAllBackups({ db: getFirestore(), clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
+    console.log('driveBackupDaily', JSON.stringify(stats))
   }
 )

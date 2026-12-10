@@ -139,4 +139,5 @@ Quinn 的要求：(1) 兩處 CSV 入口搬到「設定 → 帳號」統一管理
 
 ## 雲端備份進度
 - 4a（已完成）：`src/features/cloudBackup/settingsBackup.js` 設定檔格式 `catsplit-settings-backup`（帳本設定、帳戶、類別、旅程、固定項目；不含帳目與餘額）、驗證、合併計畫（先比 id 再比名稱，只補缺，不覆蓋）＋測試。
-- 待做：4b 授權碼流程與排程函式、4c 設定→帳號「雲端備份」、4d 帳號刪除/合併清理憑證、4e 每週帳目 CSV 備份、最後移除舊 JSON 備份。
+- 4b（已寫、未實測）：`functions/driveBackup.js`＋`functions/index.js` 新增 `connectDrive`（授權碼換 refresh token 並立刻備份）、`disconnectDrive`、`driveStatus`、`readDriveBackups`（讀回設定檔給前端合併）、`driveBackupDaily`（每天 03:00 台北，onSchedule）。憑證存 `driveBackups/{uid}`（`firestore.rules` 全拒絕，測試 `firestore-tests/driveBackups.rules.mjs`）；密鑰 `GOOGLE_OAUTH_CLIENT_SECRET`。刪帳號（detachMember）會撤銷 token 並刪憑證。伺服器換 token 的 redirect_uri 預設 `postmessage`，官方文件未明載，需實測。refresh token 沒有另外做應用層加密（靠 Firestore 預設加密＋客戶端全拒絕），如要加密需再多一把金鑰。
+- 待做：4c 設定→帳號「雲端備份」、4d 帳號刪除/合併清理憑證、4e 每週帳目 CSV 備份、最後移除舊 JSON 備份。
