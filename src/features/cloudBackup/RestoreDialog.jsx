@@ -3,7 +3,7 @@
 //   目前畫面上只提供設定備份的還原；帳目備份的還原（程式與後端 readDriveBackups 的 kind: 'transactions' 都在）被 SHOW_TX_RESTORE 關著。
 //   要協助使用者還原帳目：把 SHOW_TX_RESTORE 改成 true 並部署 → 請使用者在「設定 → 帳號 → 雲端備份 → 還原」選「帳目備份」→ 按「帶入匯入預覽」
 //   （會關掉彈窗並開啟 CSV 匯入預覽，確認後才寫入，已存在的帳目自動略過）→ 完成後改回 false 再部署。
-//   備份檔在使用者自己 Google 雲端硬碟的隱藏資料夾，只有本人授權後才讀得到，維護者無法代為讀取。完整步驟見 docs/guides/personal-ledger.md。
+//   備份檔在使用者自己 Google 雲端硬碟的隱藏資料夾，只有本人授權後才讀得到，維護者無法代為讀取。完整步驟見私有文件（project-notes）。
 import { useMemo, useState, useEffect } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../components/BackClose'

@@ -1,4 +1,4 @@
-// 邀請碼：兌換後把使用者的權限升到碼指定的等級（見 docs/guides/permissions.md）。
+// 邀請碼：兌換後把使用者的權限升到碼指定的等級（見 私有文件（project-notes））。
 // 資料在 inviteCodes/{碼}（文件 id 就是正規化後的明碼；客戶端 rules 全拒，只有雲端函式讀寫）：
 //   role（vip、paid）、maxUses、usedCount、usedBy（已兌換的 uid 陣列）、expireAtMs、createdAtMs、createdBy、note（選填）
 // 碼用 12 個字元（32 種、去掉容易看錯的 I、O、0、1），約 60 位元，加上兌換端點的頻率限制，暴力猜碼不可行。

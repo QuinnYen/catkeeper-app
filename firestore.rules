@@ -110,7 +110,7 @@ service cloud.firestore {
                     && validCatLimit(d.budget.byCategory, 'other'))));
     }
 
-    // 成員更新群組文件時的結構檢查（只防結構被破壞，不驗證彙總數值對不對：成員本來就能新增任意帳目，數值會跟著變，見 docs/guides/operations.md 的群組信任模型）：
+    // 成員更新群組文件時的結構檢查（只防結構被破壞，不驗證彙總數值對不對：成員本來就能新增任意帳目，數值會跟著變，群組信任模型見私有文件）：
     //  - 只能動這些欄位：不能改 baseCurrency、createdAt（金額都以基準幣計算，改了會讓全部帳目失真），也不能憑空加新欄位
     //  - 名稱、圖示、顏色、封面網址（只收 https）、封存旗標、母國貨幣、彙總欄位的型別要對
     //  - memberProfiles 只有建立者能改別人的（改名、移除），其他成員只能改自己的那一筆，而且自己那一筆要是合理的名稱與頭像
@@ -213,7 +213,7 @@ service cloud.firestore {
     }
 
     // ===== 個人帳本（P12）=====
-    // 結構與欄位見 docs/guides/data-model.md。
+    // 結構與欄位見私有文件（project-notes）。
     // 只有本人能讀寫，訪客不能寫。貨幣只驗證是 3 碼字串：清單比對在前端，避免新增貨幣時 rules 也要同步部署。
     // 帳本文件的刪除一律由後端處理（recursiveDelete，連同子集合），客戶端不能刪，避免留下孤兒子集合。
     function isLedgerOwner(userId) {

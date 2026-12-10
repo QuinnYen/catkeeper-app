@@ -1,4 +1,4 @@
-// 旅程的 Firestore 讀寫（資料存取層）：畫面不直接組路徑。旅程文件欄位見 docs/guides/data-model.md。
+// 旅程的 Firestore 讀寫（資料存取層）：畫面不直接組路徑。旅程文件欄位見 私有文件（project-notes）。
 import { collection, doc, setDoc, updateDoc, deleteDoc, getDocs, query, where, serverTimestamp, deleteField, Timestamp } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { tripsPath, transactionsPath } from '../ledger/paths.js'

@@ -1,6 +1,6 @@
 // /admin/invites — 管理員專用的邀請碼頁，三個分頁：發放（產生邀請碼）、管理（改到期日與可用次數、刪除）、使用者（有特權的人，可調整權限）。
 // 這一頁只是入口：真正的權限檢查在雲端函式 adminAction（plans/{uid}.role 必須是 admin），非管理員打開也只會看到「只有管理員能使用」。
-// 資料說明與規則見 docs/guides/permissions.md。
+// 資料說明與規則見 私有文件（project-notes）。
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, Copy, Pencil, Trash2, X } from 'lucide-react'

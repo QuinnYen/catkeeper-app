@@ -1,5 +1,5 @@
 // 收據辨識（P7 第二階段）：把收據照片交給 Gemini，回傳整理過的品項。這個檔案只放純函式與「接 db／fetch 參數」的邏輯，
-// 方便單元測試；HTTP 端點（parseReceipt）在 index.js。防濫用設計見 docs/guides/operations.md「收據辨識」。
+// 方便單元測試；HTTP 端點（parseReceipt）在 index.js。防濫用設計見 私有文件（project-notes）。
 
 import { hasUnlimitedScan, normalizeRole } from './plan.js'
 

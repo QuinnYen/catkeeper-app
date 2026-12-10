@@ -6,7 +6,7 @@
 // ★維護者內部資訊（不對使用者顯示）：帳目也有備份，可還原。
 //   每週一次（driveTxBackupWeekly）把每個帳本的帳目存成與匯出相同格式的 CSV（transactions-<帳本id>-<YYYYMMDD>.csv，保留最近 4 份）。
 //   畫面上刻意不提；還原入口被 src/features/cloudBackup/RestoreDialog.jsx 的 SHOW_TX_RESTORE（預設 false）關著。
-//   開啟與還原步驟見 docs/guides/personal-ledger.md「維護者內部資訊：帳目備份的還原」。
+//   開啟與還原步驟見 私有文件（project-notes）。
 
 import { Buffer } from 'node:buffer'
 

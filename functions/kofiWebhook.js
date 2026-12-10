@@ -1,4 +1,4 @@
-// Ko-fi webhook（贊助後自動寄 paid 邀請碼，見 docs/guides/permissions.md「贊助自動發碼」）。
+// Ko-fi webhook（贊助後自動寄 paid 邀請碼，見 私有文件（project-notes））。
 // 這個檔案放純函式與「接 db／fetch 參數」的邏輯，方便測試；HTTP 端點（kofiWebhook）在 index.js。
 // Ko-fi 的 webhook 是 form 編碼，欄位 data 裡放 JSON 字串；驗證靠內容裡的 verification_token（後台顯示的私密 token，不是簽章）。
 // 流程：驗 token → 只處理 type 為 Donation 的一次性贊助 → 同一筆贊助只處理一次（以 kofi_transaction_id 為準）→

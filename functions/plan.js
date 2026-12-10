@@ -1,5 +1,5 @@
 // 使用者權限（admin、vip、paid、free）。資料在 plans/{uid}（欄位 role），客戶端只能讀自己的、不能寫；沒有文件就是 free。
-// 各權限能做什麼見 docs/guides/permissions.md。這個檔案只放純函式與「接 db 參數」的讀取，方便單元測試。
+// 各權限能做什麼見 私有文件（project-notes）。這個檔案只放純函式與「接 db 參數」的讀取，方便單元測試。
 
 export const ROLES = ['admin', 'vip', 'paid', 'free']
 export const DEFAULT_ROLE = 'free'

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { db } from '../config/firebase'
 
-// 我的權限：admin、vip、paid、free（見 docs/guides/permissions.md）。資料在 plans/{uid}，只有後端能寫；
+// 我的權限：admin、vip、paid、free（說明見私有文件 project-notes）。資料在 plans/{uid}，只有後端能寫；
 // 沒有文件、尚未載入、讀取失敗都當 free（載入中先顯示 free，不會因此多給權限；實際放寬額度的判斷在後端）。
 // enabled 為 false（沒登入或是訪客）時不訂閱
 const ROLES = ['admin', 'vip', 'paid', 'free']
