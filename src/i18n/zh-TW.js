@@ -1417,6 +1417,8 @@ export default {
   'fx.tab.trash': '垃圾桶',
   'fx.trips.current': '目前旅程',
   'fx.trips.detailLink': '明細',
+  'fx.trips.prevPage': '上一頁',
+  'fx.trips.nextPage': '下一頁',
   'fx.trips.sort': '排序',
   'fx.trips.sort.newest': '最新建立',
   'fx.trips.sort.oldest': '最早建立',

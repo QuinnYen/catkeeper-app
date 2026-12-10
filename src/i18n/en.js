@@ -1426,6 +1426,8 @@ export default {
   'fx.tab.currencies': 'Currencies',
   'fx.tab.trash': 'Trash',
   'fx.trips.detailLink': 'Details',
+  'fx.trips.prevPage': 'Previous page',
+  'fx.trips.nextPage': 'Next page',
   'fx.trips.sort': 'Sort',
   'fx.trips.sort.newest': 'Newest first',
   'fx.trips.sort.oldest': 'Oldest first',

@@ -67,5 +67,13 @@ export const sortTrips = (trips, sort) => {
   return list.sort(newestFirst)
 }
 
+// 管理旅程頁分頁（前端切片，沒有額外讀取）：每頁 TRIP_PAGE_SIZE 趟
+export const TRIP_PAGE_SIZE = 3
+export const pageCount = (n, size = TRIP_PAGE_SIZE) => Math.max(1, Math.ceil(n / size))
+export const clampPage = (page, n, size = TRIP_PAGE_SIZE) => Math.min(Math.max(0, Number.isInteger(page) ? page : 0), pageCount(n, size) - 1)
+// 某趟旅程在第幾頁（從 0 起）；找不到（例如「不選旅程」）回 0
+export const pageOfId = (list, id, size = TRIP_PAGE_SIZE) => { const i = list.findIndex((x) => x.id === id); return i < 0 ? 0 : Math.floor(i / size) }
+export const pageSlice = (list, page, size = TRIP_PAGE_SIZE) => list.slice(clampPage(page, list.length, size) * size, (clampPage(page, list.length, size) + 1) * size)
+
 // 列表用：垃圾桶中（有 deletedAt）的旅程不列出，新到舊
 export const liveTrips = (trips) => trips.filter((t) => !t.deletedAt).sort(newestFirst)

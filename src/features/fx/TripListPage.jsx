@@ -2,32 +2,31 @@
 // 底部列：匯率（回計算機）／新增旅程（中間凸起）／垃圾桶（右下角）；首頁在右上角。
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plane, Check, ChevronRight, Trash2, ArrowLeftRight } from 'lucide-react'
+import { Check, ChevronRight, ChevronLeft, Trash2, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
-import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS } from './trips'
+import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS, pageCount, clampPage, pageOfId, pageSlice } from './trips'
 import { tripMode } from '../ledger/summary'
 import { readCurrentTripId, writeCurrentTripId, readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 
-const card = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: 14, cursor: 'pointer' }
+const card = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: '9px 12px', cursor: 'pointer' }
 const rowBox = (on) => ({ display: 'flex', alignItems: 'stretch', background: 'var(--cs-card)', borderRadius: 6, border: `${on ? 1.5 : 0.5}px solid ${on ? 'var(--cs-rc-stamp)' : 'var(--cs-border)'}` })
-const iconCircle = { width: 38, height: 38, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--cs-soft)', color: 'var(--cs-text-sub)', flexShrink: 0 }
+const pagerBtn = (disabled) => ({ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 14px', color: 'var(--cs-text)', display: 'flex', alignItems: 'center', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1 })
 
-// 一列旅程：點列設成目前旅程，右側箭頭進明細
+// 一列旅程（兩行精簡：名稱，幣別對與計入統計標記）：點列設成目前旅程，右側「明細」進明細
 const TripRow = ({ trip, base, current, onPick, onDetail }) => {
   const { t } = useI18n()
   return (
     <div style={rowBox(current)}>
       <button onClick={onPick} aria-pressed={current} style={card}>
-        <span aria-hidden="true" style={iconCircle}><Plane size={18} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
-          <span style={{ display: 'block', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>
+          <span style={{ display: 'block', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 1 }}>
             {[`${trip.currency} → ${tripHome(trip, base)}`, tripMode(trip) === 'count' ? t('fx.trip.statsBadge') : null].filter(Boolean).join(' · ')}
           </span>
         </span>
@@ -48,8 +47,12 @@ const TripListPage = () => {
   const [sheet, setSheet] = useState(false)
   const [sort, setSort] = useState(() => normalizeTripSort(readTripSort(localStorage, uid)))
   const list = sortTrips(liveTrips(trips), sort)
-  const pickSort = (v) => { setSort(v); writeTripSort(localStorage, uid, v) }
   const currentId = readCurrentTripId(localStorage, uid, ledger.id)
+  // 分頁：每頁 3 趟。page 是 null 時（剛進來）停在目前旅程所在頁；翻頁或換排序後用明確的頁碼（換排序回第 1 頁）
+  const [page, setPage] = useState(null)
+  const pages = pageCount(list.length)
+  const shownPage = clampPage(page ?? pageOfId(list, currentId), list.length)
+  const pickSort = (v) => { setSort(v); setPage(0); writeTripSort(localStorage, uid, v) }
   const detail = (id) => navigate(ROUTES.fxTrip(id))
   // 設成目前旅程（null＝不選旅程，只換算）後回計算機
   // replace：從新增旅程面板來的時候，用「取代」換頁，蓋掉面板為了手機返回鍵多推的那一筆記錄（見 hooks/useBackClose.js）
@@ -71,7 +74,6 @@ const TripListPage = () => {
         {tripsReady && (
           <div style={{ ...rowBox(noneOn), borderStyle: 'dashed' }}>
             <button onClick={() => pick(null)} aria-pressed={noneOn} style={card}>
-              <span aria-hidden="true" style={iconCircle}><Plane size={18} /></span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.calc.noTripOption')}</span>
               {noneOn && <Check size={18} color="var(--cs-rc-stamp)" aria-label={t('fx.trips.current')} style={{ flexShrink: 0 }} />}
             </button>
@@ -91,7 +93,14 @@ const TripListPage = () => {
             </label>
           </div>
         )}
-        {list.map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
+        {pageSlice(list, shownPage).map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
+        {tripsReady && pages > 1 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+            <button onClick={() => setPage(shownPage - 1)} disabled={shownPage === 0} aria-label={t('fx.trips.prevPage')} style={pagerBtn(shownPage === 0)}><ChevronLeft size={18} /></button>
+            <span aria-live="polite" style={{ fontSize: 13, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>{shownPage + 1} / {pages}</span>
+            <button onClick={() => setPage(shownPage + 1)} disabled={shownPage >= pages - 1} aria-label={t('fx.trips.nextPage')} style={pagerBtn(shownPage >= pages - 1)}><ChevronRight size={18} /></button>
+          </div>
+        )}
       </div>
       <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} action={{ label: 'fx.tab.addTrip', onClick: () => setSheet(true) }} end={{ Icon: Trash2, label: 'fx.tab.trash', onClick: () => navigate(ROUTES.fxTrash) }} />
       {sheet && <TripSheet onClose={(id) => { setSheet(false); if (id) pick(id, true) }} />}

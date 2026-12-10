@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTripData, liveTrips, tripHome, selectableTrips, sortTrips, normalizeTripSort, TRIP_NAME_MAX } from './trips.js'
+import { buildTripData, liveTrips, tripHome, selectableTrips, sortTrips, normalizeTripSort, pageCount, clampPage, pageOfId, pageSlice, TRIP_NAME_MAX } from './trips.js'
 
 test('buildTripData：名稱去空白、字數上限；預算選填，沒填就不放欄位', () => {
   assert.deepEqual(buildTripData({ name: '  大分溫泉 ', currency: 'JPY', homeCurrency: 'TWD' }), { ok: true, data: { name: '大分溫泉', currency: 'JPY', homeCurrency: 'TWD', statsMode: 'show', countInStats: false } })
@@ -80,4 +80,20 @@ test('sortTrips：新到舊（預設）、舊到新、名稱；沒有時間的�
   assert.equal(normalizeTripSort('name'), 'name')
   assert.equal(normalizeTripSort('x'), 'newest')
   assert.equal(trips[0].id, 'a') // 不改動原陣列
+})
+
+test('分頁：每頁 3 趟，頁數至少 1、頁碼夾在範圍內、找得到目前旅程所在頁、切片不改原陣列', () => {
+  const list = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({ id }))
+  assert.equal(pageCount(0), 1)
+  assert.equal(pageCount(3), 1)
+  assert.equal(pageCount(7), 3)
+  assert.equal(clampPage(5, 7), 2)
+  assert.equal(clampPage(-1, 7), 0)
+  assert.equal(clampPage(null, 7), 0)
+  assert.equal(pageOfId(list, 'e'), 1)
+  assert.equal(pageOfId(list, 'g'), 2)
+  assert.equal(pageOfId(list, 'nope'), 0)
+  assert.deepEqual(pageSlice(list, 1).map((x) => x.id), ['d', 'e', 'f'])
+  assert.deepEqual(pageSlice(list, 9).map((x) => x.id), ['g']) // 超出範圍停在最後一頁
+  assert.equal(list.length, 7)
 })
