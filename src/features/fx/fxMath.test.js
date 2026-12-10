@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { convertOnSwitch, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from './fxMath.js'
+import { convertOnSwitch, switchedExpr, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from './fxMath.js'
 
 // 以 USD 為 1 的匯率表（數字是為了好算，不是真實匯率）
 const rates = { USD: 1, JPY: 160, TWD: 32, CNY: 7.2 }
@@ -146,4 +146,12 @@ test('convertOnSwitch：把數字換算成新幣別並取整；缺匯率或數�
   assert.equal(convertOnSwitch({ value: 100, from: 'USD', to: 'EUR', rates, decimals: 1 }), null)
   assert.equal(convertOnSwitch({ value: 0, from: 'USD', to: 'JPY', rates, decimals: 1 }), null)
   assert.equal(convertOnSwitch({ value: null, from: 'USD', to: 'JPY', rates, decimals: 1 }), null)
+})
+
+test('switchedExpr：打開保留金額 → 換算成新幣別；關閉 → 歸 1；打開但缺匯率回 null', () => {
+  const rates = { USD: 1, JPY: 150, TWD: 30 }
+  assert.equal(switchedExpr({ keep: true, value: 1500, from: 'JPY', to: 'USD', rates, decimals: 2 }), '10')
+  assert.equal(switchedExpr({ keep: false, value: 1500, from: 'JPY', to: 'USD', rates, decimals: 2 }), '1')
+  assert.equal(switchedExpr({ keep: false, value: null, from: 'JPY', to: 'USD', rates: null, decimals: 2 }), '1') // 關閉時不需要匯率
+  assert.equal(switchedExpr({ keep: true, value: 1500, from: 'JPY', to: 'EUR', rates, decimals: 2 }), null)
 })

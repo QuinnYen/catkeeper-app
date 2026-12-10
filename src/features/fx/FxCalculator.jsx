@@ -8,7 +8,7 @@ import UserHeader from '../../components/UserHeader'
 import { PINNED_CURRENCIES, getCurrency, currencyName } from '../../config/currencies'
 import { pressKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
 import { todayStr } from '../ledger/dates'
-import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, usesCustom, formatFixed, formatExpr, roundTo, recordAmount, convertOnSwitch } from './fxMath'
+import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, usesCustom, formatFixed, formatExpr, roundTo, recordAmount, switchedExpr } from './fxMath'
 import { shortcutList, payParams, activeSet } from './shortcuts'
 import { useFxRates } from './hooks'
 import Keypad from '../../components/calculator/Keypad'
@@ -111,10 +111,10 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
     const next = [...rows]
     if (j >= 0 && j !== i) next[j] = rows[i]
     next[i] = code
-    // 關閉「切換幣別保留金額」時，換的是選中那一列：把輸入的數字換算成新幣別（價值不變），其他列再依新的組合重新計算；缺匯率就維持原本的數字
-    if (!keepAmountOnSwitch && i === activeIdx && code !== rows[i]) {
-      const converted = convertOnSwitch({ value, from: rows[i], to: code, rates: effRates, decimals })
-      if (converted != null) { setExpr(converted); setFresh(true) }
+    // 換的是選中那一列時：「切換幣別保留金額」打開 → 把金額依匯率換算成新幣別（價值不變）；關閉 → 金額歸 1。其他列再依新的組合重新計算。缺匯率（打開時）就維持原本的數字
+    if (i === activeIdx && code !== rows[i]) {
+      const nextExpr = switchedExpr({ keep: keepAmountOnSwitch, value, from: rows[i], to: code, rates: effRates, decimals })
+      if (nextExpr != null) { setExpr(nextExpr); setFresh(true) }
     }
     onRowsChange(next)
   }

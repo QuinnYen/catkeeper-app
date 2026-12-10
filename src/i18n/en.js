@@ -1510,7 +1510,7 @@ export default {
   'fx.settings.showSymbol': 'Show currency symbol',
   'fx.settings.showCurrencyName': 'Show currency name',
   'fx.settings.keepAmount': 'Keep amount when switching currency',
-  'fx.settings.keepAmountHint': 'On: switching the selected row\'s currency keeps the number and only changes the currency (1,000 JPY becomes 1,000 USD). Off: the number is converted to the new currency (same value).',
+  'fx.settings.keepAmountHint': 'On: switching the input row\'s currency converts the amount to the new currency at the current rate (same value; 1,000 JPY becomes about 6.4 USD). Off: the amount resets to 1 and the other rows recalculate from it.',
   'fx.settings.taxFree': 'Tax-free (price includes tax)',
   'fx.settings.taxFreeHint': 'The tax-free button divides the price by (1 + tax rate) to remove tax, e.g. 10% in Japan.',
   'fx.settings.cardFee': 'Card fee',

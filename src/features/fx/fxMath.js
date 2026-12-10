@@ -14,7 +14,7 @@ export const DEFAULT_FX_SETTINGS = {
   decimals: 1, // 換算結果顯示幾位小數
   defaultAmount: 1, // 開啟時輸入列的預設金額
   showSymbol: true,
-  keepAmountOnSwitch: true, // 切換選中那一列的幣別時：true 保留輸入的數字（只換幣別）；false 把數字換算成新幣別（價值不變）
+  keepAmountOnSwitch: true, // 切換選中那一列的幣別時：true 保留金額的價值（數字依匯率換算成新幣別）；false 金額歸 1（其他列依 1 重算）
   showCurrencyName: false, // 換算列的幣別選單下方另起一行顯示幣別名稱（日圓、美元…），不占金額欄的寬度
   taxFreePercent: 10, // 免稅：價格含稅 10%
   cardFeePercent: 1.5, // 刷卡手續費
@@ -118,13 +118,17 @@ export const roundTo = (value, decimals) => {
   return Math.round(value * f) / f
 }
 
-// 切換選中列的幣別、且關閉「切換幣別保留金額」時，輸入框要帶入的新算式：把 value（幣別 from）換成幣別 to 並依小數位數取整。
+// 切換選中列的幣別時，把 value（幣別 from）換成幣別 to 並依小數位數取整，價值不變（「切換幣別保留金額」打開時用）。
 // 缺匯率、value 不是正數時回 null（呼叫端就保留原本的數字）。
 export const convertOnSwitch = ({ value, from, to, rates, decimals }) => {
   if (!(value > 0)) return null
   const k = pairRate(rates, from, to)
   return k == null ? null : String(roundTo(value * k, decimals))
 }
+
+// 切換選中列的幣別後輸入框的新算式：keep（設定「切換幣別保留金額」）打開 → 換算成新幣別（缺匯率回 null，維持原數字）；關閉 → '1'（金額歸 1）
+export const switchedExpr = ({ keep, value, from, to, rates, decimals }) =>
+  keep ? convertOnSwitch({ value, from, to, rates, decimals }) : '1'
 
 // 顯示用：固定小數位數與千分位；沒有值（缺匯率）顯示「—」
 export const formatFixed = (value, decimals) =>
