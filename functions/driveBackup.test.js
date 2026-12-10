@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { exchangeCode, refreshAccessToken, putAppDataFile, buildSettingsFile, runAllBackups, DRIVE_SCOPE, DriveError } from './driveBackup.js'
+import { deleteDriveBackupOf, exchangeCode, refreshAccessToken, putAppDataFile, buildSettingsFile, runAllBackups, DRIVE_SCOPE, DriveError } from './driveBackup.js'
 import { buildSettingsBackup } from '../src/features/cloudBackup/settingsBackup.js'
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
@@ -65,4 +65,15 @@ test('runAllBackups：一人撤銷不影響其他人，並標記狀態', async (
   assert.equal(updates.u1.lastBackupAt, 5)
   assert.deepEqual(updates.u2, { enabled: false, lastError: 'revoked' })
   assert.ok(new DriveError('x') instanceof Error)
+})
+
+test('deleteDriveBackupOf：撤銷失敗仍會刪文件；沒有文件也不出錯', async () => {
+  let deleted = 0
+  const mk = (exists) => ({ doc: () => ({ get: async () => ({ exists, data: () => ({ refreshToken: 'rt' }) }), delete: async () => { deleted++ } }) })
+  await deleteDriveBackupOf(mk(true), 'u1', async () => { throw new Error('network') })
+  assert.equal(deleted, 1)
+  let revoked = 0
+  await deleteDriveBackupOf(mk(false), 'u1', async () => { revoked++ })
+  assert.equal(revoked, 0)
+  assert.equal(deleted, 2)
 })

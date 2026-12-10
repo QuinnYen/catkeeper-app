@@ -421,6 +421,7 @@ export const executeMerge = onRequest(
         if (e.code !== 'auth/user-not-found') throw e
       }),
       createToken: (uid) => getAuth().createCustomToken(uid),
+      deleteDriveBackup: (uid) => deleteDriveBackupOf(db, uid),
     }, { mergeId, callerUid: caller.uid, userChoices: resolutions, runId: randomBytes(8).toString('hex') })
     // 順便清掉過期的合併紀錄與備份（沒有排程時的備援，失敗不影響合併結果）
     purgeExpired(db, Date.now(), 5).catch((e) => console.error('purgeExpired error', e))

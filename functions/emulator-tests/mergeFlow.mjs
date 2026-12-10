@@ -136,6 +136,21 @@ const doPreview = async (s, extra = {}) => {
   return { ...acc, mergeId: p.mergeId, preview: p }
 }
 
+test('executeMerge：被併入帳號的雲端備份憑證會被清掉；清除失敗不擋合併', async () => {
+  const a = await doPreview('dv1')
+  const called = []
+  const r1 = await executeMerge(db, makeDeps({ deleteDriveBackup: async (uid) => { called.push(uid) } }), { mergeId: a.mergeId, callerUid: a.G, userChoices: { 'settings/profile': 'keep' }, runId: 'dv1' })
+  assert.equal(r1.alreadyDone, false)
+  assert.deepEqual(called, [a.G]) // 只清被併入的帳號，保留帳號不動
+
+  const b = await doPreview('dv2')
+  const deps = makeDeps({ deleteDriveBackup: async () => { throw new Error('revoke failed') } })
+  const r2 = await executeMerge(db, deps, { mergeId: b.mergeId, callerUid: b.G, userChoices: { 'settings/profile': 'keep' }, runId: 'dv2' })
+  assert.equal(r2.alreadyDone, false)
+  assert.deepEqual(deps.deleted, [b.G])
+  assert.equal((await db.doc(`merges/${b.mergeId}`).get()).data().state, 'done')
+})
+
 test('executeMerge：完整合併（群組、個人資料、對照表、Auth、備份、換 token）', async () => {
   const { L, G, sub, u, mergeId } = await doPreview('f')
   const deps = makeDeps()

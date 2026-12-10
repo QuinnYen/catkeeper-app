@@ -174,6 +174,13 @@ const finalizeMerge = async (db, deps, merge) => {
   const merged = higherRole(keepRole, dropPlan.data()?.role)
   if (merged !== keepRole) await db.doc(`plans/${keepUid}`).set({ role: merged, updatedAt: new Date(), updatedBy: 'merge' }, { merge: true })
   await db.doc(`plans/${dropUid}`).delete()
+  // 被併入帳號的雲端備份憑證（撤銷 token 並刪文件）。盡力而為：失敗不能擋住合併，
+  // 留下的文件沒有對應帳號，每日備份讀不到資料，也不會被任何人使用；保留帳號自己的連線不受影響
+  try {
+    await deps.deleteDriveBackup?.(dropUid)
+  } catch (e) {
+    console.error('merge: delete drive backup of dropped account failed', e)
+  }
   await db.doc(`users/${dropUid}`).delete()
   await deps.deleteAuthUser(dropUid)
 }
@@ -183,7 +190,7 @@ const finalizeMerge = async (db, deps, merge) => {
  * - 只有發起人能執行；預覽 10 分鐘內要確認；用租約避免同時執行兩次（上一次還在跑回 409）
  * - 第一次執行時用預覽的衝突清單加上使用者的選擇定出完整解決方案並存起來，之後重試一律用同一份
  * - 動資料之前先備份（見 backupBeforeMerge）
- * deps：{ deleteAuthUser(uid), createToken(uid), nowMs?(), hook?(stage) }；hook 只給測試注入失敗用
+ * deps：{ deleteAuthUser(uid), createToken(uid), deleteDriveBackup?(uid), nowMs?(), hook?(stage) }；hook 只給測試注入失敗用
  * 回傳 { keepUid, dropUid, firebaseToken, alreadyDone }；firebaseToken 是保留帳號的 custom token（被刪的那個帳號的 session 會失效，要靠它重新登入）
  */
 export const executeMerge = async (db, deps, { mergeId, callerUid, userChoices, runId }) => {
