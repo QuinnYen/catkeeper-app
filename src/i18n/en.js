@@ -1425,6 +1425,8 @@ export default {
   'fx.trash.failed': 'Something went wrong. Please try again (entries already handled won\'t be refunded twice).',
   'fx.tab.currencies': 'Currencies',
   'fx.tab.trash': 'Trash',
+  'fx.trips.detailLink': 'Details',
+  'fx.trips.listLabel': 'My trips ({n})',
   'fx.trips.current': 'Current trip',
   'fx.tab.detail': 'Detail',
   'fx.tab.edit': 'Edit',

@@ -33,8 +33,9 @@ const TripRow = ({ trip, base, current, onPick, onDetail }) => {
         </span>
         {current && <Check size={18} color="var(--cs-rc-stamp)" aria-label={t('fx.trips.current')} style={{ flexShrink: 0 }} />}
       </button>
-      <button onClick={onDetail} aria-label={t('fx.calc.detail')} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 12px', color: 'var(--cs-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-        <ChevronRight size={20} />
+      <button onClick={onDetail} aria-label={t('fx.calc.detail')} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 10px 0 12px', color: 'var(--cs-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13 }}>
+        {t('fx.trips.detailLink')}
+        <ChevronRight size={16} />
       </button>
     </div>
   )
@@ -66,7 +67,7 @@ const TripListPage = () => {
         </div>
         {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {tripsReady && (
-          <div style={rowBox(noneOn)}>
+          <div style={{ ...rowBox(noneOn), borderStyle: 'dashed' }}>
             <button onClick={() => pick(null)} aria-pressed={noneOn} style={card}>
               <span aria-hidden="true" style={iconCircle}><Plane size={18} /></span>
               <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.calc.noTripOption')}</span>
@@ -77,6 +78,7 @@ const TripListPage = () => {
         {tripsReady && list.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trips.empty')}</div>
         )}
+        {tripsReady && list.length > 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '8px 2px -4px' }}>{t('fx.trips.listLabel', { n: list.length })}</div>}
         {list.map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
       </div>
       <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} action={{ label: 'fx.tab.addTrip', onClick: () => setSheet(true) }} end={{ Icon: Trash2, label: 'fx.tab.trash', onClick: () => navigate(ROUTES.fxTrash) }} />

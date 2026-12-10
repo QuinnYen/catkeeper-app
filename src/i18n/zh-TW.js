@@ -1416,6 +1416,8 @@ export default {
   'fx.tab.currencies': '幣別',
   'fx.tab.trash': '垃圾桶',
   'fx.trips.current': '目前旅程',
+  'fx.trips.detailLink': '明細',
+  'fx.trips.listLabel': '我的旅程（{n}）',
   'fx.tab.detail': '明細',
   'fx.tab.edit': '編輯',
   'fx.calc.needTripDetail': '請先選擇或新增旅程',
