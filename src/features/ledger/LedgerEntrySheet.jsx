@@ -94,7 +94,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
   const [d, setD] = useState(() => initialDraft({ editing, preset, uid, ledgerId: ledger.id, selectable, selectedDate, expenseKeys: categoriesOf('expense') }))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  // 換算與扣款明細（匯率、扣款金額、轉入金額）：null＝自動（出問題或使用者改過才展開），true／false＝使用者點過
+  // 換算與扣款明細（匯率、扣款金額、轉入金額）：null＝自動（匯率出問題或使用者手動改過匯率才展開），true／false＝使用者點過
   const [convOpen, setConvOpen] = useState(null)
   const set = (patch) => setD((prev) => ({ ...prev, ...patch }))
 
@@ -226,8 +226,9 @@ const LedgerEntrySheet = ({ editing, preset, onClose }) => {
   const accountValue = d.accountAmount !== '' ? Number(d.accountAmount) : (accountEstimate === '' ? null : accountEstimate)
   const toValue = d.toAmount !== '' ? Number(d.toAmount) : (toEstimate === '' ? null : toEstimate)
   const rateLoadingAny = baseRate.rateLoading || accountRate.rateLoading || transferRate.rateLoading
+  // 自動展開只留「需要處理」的情況：匯率抓不到或缺匯率、使用者手動改了匯率。編輯舊帳時帶進來的扣款金額、轉入金額不算（舊帳幾乎都有），一律折疊，摘要那行仍看得到金額
   const convAttention = baseRate.rateError || accountRate.rateError || transferRate.rateError || (rateMissing && !rateLoadingAny && amount > 0 && !op)
-    || baseRate.rateManual || d.accountAmount !== '' || d.toAmount !== ''
+    || baseRate.rateManual
   const convExpanded = convOpen ?? convAttention
   const convSummary = [
     !transfer && currency !== base && (baseRate.exchangeRate ? t('ledger.entry.convRate', { from: currency, rate: formatRate(baseRate.exchangeRate), to: base }) : t(baseRate.rateLoading ? 'form.rateLoading' : 'form.rateEnter')),
