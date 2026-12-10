@@ -1,6 +1,8 @@
 // /fx/currencies — 幣別：計算機顯示哪些幣別、順序、自訂匯率。底部列的「幣別」進來，標題列返回計算機。
 // 換算列與自訂匯率都存在帳號設定（users/{uid}/settings/fx 的 rows、customRates），不跟旅程或帳本走。
 // 訪客只能調整換算列（存本機），不能自訂匯率。
+import { defaultRowsFor } from './fxSettings'
+import { detectCurrencyHere } from '../ledger/detectCurrency'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
@@ -13,7 +15,7 @@ import { useFxMemberNav } from './hooks'
 import UserHeader from '../../components/UserHeader'
 import { useFxCalc } from './useFxCalc'
 import { saveCustomRates } from './data'
-import { DEFAULT_ROWS, sanitizeRows } from './fxMath'
+import { sanitizeRows } from './fxMath'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 
@@ -54,11 +56,12 @@ export const FxCurrenciesGuest = () => {
   const { user } = useApp()
   const navigate = useNavigate()
   const [local, setLocal] = useState(() => readLocalCalc(localStorage, user.uid))
-  const rows = sanitizeRows(local.rows) ?? DEFAULT_ROWS
+  const [base] = useState(detectCurrencyHere) // 訪客的基準幣：依裝置語言與時區推測，和計算機頁一致
+  const rows = sanitizeRows(local.rows) ?? defaultRowsFor(base)
   return (
     <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" onCurrencies={() => navigate(ROUTES.fxCurrencies, { replace: true })} />}>
       <CurrencyEditor
-        base="TWD" rows={rows} customRates={null} onCustomRatesChange={() => {}}
+        base={base} rows={rows} customRates={null} onCustomRatesChange={() => {}}
         onRowsChange={(next) => { writeLocalCalc(localStorage, user.uid, { rows: next }); setLocal((prev) => ({ ...prev, rows: next })) }}
       />
     </Shell>

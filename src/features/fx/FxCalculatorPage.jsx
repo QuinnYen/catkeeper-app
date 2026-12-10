@@ -7,7 +7,9 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from '../ledger/LedgerContext'
 import FxCalculator from './FxCalculator'
 import FxTabBar from './FxTabBar'
-import { DEFAULT_FX_SETTINGS, DEFAULT_ROWS, sanitizeRows } from './fxMath'
+import { DEFAULT_FX_SETTINGS, sanitizeRows } from './fxMath'
+import { defaultRowsFor } from './fxSettings'
+import { detectCurrencyHere } from '../ledger/detectCurrency'
 import { useFxCalc } from './useFxCalc'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
@@ -45,14 +47,16 @@ export const FxCalculatorGuest = () => {
   const { user } = useApp()
   const navigate = useNavigate()
   const [local, setLocal] = useState(() => readLocalCalc(localStorage, user.uid))
-  const rows = sanitizeRows(local.rows) ?? DEFAULT_ROWS
+  // 訪客沒有帳本：基準幣依裝置語言與時區推測（detectCurrency），沒存過換算列時第一列就是它
+  const [base] = useState(detectCurrencyHere)
+  const rows = sanitizeRows(local.rows) ?? defaultRowsFor(base)
   const saveRows = (next) => {
     writeLocalCalc(localStorage, user.uid, { rows: next })
     setLocal((prev) => ({ ...prev, rows: next }))
   }
   return (
     <FxCalculator
-      base="TWD" settings={DEFAULT_FX_SETTINGS} currentTrip={null} rows={rows}
+      base={base} settings={DEFAULT_FX_SETTINGS} currentTrip={null} rows={rows}
       onRowsChange={saveRows}
       onOpenCurrencies={() => navigate(ROUTES.fxCurrencies)}
       canRecord={false} onRecord={() => {}}
