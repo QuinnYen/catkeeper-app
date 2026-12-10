@@ -125,11 +125,10 @@ const LoginMethodsCard = () => {
     }
   }
 
-  if (identities === null) {
-    return <div style={{ ...card, fontSize: 13, color: 'var(--cs-text-sub)' }}>{t('identity.loading')}</div>
-  }
-
-  const has = (provider) => identities.some((i) => i.provider === provider)
+  // 載入中：標題與說明照常顯示，只有下面的清單（與解除綁定、新增登入方式）等資料到了才出現，整張卡片不重畫
+  const ready = identities !== null
+  const list = identities ?? []
+  const has = (provider) => list.some((i) => i.provider === provider)
   const inLine = isLineUserAgent(navigator.userAgent)
   const canAddGoogle = !has('google')
   // LINE 內建瀏覽器登入的就是 LINE，沒有可以綁的；外部瀏覽器才提供綁定 LINE
@@ -147,8 +146,9 @@ const LoginMethodsCard = () => {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {identities.map((identity) => (
+      {!ready && <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', padding: '8px 0', borderTop: '0.5px solid var(--cs-border)' }}>{t('identity.loading')}</div>}
+      {ready && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {list.map((identity) => (
           <div key={identity.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: '0.5px solid var(--cs-border)' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, color: 'var(--cs-text)', fontWeight: 500 }}>{providerName(identity.provider)}</div>
@@ -156,16 +156,16 @@ const LoginMethodsCard = () => {
                 <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('identity.linkedOn', { date: fmt.date(identity.createdAtMs) })}</div>
               )}
             </div>
-            {identities.length > 1 && (
+            {list.length > 1 && (
               <button onClick={() => handleUnbind(identity)} disabled={busy} style={{ ...smallButton, color: 'var(--cs-danger)', cursor: busy ? 'not-allowed' : 'pointer' }}>
                 {t('identity.unbind')}
               </button>
             )}
           </div>
         ))}
-      </div>
+      </div>}
 
-      {(canAddGoogle || canAddLine) && (
+      {ready && (canAddGoogle || canAddLine) && (
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: '0.5px solid var(--cs-border)' }}>
           <div style={labelStyle}>{t('identity.addTitle')}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'stretch', opacity: busy ? 0.5 : 1, pointerEvents: busy ? 'none' : 'auto' }}>
