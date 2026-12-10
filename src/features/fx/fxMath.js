@@ -22,6 +22,8 @@ export const DEFAULT_FX_SETTINGS = {
   showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, // 內建捷徑要不要出現在計算機的捷徑列（預設只開刷卡和免稅）
   customShortcuts: [], // 自訂捷徑：[{ id, name, percent, kind: 'add' | 'deduct', visible }]，visible 沒寫就是顯示
   customRates: {}, // { 'JPY_TWD': 0.2 }：1 JPY = 0.2 TWD，優先於 API 匯率
+  rowsByBase: {}, // 每種統計幣別各一份換算列：{ USD: ['USD', 'JPY', 'TWD'] }；沒有那一份就由 resolveRows 推導
+  legacyRows: null, // 舊版全域的換算列（沒存過是 null）：當作統計幣別 TWD 那一份保留
 }
 
 const known = (code) => typeof code === 'string' && CURRENCIES.some((c) => c.code === code)

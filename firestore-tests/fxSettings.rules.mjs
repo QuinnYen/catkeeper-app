@@ -68,6 +68,12 @@ test('欄位驗證：小數位數、預設金額、符號、百分比、自訂�
   await assertFails(w({ rows: [] }))
   await assertFails(w({ rows: ['TWD', 'JPY', 'USD', 'EUR', 'CNY', 'KRW', 'HKD'] }))
   await assertFails(w({ rows: 'TWD' }))
+  // rowsByBase：每種統計幣別各一份，是 map、最多 20 種
+  await assertSucceeds(w({ rowsByBase: { USD: ['USD', 'JPY', 'TWD'] } }))
+  await assertSucceeds(w({ rowsByBase: {} }))
+  await assertFails(w({ rowsByBase: ['USD'] }))
+  await assertFails(w({ rowsByBase: 'USD' }))
+  await assertFails(w({ rowsByBase: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`A${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`, ['TWD']])) }))
   await assertSucceeds(w({ defaultAmount: 0 }))
   await assertSucceeds(w({ defaultAmount: 100.5 }))
   await assertFails(w({ defaultAmount: -1 }))

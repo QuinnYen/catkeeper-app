@@ -1,6 +1,6 @@
 // 匯率換算頁的個人設定（users/{uid}/settings/fx）：輸入驗證與合併預設值，純函式。
 // 文件裡每個欄位都是選填，缺少或壞掉的欄位一律退回預設值（DEFAULT_FX_SETTINGS）。
-import { DEFAULT_FX_SETTINGS, roundTo, sanitizeRows } from './fxMath.js'
+import { DEFAULT_FX_SETTINGS, DEFAULT_ROWS, roundTo, sanitizeRows } from './fxMath.js'
 
 export const MAX_CUSTOM_RATES = 20
 export const MAX_SHORTCUTS = 8
@@ -89,8 +89,38 @@ export const mergeFxSettings = (stored) => {
     customShortcuts: cleanShortcuts(s.customShortcuts),
     customRates: cleanCustomRates(s.customRates),
     rows: sanitizeRows(s.rows) ?? DEFAULT_FX_SETTINGS.rows,
+    rowsByBase: cleanRowsByBase(s.rowsByBase),
+    legacyRows: sanitizeRows(s.rows),
   }
 }
+
+// ---------- 換算列：每種統計幣別各一份 ----------
+export const MAX_ROWS_BASES = 20
+
+// rowsByBase：{ [幣別代碼]: 換算列 }，只留幣別代碼格式對、換算列合法的項目，最多 20 種
+const cleanRowsByBase = (v) => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+  const out = {}
+  for (const [code, rows] of Object.entries(v)) {
+    const clean = /^[A-Z]{3}$/.test(code) ? sanitizeRows(rows) : null
+    if (clean) out[code] = clean
+    if (Object.keys(out).length >= MAX_ROWS_BASES) break
+  }
+  return out
+}
+
+// 沒有設定時的預設換算列：第一列是帳本統計幣別，其餘用 JPY、USD、TWD 補到 3 列（去掉重複）
+export const defaultRowsFor = (base) => [...new Set([base, ...DEFAULT_ROWS])].slice(0, 3)
+
+/**
+ * 這個統計幣別要顯示的換算列：
+ * 1. 使用者替這種統計幣別存過 → 用它（rowsByBase）；
+ * 2. 沒有，統計幣別是 TWD 且有舊版全域的換算列（legacyRows）→ 用舊的（維持原本看到的樣子）；
+ * 3. 否則由統計幣別推導（defaultRowsFor）。
+ * 存過的列即使沒有包含統計幣別也照用（那是使用者自己的選擇）。
+ */
+export const resolveRows = (settings, base) =>
+  settings?.rowsByBase?.[base] ?? (base === 'TWD' && settings?.legacyRows ? settings.legacyRows : defaultRowsFor(base))
 
 // ---------- 自訂匯率的編輯（「幣別」頁，每種幣別對基準幣一筆）----------
 // customRates 的鍵是 'FROM_TO'，值是 1 FROM = ? TO；幣別頁只會寫入 TO 是基準幣的項目（見 fxMath.js 的 adjustRates）。

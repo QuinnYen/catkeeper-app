@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSetting, parseShortcut, mergeFxSettings, MAX_SHORTCUTS, MAX_CUSTOM_RATES, customRateKey, setCustomRate, removeCustomRate } from './fxSettings.js'
+import { parseSetting, parseShortcut, mergeFxSettings, defaultRowsFor, resolveRows, MAX_SHORTCUTS, MAX_CUSTOM_RATES, customRateKey, setCustomRate, removeCustomRate } from './fxSettings.js'
 import { DEFAULT_FX_SETTINGS } from './fxMath.js'
 
 test('parseSetting：小數位數是 0–3 的整數', () => {
@@ -39,7 +39,7 @@ test('mergeFxSettings：沒有文件或空文件用預設值', () => {
 
 test('mergeFxSettings：有的欄位用存的值，壞掉的欄位退回預設值', () => {
   const m = mergeFxSettings({ decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 999 })
-  assert.deepEqual(m, { decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rows: ['TWD', 'JPY', 'USD'] })
+  assert.deepEqual(m, { decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rows: ['TWD', 'JPY', 'USD'], rowsByBase: {}, legacyRows: null })
   assert.equal(mergeFxSettings({ decimals: '2' }).decimals, DEFAULT_FX_SETTINGS.decimals) // 型別不對
   assert.equal(mergeFxSettings({ decimals: 9 }).decimals, DEFAULT_FX_SETTINGS.decimals)
   assert.equal(mergeFxSettings({ showSymbol: 'no' }).showSymbol, true)
@@ -132,4 +132,31 @@ test('removeCustomRate：移除一組，輸入的物件不被改動', () => {
   assert.deepEqual(removeCustomRate(before, 'JPY_TWD'), { USD_TWD: 31.5 })
   assert.deepEqual(before, { JPY_TWD: 0.2, USD_TWD: 31.5 })
   assert.deepEqual(removeCustomRate(before, 'XXX_YYY'), before)
+})
+
+test('defaultRowsFor：第一列是統計幣別，其餘用 JPY、USD、TWD 補滿 3 列且不重複', () => {
+  assert.deepEqual(defaultRowsFor('TWD'), ['TWD', 'JPY', 'USD'])
+  assert.deepEqual(defaultRowsFor('USD'), ['USD', 'TWD', 'JPY'])
+  assert.deepEqual(defaultRowsFor('EUR'), ['EUR', 'TWD', 'JPY'])
+  assert.deepEqual(defaultRowsFor('JPY'), ['JPY', 'TWD', 'USD'])
+})
+
+test('mergeFxSettings：rowsByBase 只留代碼格式對、換算列合法的項目；舊的 rows 另外留在 legacyRows', () => {
+  const m = mergeFxSettings({ rowsByBase: { USD: ['USD', 'JPY'], twd: ['TWD'], EUR: ['EUR', 'EUR'], JPY: [], CNY: 'x' }, rows: ['JPY', 'EUR'] })
+  assert.deepEqual(m.rowsByBase, { USD: ['USD', 'JPY'] })
+  assert.deepEqual(m.legacyRows, ['JPY', 'EUR'])
+  assert.deepEqual(mergeFxSettings({ rowsByBase: ['USD'] }).rowsByBase, {})
+  assert.equal(mergeFxSettings({}).legacyRows, null)
+  assert.equal(mergeFxSettings({ rows: ['XXX'] }).legacyRows, null)
+})
+
+test('resolveRows：存過的優先；TWD 沿用舊的全域列；其他統計幣別由統計幣別推導', () => {
+  const stored = mergeFxSettings({ rows: ['JPY', 'KRW'], rowsByBase: { USD: ['USD', 'EUR'] } })
+  assert.deepEqual(resolveRows(stored, 'USD'), ['USD', 'EUR']) // 存過的
+  assert.deepEqual(resolveRows(stored, 'TWD'), ['JPY', 'KRW']) // 舊的全域列當作 TWD 那一份
+  assert.deepEqual(resolveRows(stored, 'EUR'), ['EUR', 'TWD', 'JPY']) // 沒存過，推導
+  assert.deepEqual(resolveRows(mergeFxSettings({}), 'TWD'), ['TWD', 'JPY', 'USD'])
+  const own = mergeFxSettings({ rows: ['JPY', 'KRW'], rowsByBase: { TWD: ['TWD', 'USD'] } })
+  assert.deepEqual(resolveRows(own, 'TWD'), ['TWD', 'USD']) // TWD 自己存過就不再用舊的
+  assert.deepEqual(resolveRows(own, 'USD'), ['USD', 'TWD', 'JPY'])
 })

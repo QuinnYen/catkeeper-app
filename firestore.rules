@@ -459,11 +459,13 @@ service cloud.firestore {
 
     // 匯率換算頁的個人設定（users/{uid}/settings/fx）：全部欄位選填，沒有的欄位用預設值。
     // customRates（鍵 'JPY_TWD' → 匯率）最多 20 組；rules 無法逐項檢查值是否為正數，由前端驗證。
+    // rowsByBase（鍵是統計幣別代碼 → 換算列）：每種統計幣別各一份，最多 20 種；每份的內容（1–6 個、不重複的認得的幣別）rules 無法逐項檢查，由前端驗證，讀回來時也會再過濾。
+    // rows 是舊版的全域換算列，只讀不再寫（讀回來當作統計幣別 TWD 那一份）。
     function validPercent(v) {
       return v is number && v >= 0 && v <= 100;
     }
     function validFxSettings(d) {
-      return d.keys().hasOnly(['decimals', 'defaultAmount', 'showSymbol', 'taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent', 'showShortcuts', 'customShortcuts', 'customRates', 'rows'])
+      return d.keys().hasOnly(['decimals', 'defaultAmount', 'showSymbol', 'taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent', 'showShortcuts', 'customShortcuts', 'customRates', 'rows', 'rowsByBase'])
         && (!('decimals' in d) || (d.decimals is int && d.decimals >= 0 && d.decimals <= 3))
         && (!('defaultAmount' in d) || (d.defaultAmount is number && d.defaultAmount >= 0 && d.defaultAmount < 1000000000))
         && (!('showSymbol' in d) || d.showSymbol is bool)
@@ -475,7 +477,8 @@ service cloud.firestore {
         && (!('showShortcuts' in d) || d.showShortcuts is map)
         && (!('customShortcuts' in d) || (d.customShortcuts is list && d.customShortcuts.size() <= 8))
         && (!('customRates' in d) || (d.customRates is map && d.customRates.size() <= 20))
-        && (!('rows' in d) || (d.rows is list && d.rows.size() >= 1 && d.rows.size() <= 6));
+        && (!('rows' in d) || (d.rows is list && d.rows.size() >= 1 && d.rows.size() <= 6))
+        && (!('rowsByBase' in d) || (d.rowsByBase is map && d.rowsByBase.size() <= 20));
     }
 
     match /users/{userId}/settings/fx {
