@@ -1,8 +1,9 @@
-// 「匯入/匯出 CSV」區塊（共通元件）：匯率設定「基本」分頁最底下放整個帳本的範圍；帶 tripId 時是單一旅程的範圍。
+// 「匯入/匯出 CSV」區塊（共通元件，付費功能的外框：PaidSection）：匯率設定「基本」分頁最底下放整個帳本的範圍；帶 tripId 時是單一旅程的範圍。
 // 匯出：固定格式 CSV（export.js）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.js）。
 import { useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../../components/BackClose'
+import PaidSection from '../../../components/PaidSection'
 import { getDocs, collection } from 'firebase/firestore'
 import { db } from '../../../config/firebase'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
@@ -18,8 +19,6 @@ import { parseImportCsv } from './parse'
 import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, legacyToRecords, summarizePlan, planCategoryAdds, recordTxId, NEW, NONE } from './plan'
 import { fetchExistingIds, writeImport } from './write'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }
-const heading = { fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }
 const hint = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
 const select = { width: '100%', minWidth: 0, boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const outline = (disabled) => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer' })
@@ -168,8 +167,7 @@ const TripCsvPanel = ({ tripId = null }) => {
   }
 
   return (
-    <div style={card}>
-      <div style={heading}>{t('tripCsv.title')}</div>
+    <PaidSection title={t('tripCsv.title')}>
       <div style={hint}>{t(tripId ? 'tripCsv.descTrip' : 'tripCsv.desc')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={exportCsv} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{busy && !parsed ? t('common.processing') : t('tripCsv.export')}</button>
@@ -304,7 +302,7 @@ const TripCsvPanel = ({ tripId = null }) => {
         </div>
         </>
       )}
-    </div>
+    </PaidSection>
   )
 }
 

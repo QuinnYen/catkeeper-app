@@ -1499,6 +1499,7 @@ export default {
   'fx.settings.cardFee': 'Card fee',
   'fx.settings.cardFeeHint': 'The Card button adds this percentage on top of the total after the other shortcuts.',
   'fx.settings.reset': 'Restore defaults',
+  'paid.badge': 'Paid',
   'tripCsv.title': 'Import / Export CSV',
   'tripCsv.desc': 'Export the expenses and income of the whole ledger (with trips, accounts and both currency amounts). A previously exported file can be imported into an empty account to rebuild its trips and accounts.',
   'tripCsv.descTrip': 'Export only this trip\'s expenses and income. Imported entries are always filed under this trip.',

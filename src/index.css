@@ -55,6 +55,10 @@
   --cs-warn: #e08a00;
   --cs-warn-bg: #fff8e1;
   --cs-warn-border: #ffd54f;
+  /* 付費功能區塊（PaidSection）：淺橘底、橘框、深橘字 */
+  --cs-paid-bg: #fff1e3;
+  --cs-paid-border: #ffc999;
+  --cs-paid-text: #a8501a;
   /* 橘色頁首上的填色（預算進度條），兩種模式都不變 */
   --cs-on-brand: #fff;
   --cs-on-brand-warn: #ffd54f;
@@ -130,6 +134,9 @@
   --cs-warn: #f5c26b;
   --cs-warn-bg: #3a3016;
   --cs-warn-border: #6b5a1e;
+  --cs-paid-bg: #382a1f;
+  --cs-paid-border: #7a5232;
+  --cs-paid-text: #ffb27a;
   --cs-gi-red-bg: #3d2222;    --cs-gi-red-fg: #ef7373;
   --cs-gi-orange-bg: #3a2a20; --cs-gi-orange-fg: #ff8c42;
   --cs-gi-yellow-bg: #3a3016; --cs-gi-yellow-fg: #f5c26b;
