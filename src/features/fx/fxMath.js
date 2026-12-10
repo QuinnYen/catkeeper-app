@@ -132,6 +132,12 @@ export const switchedExpr = ({ keep, value, from, to, rates, decimals, isActiveR
   return isActiveRow ? convertOnSwitch({ value, from, to, rates, decimals }) : null // 打開：只有選中列換幣別才換算，其他列金額不動
 }
 
+// 點另一列金額、改成從那一列輸入時的算式：打開 → 帶那一列目前換算出來的數字（沒有值或 0 就空白）；關閉 → 一律清掉回到 1，不換算
+export const activatedExpr = ({ keep, rowValue, decimals }) => {
+  if (!keep) return '1'
+  return rowValue != null && rowValue > 0 ? String(roundTo(rowValue, decimals)) : ''
+}
+
 // 顯示用：固定小數位數與千分位；沒有值（缺匯率）顯示「—」
 export const formatFixed = (value, decimals) =>
   value == null || !Number.isFinite(value) ? '—' : Number(roundTo(value, decimals)).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })

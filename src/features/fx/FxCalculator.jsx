@@ -8,7 +8,7 @@ import UserHeader from '../../components/UserHeader'
 import { PINNED_CURRENCIES, getCurrency, currencyName } from '../../config/currencies'
 import { pressKey, evaluateExpression, commitExpression, hasOperator } from '../../components/calculator/expression'
 import { todayStr } from '../ledger/dates'
-import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, usesCustom, formatFixed, formatExpr, roundTo, recordAmount, switchedExpr } from './fxMath'
+import { DEFAULT_FX_SETTINGS, adjustRates, convertRows, computePay, pairRate, usesCustom, formatFixed, formatExpr, roundTo, recordAmount, switchedExpr, activatedExpr } from './fxMath'
 import { shortcutList, payParams, activeSet } from './shortcuts'
 import { useFxRates } from './hooks'
 import Keypad from '../../components/calculator/Keypad'
@@ -96,10 +96,11 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
   // 點別列＝改成從那一列輸入；金額帶那一列目前換算出來的數字
   const activate = (i) => {
     if (i === activeIdx) return
-    const v = plainValues[rows[i]]
+    // 「切換幣別保留金額」打開 → 帶那一列換算出來的數字；關閉 → 一律清掉，從 1 開始
+    const next = activatedExpr({ keep: keepAmountOnSwitch, rowValue: plainValues[rows[i]], decimals })
     setActive(i)
-    setExpr(v != null && v > 0 ? String(roundTo(v, decimals)) : '')
-    setFresh(v != null && v > 0)
+    setExpr(next)
+    setFresh(next !== '')
   }
 
   // 實體鍵盤：規則在 components/calculator/useCalcKeyboard.js（焦點在輸入框，或有面板、選單開著時不攔截）

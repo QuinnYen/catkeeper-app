@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { convertOnSwitch, switchedExpr, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from './fxMath.js'
+import { convertOnSwitch, switchedExpr, activatedExpr, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from './fxMath.js'
 
 // 以 USD 為 1 的匯率表（數字是為了好算，不是真實匯率）
 const rates = { USD: 1, JPY: 160, TWD: 32, CNY: 7.2 }
@@ -157,4 +157,12 @@ test('switchedExpr：打開保留金額 → 換算成新幣別；關閉 → 歸 
   // 換的不是選中列：打開時不動（null）；關閉時一樣清掉回 1
   assert.equal(switchedExpr({ keep: true, value: 1500, from: 'TWD', to: 'USD', rates, decimals: 2, isActiveRow: false }), null)
   assert.equal(switchedExpr({ keep: false, value: 1500, from: 'TWD', to: 'USD', rates, decimals: 2, isActiveRow: false }), '1')
+})
+
+test('activatedExpr：點別列當輸入列。打開 → 帶換算值（無值為空白）；關閉 → 一律回 1', () => {
+  assert.equal(activatedExpr({ keep: true, rowValue: 23.456, decimals: 1 }), '23.5')
+  assert.equal(activatedExpr({ keep: true, rowValue: null, decimals: 2 }), '')
+  assert.equal(activatedExpr({ keep: true, rowValue: 0, decimals: 2 }), '')
+  assert.equal(activatedExpr({ keep: false, rowValue: 23.456, decimals: 2 }), '1')
+  assert.equal(activatedExpr({ keep: false, rowValue: null, decimals: 2 }), '1') // 關閉時不需要匯率
 })
