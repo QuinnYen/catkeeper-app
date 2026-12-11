@@ -389,7 +389,7 @@
     padding-left: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;
     padding-right: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;
   }
-  .cs-with-sidenav .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
+  .cs-home-page .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
   .cs-home-legal { display: none !important; }
   .cs-body.cs-home { max-width: 880px; }
 }

@@ -94,34 +94,35 @@ const ProtectedRoutes = () => {
     <BackGuard />
     <Routes>
       <Route path={ROUTE_PATTERNS.root} element={<Navigate to={ROUTES.home} replace />} />
-      <Route path={ROUTE_PATTERNS.split} element={<HomePage />} />
+      {/* 共用外殼（P30）：桌機的左側欄；手機沒有任何差別 */}
       <Route element={<AppShell />}>
+        <Route path={ROUTE_PATTERNS.split} element={<HomePage />} />
         <Route path={ROUTE_PATTERNS.home} element={<PortalPage />} />
+        <Route element={<PersonalLayout />}>
+          <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
+          <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
+        </Route>
+        <Route path={ROUTE_PATTERNS.create} element={user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />} />
+        <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
+        <Route path={ROUTE_PATTERNS.support} element={user.guest ? <Navigate to={ROUTES.split} /> : <SupportPage />} />
+        <Route path={ROUTE_PATTERNS.adminInvites} element={user.guest ? <Navigate to={ROUTES.split} /> : <InviteAdminPage />} />
+        <Route path={ROUTE_PATTERNS.merge} element={user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />} />
+        <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
+        <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />
+        <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
+        <Route path={ROUTE_PATTERNS.savingsGoal} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalPage />} />
+        <Route path={ROUTE_PATTERNS.group} element={<GroupPage />} />
+        <Route path={ROUTE_PATTERNS.groupAdd} element={<AddExpensePage />} />
+        <Route path={ROUTE_PATTERNS.groupSettle} element={<SettlePage />} />
+        <Route path={ROUTE_PATTERNS.groupStats} element={<StatsPage />} />
+        <Route path={ROUTE_PATTERNS.groupTransfer} element={<TransferPage />} />
+        <Route path={ROUTE_PATTERNS.expense} element={<ExpenseDetailPage />} />
+        <Route path={ROUTE_PATTERNS.expenseEdit} element={<EditExpensePage />} />
+        <Route path={ROUTE_PATTERNS.income} element={<ExpenseDetailPage kind="income" />} />
+        <Route path={ROUTE_PATTERNS.incomeEdit} element={<EditExpensePage kind="income" />} />
+        <Route path={ROUTE_PATTERNS.groupEdit} element={<EditGroupPage />} />
+        <Route path={ROUTE_PATTERNS.groupMembers} element={<MembersPage />} />
       </Route>
-      <Route element={<PersonalLayout />}>
-        <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
-        <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
-      </Route>
-      <Route path={ROUTE_PATTERNS.create} element={user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />} />
-      <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
-      <Route path={ROUTE_PATTERNS.support} element={user.guest ? <Navigate to={ROUTES.split} /> : <SupportPage />} />
-      <Route path={ROUTE_PATTERNS.adminInvites} element={user.guest ? <Navigate to={ROUTES.split} /> : <InviteAdminPage />} />
-      <Route path={ROUTE_PATTERNS.merge} element={user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />} />
-      <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
-      <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />
-      <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
-      <Route path={ROUTE_PATTERNS.savingsGoal} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalPage />} />
-      <Route path={ROUTE_PATTERNS.group} element={<GroupPage />} />
-      <Route path={ROUTE_PATTERNS.groupAdd} element={<AddExpensePage />} />
-      <Route path={ROUTE_PATTERNS.groupSettle} element={<SettlePage />} />
-      <Route path={ROUTE_PATTERNS.groupStats} element={<StatsPage />} />
-      <Route path={ROUTE_PATTERNS.groupTransfer} element={<TransferPage />} />
-      <Route path={ROUTE_PATTERNS.expense} element={<ExpenseDetailPage />} />
-      <Route path={ROUTE_PATTERNS.expenseEdit} element={<EditExpensePage />} />
-      <Route path={ROUTE_PATTERNS.income} element={<ExpenseDetailPage kind="income" />} />
-      <Route path={ROUTE_PATTERNS.incomeEdit} element={<EditExpensePage kind="income" />} />
-      <Route path={ROUTE_PATTERNS.groupEdit} element={<EditGroupPage />} />
-      <Route path={ROUTE_PATTERNS.groupMembers} element={<MembersPage />} />
       <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
     </Routes>
     </>

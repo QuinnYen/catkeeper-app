@@ -28,7 +28,7 @@ const PortalPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
+    <div className="cs-home-page" style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
       <UserHeader right={(
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0, color: 'var(--cs-rc-head-text)' }}>
           <img src="/icon-192.png" alt={t('app.title')} width={32} height={32} style={{ borderRadius: 7, display: 'block' }} />
