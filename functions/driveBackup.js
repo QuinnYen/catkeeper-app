@@ -1,7 +1,7 @@
 // 雲端備份到使用者自己的 Google Drive 隱藏資料夾（appDataFolder，scope = drive.appdata）。
 // 流程：前端用 GIS 授權碼流程（initCodeClient）拿 code → connectDrive 換成 refresh token 存在 driveBackups/{uid}
 // （客戶端禁讀寫）→ 排程每天用 refresh token 取得 access token，把各帳本的「設定檔」寫進 appDataFolder。
-// functions 不能 import src/，設定檔格式在這裡重述一份，與 src/features/cloudBackup/settingsBackup.js 一致（有對照測試）。
+// functions 不能 import src/，設定檔格式在這裡重述一份，與 src/features/cloudBackup/settingsBackup.ts 一致（有對照測試）。
 // 所有對外的 fetch 與 Firestore 都由呼叫端注入，方便測試。
 // ★維護者內部資訊（不對使用者顯示）：帳目也有備份，可還原。
 //   每週一次（driveTxBackupWeekly）把每個帳本的帳目存成與匯出相同格式的 CSV（transactions-<帳本id>-<YYYYMMDD>.csv，保留最近 4 份）。

@@ -19,7 +19,8 @@
     "check:cjk": "node scripts/checks/check-cjk.mjs",
     "check:colors": "node scripts/checks/check-colors.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:functions": "tsc --noEmit -p functions"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

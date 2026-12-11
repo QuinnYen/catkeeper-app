@@ -19,7 +19,7 @@ export const deleteAllLedgers = async (db, uid) => {
 
 // ---------- 帳號合併後的修復 ----------
 // 兩個帳號都開過帳本時，固定 id 的預設帳本與現金帳戶會衝突、只保留一份，帳目搬過來但 balance 不會相加。
-// 合併時對雙方都有的帳本重算一般帳戶的餘額；邏輯與前端 src/features/ledger/balance.js 一致（functions 不能 import src/）。
+// 合併時對雙方都有的帳本重算一般帳戶的餘額；邏輯與前端 src/features/ledger/balance.ts 一致（functions 不能 import src/）。
 
 const roundMoney = (v) => Math.round(v * 1e6) / 1e6
 
