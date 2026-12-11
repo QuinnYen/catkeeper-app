@@ -8,6 +8,7 @@ import UserHeader from '../components/UserHeader'
 import HomeEntries from '../features/home/HomeEntries'
 import { useSplitSummary, useLedgerSummary, useGoalSummary, useFxSummary } from '../features/home/useHomeSummary'
 import { useGoRoot } from '../hooks/useGoRoot'
+import { preloadFeatures } from '../utils/preloadFeatures'
 
 const PortalPage = () => {
   const { user } = useApp()
@@ -21,6 +22,7 @@ const PortalPage = () => {
   const [notice, setNotice] = useState(false)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => preloadFeatures(), []) // 閒置時預載各功能頁的程式碼，點票券不用等下載
   const showNotice = () => {
     setNotice(true)
     clearTimeout(timer.current)
