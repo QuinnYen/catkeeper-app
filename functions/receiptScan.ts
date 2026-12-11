@@ -1,5 +1,5 @@
 // 收據辨識（P7 第二階段）：把收據照片交給 Gemini，回傳整理過的品項。這個檔案只放純函式與「接 db／fetch 參數」的邏輯，
-// 方便單元測試；HTTP 端點（parseReceipt）在 index.js。防濫用設計見 私有文件（project-notes）。
+// 方便單元測試；HTTP 端點（parseReceipt）在 index.ts。防濫用設計見 私有文件（project-notes）。
 
 import type { Firestore } from 'firebase-admin/firestore'
 import { hasUnlimitedScan, normalizeRole } from './plan.ts'
@@ -10,7 +10,7 @@ export const MODEL_PRICE = { input: 0.30, output: 2.50 }
 
 // 額度（初定，可調）。日界線用台灣時間（UTC+8）。全站每日上限是斷路器，防大量註冊帳號輪流刷
 export const LIMITS = { userDay: 10, userMonth: 100, globalDay: 500 }
-// vip 以上（見 functions/plan.js）不限次數：個人與全站每日上限都不擋，但計數照寫（看得出用量）
+// vip 以上（見 functions/plan.ts）不限次數：個人與全站每日上限都不擋，但計數照寫（看得出用量）
 export const NO_LIMITS = { userDay: Infinity, userMonth: Infinity, globalDay: Infinity }
 // paid（付費用戶）：個人額度放寬為 free 的五倍，全站每日上限照舊（斷路器對所有人一樣）
 export const PAID_LIMITS = { userDay: 50, userMonth: 500, globalDay: LIMITS.globalDay }
@@ -27,7 +27,7 @@ export const IMAGE_MAX_BYTES = 2 * 1024 * 1024 // 解碼後；前端縮圖後通
 // 品項翻譯的目標語言：App 目前支援的語言；其他值一律退回繁體中文
 export const TARGET_LANGS: Record<string, string> = { 'zh-TW': '繁體中文', en: 'English' }
 export const normalizeTargetLang = (lang: unknown): string => (typeof lang === 'string' && Object.hasOwn(TARGET_LANGS, lang) ? lang : 'zh-TW')
-// 類別代碼要與前端 src/config/expenseForm.js 的 DEFAULT_CATEGORIES 一致
+// 類別代碼要與前端 src/config/expenseForm.ts 的 DEFAULT_CATEGORIES 一致
 export const RECEIPT_CATEGORIES = ['food', 'transport', 'lodging', 'shopping', 'entertainment', 'daily', 'medical']
 
 export const buildReceiptPrompt = (lang: unknown) => `這是一張消費收據的照片。請讀出內容，只回傳一個 JSON 物件，格式：

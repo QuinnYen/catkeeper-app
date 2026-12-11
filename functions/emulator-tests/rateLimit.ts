@@ -1,4 +1,4 @@
-// rateLimit.js 的 Firestore 整合測試：計數、拒絕、時間窗過了重新開始、不同 key 互不影響、並發不會超過上限。
+// rateLimit.ts 的 Firestore 整合測試：計數、拒絕、時間窗過了重新開始、不同 key 互不影響、並發不會超過上限。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

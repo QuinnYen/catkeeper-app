@@ -1,6 +1,6 @@
 // 「帶著登入狀態到外部瀏覽器」用的一次性連結碼：純函式（只用 node:crypto，不碰 Firestore，方便用 node:test 直接測）。
 // LINE 內建瀏覽器無法用 Google 登入（Google 不允許在內嵌 WebView 登入），所以由已登入的 LINE 帳號產生一個短效、單次的碼，
-// 在手機的外部瀏覽器兌換成同一個帳號的登入狀態，再用手機上已登入的 Google 帳號完成綁定。Firestore 流程在 linkFlow.js。
+// 在手機的外部瀏覽器兌換成同一個帳號的登入狀態，再用手機上已登入的 Google 帳號完成綁定。Firestore 流程在 linkFlow.ts。
 import { createHash, randomBytes } from 'node:crypto'
 
 export const LINK_CODE_TTL_MS = 5 * 60 * 1000 // 碼 5 分鐘內要兌換

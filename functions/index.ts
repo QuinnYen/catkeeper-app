@@ -36,7 +36,7 @@ import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, run
 initializeApp()
 
 const LINE_CHANNEL_ID = '2010062826'
-// Google OAuth 用戶端 ID（網頁應用程式）。不是機密，前端也會用（src/config/google.js）；驗證 ID token 時當作 audience
+// Google OAuth 用戶端 ID（網頁應用程式）。不是機密，前端也會用（src/config/google.ts）；驗證 ID token 時當作 audience
 const GOOGLE_CLIENT_ID = '210729139240-84a2bkkvtklu8qkj0fqhrgh9qu8l8goi.apps.googleusercontent.com'
 const googleClient = new OAuth2Client()
 const LINE_CHANNEL_SECRET = defineSecret('LINE_CHANNEL_SECRET')
@@ -73,7 +73,7 @@ const setCors = (req: Request, res: Response) => {
 // rules 沒有開放 users/{uid} 本身（只開 paymentMethods 子集合），客戶端讀寫都會被拒，只有 Admin SDK 寫得進去。
 // 刪除我的資料時由 detachMember 一併刪除。
 // 每個登入方式的名稱與頭像各存一份（names / avatars 的 line、google），顯示用的 name、avatar、provider 由規則決定
-// （LINE 優先，見 profile.js）；回傳寫入的 { name, avatar, provider }（失敗時回 null）
+// （LINE 優先，見 profile.ts）；回傳寫入的 { name, avatar, provider }（失敗時回 null）
 const syncUserProfile = async (uid: string, loginProvider: 'line' | 'google', { name, picture }: { name?: unknown; picture?: unknown }) => {
   try {
     const db = getFirestore()
@@ -298,7 +298,7 @@ export const authExchange = onRequest(
 
 // ---------- 綁定與帳號合併 ----------
 // 已登入（非訪客）的使用者再通過第二種身分的驗證，就能把它綁到自己的帳號；
-// 第二種身分若已是另一個有資料的帳號，要先預覽、確認後才合併（流程見 mergeFlow.js 與 私有文件（project-notes））。
+// 第二種身分若已是另一個有資料的帳號，要先預覽、確認後才合併（流程見 mergeFlow.ts 與 私有文件（project-notes））。
 
 // POST 端點共用的外殼：處理 CORS 與方法，requireAuth 時要求登入且不是訪客；並把 MergeError 轉成對應的 HTTP 狀態
 type Caller = DecodedIdToken
@@ -511,7 +511,7 @@ const verifyBearer = async (req: Request) => {
   }
 }
 
-// 把群組內 fromId 的紀錄與成員身分改成 toUid（實作在 memberOps.js，那邊接收 db 參數，方便在模擬器測試）
+// 把群組內 fromId 的紀錄與成員身分改成 toUid（實作在 memberOps.ts，那邊接收 db 參數，方便在模擬器測試）
 const migrateMember = (groupId: string, fromId: string, toUid: string, profileOverride: Record<string, unknown> = {}) =>
   migrateMemberOp(getFirestore(), groupId, fromId, toUid, profileOverride)
 
@@ -786,7 +786,7 @@ const REDEEM_LIMITS = {
 }
 
 /**
- * 兌換邀請碼（見 inviteCode.js）。需登入且不是訪客。body { code }。成功回傳 { role }，前端的權限由 plans/{uid} 即時訂閱更新。
+ * 兌換邀請碼（見 inviteCode.ts）。需登入且不是訪客。body { code }。成功回傳 { role }，前端的權限由 plans/{uid} 即時訂閱更新。
  * 錯誤代碼：code_not_found（含格式不對）、code_invalid、code_expired、code_used_up、already_redeemed、not_an_upgrade、rate_limited。
  * log 只留 uid 與取得的權限，不記碼。
  */
@@ -805,7 +805,7 @@ export const redeemInviteCode = onRequest(
 )
 
 /**
- * Ko-fi webhook（見 kofiWebhook.js）：贊助後自動產生 paid 邀請碼並寄到贊助者 email。不用登入，憑證是內容裡的 verification_token。
+ * Ko-fi webhook（見 kofiWebhook.ts）：贊助後自動產生 paid 邀請碼並寄到贊助者 email。不用登入，憑證是內容裡的 verification_token。
  * Ko-fi 以 form 編碼送出，欄位 data 是 JSON 字串。只處理一次性贊助（type 為 Donation），其他類型回 200 並忽略。
  * 寄信失敗回 500（付款記錄與碼已寫入，可在 Firestore Console 人工補寄）。log 只留付款 id 與結果，不記 email 與碼。
  */
@@ -842,7 +842,7 @@ export const kofiWebhook = onRequest(
 )
 
 /**
- * 管理員操作（邀請碼發放與管理、使用者權限調整，見 adminOps.js）。需登入且不是訪客，並且 plans/{uid}.role 是 admin（後端判斷，前端的頁面只是入口）。
+ * 管理員操作（邀請碼發放與管理、使用者權限調整，見 adminOps.ts）。需登入且不是訪客，並且 plans/{uid}.role 是 admin（後端判斷，前端的頁面只是入口）。
  * body { action, ... }。log 只留 uid 與 action，不記碼。
  */
 export const adminAction = onRequest(
@@ -1197,7 +1197,7 @@ export const sharePage = onRequest(
 )
 
 // ---------- 雲端備份（Google Drive appDataFolder）----------
-// 詳見 functions/driveBackup.js。refresh token 存在 driveBackups/{uid}，客戶端不能讀寫（firestore.rules）。
+// 詳見 functions/driveBackup.ts。refresh token 存在 driveBackups/{uid}，客戶端不能讀寫（firestore.rules）。
 const driveErrorStatus = (e: unknown): never => { if (e instanceof DriveError) throw new MergeError(e.code, e.status); throw e }
 
 // 前端用 GIS initCodeClient 取得 code 後呼叫：換 refresh token、存起來並立刻備份一次

@@ -1,4 +1,4 @@
-// aggregateCheck.js 的 Firestore 整合測試：找出彙總對不上的群組、修復、掃描與寫入之間被改過就跳過。
+// aggregateCheck.ts 的 Firestore 整合測試：找出彙總對不上的群組、修復、掃描與寫入之間被改過就跳過。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。重算用客戶端同一份 computeGroupAggregates。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

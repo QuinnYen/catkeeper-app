@@ -1,4 +1,4 @@
-// memberOps.js 的 Firestore 整合測試：群組搬移、轉帳自付、個人資料搬移、重試安全、合併預覽。
+// memberOps.ts 的 Firestore 整合測試：群組搬移、轉帳自付、個人資料搬移、重試安全、合併預覽。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行（不屬於 npm test，檔名刻意不符合 *.test.ts）。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

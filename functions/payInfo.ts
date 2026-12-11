@@ -1,5 +1,5 @@
 // 收款人的公開收款方式：只有「和收款人同一個群組的成員」拿得到（由雲端函式用 Admin SDK 代讀，Firestore rules 不開放別人直接讀）。
-// 純函式放這裡，方便用 node:test 測；端點在 index.js 的 getPayeeMethods。
+// 純函式放這裡，方便用 node:test 測；端點在 index.ts 的 getPayeeMethods。
 
 // LINE userId（U + 32 個十六進位）、內部 uid（u_ 開頭）。只允許安全字元：uid 會組進 Firestore 路徑，不能有 /
 export const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/

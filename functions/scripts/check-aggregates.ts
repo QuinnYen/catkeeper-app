@@ -1,7 +1,7 @@
 // 檢查（並可修復）所有群組的彙總欄位：餘額、支出總額與筆數、收入總額與筆數、每人參與筆數。
 // 預設只列出哪些群組對不上、差在哪（dry-run）；加 --apply 才寫回重算的值。可重複執行。
 // 寫回時用讀到的版本當前提，掃描與寫入之間群組被改過（有人剛記帳）就跳過那個群組，重跑一次即可。
-// 重算用客戶端同一份 computeGroupAggregates（src/utils/expenseHelpers.js），所以必須在整個 repo 裡執行。
+// 重算用客戶端同一份 computeGroupAggregates（src/utils/expenseHelpers.ts），所以必須在整個 repo 裡執行。
 //
 // 用法（PowerShell，在 functions 資料夾內；通常由 .github/workflows/check-aggregates.yml 執行）：
 //   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\service-account.json"

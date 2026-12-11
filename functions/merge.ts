@@ -1,5 +1,5 @@
 // 帳號合併用的純函式（不碰 Firestore，方便用 node:test 直接測）。
-// Firestore 操作在 memberOps.js。
+// Firestore 操作在 memberOps.ts。
 import { swapId, MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 import type { MigrationFields } from './migrate.ts'
 import type { Conflict } from './bind.ts'

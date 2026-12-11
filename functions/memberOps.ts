@@ -1,5 +1,5 @@
 // 成員搬移與帳號合併的 Firestore 操作。Firestore 實例（Admin SDK）由呼叫端傳入，所以這個檔案不 import firebase-admin，
-// 可以在模擬器測試裡直接載入（見 functions/emulator-tests/）。純判斷邏輯在 merge.js 與 migrate.js。
+// 可以在模擬器測試裡直接載入（見 functions/emulator-tests/）。純判斷邏輯在 merge.ts 與 migrate.ts。
 import type { Firestore, DocumentReference } from 'firebase-admin/firestore'
 import { moveKey, swapId, MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 import {

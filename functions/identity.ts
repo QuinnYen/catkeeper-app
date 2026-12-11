@@ -74,7 +74,7 @@ export const exchangeGoogleLogin = async ({ idToken, verifyGoogle, resolveUid, s
     return { status: 401, body: { error: 'id_token_invalid' } }
   }
   const { uid, isNew } = await resolveUid(profile.subject)
-  // syncProfile 回傳這個帳號目前顯示用的 { name, avatar, provider }（LINE 優先，見 profile.js）；
+  // syncProfile 回傳這個帳號目前顯示用的 { name, avatar, provider }（LINE 優先，見 profile.ts）；
   // displayName 仍是 Google 上的名字（首次設定暱稱的預設），name、avatar、provider 才是帳號實際的
   const shown = (await syncProfile(uid, profile.name, profile.picture)) ?? ({} as ShownProfile)
   const firebaseToken = await createToken(uid)

@@ -1,5 +1,5 @@
 // 綁定與帳號合併的流程（Firestore 操作，db 與 Auth 相關函式由呼叫端傳入，所以不 import firebase-admin，可在模擬器直接測）。
-// 純判斷在 bind.js、merge.js；群組與個人資料的實際搬移在 memberOps.js。
+// 純判斷在 bind.ts、merge.ts；群組與個人資料的實際搬移在 memberOps.ts。
 import type { Firestore } from 'firebase-admin/firestore'
 import {
   MergeError, MERGE_LEASE_MS, MERGE_DONE_TTL_MS,
@@ -183,7 +183,7 @@ const finalizeMerge = async (db: Db, deps: MergeDeps, merge: MergeDoc) => {
   const { keepUid, dropUid } = merge
   const snap = await db.collection('identities').where('uid', '==', dropUid).get()
   for (const d of snap.docs) await d.ref.update({ uid: keepUid, mergedFrom: dropUid })
-  // 兩邊各登入方式的名稱與頭像取聯集寫回保留帳號，被併入帳號的 users 文件刪掉後才不會遺失（見 profile.js）
+  // 兩邊各登入方式的名稱與頭像取聯集寫回保留帳號，被併入帳號的 users 文件刪掉後才不會遺失（見 profile.ts）
   const [keepDoc, dropDoc] = await Promise.all([db.doc(`users/${keepUid}`).get(), db.doc(`users/${dropUid}`).get()])
   if (dropDoc.exists) {
     await db.doc(`users/${keepUid}`).set(mergeProfiles(keepDoc.exists ? keepDoc.data() : null, dropDoc.data()), { merge: true })

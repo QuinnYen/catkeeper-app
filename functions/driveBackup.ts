@@ -212,7 +212,7 @@ export const TX_CAP = 50_000 // 單一帳本最多備份的筆數（最新的優
 export const TX_INTERVAL_MS = 6 * 24 * 3600 * 1000 // 每個使用者至少相隔 6 天才再備份（排程每天跑，失敗或超時的人隔天自動補）
 const TX_BUDGET_MS = 480_000 // 一次排程最多花的時間（函式上限 540 秒，留餘裕）
 
-// 與 src/features/fx/tripCsv/export.js 的 EXPORT_HEADERS 一致（有對照測試）
+// 與 src/features/fx/tripCsv/export.ts 的 EXPORT_HEADERS 一致（有對照測試）
 export const TX_HEADERS = ['date', 'type', 'categoryName', 'title', 'note', 'account', 'amount', 'currency', 'baseAmount', 'baseCurrency', 'accountAmount', 'accountCurrency', 'trip', 'tripCurrency', 'tripHomeCurrency', 'exchangeRate', 'accountRate', 'category', 'tripId', 'id']
 const isSnapshotTx = (tx: Doc) => tx?.source?.type === 'group' && tx.source.detached !== true
 const escapeCell = (v: unknown) => {

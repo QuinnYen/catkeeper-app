@@ -1,4 +1,4 @@
-// adminOps.js 的 Firestore 整合測試：只有管理員能呼叫、發放、列出、修改、刪除邀請碼，以及調整使用者權限。
+// adminOps.ts 的 Firestore 整合測試：只有管理員能呼叫、發放、列出、修改、刪除邀請碼，以及調整使用者權限。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

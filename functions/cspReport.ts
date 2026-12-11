@@ -1,6 +1,6 @@
 // CSP 違規報告：瀏覽器在違反政策時 POST 到 report-uri（index.html 與 sharePage 的 Report-Only 標頭）。
 // 沒有登入、任何人都能送，所以：限制大小、只留幾個欄位、網址去掉查詢字串與 # 後面（可能帶 OAuth 授權碼、群組 id 等）、
-// 每個 IP 限制次數（index.js），只寫進 Cloud Logging（搜尋 csp-violation），不存資料庫。
+// 每個 IP 限制次數（index.ts），只寫進 Cloud Logging（搜尋 csp-violation），不存資料庫。
 
 const MAX_BODY_BYTES = 8 * 1024
 const clip = (v: unknown, n = 200) => (typeof v === 'string' ? v.slice(0, n) : undefined)

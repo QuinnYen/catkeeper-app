@@ -1,4 +1,4 @@
-// mergeFlow.js 的 Firestore 整合測試：綁定、預覽、備份、分階段執行與斷點續跑、租約、權限、解除綁定、清除。
+// mergeFlow.ts 的 Firestore 整合測試：綁定、預覽、備份、分階段執行與斷點續跑、租約、權限、解除綁定、清除。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-// inviteCode.js 的 Firestore 整合測試：兌換、次數、過期、並發搶最後名額、只升不降、清除。
+// inviteCode.ts 的 Firestore 整合測試：兌換、次數、過期、並發搶最後名額、只升不降、清除。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-// linkFlow.js 的 Firestore 整合測試：一次性連結碼的產生、兌換、過期、單次有效、清除。
+// linkFlow.ts 的 Firestore 整合測試：一次性連結碼的產生、兌換、過期、單次有效、清除。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-// 一次性連結碼的 Firestore 流程（db 由呼叫端傳入，可在模擬器直接測）。純函式在 linkCode.js。
+// 一次性連結碼的 Firestore 流程（db 由呼叫端傳入，可在模擬器直接測）。純函式在 linkCode.ts。
 import type { Firestore } from 'firebase-admin/firestore'
 import { MergeError } from './bind.ts'
 import {

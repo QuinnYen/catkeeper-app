@@ -1,4 +1,4 @@
-// ledgerOps.js 的 Firestore 整合測試：刪除整個帳本子樹、不碰別的帳本與別人的資料、冪等、刪除所有帳本。
+// ledgerOps.ts 的 Firestore 整合測試：刪除整個帳本子樹、不碰別的帳本與別人的資料、冪等、刪除所有帳本。
 // 需要 Firestore 模擬器，用 npm run test:merge 執行。
 import { test, before, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
