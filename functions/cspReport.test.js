@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { summarizeCspReport } from './cspReport.js'
-import { buildCsp, DIRECTIVES, CSP_REPORT_URI } from './csp.js'
+import { buildCsp, DIRECTIVES, CSP_REPORT_URI } from './csp.ts'
 
 test('summarizeCspReport：舊格式（report-uri）只留需要的欄位，網址去掉查詢字串與 #', () => {
   const raw = JSON.stringify({ 'csp-report': {

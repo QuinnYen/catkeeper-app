@@ -38,3 +38,6 @@ skills-lock.json
 *.sln
 *.sw?
 .emulator-data/
+
+# Cloud Functions 編譯輸出
+functions/lib

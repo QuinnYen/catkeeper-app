@@ -7,7 +7,7 @@ const SELF = "'self'"
 const GOOGLE_GSI = 'https://accounts.google.com/gsi/'
 const RECAPTCHA = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/']
 
-export const DIRECTIVES = {
+export const DIRECTIVES: Record<string, string[]> = {
   'default-src': [SELF],
   // 內嵌腳本已全部搬成外部檔（public/boot.js），所以不需要 'unsafe-inline'
   'script-src': [SELF, `${GOOGLE_GSI}client`, ...RECAPTCHA, 'https://*.line-scdn.net'],
@@ -44,7 +44,7 @@ export const DIRECTIVES = {
   'frame-ancestors': ["'none'"],
 }
 
-export const buildCsp = ({ reportUri = CSP_REPORT_URI } = {}) =>
+export const buildCsp = ({ reportUri = CSP_REPORT_URI }: { reportUri?: string } = {}) =>
   [...Object.entries(DIRECTIVES).map(([name, sources]) => `${name} ${sources.join(' ')}`), ...(reportUri ? [`report-uri ${reportUri}`] : [])].join('; ')
 
 // Report-Only 與正式的標頭名稱；改成正式只要換這個常數（並重新產生 firebase.json 的標頭，測試會提醒）

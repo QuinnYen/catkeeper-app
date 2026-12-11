@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ROUTE_PATTERNS } from '../../../src/routes.ts'
-import { buildCsp, CSP_HEADER_NAME } from '../../../functions/csp.js'
+import { buildCsp, CSP_HEADER_NAME } from '../../../functions/csp.ts'
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
 type HeaderRule = { source: string; headers: { key: string; value: string }[] }
@@ -66,13 +66,13 @@ test('全站規則不加 X-Frame-Options：Firebase Auth 的 /__/auth/iframe 由
 // ---------- CSP ----------
 const headerOf = (h: HeaderRule, key: string) => h.headers.find((x) => x.key === key)?.value
 
-test('每個 App 路由（會回傳 index.html 的網址）都帶 CSP 標頭，內容和 functions/csp.js 的政策一致', () => {
+test('每個 App 路由（會回傳 index.html 的網址）都帶 CSP 標頭，內容和 functions/csp.ts 的政策一致', () => {
   const expected = buildCsp()
   for (const route of Object.values(ROUTE_PATTERNS)) {
     const sample = route.replace(/\/\*$/, '/x').replace(/:[A-Za-z]+/g, 'x')
     const values = headers.filter((h) => globToRegExp(h.source).test(sample)).map((h) => headerOf(h, CSP_HEADER_NAME)).filter(Boolean)
     assert.ok(values.length >= 1, `${route}（例 ${sample}）沒有 ${CSP_HEADER_NAME}，請加進 firebase.json`)
-    assert.ok(values.every((v) => v === expected), `${route} 的 CSP 和 functions/csp.js 不一致`)
+    assert.ok(values.every((v) => v === expected), `${route} 的 CSP 和 functions/csp.ts 不一致`)
   }
   assert.ok(headers.some((h) => h.source === '/index.html' && headerOf(h, CSP_HEADER_NAME) === expected), '/index.html 也要帶')
 })
