@@ -1,7 +1,7 @@
 // 首頁四個入口的摘要資料（P29）。每個 hook 回傳 { status, data, retry }：
 //   status：'loading'（讀取中）｜'ready'（有資料）｜'empty'（新使用者，沒有資料）｜'locked'（訪客用不到）｜'error'（讀取失敗）
 // 都不擋入口：首頁先畫入口，摘要晚一點才出現。除了分帳（用 App.jsx 已訂閱的群組清單），其餘都是一次性讀取（getDocs），不訂閱；
-// 結果在模組內快取 60 秒，離開首頁再回來不重讀。retry() 清掉快取重讀。
+// 結果（含進行中的讀取）在模組內快取 60 秒，離開首頁再回來不重讀。retry() 清掉快取重讀。
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
 import { db } from '../../config/firebase'
@@ -20,12 +20,14 @@ import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCal
 
 const TTL_MS = 60 * 1000
 const cache = new Map() // key -> { at, value }
-const cached = async (key, load) => {
+// 快取「進行中的讀取」：同時有兩個地方要同一份資料（記帳與匯率摘要都要帳本與旅程）時共用同一次讀取。失敗不留快取。
+const cached = (key, load) => {
   const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.value
-  const value = await load()
-  cache.set(key, { at: Date.now(), value })
-  return value
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.promise
+  const promise = Promise.resolve().then(load)
+  cache.set(key, { at: Date.now(), promise })
+  promise.catch(() => { if (cache.get(key)?.promise === promise) cache.delete(key) })
+  return promise
 }
 const forget = (prefix) => { for (const k of cache.keys()) if (k.startsWith(prefix)) cache.delete(k) }
 const withId = (d) => ({ id: d.id, ...d.data() })
