@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { doc, getDoc, setDoc, updateDoc, deleteField, Timestamp, collection, getDocs, query, where } from 'firebase/firestore'
-import { purgeTrip, PURGE_CHUNK } from '../src/features/fx/trashPurge.js'
+import { purgeTrip, PURGE_CHUNK } from '../src/features/fx/trashPurge.ts'
 
 let env
 before(async () => {

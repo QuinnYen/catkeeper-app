@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { convertOnSwitch, switchedExpr, activatedExpr, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from '../../../src/features/fx/fxMath.js'
+import { convertOnSwitch, switchedExpr, activatedExpr, formatExpr, sanitizeRows, validCode, pairRate, convertRows, computePay, roundTo, formatFixed, recordAmount, adjustRates, customRateOf, usesCustom, DEFAULT_FX_SETTINGS } from '../../../src/features/fx/fxMath.ts'
 
 // 以 USD 為 1 的匯率表（數字是為了好算，不是真實匯率）
 const rates = { USD: 1, JPY: 160, TWD: 32, CNY: 7.2 }

@@ -6,7 +6,7 @@
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO } from '../utils/brand'
 import { useApp } from '../context/AppContext'
-import { prefetchHandlers } from '../features/home/prefetch.js'
+import { prefetchHandlers } from '../features/home/prefetch.ts'
 import { NAV_ITEMS } from './navItems'
 
 const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false }) => {

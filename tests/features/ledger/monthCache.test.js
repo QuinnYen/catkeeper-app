@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { MONTH_CACHE_MS, monthCacheKey, getCachedMonth, setCachedMonth, invalidateMonthCache, clearMonthCache } from '../../../src/features/ledger/monthCache.js'
+import { MONTH_CACHE_MS, monthCacheKey, getCachedMonth, setCachedMonth, invalidateMonthCache, clearMonthCache } from '../../../src/features/ledger/monthCache.ts'
 
 beforeEach(() => clearMonthCache())
 

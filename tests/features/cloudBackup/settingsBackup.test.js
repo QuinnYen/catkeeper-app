@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildSettingsBackup, parseSettingsBackup, planSettingsMerge, hasAnythingToAdd, SETTINGS_FORMAT } from '../../../src/features/cloudBackup/settingsBackup.js'
+import { buildSettingsBackup, parseSettingsBackup, planSettingsMerge, hasAnythingToAdd, SETTINGS_FORMAT } from '../../../src/features/cloudBackup/settingsBackup.ts'
 
 const ledger = { id: 'L1', name: '日常', baseCurrency: 'TWD', monthStartDay: 1, createdAt: 1 }
 const acc = (id, name, extra = {}) => ({ id, name, type: 'cash', currency: 'TWD', initialBalance: 100, balance: 999, kind: 'normal', ...extra })

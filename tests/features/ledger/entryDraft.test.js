@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTransactionData, draftFromTransaction, isValidDate, entryHeadline } from '../../../src/features/ledger/entryDraft.js'
+import { buildTransactionData, draftFromTransaction, isValidDate, entryHeadline } from '../../../src/features/ledger/entryDraft.ts'
 
 const accounts = [
   { id: 'jcash', currency: 'JPY', kind: 'normal' },

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveCategories, planCategoryChange } from '../../../src/features/ledger/categories.js'
+import { resolveCategories, planCategoryChange } from '../../../src/features/ledger/categories.ts'
 
 test('類別拖曳排序的寫入計畫：移到指定位置、重排 order，只寫有變的', () => {
   const stored = ['a', 'b', 'c', 'd'].map((key, order) => ({ id: `e_${key}`, kind: 'expense', key, order }))

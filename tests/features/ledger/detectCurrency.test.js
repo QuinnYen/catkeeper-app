@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { detectCurrency, regionOf } from '../../../src/features/ledger/detectCurrency.js'
-import { validCode } from '../../../src/features/fx/fxMath.js'
+import { detectCurrency, regionOf } from '../../../src/features/ledger/detectCurrency.ts'
+import { validCode } from '../../../src/features/fx/fxMath.ts'
 
 test('regionOf：取出語言標籤的地區碼', () => {
   assert.equal(regionOf('zh-TW'), 'TW')

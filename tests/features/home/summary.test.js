@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from '../../../src/features/home/summary.js'
+import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from '../../../src/features/home/summary.ts'
 
 const g = (o) => ({ baseCurrency: 'TWD', memberBalances: {}, ...o })
 const me = () => 'me'

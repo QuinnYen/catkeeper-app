@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ledgersPath, ledgerPath, accountsPath, transactionsPath, groupLinksPath, snapshotAccountId, syncedTxId, tripsPath } from '../../../src/features/ledger/paths.js'
+import { ledgersPath, ledgerPath, accountsPath, transactionsPath, groupLinksPath, snapshotAccountId, syncedTxId, tripsPath } from '../../../src/features/ledger/paths.ts'
 
 test('路徑：帳本、帳戶、帳目、群組連結', () => {
   assert.deepEqual(ledgersPath('u1'), ['users', 'u1', 'ledgers'])

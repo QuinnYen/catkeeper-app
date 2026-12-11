@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { budgetStatus, parseBudgetInput } from '../../../src/features/ledger/budget.js'
+import { budgetStatus, parseBudgetInput } from '../../../src/features/ledger/budget.ts'
 
 test('budgetStatus：沒有預算回 null；剩餘、比例與等級', () => {
   assert.equal(budgetStatus(undefined, 100), null)

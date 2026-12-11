@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseHolidayYear, isWeekend, makeIsHoliday, makeHolidayName, loadHolidayYears, holidayUrls } from '../../../src/features/ledger/holidays.js'
+import { parseHolidayYear, isWeekend, makeIsHoliday, makeHolidayName, loadHolidayYears, holidayUrls } from '../../../src/features/ledger/holidays.ts'
 
 // 一整年的假資料：2026 全部是工作日，只有 1/1 國定假日；2/14 是補班的週六
 const year2026 = () => {

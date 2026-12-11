@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseCsv, hashText } from '../../../../src/features/fx/tripCsv/csv.js'
-import { buildTripCsv, EXPORT_HEADERS, READABLE_HEADERS, SYSTEM_HEADERS, tripCsvFileName } from '../../../../src/features/fx/tripCsv/export.js'
-import { parseImportCsv } from '../../../../src/features/fx/tripCsv/parse.js'
-import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, planCategoryAdds, summarizePlan, baseRateFor, NEW, NONE } from '../../../../src/features/fx/tripCsv/plan.js'
-import { resolveCategories } from '../../../../src/features/ledger/categories.js'
+import { parseCsv, hashText } from '../../../../src/features/fx/tripCsv/csv.ts'
+import { buildTripCsv, EXPORT_HEADERS, READABLE_HEADERS, SYSTEM_HEADERS, tripCsvFileName } from '../../../../src/features/fx/tripCsv/export.ts'
+import { parseImportCsv } from '../../../../src/features/fx/tripCsv/parse.ts'
+import { buildImportPlan, defaultMapping, fileTrips, fileAccounts, fileCategories, planCategoryAdds, summarizePlan, baseRateFor, NEW, NONE } from '../../../../src/features/fx/tripCsv/plan.ts'
+import { resolveCategories } from '../../../../src/features/ledger/categories.ts'
 
 const t = (k) => ({ 'category.food': '餐飲', 'category.salary': '薪資', 'category.transport': '交通', 'category.other': '其他' }[k] ?? k)
 const cats = resolveCategories([])

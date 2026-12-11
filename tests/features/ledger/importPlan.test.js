@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { planImport } from '../../../src/features/ledger/importPlan.js'
+import { planImport } from '../../../src/features/ledger/importPlan.ts'
 
 const group = (itemId, kind = 'expense', extra = {}) => ({ type: 'group', groupId: 'g1', kind, itemId, ...extra })
 const row = (id, o = {}) => ({ id, type: 'expense', accountId: 'snap_g1', amount: 3000, currency: 'JPY', exchangeRate: 1, baseAmount: 3000, source: group(id), ...o })

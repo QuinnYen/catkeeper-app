@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { scheduledDates, adjustForHoliday, planRecurring, countBackfill, addDays } from '../../../src/features/ledger/recurring.js'
+import { scheduledDates, adjustForHoliday, planRecurring, countBackfill, addDays } from '../../../src/features/ledger/recurring.ts'
 
 const rule = (o = {}) => ({ id: 'r1', kind: 'expense', accountId: 'cash', amount: 100, frequency: 'monthly', startDate: '2026-01-05', dayOfMonth: 5, enabled: true, ...o })
 const dates = (r, o) => scheduledDates(r, { upTo: '2026-12-31', ...o })

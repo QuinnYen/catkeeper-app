@@ -9,7 +9,7 @@ export interface SavingsGoal {
   targetDate?: string | null
   /** P31 彙總欄位：已存金額；舊資料沒有 */
   savedAmount?: number
-  createdAt?: TimestampLike
+  createdAt?: TimestampLike & { toMillis?: () => number }
 }
 
 /** savingsGoals/{id}/entries/{id} */

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TRASH_DAYS, trashInfo, trashedTrips, expiredTrips, planTripPurge } from '../../../src/features/fx/trash.js'
+import { TRASH_DAYS, trashInfo, trashedTrips, expiredTrips, planTripPurge } from '../../../src/features/fx/trash.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const ts = (ms) => ({ toMillis: () => ms })

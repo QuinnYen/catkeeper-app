@@ -10,7 +10,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { navSectionOf } from '../utils/navSection'
-import { prefetchHandlers } from '../features/home/prefetch.js'
+import { prefetchHandlers } from '../features/home/prefetch.ts'
 import { NAV_ITEMS } from './navItems'
 
 const HomeButton = () => {

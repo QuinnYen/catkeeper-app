@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { tripTotals, groupByDate } from '../../../src/features/fx/tripSummary.js'
+import { tripTotals, groupByDate } from '../../../src/features/fx/tripSummary.ts'
 
 const ts = (ms) => ({ toMillis: () => ms })
 const tx = (o) => ({ type: 'expense', currency: 'JPY', amount: 1000, baseAmount: 210, date: '2026-11-08', createdAt: ts(1), ...o })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { moveItem, dragTargetIndex } from '../../../src/features/fx/reorder.js'
+import { moveItem, dragTargetIndex } from '../../../src/features/fx/reorder.ts'
 
 test('moveItem：往後、往前搬，不改動原陣列', () => {
   const list = ['A', 'B', 'C', 'D']

@@ -5,7 +5,7 @@ import { scheduledDates, addDays, MAX_END_COUNT } from '../../src/utils/recurren
 const monthly = { frequency: 'monthly', startDate: '2026-01-31', dayOfMonth: 0 }
 
 test('從 features/ledger/recurring.js 重新匯出的是同一個函式（個人記帳不受影響）', async () => {
-  const mod = await import('../../src/features/ledger/recurring.js')
+  const mod = await import('../../src/features/ledger/recurring.ts')
   assert.equal(mod.scheduledDates, scheduledDates)
   assert.equal(mod.addDays, addDays)
 })

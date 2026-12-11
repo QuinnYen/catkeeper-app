@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { toDateStr, todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodStart, periodBounds, periodLastDay, periodSettings, yearBounds, yearLastDay, yearKeyOf, yearMonths, dateForYear, shiftYearDate } from '../../../src/features/ledger/dates.js'
+import { toDateStr, todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodStart, periodBounds, periodLastDay, periodSettings, yearBounds, yearLastDay, yearKeyOf, yearMonths, dateForYear, shiftYearDate } from '../../../src/features/ledger/dates.ts'
 
 test('toDateStr／todayStr 用本機日期並補零', () => {
   assert.equal(toDateStr(new Date(2026, 0, 5)), '2026-01-05')

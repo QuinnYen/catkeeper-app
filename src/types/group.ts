@@ -109,4 +109,5 @@ export interface Group {
   memberBalances?: AmountMap
   memberExpenseCounts?: Record<Uid, number>
   categoryTotals?: CategoryTotals
+  createdAt?: (TimestampLike & { toMillis?: () => number }) | null
 }

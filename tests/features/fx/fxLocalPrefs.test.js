@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readCurrentTripId, writeCurrentTripId, readLocalCalc, writeLocalCalc, readTripSort, writeTripSort } from '../../../src/features/fx/fxLocalPrefs.js'
+import { readCurrentTripId, writeCurrentTripId, readLocalCalc, writeLocalCalc, readTripSort, writeTripSort } from '../../../src/features/fx/fxLocalPrefs.ts'
 
 const memory = () => {
   const m = new Map()

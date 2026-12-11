@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readLastUsed, writeLastUsed, readActiveLedgerId, writeActiveLedgerId, pickActiveLedgerId, subscribeLedgerId, pickEntryDefaults } from '../../../src/features/ledger/prefs.js'
+import { readLastUsed, writeLastUsed, readActiveLedgerId, writeActiveLedgerId, pickActiveLedgerId, subscribeLedgerId, pickEntryDefaults } from '../../../src/features/ledger/prefs.ts'
 
 const memory = () => {
   const m = new Map()

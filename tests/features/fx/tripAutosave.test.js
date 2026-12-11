@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { planAutoSave } from '../../../src/features/fx/tripAutosave.js'
+import { planAutoSave } from '../../../src/features/fx/tripAutosave.ts'
 
 const base = { name: '2026 大分', currency: 'JPY', homeCurrency: 'TWD', budget: '', statsMode: 'show', groupId: '' }
 

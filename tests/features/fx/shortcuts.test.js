@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { shortcutList, payParams, anyOn } from '../../../src/features/fx/shortcuts.js'
-import { computePay, DEFAULT_FX_SETTINGS } from '../../../src/features/fx/fxMath.js'
+import { shortcutList, payParams, anyOn } from '../../../src/features/fx/shortcuts.ts'
+import { computePay, DEFAULT_FX_SETTINGS } from '../../../src/features/fx/fxMath.ts'
 
 const settings = { ...DEFAULT_FX_SETTINGS, showShortcuts: { card: true, taxFree: true, service: true, addTax: true, tip: true }, customShortcuts: [{ id: 'a1', name: '折扣', percent: 5, kind: 'deduct' }] }
 

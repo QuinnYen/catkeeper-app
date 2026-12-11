@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSetting, parseShortcut, mergeFxSettings, defaultRowsFor, resolveRows, MAX_SHORTCUTS, MAX_CUSTOM_RATES, customRateKey, setCustomRate, removeCustomRate } from '../../../src/features/fx/fxSettings.js'
-import { DEFAULT_FX_SETTINGS } from '../../../src/features/fx/fxMath.js'
+import { parseSetting, parseShortcut, mergeFxSettings, defaultRowsFor, resolveRows, MAX_SHORTCUTS, MAX_CUSTOM_RATES, customRateKey, setCustomRate, removeCustomRate } from '../../../src/features/fx/fxSettings.ts'
+import { DEFAULT_FX_SETTINGS } from '../../../src/features/fx/fxMath.ts'
 
 test('parseSetting：小數位數是 0–3 的整數', () => {
   assert.deepEqual(parseSetting('decimals', '2'), { ok: true, value: 2 })

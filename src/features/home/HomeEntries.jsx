@@ -3,7 +3,7 @@
 import { NAV_ITEMS } from '../../components/navItems.js'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useApp } from '../../context/AppContext'
-import { prefetchHandlers } from './prefetch.js'
+import { prefetchHandlers } from './prefetch.ts'
 import { getCurrency } from '../../config/currencies.ts'
 
 // 四個入口的清單來自 components/navItems.js（與側欄、功能切換面板同一份）；這裡只加上票券說明文字的文字鍵（portal.<id>）

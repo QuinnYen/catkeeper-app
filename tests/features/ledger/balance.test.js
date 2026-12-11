@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { balanceDeltas, deltasForChange, computeBalance, planBalanceRepair } from '../../../src/features/ledger/balance.js'
+import { balanceDeltas, deltasForChange, computeBalance, planBalanceRepair } from '../../../src/features/ledger/balance.ts'
 
 const expense = (o = {}) => ({ type: 'expense', accountId: 'a', amount: 100, currency: 'TWD', source: { type: 'manual' }, ...o })
 const income = (o = {}) => ({ type: 'income', accountId: 'a', amount: 500, currency: 'TWD', source: { type: 'manual' }, ...o })

@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ICON_KEYS, DEFAULT_ICON, CATEGORY_DEFAULT_ICONS, ACCOUNT_TYPE_DEFAULT_ICONS, isIconKey, categoryIconKey, accountIconKey } from '../../../src/features/ledger/iconKeys.js'
-import { ICON_COMPONENTS } from '../../../src/features/ledger/iconComponents.js'
-import { resolveCategories, planCategoryChange, DEFAULT_EXPENSE_KEYS, DEFAULT_INCOME_KEYS } from '../../../src/features/ledger/categories.js'
-import { ACCOUNT_TYPES } from '../../../src/features/ledger/constants.js'
+import { ICON_KEYS, DEFAULT_ICON, CATEGORY_DEFAULT_ICONS, ACCOUNT_TYPE_DEFAULT_ICONS, isIconKey, categoryIconKey, accountIconKey } from '../../../src/features/ledger/iconKeys.ts'
+import { ICON_COMPONENTS } from '../../../src/features/ledger/iconComponents.ts'
+import { resolveCategories, planCategoryChange, DEFAULT_EXPENSE_KEYS, DEFAULT_INCOME_KEYS } from '../../../src/features/ledger/categories.ts'
+import { ACCOUNT_TYPES } from '../../../src/features/ledger/constants.ts'
 import zhTW from '../../../src/i18n/zh-TW.ts'
 
 test('精選清單：10~20 個、不重複、每個都有 lucide 元件', () => {

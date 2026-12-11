@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeEntryAmounts, roundMoney, addMoney } from '../../../src/features/ledger/money.js'
+import { computeEntryAmounts, roundMoney, addMoney } from '../../../src/features/ledger/money.ts'
 
 test('roundMoney／addMoney 去掉浮點雜訊', () => {
   assert.equal(addMoney(0.1, 0.2), 0.3)

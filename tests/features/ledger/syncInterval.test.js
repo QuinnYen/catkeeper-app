@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SYNC_INTERVAL_MS, shouldSyncGroup, readLastSync, writeLastSync, markGroupChanged } from '../../../src/features/ledger/syncInterval.js'
+import { SYNC_INTERVAL_MS, shouldSyncGroup, readLastSync, writeLastSync, markGroupChanged } from '../../../src/features/ledger/syncInterval.ts'
 
 const fakeStorage = () => {
   const m = new Map()

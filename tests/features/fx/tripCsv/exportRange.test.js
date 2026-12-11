@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveRange, inRange, rangeLabel, RANGE_KEYS } from '../../../../src/features/fx/tripCsv/exportRange.js'
+import { resolveRange, inRange, rangeLabel, RANGE_KEYS } from '../../../../src/features/fx/tripCsv/exportRange.ts'
 
 const r = (key, today, period, extra) => resolveRange({ key, today, period, ...extra })
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { planGroupSync, toMillis, toDateString, mapCategory } from '../../../src/features/ledger/syncPlan.js'
+import { planGroupSync, toMillis, toDateString, mapCategory } from '../../../src/features/ledger/syncPlan.ts'
 
 // 本機時間 2026-11-d 中午，避免時區造成日期跨日
 const ms = (d) => new Date(2026, 10, d, 12).getTime()

@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deleteDriveBackupOf, exchangeCode, refreshAccessToken, putAppDataFile, buildSettingsFile, runAllBackups, DRIVE_SCOPE, DriveError } from './driveBackup.js'
 import { buildTransactionsCsv, TX_HEADERS, runUserTxBackup, runAllTxBackups, txFileName, listTxBackups, readTxBackup } from './driveBackup.js'
-import { EXPORT_HEADERS } from '../src/features/fx/tripCsv/export.js'
-import { parseImportCsv } from '../src/features/fx/tripCsv/parse.js'
-import { buildSettingsBackup } from '../src/features/cloudBackup/settingsBackup.js'
+import { EXPORT_HEADERS } from '../src/features/fx/tripCsv/export.ts'
+import { parseImportCsv } from '../src/features/fx/tripCsv/parse.ts'
+import { buildSettingsBackup } from '../src/features/cloudBackup/settingsBackup.ts'
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
 

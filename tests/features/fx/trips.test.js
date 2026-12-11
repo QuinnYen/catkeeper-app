@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTripData, liveTrips, tripHome, selectableTrips, sortTrips, normalizeTripSort, pageCount, clampPage, pageOfId, pageSlice, TRIP_NAME_MAX } from '../../../src/features/fx/trips.js'
+import { buildTripData, liveTrips, tripHome, selectableTrips, sortTrips, normalizeTripSort, pageCount, clampPage, pageOfId, pageSlice, TRIP_NAME_MAX } from '../../../src/features/fx/trips.ts'
 
 test('buildTripData：名稱去空白、字數上限；預算選填，沒填就不放欄位', () => {
   assert.deepEqual(buildTripData({ name: '  大分溫泉 ', currency: 'JPY', homeCurrency: 'TWD' }), { ok: true, data: { name: '大分溫泉', currency: 'JPY', homeCurrency: 'TWD', statsMode: 'show', countInStats: false } })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeNetWorth, netWorthCurrencies } from '../../../src/features/ledger/netWorth.js'
+import { computeNetWorth, netWorthCurrencies } from '../../../src/features/ledger/netWorth.ts'
 
 const accounts = [
   { id: 'cash', kind: 'normal', currency: 'TWD', balance: 1000 },

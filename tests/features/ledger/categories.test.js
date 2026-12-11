@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultCategoryDocs, resolveCategories, categoryKeys, categoryName, planCategoryChange, categoryDocId, MAX_CATEGORIES } from '../../../src/features/ledger/categories.js'
+import { defaultCategoryDocs, resolveCategories, categoryKeys, categoryName, planCategoryChange, categoryDocId, MAX_CATEGORIES } from '../../../src/features/ledger/categories.ts'
 
 const t = (k) => ({ 'category.food': '餐飲', 'category.other': '其他', 'category.salary': '薪資' }[k] ?? k)
 const nameOf = (resolved) => (kind, key) => categoryName(resolved, kind, key, t)
