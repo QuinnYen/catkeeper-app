@@ -5,10 +5,13 @@
 // guest：訪客的記帳與目標灰色，點了呼叫 onLocked。
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO } from '../utils/brand'
+import { useApp } from '../context/AppContext'
+import { prefetchFeature } from '../features/home/prefetch.js'
 import { NAV_ITEMS } from './navItems'
 
 const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false }) => {
   const { t, lang } = useI18n()
+  const { user } = useApp()
   return (
     <nav className="cs-appnav" data-desktop-only={desktopOnly || undefined} aria-label={t('app.title')}>
       <div className="cs-appnav-brand">
@@ -24,6 +27,8 @@ const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false })
             className="cs-appnav-item"
             aria-current={id === current ? 'page' : undefined}
             aria-disabled={locked || undefined}
+            onPointerEnter={() => !locked && prefetchFeature(id, user)}
+            onPointerDown={() => !locked && prefetchFeature(id, user)}
             onClick={() => (locked ? onLocked?.() : onGo(path))}
           >
             <Icon size={22} strokeWidth={1.8} />

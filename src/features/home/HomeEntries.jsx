@@ -2,6 +2,8 @@
 // 入口永遠是按鈕、位置與大小不變；摘要有五種狀態：locked（訪客用不到，顯示原本的說明）、loading（骨架）、ready、empty（一句下一步）、error（灰色破折號）。
 import { BookOpen, Users, PiggyBank, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
+import { useApp } from '../../context/AppContext'
+import { prefetchFeature } from './prefetch.js'
 import { getCurrency } from '../../config/currencies.js'
 import { ROUTES } from '../../routes'
 
@@ -81,6 +83,7 @@ const Summary = ({ entry, s, t, fmt }) => {
 // sums：{ ledger, split, goals, fx }，每個是 { status, data }。guest：訪客（記帳與目標灰色，點了呼叫 onLocked）
 const HomeEntries = ({ sums, guest, onOpen, onLocked }) => {
   const { t, fmt } = useI18n()
+  const { user } = useApp()
   return (
     <div className="cs-tickets">
       {ENTRIES.map((entry) => {
@@ -89,7 +92,7 @@ const HomeEntries = ({ sums, guest, onOpen, onLocked }) => {
         const s = locked ? { status: 'locked' } : sums[id]
         const sub = subtitle(id, s, t)
         return (
-          <button key={id} className="cs-ticket" onClick={() => (locked ? onLocked() : onOpen(path))} aria-disabled={locked || undefined} data-empty={s.status === 'empty' || undefined}>
+          <button key={id} className="cs-ticket" onPointerEnter={() => !locked && prefetchFeature(id, user)} onPointerDown={() => !locked && prefetchFeature(id, user)} onClick={() => (locked ? onLocked() : onOpen(path))} aria-disabled={locked || undefined} data-empty={s.status === 'empty' || undefined}>
             <span className="cs-ticket-text">
               <span className="cs-sum-title">{t(label)}{sub && <small>{sub}</small>}</span>
               <Summary entry={entry} s={s} t={t} fmt={fmt} />
