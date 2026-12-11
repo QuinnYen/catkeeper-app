@@ -1,4 +1,4 @@
-// 首頁四個入口的摘要計算（純函式，P29；私有文件 specs/2026-12-11-p29-home-redesign.md）。
+// 首頁四個入口的摘要計算（純函式，P29；私有文件 guides/home-and-shell.md）。
 // 資料由 useHomeSummary.js 讀取後傳進來；這裡不碰 Firestore。
 import { summarizeEntries, isPersonalTx } from '../ledger/summary.js'
 import { getBalanceStatus } from '../../utils/balanceStatus.js'

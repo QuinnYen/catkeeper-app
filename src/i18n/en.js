@@ -598,6 +598,7 @@ export default {
   'login.item1.title': 'Split',
   'login.item1.qty': 'Fewest transfers',
   'login.item1.desc': 'Create a group and share the invite link. Friends join by signing in or just leaving a name. It works out who pays whom with the fewest transfers.',
+  'login.logoAlt': 'CatKeeper',
   'login.item1.alt': 'A Kyoto trip group with expenses and budget progress',
   'login.item2.title': 'Ledger',
   'login.item2.qty': 'Calendar + list',

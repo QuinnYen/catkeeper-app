@@ -70,7 +70,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
     <div className={`lg${guestGroupId ? ' invite' : ''}${isEn ? ' en' : ''}`}>
       <div className="lg-stage">
         <header className="lg-mast">
-          <div className="lg-brand"><img src={CAT_LOGO} alt="" width="40" height="40" />CATKEEPER</div>
+          <div className="lg-brand"><img src={CAT_LOGO} alt={t('login.logoAlt')} width="40" height="40" />CATKEEPER</div>
           <h1 className="lg-h1" aria-label={t('app.title')}>{t('login.h1.pre')}<span className="o">{t('login.h1.accent')}</span></h1>
           {guestGroupId ? (
             <p className="lg-slogan">{t('login.invited')}</p>

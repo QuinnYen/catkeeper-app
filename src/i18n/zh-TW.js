@@ -596,6 +596,7 @@ export default {
   'login.item1.title': '分帳',
   'login.item1.qty': '最少轉帳',
   'login.item1.desc': '建一個群組、傳邀請連結，朋友登入或只留個名字就能加入。算出誰該付給誰，轉帳次數最少。',
+  'login.logoAlt': '貓掌櫃 CatKeeper',
   'login.item1.alt': '京都五日遊分帳群組：消費明細與預算進度',
   'login.item2.title': '記帳',
   'login.item2.qty': '月曆＋明細',

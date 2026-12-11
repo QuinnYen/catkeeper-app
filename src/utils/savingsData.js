@@ -20,7 +20,7 @@ export const deleteAllSavings = async (uid) => {
   for (const d of snap.docs) await deleteSavingsGoal(uid, d.id)
 }
 
-// ---- P31：目標文件上的 savedAmount 彙總欄位（私有文件 specs/2026-12-11-p31-savings-aggregate.md）----
+// ---- P31：目標文件上的 savedAmount 彙總欄位（私有文件 guides/home-and-shell.md）----
 const goalRef = (uid, goalId) => doc(db, 'users', uid, 'savingsGoals', goalId)
 const entriesRef = (uid, goalId) => collection(db, 'users', uid, 'savingsGoals', goalId, 'entries')
 
