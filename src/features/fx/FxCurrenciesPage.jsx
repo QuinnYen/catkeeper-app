@@ -4,6 +4,7 @@
 import { defaultRowsFor } from './fxSettings'
 import { detectCurrencyHere } from '../ledger/detectCurrency'
 import { useNavigate } from 'react-router-dom'
+import LoadingScreen from '../../components/LoadingScreen'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useState } from 'react'
@@ -38,7 +39,7 @@ const FxCurrenciesPage = () => {
   const calc = useFxCalc()
   const { settings } = calc
   const nav = useFxMemberNav()
-  if (!calc.tripsReady || !calc.ready) return <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>
+  if (!calc.tripsReady || !calc.ready) return <LoadingScreen />
   return (
     <Shell title={t('fx.cur.title')} tabBar={<FxTabBar active="currencies" {...nav} />}>
       <CurrencyEditor

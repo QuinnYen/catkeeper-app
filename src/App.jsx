@@ -4,7 +4,7 @@ import { useApp } from './context/AppContext'
 import NicknameSetupPage from './pages/NicknameSetupPage'
 import LoginScreen from './pages/LoginScreen'
 import { useI18n } from './i18n/I18nProvider'
-import { CAT_LOGO } from './utils/brand'
+import LoadingScreen from './components/LoadingScreen'
 import useMyGroups from './hooks/useMyGroups'
 import useSyncMemberProfile from './hooks/useSyncMemberProfile'
 import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
@@ -42,17 +42,6 @@ const loadPersonal = () => import('./features/ledger/PersonalArea')
 const PersonalLayout = lazy(() => loadPersonal().then((m) => ({ default: m.PersonalLayout })))
 const LedgerShell = lazy(() => loadPersonal().then((m) => ({ default: m.LedgerShell })))
 const FxShell = lazy(() => loadPersonal().then((m) => ({ default: m.FxShell })))
-
-const LoadingScreen = () => {
-  const { t } = useI18n()
-  return (
-    // logo 固定在畫面正中央，和 index.html 的開機畫面同一個位置；文字絕對定位在它下面，有沒有文字都不會讓 logo 移位
-    <div className="flex items-center justify-center h-screen" style={{ background: 'var(--cs-bg)', position: 'relative' }}>
-      <img src={CAT_LOGO} alt={t('app.title')} style={{ width: 64, height: 64 }} />
-      <p style={{ position: 'absolute', left: 0, right: 0, top: 'calc(50% + 48px)', textAlign: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</p>
-    </div>
-  )
-}
 
 // 不論從哪個網址進來（首頁、LINE 公告的群組連結…），登入後都把 LINE 頭像與名字同步到自己的群組
 const ProfileSync = () => {

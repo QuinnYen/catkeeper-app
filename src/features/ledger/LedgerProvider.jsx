@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import useToast from '../../hooks/useToast'
 import Toast from '../../components/Toast'
+import LoadingScreen from '../../components/LoadingScreen'
 import { LedgerContext } from './LedgerContext'
 import { useLedgers, useAccounts, useGroupLinks, useCategoryDocs, useRecurringRules, useTrips, useActiveLedger } from './hooks'
 import { resolveCategories, categoryKeys, categoryName } from './categories'
@@ -65,7 +66,7 @@ const LedgerProvider = ({ lite = false, embedded = false, fallback = null, child
 
   if (!ledger || !accounts) {
     if (embedded) return fallback ?? <div style={{ fontSize: 12.5, color: 'var(--cs-text-mute)' }}>{t('common.loading')}</div>
-    return <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>
+    return <LoadingScreen />
   }
 
   return (
