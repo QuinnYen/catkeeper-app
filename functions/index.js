@@ -18,18 +18,18 @@ import { createLinkCode as createLinkCodeFlow, redeemLinkCode as redeemLinkCodeF
 import { OAuth2Client } from 'google-auth-library'
 import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.ts'
 import { previewText, escapeHtml, injectPreview } from './sharePreview.ts'
-import { nextProfile } from './profile.js'
+import { nextProfile } from './profile.ts'
 import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.ts'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.ts'
 import { buildCsp, CSP_HEADER_NAME } from './csp.ts'
-import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, scanLimitsFor } from './receiptScan.js'
+import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, scanLimitsFor } from './receiptScan.ts'
 import { getRole, hasUnlimitedScan, hasCsvExport } from './plan.ts'
-import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } from './kofiWebhook.js'
+import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } from './kofiWebhook.ts'
 import { redeemInviteCode as redeemInvite } from './inviteCode.ts'
 import { runAdminAction } from './adminOps.ts'
 import { summarizeCspReport } from './cspReport.ts'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
-import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, runAllBackups, runAllTxBackups, listTxBackups, readTxBackup, deleteDriveBackupOf, DriveError } from './driveBackup.js'
+import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, runAllBackups, runAllTxBackups, listTxBackups, readTxBackup, deleteDriveBackupOf, DriveError } from './driveBackup.ts'
 
 initializeApp()
 

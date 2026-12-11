@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { escapeHtml, verifyToken, parseBody, paymentDocId, parseEvent, isEmail, buildEmail, sendWithResend, handleDonation, CODE_VALID_DAYS } from './kofiWebhook.js'
+import { escapeHtml, verifyToken, parseBody, paymentDocId, parseEvent, isEmail, buildEmail, sendWithResend, handleDonation, CODE_VALID_DAYS } from './kofiWebhook.ts'
 
 // 最小的記憶體 Firestore：doc(path).get/create/set/update/delete，runTransaction 的 tx.get/set/create/update/delete
 const fakeDb = () => {

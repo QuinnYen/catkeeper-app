@@ -11,7 +11,7 @@
 // 結束碼：dry-run 發現有差異時是 2（讓排程或 CI 能看出來）；其餘成功是 0。
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { checkAggregates } from '../aggregateCheck.js'
+import { checkAggregates } from '../aggregateCheck.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 const args = process.argv.slice(2)

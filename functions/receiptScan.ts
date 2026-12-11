@@ -1,6 +1,7 @@
 // 收據辨識（P7 第二階段）：把收據照片交給 Gemini，回傳整理過的品項。這個檔案只放純函式與「接 db／fetch 參數」的邏輯，
 // 方便單元測試；HTTP 端點（parseReceipt）在 index.js。防濫用設計見 私有文件（project-notes）。
 
+import type { Firestore } from 'firebase-admin/firestore'
 import { hasUnlimitedScan, normalizeRole } from './plan.ts'
 
 // 模型代號與單價：2026-12 實測用 gemini-3.5-flash-lite。單價（US$ / 每百萬 token）未經官方確認，只用來估算 log 裡的費用，請對照官方價格頁
@@ -15,7 +16,7 @@ export const NO_LIMITS = { userDay: Infinity, userMonth: Infinity, globalDay: In
 export const PAID_LIMITS = { userDay: 50, userMonth: 500, globalDay: LIMITS.globalDay }
 
 /** 依權限選額度：vip 以上不限、paid 放寬、其他（含不認得的值）用 free */
-export const scanLimitsFor = (role) => {
+export const scanLimitsFor = (role: unknown) => {
   if (hasUnlimitedScan(role)) return NO_LIMITS
   return normalizeRole(role) === 'paid' ? PAID_LIMITS : LIMITS
 }
@@ -24,12 +25,12 @@ export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024 // 解碼後；前端縮圖後通常不到 500KB
 
 // 品項翻譯的目標語言：App 目前支援的語言；其他值一律退回繁體中文
-export const TARGET_LANGS = { 'zh-TW': '繁體中文', en: 'English' }
-export const normalizeTargetLang = (lang) => (Object.hasOwn(TARGET_LANGS, lang) ? lang : 'zh-TW')
+export const TARGET_LANGS: Record<string, string> = { 'zh-TW': '繁體中文', en: 'English' }
+export const normalizeTargetLang = (lang: unknown): string => (typeof lang === 'string' && Object.hasOwn(TARGET_LANGS, lang) ? lang : 'zh-TW')
 // 類別代碼要與前端 src/config/expenseForm.js 的 DEFAULT_CATEGORIES 一致
 export const RECEIPT_CATEGORIES = ['food', 'transport', 'lodging', 'shopping', 'entertainment', 'daily', 'medical']
 
-export const buildReceiptPrompt = (lang) => `這是一張消費收據的照片。請讀出內容，只回傳一個 JSON 物件，格式：
+export const buildReceiptPrompt = (lang: unknown) => `這是一張消費收據的照片。請讀出內容，只回傳一個 JSON 物件，格式：
 {
   "merchant": 店名或 null,
   "date": "YYYY-MM-DD" 或 null,
@@ -78,7 +79,7 @@ export const RECEIPT_SCHEMA = {
 // ---------- 輸入檢查 ----------
 
 /** 檢查上傳的圖片：回傳錯誤代碼或 null。data 是 base64（不含 data: 前綴） */
-export const validateImageInput = ({ mimeType, data }) => {
+export const validateImageInput = ({ mimeType, data }: { mimeType: string; data: unknown }) => {
   if (!IMAGE_MIME_TYPES.includes(mimeType)) return 'invalid_image_type'
   if (typeof data !== 'string' || data.length === 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return 'invalid_image'
   const bytes = Math.floor((data.length * 3) / 4) - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
@@ -90,10 +91,13 @@ export const validateImageInput = ({ mimeType, data }) => {
 
 const MAX_ITEMS = 50
 const MAX_AMOUNT = 10_000_000
-const round2 = (v) => Math.round(v * 100) / 100
-const money = (v) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= MAX_AMOUNT ? round2(v) : null)
+const round2 = (v: number) => Math.round(v * 100) / 100
+const money = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= MAX_AMOUNT ? round2(v) : null)
 // eslint-disable-next-line no-control-regex -- 刻意移除控制字元
-const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '')
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '')
+
+type Loose = Record<string, unknown>
+export interface ReceiptItem { name: string; nameLocal: string; quantity: number; amount: number }
 
 /**
  * 把模型回傳整理成固定格式；格式不對的欄位丟掉、字串截短、金額限範圍。沒有任何可用品項時回傳 null。
@@ -101,12 +105,13 @@ const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007
  * - appliesToPrevious 為 true、前面有商品、且扣完仍大於 0：併入上一個商品的金額（mergedDiscounts 計數）
  * - 其餘負數行：絕對值加總成整單折扣 discount（前端當成負的稅服務費分攤）
  */
-export const sanitizeReceipt = (raw) => {
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items)) return null
-  const items = []
+export const sanitizeReceipt = (input: unknown) => {
+  if (!input || typeof input !== 'object' || !Array.isArray((input as Loose).items)) return null
+  const raw = input as Loose
+  const items: ReceiptItem[] = []
   let discountCents = 0
   let mergedDiscounts = 0
-  for (const it of raw.items.slice(0, MAX_ITEMS)) {
+  for (const it of (raw.items as Loose[]).slice(0, MAX_ITEMS)) {
     const amount = money(it?.amount)
     const name = text(it?.name, 60)
     if (amount === null || amount === 0 || !name) continue
@@ -125,14 +130,14 @@ export const sanitizeReceipt = (raw) => {
     items.push({ name, nameLocal: text(it.nameLocal ?? it.nameZh, 30) || name.slice(0, 30), quantity: q, amount })
   }
   if (items.length === 0) return null
-  const nonNeg = (v) => { const m = money(v); return m !== null && m >= 0 ? m : null }
+  const nonNeg = (v: unknown) => { const m = money(v); return m !== null && m >= 0 ? m : null }
   const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : null
   const currency = typeof raw.currency === 'string' && /^[A-Za-z]{3}$/.test(raw.currency) ? raw.currency.toUpperCase() : null
   return {
     merchant: text(raw.merchant, 40) || null,
     date,
     currency,
-    category: RECEIPT_CATEGORIES.includes(raw.category) ? raw.category : null,
+    category: typeof raw.category === 'string' && RECEIPT_CATEGORIES.includes(raw.category) ? raw.category : null,
     items,
     discount: discountCents > 0 ? round2(discountCents / 100) : null,
     mergedDiscounts,
@@ -143,13 +148,19 @@ export const sanitizeReceipt = (raw) => {
   }
 }
 
+interface GeminiBody {
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
+  promptFeedback?: { blockReason?: unknown }
+  candidates?: { content?: { parts?: { text?: string }[] } }[]
+}
+
 /** 從 Gemini 的回應取出 JSON 與 token 用量；被擋或格式壞掉時 receipt 為 null */
-export const parseGeminiResponse = (body) => {
+export const parseGeminiResponse = (body: GeminiBody | null | undefined) => {
   const usage = body?.usageMetadata ?? {}
   const inTok = usage.promptTokenCount ?? 0
   const outTok = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0) // 思考 token 與輸出同價
   const cost = (inTok * MODEL_PRICE.input + outTok * MODEL_PRICE.output) / 1e6
-  const out = { receipt: null, inTok, outTok, cost, blocked: body?.promptFeedback?.blockReason != null }
+  const out: { receipt: ReturnType<typeof sanitizeReceipt>; inTok: number; outTok: number; cost: number; blocked: boolean } = { receipt: null, inTok, outTok, cost, blocked: body?.promptFeedback?.blockReason != null }
   const raw = body?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
   if (!raw) return out
   try {
@@ -161,7 +172,7 @@ export const parseGeminiResponse = (body) => {
 }
 
 /** 呼叫 Gemini（REST，不需額外套件）。fetchFn 可注入方便測試。逾時或非 2xx 丟 Error（message 不含金鑰） */
-export const callGemini = async ({ apiKey, mimeType, data, lang, fetchFn = fetch, timeoutMs = 45000 }) => {
+export const callGemini = async ({ apiKey, mimeType, data, lang, fetchFn = fetch, timeoutMs = 45000 }: { apiKey: string; mimeType: string; data: string; lang?: unknown; fetchFn?: typeof fetch; timeoutMs?: number }) => {
   const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${RECEIPT_MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -172,14 +183,16 @@ export const callGemini = async ({ apiKey, mimeType, data, lang, fetchFn = fetch
     signal: AbortSignal.timeout(timeoutMs),
   })
   if (!res.ok) throw new Error(`gemini_http_${res.status}`)
-  return parseGeminiResponse(await res.json())
+  return parseGeminiResponse((await res.json()) as GeminiBody)
 }
 
 // ---------- 額度 ----------
 
+export interface UsageState { day: string; dayCount: number; month: string; monthCount: number }
+
 const TW_OFFSET_MS = 8 * 3600 * 1000
 /** 台灣時間的日期與月份（YYYY-MM-DD、YYYY-MM） */
-export const periodKeys = (now) => {
+export const periodKeys = (now: number) => {
   const day = new Date(now + TW_OFFSET_MS).toISOString().slice(0, 10)
   return { day, month: day.slice(0, 7) }
 }
@@ -188,7 +201,7 @@ export const periodKeys = (now) => {
  * 計數的下一個狀態（純函式）。state 是 { day, dayCount, month, monthCount } 或 null；跨日／跨月自動歸零。
  * 回傳 { allowed, reason, state }；reason 為 'day' 或 'month'（已達上限）。global 只看每日（monthLimit 傳 Infinity）
  */
-export const nextUsage = ({ state, now, dayLimit, monthLimit }) => {
+export const nextUsage = ({ state, now, dayLimit, monthLimit }: { state: UsageState | null | undefined; now: number; dayLimit: number; monthLimit: number }) => {
   const { day, month } = periodKeys(now)
   const dayCount = state?.day === day ? state.dayCount || 0 : 0
   const monthCount = state?.month === month ? state.monthCount || 0 : 0
@@ -198,7 +211,7 @@ export const nextUsage = ({ state, now, dayLimit, monthLimit }) => {
 }
 
 /** 退還一次（模型端失敗時用）：同一天／同一月才扣回，最少為 0 */
-export const refundUsage = ({ state, now }) => {
+export const refundUsage = ({ state, now }: { state: UsageState | null | undefined; now: number }) => {
   if (!state) return state
   const { day, month } = periodKeys(now)
   return {
@@ -209,24 +222,25 @@ export const refundUsage = ({ state, now }) => {
 }
 
 export class QuotaError extends Error {
-  constructor(code) { super(code); this.code = code }
+  code: string
+  constructor(code: string) { super(code); this.code = code }
 }
 
-const userRef = (db, uid) => db.doc(`aiUsage/u_${uid}`)
-const globalRef = (db) => db.doc('aiUsage/global')
+const userRef = (db: Firestore, uid: string) => db.doc(`aiUsage/u_${uid}`)
+const globalRef = (db: Firestore) => db.doc('aiUsage/global')
 
 /**
  * 先扣額度（交易內，個人與全站一起檢查）。**失敗時拒絕（fail-closed）**：Firestore 出問題不能讓人繞過額度呼叫模型。
  * 超額丟 QuotaError('quota_day'|'quota_month'|'quota_global')，系統錯誤丟 QuotaError('quota_unavailable')；成功回傳扣完後的剩餘次數 { day, month }。
  */
-export const consumeQuota = async (db, { uid, now = Date.now(), limits = LIMITS }) => {
-  let used = null
+export const consumeQuota = async (db: Firestore, { uid, now = Date.now(), limits = LIMITS }: { uid: string; now?: number; limits?: typeof LIMITS }) => {
+  let used: UsageState | null = null
   try {
     await db.runTransaction(async (tx) => {
       const [u, g] = await Promise.all([tx.get(userRef(db, uid)), tx.get(globalRef(db))])
-      const mine = nextUsage({ state: u.exists ? u.data() : null, now, dayLimit: limits.userDay, monthLimit: limits.userMonth })
+      const mine = nextUsage({ state: u.exists ? (u.data() as UsageState) : null, now, dayLimit: limits.userDay, monthLimit: limits.userMonth })
       if (!mine.allowed) throw new QuotaError(mine.reason === 'day' ? 'quota_day' : 'quota_month')
-      const all = nextUsage({ state: g.exists ? g.data() : null, now, dayLimit: limits.globalDay, monthLimit: Infinity })
+      const all = nextUsage({ state: g.exists ? (g.data() as UsageState) : null, now, dayLimit: limits.globalDay, monthLimit: Infinity })
       if (!all.allowed) throw new QuotaError('quota_global')
       used = mine.state
       tx.set(userRef(db, uid), { ...mine.state, updatedAt: new Date(now) })
@@ -240,12 +254,12 @@ export const consumeQuota = async (db, { uid, now = Date.now(), limits = LIMITS 
 }
 
 /** 退還額度；盡力而為，失敗只記 log，不影響回應 */
-export const refundQuota = async (db, { uid, now = Date.now() }) => {
+export const refundQuota = async (db: Firestore, { uid, now = Date.now() }: { uid: string; now?: number }) => {
   try {
     await db.runTransaction(async (tx) => {
       const [u, g] = await Promise.all([tx.get(userRef(db, uid)), tx.get(globalRef(db))])
-      if (u.exists) tx.set(userRef(db, uid), { ...refundUsage({ state: u.data(), now }), updatedAt: new Date(now) })
-      if (g.exists) tx.set(globalRef(db), { ...refundUsage({ state: g.data(), now }), updatedAt: new Date(now) })
+      if (u.exists) tx.set(userRef(db, uid), { ...refundUsage({ state: u.data() as UsageState, now }), updatedAt: new Date(now) })
+      if (g.exists) tx.set(globalRef(db), { ...refundUsage({ state: g.data() as UsageState, now }), updatedAt: new Date(now) })
     })
   } catch (e) {
     console.error('refundQuota failed', e)
@@ -253,7 +267,7 @@ export const refundQuota = async (db, { uid, now = Date.now() }) => {
 }
 
 /** 目前剩餘次數（給前端顯示用；不扣額度） */
-export const remainingQuota = (state, now, limits = LIMITS) => {
+export const remainingQuota = (state: UsageState | null | undefined, now: number, limits = LIMITS) => {
   const { day, month } = periodKeys(now)
   const d = state?.day === day ? state.dayCount || 0 : 0
   const m = state?.month === month ? state.monthCount || 0 : 0

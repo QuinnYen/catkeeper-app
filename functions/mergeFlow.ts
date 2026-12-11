@@ -9,7 +9,7 @@ import {
 import { assertMergeable, buildResolutions, type Resolution } from './merge.ts'
 import { buildMergePreview, migrateAllGroups, movePersonalData, readPersonalTree } from './memberOps.ts'
 import { identityKey } from './identity.ts'
-import { mergeProfiles } from './profile.js'
+import { mergeProfiles } from './profile.ts'
 import { normalizeRole, higherRole } from './plan.ts'
 import { MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 

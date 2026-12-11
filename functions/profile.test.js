@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanAvatarUrl, cleanName, pickAvatar, pickName, currentProfiles, nextProfile, mergeProfiles } from './profile.js'
+import { cleanAvatarUrl, cleanName, pickAvatar, pickName, currentProfiles, nextProfile, mergeProfiles } from './profile.ts'
 
 const L = 'https://profile.line-scdn.net/a'
 const G = 'https://lh3.googleusercontent.com/b'

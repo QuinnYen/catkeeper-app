@@ -1,6 +1,7 @@
 // 檢查與修復所有群組的彙總欄位（Firestore 操作，db 與重算函式由呼叫端傳入，所以不 import firebase-admin，可在模擬器直接測）。
 // 用法見 scripts/check-aggregates.mjs 與 私有文件（project-notes）。
-import { diffAggregates, normalizeAggregates } from './aggregates.ts'
+import type { Firestore, QueryDocumentSnapshot, DocumentSnapshot } from 'firebase-admin/firestore'
+import { diffAggregates, normalizeAggregates, type AggregateDiff, type Aggregates } from './aggregates.ts'
 
 const PAGE = 200
 const FAILED_PRECONDITION = 9
@@ -14,11 +15,14 @@ const FAILED_PRECONDITION = 9
  * 回傳 { scanned, mismatched: [{ id, name, diffs, expected, outcome }], fixed, skipped }；
  * outcome 是 'found'（dry-run）、'fixed'、'changed'（寫入前被改過，跳過，重跑即可）。
  */
-export const checkAggregates = async (db, { computeAggregates, apply = false, groupId = null } = {}) => {
-  const report = { scanned: 0, mismatched: [], fixed: 0, skipped: 0 }
+type ComputeAggregates = (members: string[], expenses: QueryDocumentSnapshot[], settlements: QueryDocumentSnapshot[], incomes: QueryDocumentSnapshot[]) => Aggregates | Promise<Aggregates>
+export interface AggregateReportItem { id: string; name: string; diffs: AggregateDiff[]; expected: ReturnType<typeof normalizeAggregates>; outcome: 'found' | 'fixed' | 'changed' }
 
-  const handle = async (snap) => {
-    const data = snap.data()
+export const checkAggregates = async (db: Firestore, { computeAggregates, apply = false, groupId = null }: { computeAggregates: ComputeAggregates; apply?: boolean; groupId?: string | null }) => {
+  const report = { scanned: 0, mismatched: [] as AggregateReportItem[], fixed: 0, skipped: 0 }
+
+  const handle = async (snap: DocumentSnapshot) => {
+    const data = snap.data()!
     const members = Array.isArray(data.members) ? data.members : []
     const [exp, set, inc] = await Promise.all(
       ['expenses', 'settlements', 'incomes'].map((col) => snap.ref.collection(col).get()),
@@ -27,14 +31,14 @@ export const checkAggregates = async (db, { computeAggregates, apply = false, gr
     report.scanned += 1
     const diffs = diffAggregates(data, expected)
     if (diffs.length === 0) return
-    const item = { id: snap.id, name: data.name ?? '', diffs, expected, outcome: 'found' }
+    const item: AggregateReportItem = { id: snap.id, name: data.name ?? '', diffs, expected, outcome: 'found' }
     if (apply) {
       try {
-        await snap.ref.update(expected, { lastUpdateTime: snap.updateTime })
+        await snap.ref.update(expected, { lastUpdateTime: snap.updateTime! })
         item.outcome = 'fixed'
         report.fixed += 1
       } catch (e) {
-        if (e.code !== FAILED_PRECONDITION) throw e
+        if ((e as { code?: number }).code !== FAILED_PRECONDITION) throw e
         item.outcome = 'changed'
         report.skipped += 1
       }

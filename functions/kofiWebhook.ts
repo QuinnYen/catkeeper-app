@@ -4,6 +4,7 @@
 // 流程：驗 token → 只處理 type 為 Donation 的一次性贊助 → 同一筆贊助只處理一次（以 kofi_transaction_id 為準）→
 //   產生 1 次可用的 paid 邀請碼寫進 inviteCodes → 寄到贊助者 email。寄信失敗回 500；Ko-fi 是否會重送沒有文件說明，所以付款記錄與碼先寫入，
 //   失敗的記錄（emailSent 為 false）可以在 Firestore Console 看到並人工補寄。Ko-fi 沒有退款事件，退款要人工處理。
+import type { Firestore } from 'firebase-admin/firestore'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { generateCode } from './adminOps.ts'
 import { formatCode } from './inviteCode.ts'
@@ -11,37 +12,55 @@ import { formatCode } from './inviteCode.ts'
 const DAY_MS = 24 * 3600 * 1000
 export const CODE_VALID_DAYS = 60
 
+type KofiData = Record<string, unknown>
+export interface KofiEvent { id: string; email: string; name: string; amount: number | null; currency: string | null }
+export interface Mail { subject: string; text: string; html?: string }
+// kofiPayments/{id} 文件
+interface PaymentRec {
+  createdAtMs: number
+  email: string | null
+  name: string | null
+  amount: number | null
+  currency: string | null
+  status: string
+  emailSent: boolean
+  code: string | null
+  expireAtMs?: number
+  fresh?: boolean
+}
+interface SendError extends Error { rejected?: boolean; detail?: string }
+
 /** 驗證 verification_token：與後台的 token 相同。先各自雜湊再用定時比較（長度固定）；缺少一律失敗 */
-export const verifyToken = (given, secret) => {
+export const verifyToken = (given: unknown, secret: string | undefined | null) => {
   if (!secret || typeof given !== 'string' || !given) return false
-  const h = (v) => createHash('sha256').update(v).digest()
+  const h = (v: string) => createHash('sha256').update(v).digest()
   return timingSafeEqual(h(given), h(secret))
 }
 
 /** 取出 Ko-fi 的內容：form 欄位 data 是 JSON 字串（也容忍已經是物件）；解析失敗回傳 null */
-export const parseBody = (body) => {
+export const parseBody = (body: { data?: unknown } | null | undefined): KofiData | null => {
   try {
     const raw = body?.data
     const obj = typeof raw === 'string' ? JSON.parse(raw) : raw
-    return obj && typeof obj === 'object' ? obj : null
+    return obj && typeof obj === 'object' ? (obj as KofiData) : null
   } catch {
     return null
   }
 }
 
 /** 付款文件 id：kofi_transaction_id 只留安全字元；沒有就用 message_id；都沒有回 null */
-export const paymentDocId = (data) => {
+export const paymentDocId = (data: KofiData | null | undefined) => {
   const raw = String(data?.kofi_transaction_id || data?.message_id || '')
   const id = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100)
   return id || null
 }
 
 /** 把 Ko-fi 的內容整理成要用的欄位；只處理一次性贊助（type 為 Donation 且不是訂閱款項），其他回傳 null */
-export const parseEvent = (data) => {
+export const parseEvent = (data: KofiData | null | undefined): KofiEvent | null => {
   if (!data || data.type !== 'Donation' || data.is_subscription_payment === true) return null
   const id = paymentDocId(data)
   if (!id) return null
-  const amount = Number.parseFloat(data.amount)
+  const amount = Number.parseFloat(String(data.amount))
   return {
     id,
     email: typeof data.email === 'string' ? data.email.trim() : '',
@@ -52,19 +71,19 @@ export const parseEvent = (data) => {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-export const isEmail = (s) => typeof s === 'string' && s.length <= 254 && EMAIL_RE.test(s)
+export const isEmail = (s: unknown): s is string => typeof s === 'string' && s.length <= 254 && EMAIL_RE.test(s)
 
 /** 客服信箱與贊助頁網址（寫在信裡） */
 export const SUPPORT_EMAIL = 'support.acorn487@aleeas.com'
 export const SUPPORT_PAGE_URL = 'https://catkeeper.org/support'
 
 /** 跳脫 HTML 特殊字元（贊助者名字是外部輸入，放進 HTML 前一定要跳脫） */
-export const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+export const escapeHtml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c])
 
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', Arial, sans-serif"
 
 /** 一段語言的內容（標題、說明、邀請碼色塊、按鈕、備註）。全部用 inline style 與 table，不用圖片與 JavaScript */
-const htmlSection = ({ lang, title, intro, codeLabel, shown, bullets, button }) => `
+const htmlSection = ({ lang, title, intro, codeLabel, shown, bullets, button }: { lang: string; title: string; intro: string; codeLabel: string; shown: string; bullets: string[]; button: string }) => `
         <tr><td lang="${lang}" style="padding:28px 28px 8px 28px;font-family:${FONT};color:#1b2a41;">
           <div style="font-size:22px;line-height:1.4;font-weight:700;margin:0 0 10px 0;">${title}</div>
           <div style="font-size:15px;line-height:1.7;margin:0 0 18px 0;">${intro}</div>
@@ -75,11 +94,11 @@ const htmlSection = ({ lang, title, intro, codeLabel, shown, bullets, button }) 
           <div style="margin:0 0 18px 0;text-align:center;">
             <a href="${SUPPORT_PAGE_URL}" style="display:inline-block;background-color:#d9540a;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;line-height:1;padding:14px 28px;border-radius:8px;">${button}</a>
           </div>
-          <ul style="font-size:13px;line-height:1.7;color:#3b475a;margin:0 0 12px 0;padding:0 0 0 18px;">${bullets.map((x) => `<li style="margin:0 0 4px 0;">${x}</li>`).join('')}</ul>
+          <ul style="font-size:13px;line-height:1.7;color:#3b475a;margin:0 0 12px 0;padding:0 0 0 18px;">${bullets.map((x: string) => `<li style="margin:0 0 4px 0;">${x}</li>`).join('')}</ul>
         </td></tr>`
 
 /** 寄給贊助者的歡迎信（HTML 版）：色塊顯示邀請碼（可整段選取），按鈕連到贊助頁；顏色都明確指定，深色模式被反轉時仍然讀得到 */
-const buildHtml = ({ name, shown, date }) => {
+const buildHtml = ({ name, shown, date }: { name: unknown; shown: string; date: string }) => {
   const n = escapeHtml(name)
   const mail = escapeHtml(SUPPORT_EMAIL)
   const zh = htmlSection({
@@ -125,7 +144,7 @@ const buildHtml = ({ name, shown, date }) => {
 }
 
 /** 寄給贊助者的歡迎信（純文字，中英文各一段） */
-export const buildEmail = ({ name, code, expireAtMs }) => {
+export const buildEmail = ({ name, code, expireAtMs }: { name: string | null; code: string; expireAtMs: number }): Mail => {
   const shown = formatCode(code)
   const date = new Date(expireAtMs + 8 * 3600 * 1000).toISOString().slice(0, 10)
   return {
@@ -157,18 +176,18 @@ export const buildEmail = ({ name, code, expireAtMs }) => {
 const REJECT_STATUS = new Set([400, 422])
 
 /** 透過 Resend 寄信（REST）。失敗丟錯；內容被拒（400、422）的錯誤帶 rejected: true，其餘讓呼叫端回 500 */
-export const sendWithResend = async ({ apiKey, from, to, subject, text, html, fetchImpl = fetch }) => {
+export const sendWithResend = async ({ apiKey, from, to, subject, text, html, fetchImpl = fetch }: { apiKey: string; from: string; to: string; subject: string; text: string; html?: string; fetchImpl?: typeof fetch }) => {
   const res = await fetchImpl('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ from, to: [to], subject, text, ...(html ? { html } : {}) }),
   })
   if (!res.ok) {
-    const err = new Error(`resend ${res.status}`)
+    const err: SendError = new Error(`resend ${res.status}`)
     if (REJECT_STATUS.has(res.status)) {
       err.rejected = true
       // Resend 的錯誤內容只有 name、message（說明哪個欄位不合格），只留這兩個
-      const body = typeof res.json === 'function' ? await res.json().catch(() => null) : null
+      const body = (typeof res.json === 'function' ? await res.json().catch(() => null) : null) as { name?: unknown; message?: unknown } | null
       err.detail = [body?.name, body?.message].filter((x) => typeof x === 'string').join(': ').slice(0, 200)
     }
     throw err
@@ -181,14 +200,14 @@ export const sendWithResend = async ({ apiKey, from, to, subject, text, html, fe
  * 'email_rejected'：Resend 認為收件地址等內容不合法（重送也沒用），記錄在付款文件（emailError），回 200，要人工處理。
  * 其他寄信失敗會丟錯（呼叫端回 500）；碼與付款記錄已先寫入，重送（若有）時沿用。
  */
-export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEmail }) => {
+export const handleDonation = async (db: Firestore, evt: KofiEvent, { nowMs = Date.now(), rng, sendEmail }: { nowMs?: number; rng?: (max: number) => number; sendEmail: (mail: Mail & { to: string }) => Promise<unknown> }) => {
   const payRef = db.doc(`kofiPayments/${evt.id}`)
   const expireAtMs = nowMs + CODE_VALID_DAYS * DAY_MS
-  const rec = await db.runTransaction(async (tx) => {
+  const rec = await db.runTransaction(async (tx): Promise<PaymentRec> => {
     const snap = await tx.get(payRef)
-    if (snap.exists) return { ...snap.data(), fresh: false }
+    if (snap.exists) return { ...(snap.data() as PaymentRec), fresh: false }
     const emailOk = isEmail(evt.email)
-    const base = { createdAtMs: nowMs, email: evt.email || null, name: evt.name || null, amount: evt.amount, currency: evt.currency, status: 'received', emailSent: false }
+    const base: Omit<PaymentRec, 'code'> = { createdAtMs: nowMs, email: evt.email || null, name: evt.name || null, amount: evt.amount, currency: evt.currency, status: 'received', emailSent: false }
     if (!emailOk) {
       tx.set(payRef, { ...base, status: 'no_email', code: null })
       return { ...base, status: 'no_email', code: null, fresh: true }
@@ -203,12 +222,13 @@ export const handleDonation = async (db, evt, { nowMs = Date.now(), rng, sendEma
   if (rec.status === 'no_email') return { status: 'no_email' }
   if (rec.status === 'email_rejected') return { status: 'email_rejected' }
   if (rec.emailSent) return { status: 'duplicate' }
-  const mail = buildEmail({ name: rec.name, code: rec.code, expireAtMs: rec.expireAtMs })
+  const mail = buildEmail({ name: rec.name, code: rec.code!, expireAtMs: rec.expireAtMs! })
   try {
-    await sendEmail({ to: rec.email, ...mail })
+    await sendEmail({ to: rec.email!, ...mail })
   } catch (e) {
-    if (!e?.rejected) throw e
-    await payRef.update({ status: 'email_rejected', emailError: e.detail || e.message })
+    const se = e as SendError | null
+    if (!se?.rejected) throw e
+    await payRef.update({ status: 'email_rejected', emailError: se.detail || se.message })
     return { status: 'email_rejected' }
   }
   await payRef.update({ emailSent: true, emailSentAtMs: nowMs })

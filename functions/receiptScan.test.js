@@ -4,7 +4,7 @@ import { Buffer } from 'node:buffer'
 import {
   validateImageInput, sanitizeReceipt, parseGeminiResponse, callGemini, periodKeys, nextUsage, refundUsage,
   consumeQuota, refundQuota, QuotaError, buildReceiptPrompt, normalizeTargetLang, LIMITS, NO_LIMITS, PAID_LIMITS, scanLimitsFor, IMAGE_MAX_BYTES, RECEIPT_MODEL,
-} from './receiptScan.js'
+} from './receiptScan.ts'
 
 const b64 = (n) => Buffer.alloc(n, 1).toString('base64')
 
