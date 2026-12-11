@@ -1,5 +1,5 @@
 // 全站網址的唯一來源：跳轉用 ROUTES（常數或組網址的函式），App.tsx 的路由表用 ROUTE_PATTERNS（含 :參數）。
-// 新增或改網址只改這個檔案；新增路由還要同步 firebase.json 的 no-cache 規則（tests/utils/hostingHeaders.test.js 會檢查）。
+// 新增或改網址只改這個檔案；新增路由還要同步 firebase.json 的 no-cache 規則（scripts/tests/utils/hostingHeaders.test.ts 會檢查）。
 // 這裡的值不放 UI 文字；功能區的「根頁」與子頁的返回規則在 utils/backRules.ts（也用這裡的常數）。
 // 注意：LedgerShell、FxShell 內部的巢狀路由用相對路徑（index、trips、settings…），對應的完整網址就是下面的 ledger*、fx*。
 

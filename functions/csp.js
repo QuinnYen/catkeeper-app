@@ -1,4 +1,4 @@
-// 內容安全政策（CSP）的唯一來源：firebase.json 的標頭、sharePage 函式的回應都用這份（tests/utils/hostingHeaders.test.js 會比對兩邊一致）。
+// 內容安全政策（CSP）的唯一來源：firebase.json 的標頭、sharePage 函式的回應都用這份（scripts/tests/utils/hostingHeaders.test.ts 會比對兩邊一致）。
 // 目前是 Report-Only：只回報違規、不攔截；收集一陣子確認 Google 登入、LINE 登入（含 LINE 內建瀏覽器）、App Check、匯率、假日、收據圖片
 // 都沒有違規，再把標頭名稱改成 Content-Security-Policy（說明見私有文件 project-notes）。
 export const CSP_REPORT_URI = 'https://asia-east1-catsplit-app.cloudfunctions.net/cspReport'
