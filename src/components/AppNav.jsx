@@ -6,7 +6,7 @@
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO } from '../utils/brand'
 import { useApp } from '../context/AppContext'
-import { prefetchFeature } from '../features/home/prefetch.js'
+import { prefetchHandlers } from '../features/home/prefetch.js'
 import { NAV_ITEMS } from './navItems'
 
 const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false }) => {
@@ -27,8 +27,7 @@ const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false })
             className="cs-appnav-item"
             aria-current={id === current ? 'page' : undefined}
             aria-disabled={locked || undefined}
-            onPointerEnter={() => !locked && prefetchFeature(id, user)}
-            onPointerDown={() => !locked && prefetchFeature(id, user)}
+            {...prefetchHandlers(id, locked, user)}
             onClick={() => (locked ? onLocked?.() : onGo(path))}
           >
             <Icon size={22} strokeWidth={1.8} />

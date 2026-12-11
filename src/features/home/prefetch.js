@@ -38,3 +38,9 @@ export const prefetchFeature = (feature, user) => {
   const release = hold(refs)
   held.set(key, setTimeout(() => { release(); held.delete(key) }, HOLD_MS))
 }
+
+// 入口元件（首頁票券、側欄、功能切換面板）共用的事件：滑過或按下就預取；鎖住的（訪客用不到）不預取
+export const prefetchHandlers = (id, locked, user) => {
+  const go = () => { if (!locked) prefetchFeature(id, user) }
+  return { onPointerEnter: go, onPointerDown: go }
+}

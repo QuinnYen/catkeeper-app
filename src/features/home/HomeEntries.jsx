@@ -1,18 +1,13 @@
 // 首頁（/home）的四張入口票券，票券裡直接放摘要（P29）。純呈現：資料由 PortalPage 用 useHomeSummary 的 hook 讀好傳進來。
 // 入口永遠是按鈕、位置與大小不變；摘要有五種狀態：locked（訪客用不到，顯示原本的說明）、loading（骨架）、ready、empty（一句下一步）、error（灰色破折號）。
-import { BookOpen, Users, PiggyBank, ArrowLeftRight } from 'lucide-react'
+import { NAV_ITEMS } from '../../components/navItems.js'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useApp } from '../../context/AppContext'
-import { prefetchFeature } from './prefetch.js'
+import { prefetchHandlers } from './prefetch.js'
 import { getCurrency } from '../../config/currencies.js'
-import { ROUTES } from '../../routes'
 
-const ENTRIES = [
-  { id: 'ledger', path: ROUTES.ledger, Icon: BookOpen, label: 'tab.ledger', desc: 'portal.ledger', needsAccount: true },
-  { id: 'split', path: ROUTES.split, Icon: Users, label: 'tab.split', desc: 'portal.split' },
-  { id: 'goals', path: ROUTES.savings, Icon: PiggyBank, label: 'tab.goals', desc: 'portal.goals', needsAccount: true },
-  { id: 'fx', path: ROUTES.fx, Icon: ArrowLeftRight, label: 'tab.fx', desc: 'portal.fx' },
-]
+// 四個入口的清單來自 components/navItems.js（與側欄、功能切換面板同一份）；這裡只加上票券說明文字的文字鍵（portal.<id>）
+const ENTRIES = NAV_ITEMS.filter((n) => n.id !== 'home').map((n) => ({ ...n, desc: `portal.${n.id}` }))
 
 const Skeleton = () => (
   <span className="cs-sum" aria-hidden="true"><span className="cs-sk cs-sk-lg" /><span className="cs-sk" /></span>
@@ -92,7 +87,7 @@ const HomeEntries = ({ sums, guest, onOpen, onLocked }) => {
         const s = locked ? { status: 'locked' } : sums[id]
         const sub = subtitle(id, s, t)
         return (
-          <button key={id} className="cs-ticket" onPointerEnter={() => !locked && prefetchFeature(id, user)} onPointerDown={() => !locked && prefetchFeature(id, user)} onClick={() => (locked ? onLocked() : onOpen(path))} aria-disabled={locked || undefined} data-empty={s.status === 'empty' || undefined}>
+          <button key={id} className="cs-ticket" {...prefetchHandlers(id, locked, user)} onClick={() => (locked ? onLocked() : onOpen(path))} aria-disabled={locked || undefined} data-empty={s.status === 'empty' || undefined}>
             <span className="cs-ticket-text">
               <span className="cs-sum-title">{t(label)}{sub && <small>{sub}</small>}</span>
               <Summary entry={entry} s={s} t={t} fmt={fmt} />

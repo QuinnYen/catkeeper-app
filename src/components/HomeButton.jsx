@@ -10,7 +10,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { navSectionOf } from '../utils/navSection'
-import { prefetchFeature } from '../features/home/prefetch.js'
+import { prefetchHandlers } from '../features/home/prefetch.js'
 import { NAV_ITEMS } from './navItems'
 
 const HomeButton = () => {
@@ -66,8 +66,7 @@ const HomeButton = () => {
                   role="menuitem"
                   aria-current={here ? 'page' : undefined}
                   aria-disabled={locked || undefined}
-                  onPointerEnter={() => !locked && prefetchFeature(id, user)}
-                  onPointerDown={() => !locked && prefetchFeature(id, user)}
+                  {...prefetchHandlers(id, locked, user)}
                   onClick={() => pick({ path, needsAccount })}
                   style={{ width: '100%', padding: '12px 4px', background: 'none', border: 'none', borderTop: i === 0 ? 'none' : '0.5px solid var(--cs-rc-rule)', display: 'flex', alignItems: 'center', gap: 12, fontSize: 15, fontWeight: here ? 700 : 500, color: here ? 'var(--cs-rc-stamp)' : 'var(--cs-rc-ink)', opacity: locked ? 0.5 : 1, cursor: 'pointer', textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}
                 >
