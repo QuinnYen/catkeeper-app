@@ -299,3 +299,44 @@
 
 @keyframes cs-spin { to { transform: rotate(360deg); } }
 .cs-spin { animation: cs-spin 1s linear infinite; }
+
+/* 入口頁票券裡的摘要（P29）：摘要區固定最小高度，載入前後不跳動；入口本身不依賴摘要 */
+.cs-sum { display: block; min-height: 44px; margin-top: 4px; }
+.cs-sum > * { display: block; }
+.cs-sum-title { display: flex !important; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 700; }
+.cs-sum-title small { font-size: 12px; font-weight: 400; color: var(--cs-text-sub); }
+.cs-sum-big { font-size: 24px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.cs-sum-sub { font-size: 12.5px; color: var(--cs-text-sub); margin-top: 1px; font-variant-numeric: tabular-nums; }
+.cs-sum-get { color: var(--cs-rc-get); font-weight: 600; }
+.cs-sum-owe { color: var(--cs-rc-owe); font-weight: 600; }
+.cs-sum-pair { display: flex !important; gap: 18px; }
+.cs-sum-pair > span > span { display: block; font-size: 11.5px; color: var(--cs-text-sub); }
+.cs-sum-pair b { font-size: 19px; font-weight: 600; white-space: nowrap; }
+.cs-sum-pair small { font-size: 13px; font-weight: 500; color: var(--cs-text-sub); }
+.cs-sum-goal { display: flex !important; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 700; }
+.cs-sum-goal > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-sum-goal > span:last-child { font-size: 13px; color: var(--cs-rc-stamp); flex-shrink: 0; }
+.cs-sum-bar { height: 8px; border-radius: 4px; background: var(--cs-track); overflow: hidden; margin: 6px 0 4px; }
+.cs-sum-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--cs-rc-stamp); }
+.cs-sum-bar.done > i { background: var(--cs-rc-get); }
+.cs-sum-fx { font-size: 19px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cs-sum-empty { font-size: 13.5px; color: var(--cs-text-sub); border: 1.5px dashed var(--cs-border); border-radius: 6px; padding: 6px 10px; line-height: 1.45; }
+.cs-sum-fail { font-size: 12.5px; color: var(--cs-text-mute); }
+.cs-sum-fail b { display: block; font-size: 24px; font-weight: 400; line-height: 1.25; }
+.cs-sk { display: block; height: 12px; border-radius: 4px; margin: 6px 0; width: 55%; background: linear-gradient(90deg, var(--cs-border) 25%, var(--cs-rc-bg) 50%, var(--cs-border) 75%); background-size: 200% 100%; animation: cs-sk 1.3s infinite linear; }
+.cs-sk.lg { height: 22px; width: 70%; }
+@keyframes cs-sk { to { background-position: -200% 0; } }
+.cs-ticket[data-empty="true"] .cs-ticket-stamp { border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .cs-sk { animation: none; } }
+@media (min-width: 1024px) {
+  .cs-sum { min-height: 58px; margin-top: 8px; }
+  .cs-sum-big { font-size: 30px; }
+  .cs-sum-pair b { font-size: 24px; }
+  .cs-sum-fx { font-size: 22px; }
+}
+.cs-home-banner { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto 12px; padding: 8px 8px 8px 12px; border-radius: 6px; font-size: 13.5px; background: var(--cs-danger-bg); border: 1px solid var(--cs-danger-border); color: var(--cs-text); }
+.cs-home-banner > span { flex: 1; min-width: 0; }
+.cs-home-banner button { flex-shrink: 0; border: 1px solid var(--cs-danger); background: none; color: var(--cs-danger); border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cs-home-hello { max-width: 560px; margin: 0 auto 10px; font-size: 14px; color: var(--cs-text-sub); }
+.cs-home-hello b { display: block; font-size: 17px; color: var(--cs-text); }
+@media (min-width: 1024px) { .cs-home-banner, .cs-home-hello { max-width: none; } }
