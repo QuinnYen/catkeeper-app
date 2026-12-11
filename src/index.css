@@ -224,7 +224,7 @@
   gap: 12px;
   width: 100%;
   max-width: 560px;
-  min-height: 84px;
+  min-height: 120px;
   padding: 0 14px 0 28px;
   text-align: left;
   font: inherit;
@@ -319,7 +319,7 @@
 .cs-sum-bar { height: 8px; border-radius: 4px; background: var(--cs-track); overflow: hidden; margin: 6px 0 4px; }
 .cs-sum-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--cs-rc-stamp); }
 .cs-sum-bar.done > i { background: var(--cs-rc-get); }
-.cs-sum-fx { font-size: 19px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cs-sum-fx { font-size: clamp(16px, 5.2vw, 19px); font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .cs-sum-empty { font-size: 13.5px; color: var(--cs-text-sub); border: 1.5px dashed var(--cs-border); border-radius: 6px; padding: 6px 10px; line-height: 1.45; }
 .cs-sum-fail { font-size: 12.5px; color: var(--cs-text-mute); }
 .cs-sum-fail b { display: block; font-size: 24px; font-weight: 400; line-height: 1.25; }
@@ -340,3 +340,44 @@
 .cs-home-hello { max-width: 560px; margin: 0 auto 10px; font-size: 14px; color: var(--cs-text-sub); }
 .cs-home-hello b { display: block; font-size: 17px; color: var(--cs-text); }
 @media (min-width: 1024px) { .cs-home-banner, .cs-home-hello { max-width: none; } }
+
+/* 共用導覽（components/AppNav.jsx，P29）：手機底部五格，≥1024px 左側欄 */
+.cs-appnav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  height: var(--tabbar-h, 64px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  background: var(--cs-card); border-top: 0.5px solid var(--cs-border);
+}
+.cs-appnav[data-desktop-only] { display: none; }
+.cs-appnav-brand, .cs-appnav-foot { display: none; }
+.cs-appnav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0;
+  background: none; border: 0; font: inherit; font-size: 11px; line-height: 14px; font-weight: 500;
+  color: var(--cs-text-sub); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.cs-appnav-item[aria-current="page"] { color: var(--cs-rc-stamp); font-weight: 700; }
+.cs-appnav-item[aria-disabled="true"] { opacity: 0.5; }
+.cs-appnav-item:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
+@media (min-width: 1024px) {
+  .cs-appnav, .cs-appnav[data-desktop-only] {
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    left: 0; right: auto; top: 0; bottom: 0; width: 232px; height: auto;
+    padding: 20px 14px; border-top: 0; border-right: 0.5px solid var(--cs-border);
+  }
+  .cs-appnav-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 21px; font-weight: 900; letter-spacing: 0.12em; color: var(--cs-text); }
+  .cs-appnav-brand img { border-radius: 9px; background: var(--cs-rc-bg); }
+  .cs-appnav-item {
+    flex-direction: row; justify-content: flex-start; gap: 12px; padding: 11px 12px; font-size: 15px; line-height: 1.4;
+    border-radius: 6px; border-left: 3px solid transparent; color: var(--cs-text-sub); text-align: left;
+  }
+  .cs-appnav-item:hover { background: var(--cs-rc-bg); }
+  .cs-appnav-item[aria-current="page"] { background: var(--cs-rc-bg); border-left-color: var(--cs-rc-stamp); color: var(--cs-text); }
+  .cs-appnav-item[aria-current="page"] svg { color: var(--cs-rc-stamp); }
+  .cs-appnav-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding: 0 8px; font-size: 12px; }
+  .cs-appnav-foot a { color: var(--cs-text-sub); }
+  .cs-with-sidenav { margin-left: 232px; }
+  .cs-with-sidenav .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
+  .cs-home-legal { display: none !important; }
+  .cs-body.cs-home { max-width: 880px; }
+}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
+import AppNav from '../components/AppNav'
 import HomeEntries from '../features/home/HomeEntries'
 import { useSplitSummary, useLedgerSummary, useGoalSummary, useFxSummary } from '../features/home/useHomeSummary'
 import { useGoRoot } from '../hooks/useGoRoot'
@@ -28,7 +29,9 @@ const PortalPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
+    <div className="cs-with-sidenav" style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
+      {/* 桌機左側欄；手機不放底部列（入口票券本身就是導覽） */}
+      <AppNav current="home" onGo={goRoot} guest={!!user?.guest} onLocked={showNotice} desktopOnly />
       <UserHeader right={(
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0, color: 'var(--cs-rc-head-text)' }}>
           <img src="/icon-192.png" alt={t('app.title')} width={32} height={32} style={{ borderRadius: 7, display: 'block' }} />
@@ -36,7 +39,7 @@ const PortalPage = () => {
         </div>
       )} />
 
-      <div className="cs-body" style={{ padding: 16, flex: 1 }}>
+      <div className="cs-body cs-home" style={{ padding: 16, flex: 1 }}>
         {anyError && (
           <div className="cs-home-banner" role="alert">
             <span>{t('portal.error.banner')}</span>
@@ -50,7 +53,7 @@ const PortalPage = () => {
       </div>
 
       {/* 條款與隱私權放在頁面最底下（英文版文字直接寫在條款與隱私權頁面下半部） */}
-      <footer style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
+      <footer className="cs-home-legal" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
         <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
         <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
       </footer>
