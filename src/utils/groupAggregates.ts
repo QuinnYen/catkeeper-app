@@ -9,7 +9,7 @@ import type { Expense, Income, Settlement, Uid } from '../types/group.ts'
  * members 以交易內讀到的群組文件為準，傳入的 members 只當備援。
  */
 export const recomputeGroupAggregates = async (groupId: string, members: Uid[]) => {
-  // 這台裝置改了群組的帳目：個人帳本的群組同步時間間隔作廢，下次開記帳就同步（見 features/ledger/syncInterval.js）
+  // 這台裝置改了群組的帳目：個人帳本的群組同步時間間隔作廢，下次開記帳就同步（見 features/ledger/syncInterval.ts）
   markGroupChanged(localStorage, groupId)
   const groupRef = doc(db, 'groups', groupId)
   await runTransaction(db, async (tx) => {

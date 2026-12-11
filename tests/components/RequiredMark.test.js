@@ -12,7 +12,7 @@ function* walk(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name)
     if (statSync(p).isDirectory()) yield* walk(p)
-    else if (p.endsWith('.jsx')) yield p
+    else if (p.endsWith('.tsx')) yield p
   }
 }
 

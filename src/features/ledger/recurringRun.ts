@@ -1,4 +1,4 @@
-// 固定收支與固定轉帳：開啟帳本時補入漏掉的項目（Firestore 讀寫；計算在 recurring.js）。
+// 固定收支與固定轉帳：開啟帳本時補入漏掉的項目（Firestore 讀寫；計算在 recurring.ts）。
 // 每個區塊（最多 200 筆）在同一個交易裡：確認規則的 generatedThrough 還是計畫時的值（另一個分頁或裝置已經補過就放棄）、
 // 寫入帳目、用 increment 更新帳戶餘額、推進 generatedThrough。帳目 id 固定，且進度與餘額同一個交易，所以重複開啟或同時開兩個分頁不會重複入帳。
 import { doc, runTransaction, increment, serverTimestamp } from 'firebase/firestore'

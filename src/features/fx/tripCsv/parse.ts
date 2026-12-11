@@ -1,4 +1,4 @@
-// P28 匯入：CSV 文字 → 標準紀錄（純函式）。只接受本系統匯出的固定格式（export.js，表頭是英文欄位名，欄位順序不拘），
+// P28 匯入：CSV 文字 → 標準紀錄（純函式）。只接受本系統匯出的固定格式（export.ts，表頭是英文欄位名，欄位順序不拘），
 // 其他格式（含舊的一次性匯入格式）一律回 format 錯誤，不嘗試轉換。
 // 回傳 { hash, records, errors }；errors 的 reason 對應畫面文字（tripCsv.err.*）。
 import { parseCsv, hashText } from './csv.ts'

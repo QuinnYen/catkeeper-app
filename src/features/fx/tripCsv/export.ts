@@ -1,4 +1,4 @@
-// P28 匯出：帳目 → 固定格式 CSV（純函式）。表頭固定、不隨語言變，匯出的檔案可以原樣再匯入（見 parse.js）。
+// P28 匯出：帳目 → 固定格式 CSV（純函式）。表頭固定、不隨語言變，匯出的檔案可以原樣再匯入（見 parse.ts）。
 // 範圍：tripId 有值就只匯該旅程的帳目，沒有就是整個帳本。只匯支出與收入（轉帳與尚未匯入的群組快照不匯出）。
 // 每一列都帶旅程、帳戶、金額的完整資訊（雙幣別：實際金額與幣別、統計幣別金額、帳戶扣款金額），這樣在空帳號也能重建。
 import { escapeCell } from '../../../utils/csvExport.ts'
@@ -53,7 +53,7 @@ export const buildTripCsv = ({ ledger, accounts, transactions, categories, trips
   return { csv: BOM + [EXPORT_HEADERS, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n'), count: list.length }
 }
 
-// 檔名：帳本（或旅程）名稱＋日期範圍（YYYYMMDD-YYYYMMDD，見 exportRange.js 的 rangeLabel），全部則是匯出日期（YYYYMMDD）
+// 檔名：帳本（或旅程）名稱＋日期範圍（YYYYMMDD-YYYYMMDD，見 exportRange.ts 的 rangeLabel），全部則是匯出日期（YYYYMMDD）
 export const tripCsvFileName = (name: string, now = new Date(), range = '') => {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${name}_${range || `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`}.csv`

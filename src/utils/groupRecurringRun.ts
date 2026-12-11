@@ -1,4 +1,4 @@
-// 群組固定項目：開啟群組時補入漏掉的帳目（Firestore 讀寫；計畫與欄位組裝在 groupRecurring.js）。
+// 群組固定項目：開啟群組時補入漏掉的帳目（Firestore 讀寫；計畫與欄位組裝在 groupRecurring.ts）。
 // 每個區塊（最多 200 筆）在同一個交易裡：確認規則的 generatedThrough 還是計畫時的值（別人已補過就放棄）、
 // 寫入帳目（id 固定）、用 increment 更新群組彙總、推進 generatedThrough。兩人同時開啟、重複開啟都不會重複入帳。
 import { collection, doc, getDocs, runTransaction, increment, serverTimestamp, Timestamp } from 'firebase/firestore'

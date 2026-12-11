@@ -1,5 +1,5 @@
 // 記帳面板（spec 3.1）：從底部彈出；日期整行、類別與帳戶並排、備註占滿中間、金額列、常駐數字鍵盤。
-// 面板只收集輸入並顯示換算；驗證與換算在 entryDraft.js，寫入在 data.js。
+// 面板只收集輸入並顯示換算；驗證與換算在 entryDraft.ts，寫入在 data.ts。
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Trash2, ChevronDown } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'

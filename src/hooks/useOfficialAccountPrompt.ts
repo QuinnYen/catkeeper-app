@@ -4,7 +4,7 @@ import { auth, db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 
 // 在 LINE 內建瀏覽器進 App 時（不論從哪個頁面進來），對還不是官方帳號好友的使用者跳加好友提示，每 30 天最多一次。
-// 在 App.jsx 的 ProtectedRoutes 掛載一次；「不是好友」也包含封鎖或刪除過官方帳號的人（LINE 會改問解除封鎖）。
+// 在 App.tsx 的 ProtectedRoutes 掛載一次；「不是好友」也包含封鎖或刪除過官方帳號的人（LINE 會改問解除封鎖）。
 // 上次檢查時間存在 Firestore（users/{uid}/settings/oaPrompt），清掉瀏覽器資料或換裝置也不受影響；
 // 先寫時間再檢查，所以好友與非好友都是 30 天才檢查一次，不會每次開 App 都呼叫 LIFF。
 // 授權畫面的加好友選項只在第一次授權出現，已授權的使用者靠這裡補上

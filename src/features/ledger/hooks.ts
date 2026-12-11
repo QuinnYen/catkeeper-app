@@ -106,7 +106,7 @@ export const useTrips = (uid: Uid, ledgerId: string | undefined) => {
   return state.key === key ? state.list : null
 }
 
-// 以下三個帳目 hook 供月曆與統計使用，回傳前會濾掉「不屬於個人記帳」的旅程帳目（summary.js 的 isPersonalTx）。
+// 以下三個帳目 hook 供月曆與統計使用，回傳前會濾掉「不屬於個人記帳」的旅程帳目（summary.ts 的 isPersonalTx）。
 // hiddenTrips 是 hiddenTripIds(trips) 的 Set；旅程還沒載入（null）時回傳 null（載入中），避免旅程帳目閃現。
 // 過濾在回傳時做，不寫進訂閱結果或快取，旅程的開關一變立即生效。
 
@@ -160,7 +160,7 @@ export const useMonthsOnce = (uid: Uid, ledgerId: string, monthKeys: string[], s
     for (const key of wanted ? wanted.split(',') : []) {
       if (requested.current.keys.has(key)) continue
       requested.current.keys.add(key)
-      // 先看快取（離開統計頁再回來、或換月份回到讀過的月份）；快取在 monthCache.js，帳目有寫入就會失效
+      // 先看快取（離開統計頁再回來、或換月份回到讀過的月份）；快取在 monthCache.ts，帳目有寫入就會失效
       const cacheKey = monthCacheKey(uid, ledgerId, startDay, key)
       const cached = getCachedMonth(cacheKey)
       if (cached) {

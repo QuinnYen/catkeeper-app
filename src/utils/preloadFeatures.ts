@@ -1,5 +1,5 @@
 // 首頁閒置時先把各功能頁的程式碼下載好（lazy chunk），點票券時不用再等下載。
-// import() 同一個模組只會下載一次，和 App.jsx 的 lazy() 共用同一份。節省流量模式不預載。
+// import() 同一個模組只會下載一次，和 App.tsx 的 lazy() 共用同一份。節省流量模式不預載。
 const loaders = [
   () => import('../features/ledger/PersonalArea'), // 記帳、匯率
   () => import('../pages/SavingsListPage'), // 目標

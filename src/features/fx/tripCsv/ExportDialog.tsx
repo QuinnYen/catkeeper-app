@@ -1,4 +1,4 @@
-// 匯出 CSV 的選項彈窗：日期範圍（全部、本月、上個月、今年、過去 30 天、自訂起訖）、旅程篩選，再按「匯出」。範圍的計算見 exportRange.js。
+// 匯出 CSV 的選項彈窗：日期範圍（全部、本月、上個月、今年、過去 30 天、自訂起訖）、旅程篩選，再按「匯出」。範圍的計算見 exportRange.ts。
 import { useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../../components/BackClose'

@@ -1,7 +1,7 @@
 // 帳本的類別（每個帳本各一份）。純函式：預設清單、整理成顯示用清單、名稱顯示、增刪改與排序的寫入計畫。
 // 存成 ledgers/{id}/categories/{文件id} 的子集合（rules 無法逐項驗證陣列，所以一個類別一份文件）：
 //   kind 'expense' | 'income'、key（帳目 category 欄位存的值）、name（選填，標準類別沒有名稱就用翻譯）、order（整數）、
-//   budget（選填，只有支出類別，每個月預算，統計幣別）、icon（選填，精選圖示的 key，見 iconKeys.js；沒有就用預設圖示）
+//   budget（選填，只有支出類別，每個月預算，統計幣別）、icon（選填，精選圖示的 key，見 iconKeys.ts；沒有就用預設圖示）
 // 文件 id = 'e_' 或 'i_' 加 key（支出與收入都有 'other'，id 不能撞）。自訂類別的 key 是 'c_' 加亂數。
 // 沒有任何類別文件的帳本直接用預設清單；第一次編輯時才把預設清單一次寫成文件。
 import { DEFAULT_CATEGORIES } from '../../config/expenseForm.ts'

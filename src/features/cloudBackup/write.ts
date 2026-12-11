@@ -1,4 +1,4 @@
-// 雲端備份設定檔還原的 Firestore 讀寫：補進「現有帳本」，只新增、不覆蓋（設計見 settingsBackup.js）。
+// 雲端備份設定檔還原的 Firestore 讀寫：補進「現有帳本」，只新增、不覆蓋（設計見 settingsBackup.ts）。
 import { getDocs, collection, doc, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { accountsPath, categoriesPath, tripsPath, recurringPath } from '../ledger/paths.ts'

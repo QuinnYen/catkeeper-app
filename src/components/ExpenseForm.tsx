@@ -25,7 +25,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORI
 
 const CUSTOM_OPTION = '__custom'
 
-// 與 kind 有關的字串 key（用 t(L.xxx) 取字）；付款人與分帳卡片的字串在 PayerSplitFields.jsx
+// 與 kind 有關的字串 key（用 t(L.xxx) 取字）；付款人與分帳卡片的字串在 PayerSplitFields.tsx
 const LABELS: Record<'expense' | 'income' | 'sponsorship', { titlePlaceholder: string }> = {
   expense: { titlePlaceholder: 'form.expense.titlePlaceholder' },
   income: { titlePlaceholder: 'form.income.titlePlaceholder' },

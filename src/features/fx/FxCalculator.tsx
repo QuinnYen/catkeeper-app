@@ -61,7 +61,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
   const [expr, setExpr] = useState(defaultExpr)
   // 算式還是帶入的值（預設金額或切換列帶入的換算值）：第一個按的數字鍵是取代它，不是接在後面
   const [fresh, setFresh] = useState(defaultExpr !== '')
-  const [on, setOn] = useState(() => new Set<string>()) // 開啟的捷徑 id（見 shortcuts.js）
+  const [on, setOn] = useState(() => new Set<string>()) // 開啟的捷徑 id（見 shortcuts.ts）
   const [hint, setHint] = useState('')
   const hintTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(hintTimer.current), [])
@@ -120,7 +120,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
     setFresh(next !== '')
   }
 
-  // 實體鍵盤：規則在 components/calculator/useCalcKeyboard.js（焦點在輸入框，或有面板、選單開著時不攔截）
+  // 實體鍵盤：規則在 components/calculator/useCalcKeyboard.ts（焦點在輸入框，或有面板、選單開著時不攔截）
   useCalcKeyboard(onKey)
 
   // 改某一列的幣別；選到別列已有的幣別就和那一列對調（不重複）

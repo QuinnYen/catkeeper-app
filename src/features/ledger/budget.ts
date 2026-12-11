@@ -1,4 +1,4 @@
-// 個人帳本的預算（統計幣別）：只算支出，收入不扣。門檻與群組預算一致（src/utils/budget.js）。
+// 個人帳本的預算（統計幣別）：只算支出，收入不扣。門檻與群組預算一致（src/utils/budget.ts）。
 import { WARN_RATIO, OVER_RATIO, type BudgetLevel } from '../../utils/budget.ts'
 
 const round2 = (n: number) => Math.round(n * 100) / 100

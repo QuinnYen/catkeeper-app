@@ -2,7 +2,7 @@
 // 只是「預選」：新使用者建立第一個帳本前會讓他確認（DefaultLedgerDialog），訪客直接用推測值當匯率頁的基準幣。
 import { validCode } from '../fx/fxMath.ts'
 
-// 地區 → 幣別（只收 config/currencies.js 有的幣別）；歐元區國家都對 EUR
+// 地區 → 幣別（只收 config/currencies.ts 有的幣別）；歐元區國家都對 EUR
 const EURO = ['DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'AT', 'PT', 'IE', 'FI', 'GR', 'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'MT', 'CY', 'HR']
 const REGION_CURRENCY: Record<string, string> = {
   TW: 'TWD', JP: 'JPY', US: 'USD', CN: 'CNY', HK: 'HKD', MO: 'MOP', KR: 'KRW', GB: 'GBP', AU: 'AUD', CA: 'CAD', SG: 'SGD', TH: 'THB',
@@ -31,7 +31,7 @@ export const regionOf = (tag: unknown) => {
 
 /**
  * @param {{ languages?: string[], timeZone?: string }} env  languages 依優先順序（navigator.languages），timeZone 是 IANA 時區
- * @returns {string} 一定是 config/currencies.js 有的幣別代碼
+ * @returns {string} 一定是 config/currencies.ts 有的幣別代碼
  */
 export const detectCurrency = ({ languages = [], timeZone = '' }: { languages?: string[]; timeZone?: string } = {}) => {
   for (const tag of languages) {

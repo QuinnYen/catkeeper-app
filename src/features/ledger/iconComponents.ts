@@ -1,4 +1,4 @@
-// 圖示 key → lucide 元件。只靜態 import 精選的那幾個（不要整包 lucide，會讓 bundle 變大）；key 清單在 iconKeys.js。
+// 圖示 key → lucide 元件。只靜態 import 精選的那幾個（不要整包 lucide，會讓 bundle 變大）；key 清單在 iconKeys.ts。
 import {
   Utensils, Coffee, Bus, Car, Bed, House, ShoppingBag, ShoppingBasket, Gamepad2, Ticket,
   HeartPulse, PawPrint, Wallet, Gift, TrendingUp, Banknote, Landmark, CreditCard, Smartphone, Tag,

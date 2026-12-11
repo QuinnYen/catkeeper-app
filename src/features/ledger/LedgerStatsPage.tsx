@@ -1,6 +1,6 @@
 // /ledger/stats — 圖表，可切換「月」與「年」。只加總 baseAmount（帳本統計幣別）。
-// 月：選定期間的分類占比與近 6 個月趨勢；選定期間沿用即時訂閱，前 5 個月各讀一次（hooks.js 的 useMonthsOnce）。
-// 年：整個年期間的帳目一次性讀取（useYearTransactions），畫 12 個月趨勢與整年分類占比。有預算時顯示進度（budget.js）。
+// 月：選定期間的分類占比與近 6 個月趨勢；選定期間沿用即時訂閱，前 5 個月各讀一次（hooks.ts 的 useMonthsOnce）。
+// 年：整個年期間的帳目一次性讀取（useYearTransactions），畫 12 個月趨勢與整年分類占比。有預算時顯示進度（budget.ts）。
 // 不另外建彙總資料。
 import { useState, type CSSProperties } from 'react'
 import { BarChart3 } from 'lucide-react'

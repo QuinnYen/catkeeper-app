@@ -2,7 +2,7 @@ import type { Uid } from '../../types/group.ts'
 import type { Transaction } from '../../types/ledger.ts'
 // 統計頁趨勢圖用的「過去月份帳目」快取：同一次使用（頁面不重新整理）內，離開統計頁再回來不用重讀前幾個月。
 // 帳目有任何寫入就要失效（saveTransaction、群組同步、固定收支、永久刪除旅程…都會呼叫 invalidateMonthCache），
-// 另外有存活時間當保險（別的裝置、雲端函式的寫入看不到）。key 的格式見 hooks.js 的 useMonthsOnce。
+// 另外有存活時間當保險（別的裝置、雲端函式的寫入看不到）。key 的格式見 hooks.ts 的 useMonthsOnce。
 export const MONTH_CACHE_MS = 5 * 60 * 1000
 
 const store = new Map<string, { at: number; docs: Transaction[] }>() // key -> { at, docs }

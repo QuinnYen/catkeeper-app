@@ -1,4 +1,4 @@
-// firebase.json 的快取標頭：每個會回傳 index.html 的網址（App.jsx 的路由）都必須有「no-cache」規則，
+// firebase.json 的快取標頭：每個會回傳 index.html 的網址（App.tsx 的路由）都必須有「no-cache」規則，
 // 且不能和 /assets/**（長期快取）重疊。漏掉的話，部署後瀏覽器最多一小時內還會拿到舊的 HTML 和舊的 JS。
 // 新增路由時，記得把網址加進 firebase.json 的 hosting.headers。
 import { test } from 'node:test'
@@ -17,8 +17,8 @@ const globToRegExp = (glob) =>
 // 快取規則（有 Cache-Control 的）；全站的安全標頭規則（source: '**'）另外測
 const rulesFor = (path) => headers.filter((h) => cacheValue(h) !== undefined && globToRegExp(h.source).test(path))
 
-test('每個路由（routes.js 的 ROUTE_PATTERNS）都有 no-cache 規則（不會被快取成舊的 index.html）', () => {
-  // 路由表在 routes.js 的 ROUTE_PATTERNS（App.jsx 只引用）
+test('每個路由（routes.ts 的 ROUTE_PATTERNS）都有 no-cache 規則（不會被快取成舊的 index.html）', () => {
+  // 路由表在 routes.ts 的 ROUTE_PATTERNS（App.tsx 只引用）
   const routes = Object.values(ROUTE_PATTERNS)
   assert.ok(routes.length > 15, '應該讀到所有路由')
   for (const route of routes) {

@@ -76,7 +76,7 @@ export const formatRate = (rate: unknown) => parseFloat(Number(rate).toPrecision
 // open.er-api.com: 免費、無需 key，一天更新一次
 // 回傳 1 from = X to
 // 同一種來源幣別的整份匯率表有兩層快取：記憶體 1 小時（同一頁面內換列、換幣別不重抓），
-// 加 localStorage 落地（rateStore.js：冷啟動、離線時用上次的表）。失敗不留在記憶體快取，下次會重試
+// 加 localStorage 落地（rateStore.ts：冷啟動、離線時用上次的表）。失敗不留在記憶體快取，下次會重試
 const RATE_CACHE_MS = 60 * 60 * 1000
 const rateCache = new Map<string, { at: number; promise: Promise<LoadedRates> }>() // from -> { at, promise }
 const rateStorage = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }

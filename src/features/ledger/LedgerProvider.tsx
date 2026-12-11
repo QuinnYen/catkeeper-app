@@ -1,5 +1,5 @@
 // 個人帳本的資料提供者：載入帳本與帳戶，提供 LedgerContext，並放記帳面板與提示。
-// /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份（PersonalArea.jsx 的 PersonalLayout 放一個實例，切換時不卸載），沒有任何帳本時先問統計幣別再建立預設帳本（DefaultLedgerDialog）。
+// /ledger/*（LedgerShell）與 /fx/*（匯率頁，旅程記帳）共用同一份（PersonalArea.tsx 的 PersonalLayout 放一個實例，切換時不卸載），沒有任何帳本時先問統計幣別再建立預設帳本（DefaultLedgerDialog）。
 // embedded：嵌在別的頁面裡（設定 → 帳號的 CSV 區塊）：載入中只顯示一行字、沒有帳本時只提示（不彈出建立帳本的對話框、不佔滿整頁）。
 // lite：匯率頁用，不訂閱群組連結與固定收支，也不跑群組同步與固定收支補入（那是個人記帳的事，在 /ledger 開啟時才做）。
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
@@ -30,7 +30,7 @@ const LedgerProvider = ({ lite = false, embedded = false, fallback = null, child
   const uid = user!.uid
   const ledgers = useLedgers(uid)
   const [ledger, setActiveLedger, savedLedgerId] = useActiveLedger(uid, ledgers)
-  // 子集合不等帳本清單：清單還沒回來就先用本機記的上次帳本 id 訂閱，兩段等待變一段（見 prefs.js 的 subscribeLedgerId）
+  // 子集合不等帳本清單：清單還沒回來就先用本機記的上次帳本 id 訂閱，兩段等待變一段（見 prefs.ts 的 subscribeLedgerId）
   const ledgerId = subscribeLedgerId(ledger, savedLedgerId)
   const accounts = useAccounts(uid, ledgerId)
   // lite 不給帳本 id：hook 不訂閱，回傳 null；下面的同步與固定收支補入看到 null 就不動作

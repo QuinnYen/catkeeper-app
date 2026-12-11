@@ -14,7 +14,7 @@ test('entryScriptOf：從 HTML 找入口 JS；找不到回 null', () => {
 
 test('currentEntryScript：讀目前載入的入口 JS；開發模式（沒有雜湊檔名）回 null', () => {
   assert.equal(currentEntryScript({ scripts: [{ src: 'https://x.web.app/assets/react-1.js' }, { src: 'https://x.web.app/assets/index-AbC_1-2.js' }] }), '/assets/index-AbC_1-2.js')
-  assert.equal(currentEntryScript({ scripts: [{ src: 'http://127.0.0.1:5173/src/main.jsx' }] }), null)
+  assert.equal(currentEntryScript({ scripts: [{ src: 'http://127.0.0.1:5173/src/main.tsx' }] }), null)
   assert.equal(currentEntryScript({ scripts: [] }), null)
   assert.equal(currentEntryScript(undefined), null)
 })

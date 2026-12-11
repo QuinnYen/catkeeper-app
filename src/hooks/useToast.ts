@@ -1,5 +1,5 @@
 // 短暫提示（toast）的狀態：showToast(訊息) 後顯示 2.2 秒自動消失，連續呼叫會換成新訊息並重新計時。
-// 搭配 components/Toast.jsx 顯示：const { toast, showToast } = useToast() → <Toast message={toast} />
+// 搭配 components/Toast.tsx 顯示：const { toast, showToast } = useToast() → <Toast message={toast} />
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const TOAST_MS = 2200

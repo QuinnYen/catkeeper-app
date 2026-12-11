@@ -59,7 +59,7 @@ const TripListPage = () => {
   const pickSort = (v: string) => { setSort(v); setPage(0); writeTripSort(localStorage, uid, v) }
   const detail = (id: string) => navigate(ROUTES.fxTrip(id))
   // 設成目前旅程（null＝不選旅程，只換算）後回計算機
-  // replace：從新增旅程面板來的時候，用「取代」換頁，蓋掉面板為了手機返回鍵多推的那一筆記錄（見 hooks/useBackClose.js）
+  // replace：從新增旅程面板來的時候，用「取代」換頁，蓋掉面板為了手機返回鍵多推的那一筆記錄（見 hooks/useBackClose.ts）
   const pick = (id: string | null, replace = false) => {
     writeCurrentTripId(localStorage, uid, ledger.id, id)
     navigate(ROUTES.fx, { replace })

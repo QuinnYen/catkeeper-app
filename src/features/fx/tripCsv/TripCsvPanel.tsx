@@ -1,5 +1,5 @@
 // 「匯入/匯出 CSV」區塊的內容（外框與說明在 AccountCsvSection，固定不隨帳本載入重畫）：放在「設定 → 帳號」，範圍是目前帳本（匯出可再用旅程與日期篩選；匯入可選「全部歸入某旅程」）。
-// 匯出：固定格式 CSV（export.js）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.js）。
+// 匯出：固定格式 CSV（export.ts）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.ts）。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type ChangeEvent } from 'react'
 import { X } from 'lucide-react'
 import BackClose from '../../../components/BackClose'

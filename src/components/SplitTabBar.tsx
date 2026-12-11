@@ -1,4 +1,4 @@
-// 分帳區的底部導覽列：分帳（根頁 /split）／收款／建立（中間凸起）／付款／匯率。首頁不在這裡，在各頁右上角（components/HomeButton.jsx）。
+// 分帳區的底部導覽列：分帳（根頁 /split）／收款／建立（中間凸起）／付款／匯率。首頁不在這裡，在各頁右上角（components/HomeButton.tsx）。
 // active：目前頁對應的格子（'split' | 'receive' | 'pay'）。中間的凸起鈕預設是「建立群組」（去 /create）；
 // 收款、付款頁傳 createLabel 與 onCreate，改成「建立收款」「建立付款」並直接開新增表單。
 // 建立群組頁傳 createAction：中間改成綠色勾勾的「建立」，{ onClick, disabled }，不能送出時變灰。

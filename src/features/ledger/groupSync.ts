@@ -1,5 +1,5 @@
 // 個人帳本 ⇄ 分帳群組：連結、同步、取消連結、匯入到帳戶的 Firestore 讀寫。
-// 計算都在純函式（syncPlan.js、importPlan.js），這裡只負責讀資料、分批寫入與更新快照帳戶的筆數與淨額。
+// 計算都在純函式（syncPlan.ts、importPlan.ts），這裡只負責讀資料、分批寫入與更新快照帳戶的筆數與淨額。
 import { collection, doc, getDoc, getDocs, query, where, writeBatch, increment, serverTimestamp, Timestamp, type QueryDocumentSnapshot, type DocumentReference } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { fetchExchangeRate } from '../../config/currencies'

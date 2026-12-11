@@ -35,7 +35,7 @@ export const setTripMode = (uid: Uid, ledgerId: string, tripId: string, mode: Tr
 
 // ---------- 計算機設定（users/{uid}/settings/fx）----------
 
-// 只寫有改的欄位（merge）；patch 的欄位與驗證見 fxSettings.js 的 parseSetting
+// 只寫有改的欄位（merge）；patch 的欄位與驗證見 fxSettings.ts 的 parseSetting
 export const saveFxSettings = (uid: Uid, patch: Partial<Pick<FxSettings, 'decimals' | 'defaultAmount' | 'showSymbol' | 'showCurrencyName' | 'keepAmountOnSwitch' | 'taxFreePercent' | 'cardFeePercent' | 'serviceFeePercent' | 'addTaxPercent' | 'tipPercent' | 'showShortcuts' | 'rows'>> & { rowsByBase?: Record<string, string[]> }) => setDoc(doc(db, ...fxSettingsPath(uid)), patch, { merge: true })
 
 // 自訂匯率：整個 customRates 欄位一起寫（mergeFields 會取代整個欄位，單純 merge 會留下已刪除的鍵）
@@ -47,7 +47,7 @@ export const saveCustomShortcuts = (uid: Uid, customShortcuts: CustomShortcut[])
 // 還原預設值：刪掉整份設定文件
 export const resetFxSettings = (uid: Uid) => deleteDoc(doc(db, ...fxSettingsPath(uid)))
 
-// ---------- 旅程垃圾桶（見 trash.js、trashPurge.js）----------
+// ---------- 旅程垃圾桶（見 trash.ts、trashPurge.ts）----------
 
 // 移到垃圾桶：只寫 deletedAt，帳目不動。用客戶端時間（不是 serverTimestamp），寫入當下就有值，旅程不會在列表上閃一下又消失
 export const trashTrip = (uid: Uid, ledgerId: string, tripId: string) =>
@@ -60,6 +60,6 @@ export const restoreTrip = (uid: Uid, ledgerId: string, tripId: string) =>
 export const loadTripTxs = async (uid: Uid, ledgerId: string, tripId: string) =>
   (await getDocs(query(collection(db, ...transactionsPath(uid, ledgerId)), where('tripId', '==', tripId)))).docs.map((d) => ({ id: d.id, ...d.data() }) as Transaction)
 
-// 永久刪除：連同帳目刪除並退回餘額，見 trashPurge.js；opts.maxTxs 限制這次最多刪幾筆
+// 永久刪除：連同帳目刪除並退回餘額，見 trashPurge.ts；opts.maxTxs 限制這次最多刪幾筆
 // 永久刪除會刪帳目：統計頁的過去月份快取要清掉（中途失敗也可能已刪了一部分，所以不論成敗都清）
 export const purgeTrip = (uid: Uid, ledgerId: string, tripId: string, opts?: { maxTxs?: number }) => purgeTripCore(db, uid, ledgerId, tripId, opts).finally(() => invalidateMonthCache(uid, ledgerId))

@@ -1,4 +1,4 @@
-// 預算進度列：名稱、已用／預算、進度條（依等級變色）、剩餘或超支金額。status 是 budget.js 的 budgetStatus 結果
+// 預算進度列：名稱、已用／預算、進度條（依等級變色）、剩餘或超支金額。status 是 budget.ts 的 budgetStatus 結果
 import { useI18n } from '../../i18n/I18nProvider'
 import LedgerIcon from './LedgerIcon'
 import type { budgetStatus } from './budget'

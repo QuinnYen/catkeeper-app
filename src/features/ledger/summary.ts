@@ -41,7 +41,7 @@ export const excludedTripIds = (trips: TripLike[]) => listed(trips, (m) => m !==
 // 找不到旅程的 tripId（旅程文件不存在）視為一般帳目，不讓帳目憑空消失
 export const isPersonalTx = (tx: Pick<Transaction, 'tripId' | 'source'>, hiddenTrips: Set<string>) => (!tx.tripId || !hiddenTrips.has(tx.tripId)) && !(tx.source?.groupId && hiddenTrips.has(groupKey(tx.source.groupId)))
 
-// 某期間（'YYYY-MM'，見 dates.js）的查詢範圍：date >= start 且 date < end（字串比較即可，不需要複合索引）
+// 某期間（'YYYY-MM'，見 dates.ts）的查詢範圍：date >= start 且 date < end（字串比較即可，不需要複合索引）
 export const monthDateBounds = (monthKey: string, startDay = 1) => periodBounds(monthKey, startDay)
 
 // 支出、收入、結餘（收入 − 支出）；統計幣別，轉帳不計

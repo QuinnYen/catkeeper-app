@@ -1,5 +1,5 @@
 // 短暫提示（toast）的外觀：固定在畫面底部、底部導覽列上方（位置同 UpdateBanner、BackGuard 的提示），不擋操作。訊息為空時不顯示。
-// 狀態與計時見 hooks/useToast.js。
+// 狀態與計時見 hooks/useToast.ts。
 const Toast = ({ message }: { message: string }) => {
   if (!message) return null
   return (

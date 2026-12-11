@@ -1,4 +1,4 @@
-// 開啟帳本時同步連結的群組：每個群組同一次使用只自動同步一次，而且距離這台裝置上次成功同步不到 10 分鐘就跳過（見 syncInterval.js，省讀取）；
+// 開啟帳本時同步連結的群組：每個群組同一次使用只自動同步一次，而且距離這台裝置上次成功同步不到 10 分鐘就跳過（見 syncInterval.ts，省讀取）；
 // refresh() 手動重新整理一律同步。
 // 無法讀取的群組（已退出或已刪除）不動現有快照帳目，只回報給畫面提示。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'

@@ -1,4 +1,4 @@
-// 匯率頁（旅程）的即時訂閱。旅程列表本身用 ledger/hooks.js 的 useTrips（LedgerProvider 已訂閱，放在 Context）。
+// 匯率頁（旅程）的即時訂閱。旅程列表本身用 ledger/hooks.ts 的 useTrips（LedgerProvider 已訂閱，放在 Context）。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { collection, doc, getCountFromServer, onSnapshot, query, where } from 'firebase/firestore'
@@ -30,7 +30,7 @@ export const useFxMemberNav = () => {
 
 // 某趟旅程的全部帳目：tripId 相同的，加上旅程綁定的分帳群組（groupId，選填）同步來的帳目（source.groupId 相同，
 // 含還沒匯入的快照與已匯入的），以帳目 id 去重，同一筆只算一次。兩個都是單一欄位等值查詢，不需要複合索引。
-// 載入前（兩邊都要讀到）是 null。排序與分組在 tripSummary.js
+// 載入前（兩邊都要讀到）是 null。排序與分組在 tripSummary.ts
 export const useTripTransactions = (uid: Uid, ledgerId: string, tripId: string | null | undefined, groupId: string | null | undefined = null) => {
   const key = `${uid}/${ledgerId}/${tripId}`
   const gKey = `${key}/${groupId}`
@@ -67,8 +67,8 @@ export const useTripTransactions = (uid: Uid, ledgerId: string, tripId: string |
 }
 
 /**
- * 計算機用的匯率表：以 USD 為 1 的 { USD: 1, JPY: 156.2, ... }，只含 codes 裡的幣別（見 fxMath.js 的 pairRate）。
- * 整份 USD 表只抓一次（config/currencies.js：記憶體 1 小時，再加 localStorage 落地），所以換列、換幣別不會重抓。
+ * 計算機用的匯率表：以 USD 為 1 的 { USD: 1, JPY: 156.2, ... }，只含 codes 裡的幣別（見 fxMath.ts 的 pairRate）。
+ * 整份 USD 表只抓一次（config/currencies.ts：記憶體 1 小時，再加 localStorage 落地），所以換列、換幣別不會重抓。
  * 第一幀就用本機上次存的表（沒有才是 { USD: 1 }），網路的結果回來再換，不閃「…」；
  * 抓不到時沿用舊表，stale 為 true、fetchedAt 是舊表的時間（畫面標示「離線」）；連舊表都沒有或有幣別不在表裡 error 為 true，retry() 重抓。
  * 換了幣別清單時沿用舊表直到新表回來（不閃爍）。

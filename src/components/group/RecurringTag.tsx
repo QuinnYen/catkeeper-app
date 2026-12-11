@@ -1,4 +1,4 @@
-// 固定項目產生的帳目在明細列、詳情與編輯頁的小標籤（判斷見 utils/groupRecurring.js 的 isRecurringEntry）。
+// 固定項目產生的帳目在明細列、詳情與編輯頁的小標籤（判斷見 utils/groupRecurring.ts 的 isRecurringEntry）。
 import { Repeat } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 

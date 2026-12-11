@@ -1,5 +1,5 @@
 // 固定收支與固定轉帳：由規則算出該產生哪些帳目（純函式，不碰 Firestore）。
-// 沒有後端排程：開啟帳本時，把規則「已產生到」之後、到今天為止漏掉的項目補上（見 groupSync 之外的 recurringRun.js）。
+// 沒有後端排程：開啟帳本時，把規則「已產生到」之後、到今天為止漏掉的項目補上（見 groupSync 之外的 recurringRun.ts）。
 // 規則的原定日期（scheduled）決定帳目 id（r_{規則id}_{原定日期}），假日調整只改帳目的 date，所以假日資料變動不會讓 id 漂移。
 // 幣別一律是帳戶幣別；帳戶幣別與統計幣別不同時，統計匯率用規則上固定的 rate。
 import { roundToCurrency } from '../../config/currencies.ts'
@@ -9,7 +9,7 @@ import type { Account, LedgerRecurringRule, TxData } from '../../types/ledger.ts
 
 type AccountInfo = Pick<Account, 'currency' | 'kind'>
 
-// 日期計算搬到 utils/recurrenceDates.js（群組的重複支出共用），這裡重新匯出，原本的匯入不用改
+// 日期計算搬到 utils/recurrenceDates.ts（群組的重複支出共用），這裡重新匯出，原本的匯入不用改
 export { addDays, scheduledDates }
 
 export const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly']

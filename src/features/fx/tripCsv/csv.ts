@@ -1,4 +1,4 @@
-// CSV 文字的底層工具（純函式）：解析與檔案雜湊。匯出的儲存格跳脫沿用 utils/csvExport.js 的 escapeCell。
+// CSV 文字的底層工具（純函式）：解析與檔案雜湊。匯出的儲存格跳脫沿用 utils/csvExport.ts 的 escapeCell。
 
 // 簡單 CSV 解析：支援 BOM、雙引號、引號內的逗號與換行、CRLF
 export const parseCsv = (text: string) => {

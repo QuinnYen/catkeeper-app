@@ -150,7 +150,7 @@ const generateState = () => {
 
 const isInLineApp = () => isLineUserAgent(navigator.userAgent)
 
-// 邀請連結（群組首頁）；liff.state 已在 main.jsx 換成真正的路徑
+// 邀請連結（群組首頁）；liff.state 已在 main.tsx 換成真正的路徑
 const isInvitePath = () => /^\/group\/[^/]+(?:\/add)?\/?$/.test(window.location.pathname)
 
 const readCachedUser = (): SessionUser | null => {
@@ -285,7 +285,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             // 快速路徑：Firebase 已恢復同一個使用者的登入，
             // 就不用每次重跑 verifyLiffToken + signInWithCustomToken（約 1 秒以上）。
             // getDecodedIDToken 是同步的，用來確認目前 LIFF 使用者沒被換掉（比對快取記的 LINE userId）；
-            // uid 與 LINE userId 是兩回事，uid 以 Firebase 登入的為準（判斷見 utils/authSession.js）；
+            // uid 與 LINE userId 是兩回事，uid 以 Firebase 登入的為準（判斷見 utils/authSession.ts）；
             // 有待認領的訪客名字時要走完整流程（認領在登入時進行）
             const cached = readCachedUser()
             await auth.authStateReady()

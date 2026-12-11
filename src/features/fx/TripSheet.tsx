@@ -1,6 +1,6 @@
 // 新增／編輯旅程的底部面板：名稱、旅行地貨幣、母國貨幣、預算（選填，母國貨幣）、記帳顯示狀態（不顯示／顯示不計入／顯示並計入）。
-// 「刪除旅程」只是移到垃圾桶（見 trash.js），30 天內可以還原。
-// 新增：按「儲存」建立。編輯：沒有儲存鈕，欄位改了就自動儲存（停止輸入 0.7 秒後寫入；驗證失敗不寫入並提示；關閉時把還沒寫的補寫；判斷在 tripAutosave.js）。
+// 「刪除旅程」只是移到垃圾桶（見 trash.ts），30 天內可以還原。
+// 新增：按「儲存」建立。編輯：沒有儲存鈕，欄位改了就自動儲存（停止輸入 0.7 秒後寫入；驗證失敗不寫入並提示；關閉時把還沒寫的補寫；判斷在 tripAutosave.ts）。
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'

@@ -1,6 +1,6 @@
 // 首頁四個入口的摘要資料（P29）。每個 hook 回傳 { status, data, retry }：
 //   status：'loading'（讀取中）｜'ready'（有資料）｜'empty'（新使用者，沒有資料）｜'locked'（訪客用不到）｜'error'（讀取失敗）
-// 都不擋入口：首頁先畫入口，摘要晚一點才出現。除了分帳（用 App.jsx 已訂閱的群組清單），其餘都是一次性讀取（getDocs），不訂閱；
+// 都不擋入口：首頁先畫入口，摘要晚一點才出現。除了分帳（用 App.tsx 已訂閱的群組清單），其餘都是一次性讀取（getDocs），不訂閱；
 // 結果（含進行中的讀取）在模組內快取 60 秒，離開首頁再回來不重讀。retry() 清掉快取重讀。
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { collection, doc, getDoc, getDocs, query, where, type QueryDocumentSnapshot } from 'firebase/firestore'
@@ -74,7 +74,7 @@ const useOnce = <T>(uid: Uid, enabled: boolean, load: () => Promise<T | null>): 
   return state.key === key ? { status: state.status, data: state.data, retry } : { status: 'loading', data: null, retry }
 }
 
-// 分帳：用 App.jsx 已訂閱的群組清單，不新增讀取
+// 分帳：用 App.tsx 已訂閱的群組清單，不新增讀取
 export const useSplitSummary = () => {
   const { user, guestNames } = useApp()
   const { groups, groupsLoaded } = useMyGroups()

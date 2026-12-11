@@ -1,4 +1,4 @@
-// 重複規則的日期計算（純函式，不碰 Firestore）：個人記帳的固定收支（features/ledger/recurring.js）與群組的重複支出共用。
+// 重複規則的日期計算（純函式，不碰 Firestore）：個人記帳的固定收支（features/ledger/recurring.ts）與群組的重複支出共用。
 // 規則欄位：frequency、startDate、endDate?（結束日，含）、endCount?（總共幾次）、dayOfMonth?（每月：1–28 或 0 月末）。
 // 日期一律是 'YYYY-MM-DD' 字串，用本機時間的日曆日計算（不涉及時區）。
 

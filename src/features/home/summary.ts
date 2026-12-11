@@ -1,5 +1,5 @@
 // 首頁四個入口的摘要計算（純函式，P29；私有文件 guides/home-and-shell.md）。
-// 資料由 useHomeSummary.js 讀取後傳進來；這裡不碰 Firestore。
+// 資料由 useHomeSummary.ts 讀取後傳進來；這裡不碰 Firestore。
 import { summarizeEntries, isPersonalTx } from '../ledger/summary.ts'
 import { getBalanceStatus } from '../../utils/balanceStatus.ts'
 import { progressRatio, progressPercent } from '../../utils/savings.ts'

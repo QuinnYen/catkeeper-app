@@ -1,5 +1,5 @@
 // Google 登入按鈕：載入 Google Identity Services，由 Google 畫出官方按鈕；使用者完成登入後以 ID token（credential）呼叫 onCredential。
-// 登入畫面在 LINE 內建瀏覽器不顯示這個按鈕（常被擋），見 App.jsx
+// 登入畫面在 LINE 內建瀏覽器不顯示這個按鈕（常被擋），見 App.tsx
 import { useEffect, useRef, useState } from 'react'
 import { GOOGLE_CLIENT_ID, GSI_SCRIPT_SRC } from '../config/google'
 import { useI18n } from '../i18n/I18nProvider'

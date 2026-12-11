@@ -1,4 +1,4 @@
-// 手機「上一頁」的去向規則（只在 LINE 內建瀏覽器生效，見 components/BackGuard.jsx）。
+// 手機「上一頁」的去向規則（只在 LINE 內建瀏覽器生效，見 components/BackGuard.tsx）。
 // 回傳 null＝沒有規則，用系統預設；{ type: 'exit' }＝這一頁是功能區的根頁，再按返回要詢問是否離開；
 // { type: 'to', path }＝返回要去的上一層。首頁（/home）只能靠首頁按鈕進入，所以任何頁面的返回都不會自動回到首頁。
 

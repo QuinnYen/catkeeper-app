@@ -47,7 +47,7 @@ test('字典：所有值都是非空字串', () => {
 const LITERAL_KEY = /\bt\(\s*['"]([\w.-]+)['"]\s*[,)]/g
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(dir, e.name)
-  return e.isDirectory() ? walk(p) : /\.jsx?$/.test(e.name) && !/\.test\.js$/.test(e.name) ? [p] : []
+  return e.isDirectory() ? walk(p) : /\.(jsx?|tsx?)$/.test(e.name) && !/\.test\.[jt]sx?$/.test(e.name) && !/\.d\.ts$/.test(e.name) ? [p] : []
 })
 
 test('字面 key：程式裡用到的 t() key 都存在於字典', () => {

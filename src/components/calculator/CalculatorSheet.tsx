@@ -1,5 +1,5 @@
 // 計算機底部彈窗（分帳記帳表單的金額欄用）：上面是算式與結果，中間是共用的 Keypad（sheet 排列），底下「確認」把結果填回金額欄。
-// 算式規則（輸入、計算、取整）全站共用 expression.js；currency 決定結果取整到幾位小數。
+// 算式規則（輸入、計算、取整）全站共用 expression.ts；currency 決定結果取整到幾位小數。
 import { useRef, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { getCurrency } from '../../config/currencies'

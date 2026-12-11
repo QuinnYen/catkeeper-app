@@ -1,5 +1,5 @@
 // 計算機與「幣別」頁共用的狀態（已登入、在 LedgerProvider 底下用）：目前旅程（存本機）、帳號層級的換算列與計算機設定。
-// 換算列存在 users/{uid}/settings/fx 的 rowsByBase：每種帳本統計幣別各一份（換旅程不會變；換到不同統計幣別的帳本時，沒存過就由統計幣別推導，見 fxSettings.js 的 resolveRows）。
+// 換算列存在 users/{uid}/settings/fx 的 rowsByBase：每種帳本統計幣別各一份（換旅程不會變；換到不同統計幣別的帳本時，沒存過就由統計幣別推導，見 fxSettings.ts 的 resolveRows）。
 // 舊版的全域 rows 當作統計幣別 TWD 那一份保留。
 import { useMemo, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'

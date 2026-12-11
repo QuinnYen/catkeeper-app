@@ -1,4 +1,4 @@
-// 有新版本時的提示：App 回到前景或每隔一段時間檢查一次（見 utils/versionCheck.js）。
+// 有新版本時的提示：App 回到前景或每隔一段時間檢查一次（見 utils/versionCheck.ts）。
 // 不自動重新載入（可能正在填資料），由使用者按「立即更新」才重新載入；「稍後」只收起這一版的提示。
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'

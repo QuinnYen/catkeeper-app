@@ -1,4 +1,4 @@
-// 目標區的底部導覽列：目標（根頁 /savings）／記帳／新增目標（中間凸起）／分帳／匯率。首頁在各頁右上角（components/HomeButton.jsx）。
+// 目標區的底部導覽列：目標（根頁 /savings）／記帳／新增目標（中間凸起）／分帳／匯率。首頁在各頁右上角（components/HomeButton.tsx）。
 // active：目前頁對應的格子（'goals'）。中間凸起鈕由呼叫端給 onCreate：列表頁是「新增目標」（開彈出視窗），目標明細頁是「新增紀錄」（createLabel 換掉文字）。
 // 其他格都是別的功能根頁，用 goRoot 換掉整個瀏覽記錄，返回鍵才不會繞回目標區。
 import { PiggyBank, BookOpen, Plus, Users, ArrowLeftRight, type LucideIcon } from 'lucide-react'

@@ -1,4 +1,4 @@
-// 月曆用的假日資料：載入這些年份（沿用 holidays.js 的快取，每年抓一次），回傳 isHoliday 與 holidayName。
+// 月曆用的假日資料：載入這些年份（沿用 holidays.ts 的快取，每年抓一次），回傳 isHoliday 與 holidayName。
 // 載入前或抓不到時，isHoliday 退回「週六日」、名稱是空字串。
 import { useEffect, useMemo, useState } from 'react'
 import { loadHolidayYears, makeIsHoliday, makeHolidayName, type HolidayYears } from './holidays'

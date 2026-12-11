@@ -21,7 +21,7 @@ export const writeCurrentTripId = (storage: StorageLike, uid: Uid, ledgerId: str
   } catch { /* 存不了就不記 */ }
 }
 
-// 管理旅程頁的排序（每個使用者一份）；值由呼叫端用 trips.js 的 normalizeTripSort 檢查
+// 管理旅程頁的排序（每個使用者一份）；值由呼叫端用 trips.ts 的 normalizeTripSort 檢查
 const sortKey = (uid: Uid) => `cs-fx-trip-sort:${uid}`
 export const readTripSort = (storage: StorageLike, uid: Uid) => {
   try {

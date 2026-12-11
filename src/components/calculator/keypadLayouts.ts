@@ -1,4 +1,4 @@
-// 計算機鍵盤的排列（Keypad.jsx 用）。每列合計 4 格；'lead' 是第一格的自訂鍵（匯率計算機放「記帳」）；
+// 計算機鍵盤的排列（Keypad.tsx 用）。每列合計 4 格；'lead' 是第一格的自訂鍵（匯率計算機放「記帳」）；
 // 'C+' 是跨 2 格的清除鍵（按下時一樣交給 onKey('C')）。右邊一欄 ÷ × − + 在 calc 與 sheet 相同，手感一致。
 export const keyWidth = (k: string) => (k === 'C+' ? 2 : 1)
 export type KeypadLayout = 'calc' | 'sheet' | 'entry'

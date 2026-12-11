@@ -1,5 +1,5 @@
 // 帳本專用底部導覽列：帳本（根頁）／統計／記帳（中間凸起，開啟記帳面板）／帳戶／設定（帳本設定）。
-// 首頁不放在這裡，在各頁右上角（components/HomeButton.jsx）。
+// 首頁不放在這裡，在各頁右上角（components/HomeButton.tsx）。
 // 切換規則：回「帳本」用 goRoot（記錄只剩一筆）；從帳本進其他分頁是一般跳頁，分頁之間互換用 replace，返回鍵才會回到帳本。
 import type { CSSProperties } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'

@@ -1,5 +1,5 @@
 // 匯率表的本機落地快取（localStorage）：離線或 API 失敗時還有上次的表可用，冷啟動也能第一幀就有數字。
-// 純函式，storage 與 fetch 由呼叫端傳入（currencies.js 傳 localStorage 與 fetch），方便測試。
+// 純函式，storage 與 fetch 由呼叫端傳入（currencies.ts 傳 localStorage 與 fetch），方便測試。
 // 每份表是「1 from = X 各幣別」，存 { at: 抓到的時間（毫秒）, rates }；open.er-api.com 一天才更新一次，所以舊表最多差一天左右
 // 匯率表：{ 幣別代碼: 匯率 }
 export type RateTable = Record<string, number>

@@ -1,4 +1,4 @@
-// /split — 分帳根頁（群組列表）：使用者資訊與我的群組列表，頂部是使用者列（頭像點開帳號選單）；右上角是首頁圓鈕；底部是 SplitTabBar（分帳／收款／建立群組／付款／匯率）。未登入由 App.jsx 的 LoginScreen 處理。
+// /split — 分帳根頁（群組列表）：使用者資訊與我的群組列表，頂部是使用者列（頭像點開帳號選單）；右上角是首頁圓鈕；底部是 SplitTabBar（分帳／收款／建立群組／付款／匯率）。未登入由 App.tsx 的 LoginScreen 處理。
 import { Fragment, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'

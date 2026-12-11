@@ -1,4 +1,4 @@
-// 群組固定項目（P9）的補入計畫與帳目欄位組裝（純函式，不碰 Firestore，也不抓匯率；寫入見 groupRecurringRun.js）。
+// 群組固定項目（P9）的補入計畫與帳目欄位組裝（純函式，不碰 Firestore，也不抓匯率；寫入見 groupRecurringRun.ts）。
 // 規則存在 groups/{id}/recurring/{ruleId}，欄位見 私有文件（project-notes） 的 2.5.1。
 import { scheduledDates } from './recurrenceDates.ts'
 import { computeSplits, applyExchangeRate } from './expenseHelpers.ts'
@@ -79,7 +79,7 @@ const resolvePayments = (rule: GroupRecurringRule, members: Uid[]) => {
 /**
  * 一筆原定日期的帳目。回傳 { id, kind, data, createdAtDate, deltas, degraded }：
  * data 是帳目欄位（不含 createdAt、addedAt，由寫入端補 Timestamp 與 serverTimestamp）；
- * deltas 是群組彙總欄位的增量（groupWrites.js），與手動新增同一份算法。
+ * deltas 是群組彙總欄位的增量（groupWrites.ts），與手動新增同一份算法。
  * rate 是規則幣別換成基準幣的匯率（同幣別給 1），homeRef 是 buildHomeRef 的結果（可為 {}）。
  */
 export const buildRecurringEntry = ({ rule, scheduled, members, baseCurrency, rate, homeRef = {} }: { rule: GroupRecurringRule; scheduled: string; members: Uid[]; baseCurrency: string; rate: number; homeRef?: { homeCurrency?: string; homeRate?: number } }) => {

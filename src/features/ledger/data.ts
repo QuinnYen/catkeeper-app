@@ -1,5 +1,5 @@
 // 個人帳本的 Firestore 讀寫（資料存取層）：畫面與 hooks 不直接組路徑或寫 batch，一律經過這裡。
-// 餘額（accounts.balance）在記帳、編輯、刪除時於同一個 batch 用 increment 更新，增量由 balance.js 算。
+// 餘額（accounts.balance）在記帳、編輯、刪除時於同一個 batch 用 increment 更新，增量由 balance.ts 算。
 import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, setDoc, getDocs, query, where, limit } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { invalidateMonthCache } from './monthCache.ts'
@@ -165,7 +165,7 @@ export const renameLedger = (uid: Uid, ledgerId: string, name: string) => {
   return batch.commit()
 }
 
-// 帳本的期間設定（見 dates.js 的 periodSettings）：monthStartDay 0–28（0 是月末）、weekStartDay 0／1／6
+// 帳本的期間設定（見 dates.ts 的 periodSettings）：monthStartDay 0–28（0 是月末）、weekStartDay 0／1／6
 export const updateLedgerPeriod = (uid: Uid, ledgerId: string, patch: Pick<Ledger, 'monthStartDay' | 'weekStartDay' | 'yearStartMonth' | 'holidayAdjust'>) => {
   const batch = writeBatch(db)
   batch.update(doc(db, ...ledgerPath(uid, ledgerId)), patch)
@@ -173,7 +173,7 @@ export const updateLedgerPeriod = (uid: Uid, ledgerId: string, patch: Pick<Ledge
 }
 
 /**
- * 類別的新增、改名、刪除、排序（見 categories.js 的 planCategoryChange）。stored 是目前的類別文件（沒有任何文件時是 []，
+ * 類別的新增、改名、刪除、排序（見 categories.ts 的 planCategoryChange）。stored 是目前的類別文件（沒有任何文件時是 []，
  * 第一次編輯會把整份預設清單寫成文件）。驗證沒過回傳 { error }，成功回傳 { ok: true }。
  */
 export const applyCategoryChange = async (uid: Uid, ledgerId: string, stored: CategoryDoc[] | null | undefined, change: CategoryChange, nameOf: (kind: CategoryDoc['kind'], key: string) => string): Promise<{ error: string } | { ok: true }> => {

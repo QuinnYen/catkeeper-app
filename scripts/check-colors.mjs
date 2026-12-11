@@ -4,7 +4,7 @@
 //   LINE 訊息（flexMessages、shareContent）、裁切畫面（CropModal）與 QR Code 的掃描與顯示（QrImage、QrScanModal，QR 一定要黑白才掃得到）不跟主題，整個檔案略過；測試檔略過
 import fs from 'node:fs'
 import path from 'node:path'
-import * as espree from 'espree'
+import { tokenize } from './tokenize.mjs'
 
 const ALLOWED_HEX = new Set(['#ff8c42', '#ff6b1a', '#e8703a', '#d98c5f', '#06c755', '#4caf50', '#66bb6a'])
 const ALLOWED_RGBA = /^rgba\(\s*(255\s*,\s*255\s*,\s*255|0\s*,\s*0\s*,\s*0|255\s*,\s*140\s*,\s*66|6\s*,\s*199\s*,\s*85)\s*,/
@@ -15,11 +15,11 @@ const QR_KEYS = new Set(['dark', 'light'])
 const COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b|(?:rgba?|hsla?)\([^)]*\)|(?<!\w)(?:white|black)(?![\w-])/gi
 
 const norm = (p) => p.split(path.sep).join('/')
-const SKIP_FILES = ['src/utils/flexMessages.js', 'src/utils/shareContent.js', 'src/components/CropModal.jsx', 'src/components/QrImage.jsx', 'src/components/QrScanModal.jsx']
-const skip = (f) => SKIP_FILES.some((s) => norm(f).endsWith(s)) || /\.test\.js$/.test(f)
+const SKIP_FILES = ['src/utils/flexMessages.ts', 'src/utils/shareContent.ts', 'src/components/CropModal.tsx', 'src/components/QrImage.tsx', 'src/components/QrScanModal.tsx']
+const skip = (f) => SKIP_FILES.some((s) => norm(f).endsWith(s)) || /\.test\.[jt]sx?$/.test(f) || /\.d\.ts$/.test(f)
 const walk = (d) => fs.statSync(d).isFile() ? [d] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
   const p = path.join(d, e.name)
-  return e.isDirectory() ? walk(p) : /\.jsx?$/.test(e.name) && !skip(p) ? [p] : []
+  return e.isDirectory() ? walk(p) : /\.(jsx?|tsx?)$/.test(e.name) && !skip(p) ? [p] : []
 })
 
 // 往回找這個 token 所屬的屬性鍵（color: …、background: …、color="…"），三元式也算在內；找不到回傳 null
@@ -38,7 +38,7 @@ export const nearestKey = (toks, i) => {
 
 // 回傳 [{ line, text }]：每個不被允許的色碼一筆
 export const findColors = (source) => {
-  const toks = espree.tokenize(source, { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true }, loc: true })
+  const toks = tokenize(source)
   const hits = []
   const lines = source.split('\n')
   toks.forEach((t, i) => {
