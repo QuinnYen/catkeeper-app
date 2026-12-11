@@ -1,6 +1,6 @@
 // 首頁（/home）的四張入口票券，票券裡直接放摘要（P29）。純呈現：資料由 PortalPage 用 useHomeSummary 的 hook 讀好傳進來。
 // 入口永遠是按鈕、位置與大小不變；摘要有五種狀態：locked（訪客用不到，顯示原本的說明）、loading（骨架）、ready、empty（一句下一步）、error（灰色破折號）。
-import { NAV_ITEMS } from '../../components/navItems.js'
+import { NAV_ITEMS } from '../../components/navItems.ts'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useApp } from '../../context/AppContext'
 import { prefetchHandlers } from './prefetch.ts'

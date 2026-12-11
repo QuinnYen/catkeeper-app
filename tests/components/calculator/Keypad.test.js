@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { KEYPAD_LAYOUTS, keyWidth } from '../../../src/components/calculator/keypadLayouts.js'
+import { KEYPAD_LAYOUTS, keyWidth } from '../../../src/components/calculator/keypadLayouts.ts'
 
 const VALID = new Set([...'0123456789'.split(''), '00', '.', '⌫', 'C', '=', '+', '−', '×', '÷', 'lead', 'C+'])
 

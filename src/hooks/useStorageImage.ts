@@ -3,7 +3,7 @@ import { ref, getBlob } from 'firebase/storage'
 import { storage } from '../config/firebase'
 
 // 以登入身分下載 Storage 圖片（受 Storage 規則保護），回傳 object URL；載入中或失敗為 null
-export const useStorageImage = (path: string) => {
+export const useStorageImage = (path: string | null | undefined) => {
   const [loaded, setLoaded] = useState<{ path: string | null; url: string | null }>({ path: null, url: null })
 
   useEffect(() => {

@@ -27,7 +27,9 @@ export interface PaymentMethod {
   value?: string
   bankCode?: string
   customName?: string
-  qr?: unknown
+  qr?: string
+  /** 舊資料可能有的備註名稱 */
+  label?: string
   isPublic?: boolean
   order?: number
   createdAt?: TimestampLike & { toMillis?: () => number }

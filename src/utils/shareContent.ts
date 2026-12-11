@@ -1,5 +1,7 @@
 // 群組分享內容：先組成與平台無關的資料（buildShareContent），再由各平台的函式排成訊息。
 // 新增平台（Messenger、WhatsApp…）只要再寫一個 build*Messages，不用動內容層。
+import type liff from '../config/liff.ts'
+
 export interface ShareContent {
   title: string
   subtitle: string
@@ -35,7 +37,7 @@ export const buildShareContent = (groupId: string, group: { name: string; coverU
 export const buildShareText = (c: ShareContent) => `${c.title} (${c.subtitle})\n${c.enterLabel}: ${c.enterUrl}\n${c.addLabel}: ${c.addUrl}`
 
 // LINE：Flex 卡片（封面、群組名稱、兩個按鈕）。不另外附連結文字，否則 LINE 會再產生一張重複封面的預覽
-export const buildLineMessages = (c: ShareContent) => [
+export const buildLineMessages = (c: ShareContent): Parameters<typeof liff.shareTargetPicker>[0] => [
   {
     type: 'flex',
     altText: `${c.title} | ${c.subtitle}`,

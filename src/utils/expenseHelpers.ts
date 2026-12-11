@@ -237,7 +237,8 @@ export const validateItems = (items: ItemInput[] | null | undefined, fee?: FeeIn
 
 let itemSeq = 0
 /** 表單用的品項（id 只給 React 當 key，存檔時會拿掉）；金額用字串，方便輸入框直接綁定 */
-export const makeItem = ({ name = '', amount = '', uids = [] }: { name?: string; amount?: string; uids?: Uid[] } = {}) => ({ id: `item-${Date.now()}-${++itemSeq}`, name, amount, uids })
+export interface FormItem { id: string; name: string; amount: string; uids: Uid[] }
+export const makeItem = ({ name = '', amount = '', uids = [] }: { name?: string; amount?: string; uids?: Uid[] } = {}): FormItem => ({ id: `item-${Date.now()}-${++itemSeq}`, name, amount, uids })
 
 /** 由存檔的 items 還原成表單狀態（編輯用） */
 export const itemsToForm = (items: Pick<ExpenseItem, 'name' | 'amount' | 'uids'>[] | null | undefined) => (items || []).map(it => makeItem({ name: it.name, amount: String(it.amount), uids: it.uids || [] }))

@@ -48,7 +48,7 @@ const shrink = async (file: File) => {
 }
 
 /** lang：App 目前語言（zh-TW／en），雲端會把品項翻成這個語言 */
-export const scanReceipt = async (file: File, lang: string): Promise<{ receipt: Receipt; remaining?: number }> => {
+export const scanReceipt = async (file: File, lang: string): Promise<{ receipt: Receipt; remaining?: { day: number; month: number } }> => {
   if (!PARSE_RECEIPT_URL) throw new ReceiptScanError('unavailable')
   let data: string
   try {

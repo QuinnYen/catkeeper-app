@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pressKey, evaluateExpression, commitExpression, hasOperator, applyKey, MAX_NUMBER_DIGITS } from '../../../src/components/calculator/expression.js'
+import { pressKey, evaluateExpression, commitExpression, hasOperator, applyKey, MAX_NUMBER_DIGITS } from '../../../src/components/calculator/expression.ts'
 
 const press = (keys, start = '') => [...keys].reduce((e, k) => pressKey(e, k), start)
 

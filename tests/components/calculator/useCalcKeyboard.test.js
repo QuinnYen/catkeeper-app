@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calcKeyFor } from '../../../src/components/calculator/useCalcKeyboard.js'
+import { calcKeyFor } from '../../../src/components/calculator/useCalcKeyboard.ts'
 
 test('calcKeyFor：數字、運算符、Enter、Backspace 轉成計算機的鍵', () => {
   for (const d of '0123456789') assert.equal(calcKeyFor(d), d)
