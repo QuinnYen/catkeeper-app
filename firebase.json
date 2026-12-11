@@ -266,7 +266,7 @@
         ]
       },
       {
-        "source": "/cat-logo.webp",
+        "source": "/img/cat-logo.webp",
         "headers": [
           {
             "key": "Cache-Control",

@@ -113,7 +113,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }: { onLogin: () => 
                   <div className="lg-row"><span className="lg-no">{String(n).padStart(2, '0')}</span><h2>{t(`login.item${n}.title`)}</h2><span className="lg-qty">{t(`login.item${n}.qty`)}</span></div>
                   <p>{t(`login.item${n}.desc`)}</p>
                   <div className="lg-slip" style={{ '--r': `${rot}deg` } as CSSProperties}>
-                    <img src={`/landing/${img}.webp`} alt={t(`login.item${n}.alt`)} width="600" height="150" loading="lazy" decoding="async" />
+                    <img src={`/img/landing/${img}.webp`} alt={t(`login.item${n}.alt`)} width="600" height="150" loading="lazy" decoding="async" />
                   </div>
                 </section>
               ))}

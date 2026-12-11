@@ -62,7 +62,7 @@ const SupportPage = () => {
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* 開場：貓咪、一句話說明贊助是什麼，已贊助的人顯示感謝與目前身分 */}
         <section style={{ ...card, textAlign: 'center', padding: '22px 16px 18px' }}>
-          <img src="/cat-logo.webp" alt="" width="64" height="64" style={{ borderRadius: 16, display: 'block', margin: '0 auto 12px' }} />
+          <img src="/img/cat-logo.webp" alt="" width="64" height="64" style={{ borderRadius: 16, display: 'block', margin: '0 auto 12px' }} />
           <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--cs-text)', margin: 0, lineHeight: 1.3 }}>{t('support.hero.title')}</h1>
           <p style={{ fontSize: 14, color: 'var(--cs-text-sub)', lineHeight: 1.7, margin: '8px 0 0' }}>{t('support.hero.body')}</p>
           <div style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 999, background: supporter ? 'var(--cs-success-bg)' : 'var(--cs-soft)', border: `0.5px solid ${supporter ? 'var(--cs-success-border)' : 'var(--cs-border)'}`, fontSize: 12, color: supporter ? 'var(--cs-success)' : 'var(--cs-text-sub)', fontWeight: 600 }}>

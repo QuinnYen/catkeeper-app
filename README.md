@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/cat-logo.webp" alt="貓掌櫃 CatKeeper" width="104">
+<img src="public/img/cat-logo.webp" alt="貓掌櫃 CatKeeper" width="104">
 
 # 貓掌櫃 CatKeeper
 

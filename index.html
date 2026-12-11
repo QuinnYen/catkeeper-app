@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png?v=2" />
     <!-- Google 搜尋結果的圖示要求尺寸是 48 的倍數，favicon.png 是 64×64，所以另外宣告 192×192 -->
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <!-- 加到主畫面：manifest 定義名稱與圖示，theme-color 是狀態列／網址列顏色（同 App 標題列），iOS 另需下面三行才會全螢幕開啟 -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -34,12 +34,12 @@
     <script src="/boot.js"></script>
     <link rel="stylesheet" href="/boot.css" />
     <!-- 開機畫面（樣式在 /boot.css）：位置、大小、底色與 App 的 LoadingScreen（src/App.tsx）一致。
-         logo 與 LoadingScreen、登入頁共用 /cat-logo.webp（改圖時 index.html 兩處與 src/utils/brand.js 的 ?v= 一起改），先 preload 才不會在 React 接手時空白一下 -->
-    <link rel="preload" as="image" href="/cat-logo.webp?v=1" type="image/webp" />
+         logo 與 LoadingScreen、登入頁共用 /img/cat-logo.webp（改圖時 index.html 兩處與 src/utils/brand.js 的 ?v= 一起改），先 preload 才不會在 React 接手時空白一下 -->
+    <link rel="preload" as="image" href="/img/cat-logo.webp?v=1" type="image/webp" />
   </head>
   <body>
     <div id="root">
-      <div class="boot"><img src="/cat-logo.webp?v=1" alt="貓掌櫃 CatKeeper" width="64" height="64" /></div>
+      <div class="boot"><img src="/img/cat-logo.webp?v=1" alt="貓掌櫃 CatKeeper" width="64" height="64" /></div>
     </div>
     <!-- 首頁的靜態內容：不執行 JavaScript 的爬蟲（含 Google OAuth 品牌審查）看得到，名稱、用途與條款連結直接寫在 HTML；有 JavaScript 的使用者看不到這一塊，登入頁也有同樣的條款與使用說明連結 -->
     <noscript>
