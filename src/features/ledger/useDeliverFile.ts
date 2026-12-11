@@ -7,7 +7,7 @@ import { uploadLedgerCsv, canExportViaFunction } from '../../utils/ledgerApi'
 const useDeliverFile = (ledgerId: string) => {
   const { liffInstance } = useApp()
   const { t } = useI18n()
-  return async ({ content, filename, mime }: { content: string; filename: string; mime: string }) => {
+  return async ({ content, filename, mime }: { content: string; filename: string; mime: string; format?: string }) => {
     if (liffInstance?.isInClient?.() && canExportViaFunction()) {
       const url = await uploadLedgerCsv(ledgerId, content, filename)
       try {

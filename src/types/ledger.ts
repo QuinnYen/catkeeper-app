@@ -12,8 +12,8 @@ export interface Ledger {
   monthStartDay?: number
   weekStartDay?: number
   yearStartMonth?: number
-  monthlyBudget?: number
-  yearlyBudget?: number
+  monthBudget?: number
+  yearBudget?: number
   holidayAdjust?: 'none' | 'before' | 'after'
 }
 

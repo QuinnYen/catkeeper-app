@@ -51,7 +51,7 @@ export const categoryKeys = (resolved: ResolvedCategories) => ({ expense: resolv
  * 清單裡有自訂名稱用它；標準類別沒有名稱用翻譯；自訂類別已被刪除（c_ 開頭但清單找不到）顯示「其他」；
  * 其他（舊的自由文字）原樣顯示。
  */
-export const categoryName = (resolved: ResolvedCategories, kind: string, key: string, t: TFn) => {
+export const categoryName = (resolved: ResolvedCategories, kind: string, key: string | undefined, t: TFn) => {
   const found = resolved[kind === 'income' ? 'income' : 'expense'].find((c) => c.key === key)
   if (found?.name) return found.name
   if (!found && typeof key === 'string' && key.startsWith(CUSTOM_PREFIX)) return t('category.other')

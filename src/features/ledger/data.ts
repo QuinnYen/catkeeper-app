@@ -188,7 +188,7 @@ export const applyCategoryChange = async (uid: Uid, ledgerId: string, stored: Ca
 }
 
 // 帳本的月預算與年預算（統計幣別，只算支出）：金額是正數，null 是取消預算（移除欄位）
-export const updateLedgerBudget = (uid: Uid, ledgerId: string, patch: { monthlyBudget?: number | null; yearlyBudget?: number | null }) => {
+export const updateLedgerBudget = (uid: Uid, ledgerId: string, patch: { monthBudget?: number | null; yearBudget?: number | null }) => {
   const data: Patch = {}
   for (const [k, v] of Object.entries(patch)) data[k] = v === null ? deleteField() : v
   const batch = writeBatch(db)

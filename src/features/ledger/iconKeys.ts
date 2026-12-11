@@ -22,10 +22,10 @@ export const ACCOUNT_TYPE_DEFAULT_ICONS: Record<string, string> = { cash: 'bankn
 export const isIconKey = (key: unknown): key is string => typeof key === 'string' && ICON_KEYS.includes(key)
 
 // 類別要顯示的圖示 key：自己存的優先，沒有就用標準類別的預設，自訂類別用通用圖示
-export const categoryIconKey = (resolved: ResolvedCategories, kind: string, key: string) => {
+export const categoryIconKey = (resolved: ResolvedCategories, kind: string, key: string | undefined) => {
   const found = resolved[kind === 'income' ? 'income' : 'expense'].find((c) => c.key === key)
   if (isIconKey(found?.icon)) return found.icon
-  return CATEGORY_DEFAULT_ICONS[key] ?? DEFAULT_ICON
+  return CATEGORY_DEFAULT_ICONS[key as string] ?? DEFAULT_ICON
 }
 
 export const accountIconKey = (account: Pick<Account, 'icon' | 'type'> | null | undefined) => (isIconKey(account?.icon) ? account.icon : ACCOUNT_TYPE_DEFAULT_ICONS[account?.type as string] ?? DEFAULT_ICON)

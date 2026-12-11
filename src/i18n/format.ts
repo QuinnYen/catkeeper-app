@@ -10,7 +10,7 @@ type DateInput = Date | string | number
 export const makeFormat = (lang: string) => {
   const locale = LOCALE[lang as Lang] ?? LOCALE['zh-TW']
   // 金額依該貨幣的小數位數固定位數（美元 12.50、日圓 1,235），不會多出零頭也不會被吃掉分
-  const amount = (n: unknown, code: string) => {
+  const amount = (n: unknown, code: string | null | undefined) => {
     const digits = getCurrency(code).decimals
     return Number(n).toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
   }
@@ -20,7 +20,7 @@ export const makeFormat = (lang: string) => {
   return {
     num: (n: unknown) => Number(n).toLocaleString(locale),
     amount,
-    money: (n: unknown, code: string) => `${getCurrency(code).symbol} ${amount(n, code)}`,
+    money: (n: unknown, code: string | null | undefined) => `${getCurrency(code).symbol} ${amount(n, code)}`,
     date: (d: DateInput) => date(d, { year: 'numeric', month: 'long', day: 'numeric' }),
     shortDate,
     time,

@@ -37,10 +37,12 @@ export const detectCurrency = ({ languages = [], timeZone = '' }: { languages?: 
   for (const tag of languages) {
     const region = regionOf(tag)
     const c = region ? REGION_CURRENCY[region] : undefined
-    if (validCode(c)) return c
+    const ok = validCode(c)
+    if (ok) return ok
   }
   const byZone = TIMEZONE_CURRENCY[timeZone]
-  if (validCode(byZone)) return byZone
+  const zoneOk = validCode(byZone)
+  if (zoneOk) return zoneOk
   return /^zh/i.test(languages[0] ?? '') ? 'TWD' : 'USD'
 }
 

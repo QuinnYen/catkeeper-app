@@ -38,6 +38,9 @@ export const requestDriveCode = async () => {
 }
 
 // 錯誤代碼 → 多語系鍵（連接與還原共用）
+/** 備份相關呼叫丟出的錯誤（DriveApiError 或一般 Error） */
+export type DriveErr = { code?: string; message: string }
+
 export const driveErrorKey = (code: string) => {
   const known = ['gsi_load_failed', 'popup_failed_to_open', 'popup_closed', 'access_denied', 'code_invalid', 'no_refresh_token', 'scope_missing', 'redirect_uri_mismatch', 'invalid_client', 'exchange_failed', 'revoked', 'drive_denied', 'drive_failed', 'not_connected', 'refresh_failed']
   return `cloudBackup.err.${known.includes(code) ? code : 'unknown'}`

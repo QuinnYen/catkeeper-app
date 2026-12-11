@@ -70,7 +70,7 @@ export const selectableTrips = (trips: Trip[], currentId: string | null | undefi
 }
 
 // 旅程的母國貨幣：沒存（舊旅程）就是帳本的統計幣別
-export const tripHome = (trip: Pick<Trip, 'homeCurrency'> | null | undefined, base: string) => (validCode(trip?.homeCurrency) ? trip.homeCurrency : base)
+export const tripHome = (trip: Pick<Trip, 'homeCurrency'> | null | undefined, base: string) => (trip && validCode(trip.homeCurrency) ? trip.homeCurrency : base)
 
 // 建立時間新到舊；剛寫入、時間還沒回填（沒有 createdAt）的排最前
 const createdMs = (t: { createdAt?: Stamp }) => t.createdAt?.toMillis?.() ?? Infinity

@@ -27,7 +27,7 @@ export const useLedgers = (uid: Uid) => {
   return state.uid === uid ? state.list : null
 }
 
-export const useAccounts = (uid: Uid, ledgerId: string) => {
+export const useAccounts = (uid: Uid, ledgerId: string | undefined) => {
   const key = `${uid}/${ledgerId}`
   const [state, setState] = useState<{ key: string | null; list: Account[] | null }>({ key: null, list: null })
   useEffect(() => {
@@ -43,7 +43,7 @@ export const useAccounts = (uid: Uid, ledgerId: string) => {
 }
 
 // 帳本連結的群組 [{ id, linkedAt, groupName }]；linkedAt 剛寫入時還是 null（伺服器時間待確認）
-export const useGroupLinks = (uid: Uid, ledgerId: string) => {
+export const useGroupLinks = (uid: Uid, ledgerId: string | undefined) => {
   const key = `${uid}/${ledgerId}`
   const [state, setState] = useState<{ key: string | null; list: GroupLink[] | null }>({ key: null, list: null })
   useEffect(() => {
@@ -59,7 +59,7 @@ export const useGroupLinks = (uid: Uid, ledgerId: string) => {
 }
 
 // 帳本的固定收支與固定轉帳規則（依建立時間）；載入前是 null
-export const useRecurringRules = (uid: Uid, ledgerId: string) => {
+export const useRecurringRules = (uid: Uid, ledgerId: string | undefined) => {
   const key = `${uid}/${ledgerId}`
   const [state, setState] = useState<{ key: string | null; list: LedgerRecurringRule[] | null }>({ key: null, list: null })
   useEffect(() => {
@@ -75,7 +75,7 @@ export const useRecurringRules = (uid: Uid, ledgerId: string) => {
 }
 
 // 帳本的類別文件 [{ id, kind, key, name?, order }]；載入前是 null，沒有任何文件是 []（代表用預設清單）
-export const useCategoryDocs = (uid: Uid, ledgerId: string) => {
+export const useCategoryDocs = (uid: Uid, ledgerId: string | undefined) => {
   const key = `${uid}/${ledgerId}`
   const [state, setState] = useState<{ key: string | null; list: CategoryDoc[] | null }>({ key: null, list: null })
   useEffect(() => {
@@ -91,7 +91,7 @@ export const useCategoryDocs = (uid: Uid, ledgerId: string) => {
 }
 
 // 帳本的旅程（匯率頁）：依建立時間；載入前是 null
-export const useTrips = (uid: Uid, ledgerId: string) => {
+export const useTrips = (uid: Uid, ledgerId: string | undefined) => {
   const key = `${uid}/${ledgerId}`
   const [state, setState] = useState<{ key: string | null; list: Trip[] | null }>({ key: null, list: null })
   useEffect(() => {
@@ -131,13 +131,13 @@ export const useMonthTransactions = (uid: Uid, ledgerId: string, monthKey: strin
 }
 
 // 年檢視用：整個年期間的帳目，一次性讀取（getDocs，不訂閱；切換年度才重讀）。yearKey 是 null 時不讀；載入前回傳 null
-export const useYearTransactions = (uid: Uid, ledgerId: string, yearKey: string, startDay = 1, yearStartMonth = 1, hiddenTrips: Set<string> | null = null) => {
+export const useYearTransactions = (uid: Uid, ledgerId: string, yearKey: string | null, startDay = 1, yearStartMonth = 1, hiddenTrips: Set<string> | null = null) => {
   const key = yearKey ? `${uid}/${ledgerId}/${yearKey}/${startDay}/${yearStartMonth}` : null
   const [state, setState] = useState<{ key: string | null; list: Transaction[] | null }>({ key: null, list: null })
   useEffect(() => {
     if (!key) return
     let cancelled = false
-    const { start, end } = yearBounds(yearKey, startDay, yearStartMonth)
+    const { start, end } = yearBounds(yearKey as string, startDay, yearStartMonth)
     getDocs(query(collection(db, ...transactionsPath(uid, ledgerId)), where('date', '>=', start), where('date', '<', end)))
       .then((snap) => { if (!cancelled) setState({ key, list: snap.docs.map(withId<Transaction>) }) })
       .catch((err) => { console.error('Failed to load year transactions', err); if (!cancelled) setState({ key, list: [] }) })

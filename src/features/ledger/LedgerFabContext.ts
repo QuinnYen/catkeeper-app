@@ -2,4 +2,10 @@
 // context 的值是 LedgerShell 的 setFab；頁面離開時要登記回 null
 import { createContext } from 'react'
 
-export const LedgerFabContext = createContext(() => {})
+export interface LedgerFab {
+  onAdd: () => void
+  /** 中間鈕文字的 i18n key */
+  addLabel?: string
+}
+
+export const LedgerFabContext = createContext<(fab: LedgerFab | null) => void>(() => {})

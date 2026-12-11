@@ -8,23 +8,26 @@ import type { Account, Transaction, TxData, TxSource, TxType } from '../../types
 export interface TxDraft {
   kind: TxType | string
   /** 已由算式算好的金額 */
-  amount: number | string
+  amount: number | string | null
   date: string
   note?: string
   accountId: string
   currency?: string
   category?: string
-  baseRate?: number | string
-  accountRate?: number | string
+  baseRate?: number | string | null
+  accountRate?: number | string | null
   accountAmount?: number | string
   toAccountId?: string
   toAmount?: number | string
-  transferRate?: number | string
+  transferRate?: number | string | null
   sourceType?: 'manual' | 'fx' | string
   keepSource?: TxSource
   title?: string
   tripId?: string
 }
+
+/** 新增時預填（匯率頁用）：記帳草稿欄位，加上算式 expr 與儲存成功後的 onSaved */
+export type EntryPreset = Partial<TxDraft> & { expr?: string; onSaved?: () => void }
 
 export type BuildResult = { ok: true; data: TxData } | { ok: false; reason: string }
 

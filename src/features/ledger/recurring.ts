@@ -111,4 +111,4 @@ export const planRecurring = ({ rules, today, ledgerBaseCurrency, accountsById, 
 }
 
 // 建立規則前預覽：從起始日到今天會補入幾筆（不含假日調整，只是數量）
-export const countBackfill = (rule: LedgerRecurringRule, today: string, cap = MAX_PER_RUN) => scheduledDates(rule, { after: null, upTo: today, limit: cap + 1 }).length
+export const countBackfill = (rule: Parameters<typeof scheduledDates>[0], today: string, cap = MAX_PER_RUN) => scheduledDates(rule, { after: null, upTo: today, limit: cap + 1 }).length

@@ -2,7 +2,7 @@
 import { createContext, useContext } from 'react'
 import type { Uid } from '../../types/group.ts'
 import type { Account, CategoryDoc, GroupLink, Ledger, LedgerRecurringRule, ResolvedCategories, Transaction, Trip } from '../../types/ledger.ts'
-import type { TxDraft } from './entryDraft.ts'
+import type { EntryPreset } from './entryDraft.ts'
 import type { useLedgerSync } from './useLedgerSync.ts'
 
 export interface LedgerContextValue {
@@ -18,7 +18,7 @@ export interface LedgerContextValue {
   sync: ReturnType<typeof useLedgerSync>
   categories: ResolvedCategories
   categoryDocs: CategoryDoc[]
-  catName: (kind: string, key: string) => string
+  catName: (kind: string, key: string | undefined) => string
   recurringRules: LedgerRecurringRule[]
   trips: Trip[]
   tripsReady: boolean
@@ -29,7 +29,7 @@ export interface LedgerContextValue {
   selectedDate: string
   setSelectedDate: (date: string) => void
   /** openEntry(tx)：編輯；openEntry(undefined, preset)：新增並預填 */
-  openEntry: (tx?: Transaction, preset?: Partial<TxDraft>) => void
+  openEntry: (tx?: Transaction, preset?: EntryPreset) => void
   showToast: (message: string) => void
 }
 

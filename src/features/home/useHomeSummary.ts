@@ -78,7 +78,7 @@ const useOnce = <T>(uid: Uid, enabled: boolean, load: () => Promise<T | null>): 
 export const useSplitSummary = () => {
   const { user, guestNames } = useApp()
   const { groups, groupsLoaded } = useMyGroups()
-  return useMemo(() => {
+  return useMemo((): { status: SummaryStatus; data: ReturnType<typeof splitCounts> | null } => {
     if (!user || !groupsLoaded) return { status: 'loading', data: null }
     const myIdOf = (g: { id?: string }) => (user.guest ? guestNames.find((n) => n.groupId === g.id)?.memberId : user.uid)
     const counts = splitCounts(groups, myIdOf)

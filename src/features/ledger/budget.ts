@@ -1,5 +1,5 @@
 // 個人帳本的預算（統計幣別）：只算支出，收入不扣。門檻與群組預算一致（src/utils/budget.js）。
-import { WARN_RATIO, OVER_RATIO } from '../../utils/budget.ts'
+import { WARN_RATIO, OVER_RATIO, type BudgetLevel } from '../../utils/budget.ts'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -8,7 +8,7 @@ export const budgetStatus = (amount: number | undefined | null, spent: number | 
   if (typeof amount !== 'number' || !(amount > 0)) return null
   const used = round2(spent ?? 0)
   const ratio = used / amount
-  return { amount, spent: used, remaining: round2(amount - used), ratio, level: ratio >= OVER_RATIO ? 'over' : ratio >= WARN_RATIO ? 'warn' : 'ok' }
+  return { amount, spent: used, remaining: round2(amount - used), ratio, level: (ratio >= OVER_RATIO ? 'over' : ratio >= WARN_RATIO ? 'warn' : 'ok') as BudgetLevel }
 }
 
 // 預算輸入框的文字 → 金額；空白是「取消預算」（null），無效回傳 undefined

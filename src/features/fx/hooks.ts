@@ -31,7 +31,7 @@ export const useFxMemberNav = () => {
 // 某趟旅程的全部帳目：tripId 相同的，加上旅程綁定的分帳群組（groupId，選填）同步來的帳目（source.groupId 相同，
 // 含還沒匯入的快照與已匯入的），以帳目 id 去重，同一筆只算一次。兩個都是單一欄位等值查詢，不需要複合索引。
 // 載入前（兩邊都要讀到）是 null。排序與分組在 tripSummary.js
-export const useTripTransactions = (uid: Uid, ledgerId: string, tripId: string, groupId: string | null = null) => {
+export const useTripTransactions = (uid: Uid, ledgerId: string, tripId: string | null | undefined, groupId: string | null | undefined = null) => {
   const key = `${uid}/${ledgerId}/${tripId}`
   const gKey = `${key}/${groupId}`
   const [own, setOwn] = useState<{ key: string | null; list: Transaction[] | null }>({ key: null, list: null })

@@ -6,7 +6,7 @@ import { fetchExchangeRate } from '../config/currencies'
 const useExchangeRate = (from: string, to: string, savedRate?: { currency: string; rate: number } | null) => {
   const key = `${from}>${to}`
   const [fetched, setFetched] = useState<{ key: string; rate: number | null; error?: boolean } | null>(null) // { key, rate, error? }
-  const [manual, setManual] = useState<{ key: string; rate: number } | null>(null) // { key, rate }
+  const [manual, setManual] = useState<{ key: string; rate: number | null } | null>(null) // { key, rate }
 
   const usesSaved = savedRate?.currency === from
   const needsFetch = !!to && from !== to && !usesSaved
@@ -34,7 +34,7 @@ const useExchangeRate = (from: string, to: string, savedRate?: { currency: strin
   else if (usesSaved) exchangeRate = savedRate!.rate
   else if (fetchedHit) exchangeRate = fetchedHit.rate
 
-  const setManualRate = (rate: number) => setManual({ key, rate })
+  const setManualRate = (rate: number | null) => setManual({ key, rate })
 
   return { exchangeRate, setManualRate, rateLoading, rateError, rateManual }
 }
