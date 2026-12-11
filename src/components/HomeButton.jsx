@@ -1,4 +1,4 @@
-// 右上角的「功能切換」鈕（貓掌櫃圖標加「功能」字樣）：點開小面板，列出首頁、記帳、分帳、目標、匯率，點選就切到該功能（P30，原本是直接回首頁）。
+// 右上角的「功能切換」鈕（2×2 方塊圖示加「功能 ▾」字樣）：點開小面板，列出首頁、記帳、分帳、目標、匯率，點選就切到該功能（P30，原本是直接回首頁）。
 // 匯率、記帳各頁用它當離開功能區的出口，底部列不放首頁，不會誤點跳出去；訪客的記帳與目標灰色，點了提示。
 // 換頁用 useGoRoot 換掉整個瀏覽記錄，返回鍵不會繞回原本的功能。
 // 面板用 portal 放在 body：.cs-header 的 mask 會裁掉 header 範圍外的內容（同 UserHeader 的帳號選單）。
@@ -50,8 +50,12 @@ const HomeButton = () => {
         onClick={toggle} aria-label={t('tab.switch')} aria-haspopup="menu" aria-expanded={!!pos}
         style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}
       >
-        <img src="/icon-192.png" alt="" width={32} height={32} style={{ borderRadius: 7, display: 'block' }} />
-        <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('tab.switch')}</span>
+        {/* 2×2 方塊＝切換功能；文字後的 ▾ 提示這裡會展開選單 */}
+        <svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" />
+        </svg>
+        <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('tab.switch')} <span aria-hidden="true">▾</span></span>
       </button>
       {pos && createPortal(
         <>
