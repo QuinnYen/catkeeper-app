@@ -3,9 +3,11 @@
   "short_name": "貓掌櫃",
   "description": "免費的記帳與分帳工具：個人記帳、多人分帳、儲蓄目標、匯率計算機",
   "lang": "zh-Hant",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "categories": ["finance", "productivity"],
   "background_color": "#e9ecef",
   "theme_color": "#1b2a41",
   "icons": [

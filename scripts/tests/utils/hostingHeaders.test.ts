@@ -104,3 +104,29 @@ test('index.html 沒有內嵌腳本與樣式（CSP 不放行 unsafe-inline）；
   assert.match(html, /<link rel="stylesheet" href="\/boot\.css" \/>/)
   for (const f of ['boot.js', 'boot.css']) assert.ok(read(`../../../public/${f}`).length > 0)
 })
+
+// ---------- P20：Google Play（TWA）需要的 /.well-known/assetlinks.json ----------
+test('assetlinks.json 能被 Hosting 直接提供：不被 ignore 規則擋掉、Content-Type 為 JSON、結構正確', () => {
+  const hosting = JSON.parse(read('../../../firebase.json')).hosting
+  // 以前 ignore 有 **/.*，會把 .well-known 整個擋掉（Hosting 不會部署），上架驗證就會失敗
+  for (const pattern of hosting.ignore as string[]) {
+    assert.ok(!globToRegExp(pattern).test('/.well-known/assetlinks.json'.slice(1)) && !globToRegExp(pattern).test('.well-known/assetlinks.json'), `ignore 規則 ${pattern} 會擋掉 .well-known`)
+  }
+  const rule = headers.find((h) => globToRegExp(h.source).test('/.well-known/assetlinks.json') && headerOf(h, 'Content-Type'))
+  assert.match(headerOf(rule as HeaderRule, 'Content-Type') ?? '', /^application\/json/)
+  assert.ok(!(rule as HeaderRule).headers.some((x) => /^content-security-policy/i.test(x.key)))
+  const links = JSON.parse(read('../../../public/.well-known/assetlinks.json'))
+  assert.equal(links[0].relation[0], 'delegate_permission/common.handle_all_urls')
+  assert.equal(links[0].target.namespace, 'android_app')
+  assert.ok(Array.isArray(links[0].target.sha256_cert_fingerprints) && links[0].target.sha256_cert_fingerprints.length >= 1)
+})
+
+test('manifest：TWA／安裝需要的欄位（id、start_url、scope、standalone、maskable 圖示）', () => {
+  const m = JSON.parse(read('../../../public/manifest.webmanifest'))
+  assert.equal(m.id, '/')
+  assert.equal(m.start_url, '/')
+  assert.equal(m.scope, '/')
+  assert.equal(m.display, 'standalone')
+  assert.ok(m.icons.some((i: { purpose: string }) => i.purpose === 'maskable'))
+  assert.ok(m.icons.some((i: { sizes: string }) => i.sizes === '512x512'))
+})
