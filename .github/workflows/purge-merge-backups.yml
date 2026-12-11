@@ -40,8 +40,8 @@ jobs:
         run: |
           if [ "$APPLY" = "true" ]; then
             echo '### 清除過期的合併紀錄與備份（實際刪除）' >> "$GITHUB_STEP_SUMMARY"
-            node scripts/purge-merge-backups.mjs --project catsplit-app --apply 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+            node scripts/purge-merge-backups.ts --project catsplit-app --apply 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo '### 清除過期的合併紀錄與備份（dry-run，沒有刪除）' >> "$GITHUB_STEP_SUMMARY"
-            node scripts/purge-merge-backups.mjs --project catsplit-app 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+            node scripts/purge-merge-backups.ts --project catsplit-app 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           fi

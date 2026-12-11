@@ -1,16 +1,18 @@
 // 身分綁定與帳號合併的端到端測試：從 HTTP 端點一路走完（Google 先登入、綁定既有 LINE 帳號、預覽、合併、重新登入、解除綁定…）。
-// 需要同時啟動 auth、firestore、functions 模擬器，並預載 functions/scripts/emulator-mocks.mjs 假冒 LINE 與 Google 驗證；
+// 需要同時啟動 auth、firestore、functions 模擬器，並預載 functions/scripts/emulator-mocks.ts 假冒 LINE 與 Google 驗證；
 // 做法見 私有文件（project-notes），用 npm run test:e2e 執行（不屬於 npm test）。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
+import type { Doc } from '../test-utils/mocks.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
 const FN = 'http://127.0.0.1:5001/demo-catsplit/asia-east1'
 const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1'
 const J = { 'Content-Type': 'application/json' }
-let db
+let db: Firestore
 
 // 開始前清空 Firestore 與 Auth 模擬器的資料，測試才能重複執行（用到的帳號與群組 id 是固定的）
 const clearEmulators = async () => {
@@ -24,43 +26,43 @@ before(async () => {
   await clearEmulators()
 })
 
-const post = async (name, body, idToken) => {
+const post = async (name: string, body: Doc, idToken?: string): Promise<{ status: number; body: Doc }> => {
   const res = await fetch(`${FN}/${name}`, { method: 'POST', headers: { ...J, ...(idToken && { Authorization: `Bearer ${idToken}` }) }, body: JSON.stringify(body) })
   return { status: res.status, body: await res.json().catch(() => null) }
 }
-const signIn = async (customToken) => {
+const signIn = async (customToken: string): Promise<string> => {
   const res = await fetch(`${AUTH}/accounts:signInWithCustomToken?key=fake`, { method: 'POST', headers: J, body: JSON.stringify({ token: customToken, returnSecureToken: true }) })
   assert.equal(res.status, 200)
-  return (await res.json()).idToken
+  return ((await res.json()) as { idToken: string }).idToken
 }
-const uidOfToken = (jwt) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).user_id ?? JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).uid
-const googleLogin = async (sub) => {
+const uidOfToken = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).user_id ?? JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).uid
+const googleLogin = async (sub: string): Promise<Doc> => {
   const r = await post('authExchange', { provider: 'google', idToken: sub })
   assert.equal(r.status, 200, JSON.stringify(r.body))
   return { ...r.body, idToken: await signIn(r.body.firebaseToken) }
 }
-const lineLogin = async (lineId) => {
+const lineLogin = async (lineId: string): Promise<Doc> => {
   const r = await post('verifyLiffToken', { idToken: lineId })
   assert.equal(r.status, 200, JSON.stringify(r.body))
   return { ...r.body, idToken: await signIn(r.body.firebaseToken) }
 }
 
 const T = 'U' + '9'.repeat(32)
-const seedGroup = async (id, { members, createdBy, expenses = [], settlements = [] }) => {
+const seedGroup = async (id: string, { members, createdBy, expenses = [], settlements = [] }: { members: string[]; createdBy: string; expenses?: Doc[]; settlements?: Doc[] }) => {
   const ref = db.doc(`groups/${id}`)
-  const toDocs = (list) => list.map((d) => ({ data: () => d }))
+  const toDocs = (list: Doc[]) => list.map((d) => ({ data: () => d })) as never
   await ref.set({
     name: `Group ${id}`, baseCurrency: 'TWD', createdBy, members,
-    memberProfiles: Object.fromEntries(members.map((m) => [m, { name: `N-${m.slice(0, 4)}` }])),
+    memberProfiles: Object.fromEntries(members.map((m: string) => [m, { name: `N-${m.slice(0, 4)}` }])),
     ...computeGroupAggregates(members, toDocs(expenses), toDocs(settlements), []),
   })
-  for (const [col, list] of [['expenses', expenses], ['settlements', settlements]]) {
+  for (const [col, list] of [['expenses', expenses], ['settlements', settlements]] as [string, Doc[]][]) {
     for (const [i, d] of list.entries()) await ref.collection(col).doc(`${col[0]}${i + 1}`).set(d)
   }
 }
 
 // 在整個檔案共用的狀態
-const S = {}
+const S: Doc = {}
 
 test('Google 先登入、LINE 帳號有資料：兩邊各自登入，uid 都是內部 uid', async () => {
   S.L = 'U' + 'e'.repeat(32) // LINE userId（不是 uid）
@@ -89,7 +91,7 @@ test('Google 先登入、LINE 帳號有資料：兩邊各自登入，uid 都是�
 test('listIdentities：只列自己的；未登入與訪客被擋', async () => {
   const r = await post('listIdentities', {}, S.G.idToken)
   assert.equal(r.status, 200)
-  assert.deepEqual(r.body.identities.map((i) => i.provider), ['google'])
+  assert.deepEqual(r.body.identities.map((i: Doc) => i.provider), ['google'])
   assert.equal((await post('listIdentities', {})).status, 401)
   // 訪客
   await seedGroup('eGuest', { members: [S.Lu], createdBy: S.Lu })
@@ -119,18 +121,18 @@ test('bindIdentity：全新的 LINE（授權碼流程）直接綁定；再綁一
   assert.deepEqual([a.status, a.body], [200, { status: 'bound' }])
   const b = await post('bindIdentity', { provider: 'line', liffIdToken: fresh }, t)
   assert.deepEqual(b.body, { status: 'already_bound' })
-  assert.equal((await db.doc(`identities/line:${fresh}`).get()).data().uid, (await googleLogin('ge2e-solo')).uid)
+  assert.equal((await db.doc(`identities/line:${fresh}`).get()).data()!.uid, (await googleLogin('ge2e-solo')).uid)
 })
 
 test('bindIdentity：綁定一個已是現有帳號的 LINE → 要求合併，預覽內容正確，還沒改任何資料', async () => {
-  const before = (await db.doc('groups/eBoth').get()).data()
+  const before = (await db.doc('groups/eBoth').get()).data()!
   const r = await post('bindIdentity', { provider: 'line', liffIdToken: S.L }, S.G.idToken)
   assert.equal(r.status, 200, JSON.stringify(r.body))
   assert.equal(r.body.status, 'merge_required')
   assert.equal(r.body.initiatorIsDropped, true) // L 有 3 個群組、G 有 2 個
-  assert.deepEqual(r.body.groups.bothIn.map((g) => g.id), ['eBoth'])
-  assert.deepEqual(r.body.groups.dropOnly.map((g) => g.id), ['e3'])
-  assert.deepEqual(r.body.personal.needsChoice.map((c) => c.path), ['settings/profile'])
+  assert.deepEqual(r.body.groups.bothIn.map((g: Doc) => g.id), ['eBoth'])
+  assert.deepEqual(r.body.groups.dropOnly.map((g: Doc) => g.id), ['e3'])
+  assert.deepEqual(r.body.personal.needsChoice.map((c: Doc) => c.path), ['settings/profile'])
   assert.equal(r.body.impact.selfTransfers, 1)
   S.mergeId = r.body.mergeId
   assert.deepEqual((await db.doc('groups/eBoth').get()).data(), before)
@@ -143,7 +145,7 @@ test('executeMerge：不是發起人 403、找不到 404、不合法的選擇 40
   const badChoice = await post('executeMerge', { mergeId: S.mergeId, resolutions: { 'settings/nope': 'keep' } }, S.G.idToken)
   assert.deepEqual([badChoice.status, badChoice.body.error], [400, 'unknown_conflict_path'])
   assert.equal((await post('executeMerge', { mergeId: S.mergeId, resolutions: 'x' }, S.G.idToken)).status, 400)
-  assert.equal((await db.doc(`merges/${S.mergeId}`).get()).data().state, 'previewed')
+  assert.equal((await db.doc(`merges/${S.mergeId}`).get()).data()!.state, 'previewed')
 })
 
 test('executeMerge：合併成功，回傳保留帳號的 token；被刪除帳號的 session 失效', async () => {
@@ -164,16 +166,16 @@ test('executeMerge：合併成功，回傳保留帳號的 token；被刪除帳�
 
   const L = S.Lu
   const G = S.G.uid
-  const both = (await db.doc('groups/eBoth').get()).data()
+  const both = (await db.doc('groups/eBoth').get()).data()!
   assert.deepEqual([...both.members].sort(), [L, T].sort())
   assert.equal((await db.doc('groups/eBoth/settlements/s1').get()).exists, false)
-  assert.deepEqual((await db.doc('groups/e3').get()).data().members, [L, T])
-  assert.equal((await db.doc(`users/${L}/paymentMethods/pmG`).get()).data().value, '222')
-  assert.equal((await db.doc(`users/${L}/settings/profile`).get()).data().nickname, 'LNick')
+  assert.deepEqual((await db.doc('groups/e3').get()).data()!.members, [L, T])
+  assert.equal((await db.doc(`users/${L}/paymentMethods/pmG`).get()).data()!.value, '222')
+  assert.equal((await db.doc(`users/${L}/settings/profile`).get()).data()!.nickname, 'LNick')
   assert.equal((await db.doc(`users/${G}`).get()).exists, false)
-  assert.equal((await db.doc('identities/google:ge2e').get()).data().uid, L)
-  assert.equal((await db.doc(`identities/line:${S.L}`).get()).data().uid, L)
-  assert.equal((await db.doc(`mergeBackups/${S.mergeId}`).get()).data().counts.groupDocs > 0, true)
+  assert.equal((await db.doc('identities/google:ge2e').get()).data()!.uid, L)
+  assert.equal((await db.doc(`identities/line:${S.L}`).get()).data()!.uid, L)
+  assert.equal((await db.doc(`mergeBackups/${S.mergeId}`).get()).data()!.counts.groupDocs > 0, true)
 
   // 重複呼叫（例如網路重送）直接回結果
   const again = await post('executeMerge', { mergeId: S.mergeId }, newToken)
@@ -191,8 +193,8 @@ test('合併後兩種方式登入都進同一個帳號，不是新帳號', async
 
 test('listIdentities 與 unbindIdentity：解除 Google 後，這個 Google 再登入會是新的帳號', async () => {
   const list = await post('listIdentities', {}, S.Lnew)
-  assert.deepEqual(list.body.identities.map((i) => i.provider).sort(), ['google', 'line'])
-  const google = list.body.identities.find((i) => i.provider === 'google')
+  assert.deepEqual(list.body.identities.map((i: Doc) => i.provider).sort(), ['google', 'line'])
+  const google = list.body.identities.find((i: Doc) => i.provider === 'google')
   const un = await post('unbindIdentity', { identityId: google.id }, S.Lnew)
   assert.deepEqual([un.status, un.body], [200, { ok: true }])
   const fresh = await post('authExchange', { provider: 'google', idToken: 'ge2e' })
@@ -215,7 +217,7 @@ test('再綁定回來：那個 Google 現在是另一個帳號，要合併；發
   assert.equal(r.body.initiatorIsDropped, false)
   const done = await post('executeMerge', { mergeId: r.body.mergeId }, S.Lnew)
   assert.deepEqual([done.status, done.body.keepUid, done.body.sessionReplaced], [200, S.Lu, false])
-  assert.equal((await db.doc('identities/google:ge2e').get()).data().uid, S.Lu)
+  assert.equal((await db.doc('identities/google:ge2e').get()).data()!.uid, S.Lu)
   assert.equal((await db.doc(`users/${S.fresh}`).get()).exists, false)
 })
 
@@ -234,11 +236,11 @@ test('同一個合併同時執行兩次：只有一次真的執行，另一次�
   const statuses = results.map((r) => r.status).sort()
   assert.ok(statuses.includes(200), JSON.stringify(results.map((r) => r.body)))
   assert.ok(statuses.every((s) => s === 200 || s === 409), statuses.join())
-  assert.equal((await db.doc(`merges/${p.body.mergeId}`).get()).data().state, 'done')
+  assert.equal((await db.doc(`merges/${p.body.mergeId}`).get()).data()!.state, 'done')
   // 兩邊各 1 個群組，一樣多時保留發起人（G2），L2 被併入
   assert.equal(p.body.initiatorIsDropped, false)
-  assert.deepEqual((await db.doc('groups/r1').get()).data().members, [G2.uid, T])
-  assert.deepEqual((await db.doc('groups/r2').get()).data().members, [G2.uid, T])
+  assert.deepEqual((await db.doc('groups/r1').get()).data()!.members, [G2.uid, T])
+  assert.deepEqual((await db.doc('groups/r2').get()).data()!.members, [G2.uid, T])
   const lineAfter = await post('verifyLiffToken', { idToken: L2 })
   assert.equal(lineAfter.body.uid, G2.uid) // 被併入的 LINE 之後登入的是保留的帳號
 })
@@ -271,7 +273,7 @@ test('LINE 內綁定 Google：產生一次性連結碼 → 外部瀏覽器兌換
   // 用兌換得到的登入狀態，在外部瀏覽器以 Google 綁定，綁到同一個帳號
   const bound = await post('bindIdentity', { provider: 'google', idToken: 'g-link' }, extToken)
   assert.deepEqual([bound.status, bound.body], [200, { status: 'bound' }])
-  assert.equal((await db.doc('identities/google:g-link').get()).data().uid, line.uid)
+  assert.equal((await db.doc('identities/google:g-link').get()).data()!.uid, line.uid)
   assert.equal((await googleLogin('g-link')).uid, line.uid) // 之後用 Google 登入進的也是這個 LINE 帳號
 })
 
@@ -300,7 +302,7 @@ test('LINE 帳號綁定 Google 後用 Google 登入：仍是 LINE 的名稱與�
   assert.equal(viaGoogle.uid, line.uid)
   assert.deepEqual([viaGoogle.name, viaGoogle.avatar, viaGoogle.provider], [`Mock ${L.slice(0, 6)}`, 'https://example.com/avatar.png', null])
   assert.equal(viaGoogle.displayName, 'Google gavatar2') // Google 上的名字另外保留
-  const doc = (await db.doc(`users/${line.uid}`).get()).data()
+  const doc = (await db.doc(`users/${line.uid}`).get()).data()!
   assert.deepEqual(doc.names, { line: `Mock ${L.slice(0, 6)}`, google: 'Google gavatar2' })
   assert.deepEqual(doc.avatars, { line: 'https://example.com/avatar.png', google: 'https://example.com/google.png' })
   assert.deepEqual([doc.name, doc.avatar, doc.provider], [`Mock ${L.slice(0, 6)}`, 'https://example.com/avatar.png', null])

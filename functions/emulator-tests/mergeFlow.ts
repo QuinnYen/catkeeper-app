@@ -9,8 +9,10 @@ import {
 } from '../mergeFlow.ts'
 import { MergeError, mergeDocId, MERGE_PREVIEW_TTL_MS } from '../bind.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
+import type { Doc } from '../test-utils/mocks.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
-let db
+let db: Firestore
 before(() => {
   initializeApp({ projectId: 'demo-catsplit-mergeflow' })
   db = getFirestore()
@@ -18,21 +20,22 @@ before(() => {
 
 const T = 'U' + '9'.repeat(32)
 const NOW = 1_800_000_000_000
-const ids = (s) => ({ L: `U${s.repeat(32)}`, G: `u_${s.repeat(20)}`, sub: `g${s}` })
-const errorOf = async (promise) => {
-  try { await promise } catch (e) { return e }
+type SeedOpts = { members: string[]; createdBy: string; expenses?: Doc[]; settlements?: Doc[]; incomes?: Doc[]; recurring?: Doc[] }
+const ids = (s: string) => ({ L: `U${s.repeat(32)}`, G: `u_${s.repeat(20)}`, sub: `g${s}` })
+const errorOf = async (promise: Promise<unknown>) => {
+  try { await promise } catch (e) { return e as { code?: string; status?: number; extra?: Record<string, unknown> } }
   assert.fail('expected an error')
 }
 
-const seedGroup = async (id, { members, createdBy, expenses = [], settlements = [], incomes = [], recurring = [] }) => {
+const seedGroup = async (id: string, { members, createdBy, expenses = [], settlements = [], incomes = [], recurring = [] }: SeedOpts) => {
   const ref = db.doc(`groups/${id}`)
-  const toDocs = (list) => list.map((d) => ({ data: () => d }))
+  const toDocs = (list: Doc[]) => list.map((d) => ({ data: () => d })) as never
   await ref.set({
     name: `Group ${id}`, baseCurrency: 'TWD', createdBy, members,
-    memberProfiles: Object.fromEntries(members.map((m) => [m, { name: `N-${m.slice(0, 4)}` }])),
+    memberProfiles: Object.fromEntries(members.map((m: string) => [m, { name: `N-${m.slice(0, 4)}` }])),
     ...computeGroupAggregates(members, toDocs(expenses), toDocs(settlements), toDocs(incomes)),
   })
-  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes], ['recurring', recurring]]) {
+  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes], ['recurring', recurring]] as [string, Doc[]][]) {
     for (const [i, d] of list.entries()) await ref.collection(col).doc(`${col[0]}${i + 1}`).set(d)
   }
 }
@@ -42,7 +45,7 @@ const seedGroup = async (id, { members, createdBy, expenses = [], settlements = 
  *  L：LINE 帳號（有 LINE 對照項），在 gL1、gL2、gBoth（3 個群組）
  *  G：Google 帳號（內部 uid，有 Google 對照項），在 gG1、gBoth（2 個群組）→ 合併時 L 保留、G 被併入
  */
-const seed = async (s) => {
+const seed = async (s: string) => {
   const { L, G, sub } = ids(s)
   await db.doc(`users/${L}`).set({ name: 'L' })
   await db.doc(`users/${G}`).set({ name: 'G', provider: 'google' })
@@ -63,7 +66,7 @@ const seed = async (s) => {
     ],
     recurring: [{ kind: 'expense', title: '房租', amount: 9000, frequency: 'monthly', paidBy: { [G]: 9000 }, splitType: 'subset', splitUids: [G, L], createdBy: G }],
   })
-  const u = (uid, path) => db.doc(`users/${uid}/${path}`)
+  const u = (uid: string, path: string) => db.doc(`users/${uid}/${path}`)
   await u(L, 'paymentMethods/pmL').set({ providerId: 'bank', value: '111' })
   await u(L, 'settings/profile').set({ nickname: 'LNick' })
   await u(G, 'paymentMethods/pmG').set({ providerId: 'line', value: '222' })
@@ -75,8 +78,8 @@ const seed = async (s) => {
 }
 
 const makeDeps = (extra = {}) => {
-  const deleted = []
-  return { deleted, deleteAuthUser: async (uid) => { deleted.push(uid) }, createToken: async (uid) => `token:${uid}`, ...extra }
+  const deleted: string[] = []
+  return { deleted, deleteAuthUser: async (uid: string) => { deleted.push(uid) }, createToken: async (uid: string) => `token:${uid}`, ...extra }
 }
 
 // ---------- 綁定 ----------
@@ -85,7 +88,7 @@ test('bindIdentity：沒有對照項就新增一筆指向呼叫者，再綁一�
   const { G } = ids('a')
   const r = await bindIdentity(db, { callerUid: G, provider: 'google', subject: 'new-sub-a', nowMs: NOW })
   assert.deepEqual(r, { status: 'bound' })
-  assert.equal((await db.doc('identities/google:new-sub-a').get()).data().uid, G)
+  assert.equal((await db.doc('identities/google:new-sub-a').get()).data()!.uid, G)
   assert.deepEqual(await bindIdentity(db, { callerUid: G, provider: 'google', subject: 'new-sub-a', nowMs: NOW }), { status: 'already_bound' })
 })
 
@@ -93,28 +96,28 @@ test('bindIdentity：綁自己已經有的 LINE 是 already_bound，不是合併
   const { L } = await seed('b')
   const r = await bindIdentity(db, { callerUid: L, provider: 'line', subject: L, nowMs: NOW })
   assert.deepEqual(r, { status: 'already_bound' })
-  assert.equal((await db.doc(`identities/line:${L}`).get()).data().uid, L)
+  assert.equal((await db.doc(`identities/line:${L}`).get()).data()!.uid, L)
 })
 
 test('bindIdentity：Google 帳號綁一個屬於另一個帳號的 LINE → 要求合併，預覽不改任何資料', async () => {
   const { L, G } = await seed('c')
-  const gBefore = (await db.doc('groups/gBothc').get()).data()
-  const r = await bindIdentity(db, { callerUid: G, provider: 'line', subject: L, nowMs: NOW })
+  const gBefore = (await db.doc('groups/gBothc').get()).data()!
+  const r: Doc = await bindIdentity(db, { callerUid: G, provider: 'line', subject: L, nowMs: NOW })
   assert.equal(r.status, 'merge_required')
   assert.equal(r.mergeId, mergeDocId(L, G))
   assert.equal(r.initiatorIsDropped, true) // L 有 3 個群組、G 有 2 個，保留 L、被併入 G，發起人 G 會被刪
-  assert.deepEqual(r.groups.bothIn.map((g) => g.id), ['gBothc'])
-  assert.deepEqual(r.groups.dropOnly.map((g) => g.id), ['gG1c'])
+  assert.deepEqual(r.groups.bothIn.map((g: Doc) => g.id), ['gBothc'])
+  assert.deepEqual(r.groups.dropOnly.map((g: Doc) => g.id), ['gG1c'])
   assert.equal(r.expiresAtMs, NOW + MERGE_PREVIEW_TTL_MS)
-  assert.deepEqual(r.personal.needsChoice.map((c) => c.path), ['settings/profile'])
+  assert.deepEqual(r.personal.needsChoice.map((c: Doc) => c.path), ['settings/profile'])
   assert.equal(r.personal.needsChoice[0].suggested, 'keep') // G 的暱稱較新，但預設仍保留 keepUid 的
   assert.deepEqual([r.personal.needsChoice[0].keepNickname, r.personal.needsChoice[0].dropNickname], ['LNick', 'GNick'])
 
-  const rec = (await db.doc(`merges/${r.mergeId}`).get()).data()
+  const rec = (await db.doc(`merges/${r.mergeId}`).get()).data()!
   assert.equal(rec.state, 'previewed')
   assert.equal(rec.initiatorUid, G)
   assert.deepEqual((await db.doc('groups/gBothc').get()).data(), gBefore)
-  assert.equal((await db.doc(`identities/line:${L}`).get()).data().uid, L) // 預覽不動對照項
+  assert.equal((await db.doc(`identities/line:${L}`).get()).data()!.uid, L) // 預覽不動對照項
 })
 
 test('previewMerge：訪客與相同帳號不能合併；重新預覽會蓋掉舊的預覽', async () => {
@@ -125,21 +128,21 @@ test('previewMerge：訪客與相同帳號不能合併；重新預覽會蓋掉�
   const second = await previewMerge(db, { callerUid: L, otherUid: G, nowMs: NOW + 1000 }) // 換成 L 發起
   assert.equal(second.mergeId, first.mergeId)
   assert.equal(second.initiatorIsDropped, false)
-  assert.equal((await db.doc(`merges/${first.mergeId}`).get()).data().initiatorUid, L)
+  assert.equal((await db.doc(`merges/${first.mergeId}`).get()).data()!.initiatorUid, L)
 })
 
 // ---------- 執行 ----------
 
-const doPreview = async (s, extra = {}) => {
+const doPreview = async (s: string, extra: Doc = {}) => {
   const acc = await seed(s)
-  const p = await bindIdentity(db, { callerUid: acc.G, provider: 'line', subject: acc.L, nowMs: NOW, ...extra })
+  const p: Doc = await bindIdentity(db, { callerUid: acc.G, provider: 'line', subject: acc.L, nowMs: NOW, ...extra })
   return { ...acc, mergeId: p.mergeId, preview: p }
 }
 
 test('executeMerge：被併入帳號的雲端備份憑證會被清掉；清除失敗不擋合併', async () => {
   const a = await doPreview('dv1')
-  const called = []
-  const r1 = await executeMerge(db, makeDeps({ deleteDriveBackup: async (uid) => { called.push(uid) } }), { mergeId: a.mergeId, callerUid: a.G, userChoices: { 'settings/profile': 'keep' }, runId: 'dv1' })
+  const called: string[] = []
+  const r1 = await executeMerge(db, makeDeps({ deleteDriveBackup: async (uid: string) => { called.push(uid) } }), { mergeId: a.mergeId, callerUid: a.G, userChoices: { 'settings/profile': 'keep' }, runId: 'dv1' })
   assert.equal(r1.alreadyDone, false)
   assert.deepEqual(called, [a.G]) // 只清被併入的帳號，保留帳號不動
 
@@ -148,7 +151,7 @@ test('executeMerge：被併入帳號的雲端備份憑證會被清掉；清除�
   const r2 = await executeMerge(db, deps, { mergeId: b.mergeId, callerUid: b.G, userChoices: { 'settings/profile': 'keep' }, runId: 'dv2' })
   assert.equal(r2.alreadyDone, false)
   assert.deepEqual(deps.deleted, [b.G])
-  assert.equal((await db.doc(`merges/${b.mergeId}`).get()).data().state, 'done')
+  assert.equal((await db.doc(`merges/${b.mergeId}`).get()).data()!.state, 'done')
 })
 
 test('executeMerge：完整合併（群組、個人資料、對照表、Auth、備份、換 token）', async () => {
@@ -159,7 +162,7 @@ test('executeMerge：完整合併（群組、個人資料、對照表、Auth、�
   assert.equal(r.firebaseToken, `token:${L}`) // 發起人 G 被刪，用保留帳號的 token 重新登入
   assert.deepEqual(deps.deleted, [G])
 
-  const rec = (await db.doc(`merges/${mergeId}`).get()).data()
+  const rec = (await db.doc(`merges/${mergeId}`).get()).data()!
   assert.equal(rec.state, 'done')
   assert.equal(rec.lease, null)
   assert.equal(rec.backupDone, true)
@@ -167,33 +170,33 @@ test('executeMerge：完整合併（群組、個人資料、對照表、Auth、�
   assert.ok(rec.expireAtMs > rec.finishedAtMs)
 
   // 群組
-  const both = (await db.doc('groups/gBothf').get()).data()
+  const both = (await db.doc('groups/gBothf').get()).data()!
   assert.deepEqual([...both.members].sort(), [L, T].sort())
   assert.equal(both.createdBy, L)
   assert.ok(!(G in both.memberBalances))
-  assert.deepEqual((await db.doc('groups/gG1f').get()).data().members, [L, T])
+  assert.deepEqual((await db.doc('groups/gG1f').get()).data()!.members, [L, T])
   assert.equal((await db.doc('groups/gBothf/settlements/s1').get()).exists, false) // L→G 變成自己轉給自己，已刪除
-  assert.equal((await db.doc('groups/gBothf/settlements/s2').get()).data().from, L)
-  const rule = (await db.doc('groups/gBothf/recurring/r1').get()).data() // 固定項目規則的 uid 也一起搬
+  assert.equal((await db.doc('groups/gBothf/settlements/s2').get()).data()!.from, L)
+  const rule = (await db.doc('groups/gBothf/recurring/r1').get()).data()! // 固定項目規則的 uid 也一起搬
   assert.deepEqual([rule.paidBy, rule.splitUids, rule.createdBy], [{ [L]: 9000 }, [L], L])
-  assert.deepEqual((await db.doc('groups/gL1f').get()).data().members, [L, T]) // 沒動
+  assert.deepEqual((await db.doc('groups/gL1f').get()).data()!.members, [L, T]) // 沒動
 
   // 個人資料
-  assert.equal((await u(L, 'paymentMethods/pmL').get()).data().value, '111')
-  assert.equal((await u(L, 'paymentMethods/pmG').get()).data().value, '222')
-  assert.equal((await u(L, 'savingsGoals/sg1/entries/en1').get()).data().amount, 5)
-  assert.equal((await u(L, 'settings/profile').get()).data().nickname, 'GNick') // 使用者選 drop
+  assert.equal((await u(L, 'paymentMethods/pmL').get()).data()!.value, '111')
+  assert.equal((await u(L, 'paymentMethods/pmG').get()).data()!.value, '222')
+  assert.equal((await u(L, 'savingsGoals/sg1/entries/en1').get()).data()!.amount, 5)
+  assert.equal((await u(L, 'settings/profile').get()).data()!.nickname, 'GNick') // 使用者選 drop
   assert.deepEqual(await db.doc(`users/${G}`).listCollections(), [])
   assert.equal((await db.doc(`users/${G}`).get()).exists, false)
 
   // 對照表：Google 改指向 L，並補建 LINE 對照項
-  assert.equal((await db.doc(`identities/google:${sub}`).get()).data().uid, L)
-  assert.equal((await db.doc(`identities/line:${L}`).get()).data().uid, L)
+  assert.equal((await db.doc(`identities/google:${sub}`).get()).data()!.uid, L)
+  assert.equal((await db.doc(`identities/line:${L}`).get()).data()!.uid, L)
   assert.deepEqual((await listIdentitiesOf(db, G)), [])
   assert.deepEqual((await listIdentitiesOf(db, L)).map((i) => i.id).sort(), [`google:${sub}`, `line:${L}`].sort())
 
   // 備份：改動前的內容
-  const bak = (await db.doc(`mergeBackups/${mergeId}`).get()).data()
+  const bak = (await db.doc(`mergeBackups/${mergeId}`).get()).data()!
   assert.equal(bak.dropUid, G)
   assert.deepEqual(bak.dropIdentities, [{ id: `google:${sub}`, uid: G }])
   assert.equal(bak.dropUserDoc.provider, 'google')
@@ -219,9 +222,9 @@ test('executeMerge：權限取較高的留給保留帳號，被併入帳號的 p
   const { L, G, mergeId } = await doPreview('p1')
   await db.doc(`plans/${G}`).set({ role: 'vip' }) // 被併入的是 vip、保留的沒有權限文件
   await executeMerge(db, makeDeps(), { mergeId, callerUid: G, runId: 'r1' })
-  assert.equal((await db.doc(`plans/${L}`).get()).data().role, 'vip')
+  assert.equal((await db.doc(`plans/${L}`).get()).data()!.role, 'vip')
   assert.equal((await db.doc(`plans/${G}`).get()).exists, false)
-  assert.equal((await db.doc(`mergeBackups/${mergeId}`).get()).data().dropPlan.role, 'vip')
+  assert.equal((await db.doc(`mergeBackups/${mergeId}`).get()).data()!.dropPlan.role, 'vip')
 })
 
 test('executeMerge：保留帳號權限較高時不變（admin 不會被併入的 paid 降級），兩邊都沒有權限就不建文件', async () => {
@@ -229,32 +232,32 @@ test('executeMerge：保留帳號權限較高時不變（admin 不會被併入�
   await db.doc(`plans/${a.L}`).set({ role: 'admin' })
   await db.doc(`plans/${a.G}`).set({ role: 'paid' })
   await executeMerge(db, makeDeps(), { mergeId: a.mergeId, callerUid: a.G, runId: 'r1' })
-  assert.equal((await db.doc(`plans/${a.L}`).get()).data().role, 'admin')
+  assert.equal((await db.doc(`plans/${a.L}`).get()).data()!.role, 'admin')
   assert.equal((await db.doc(`plans/${a.G}`).get()).exists, false)
 
   const b = await doPreview('p3')
   await executeMerge(db, makeDeps(), { mergeId: b.mergeId, callerUid: b.G, runId: 'r1' })
   assert.equal((await db.doc(`plans/${b.L}`).get()).exists, false)
-  assert.equal((await db.doc(`mergeBackups/${b.mergeId}`).get()).data().dropPlan, null)
+  assert.equal((await db.doc(`mergeBackups/${b.mergeId}`).get()).data()!.dropPlan, null)
 })
 
 test('executeMerge：使用者選保留自己的暱稱，不覆蓋，備份也不存 keepOverwritten', async () => {
   const { L, G, u, mergeId } = await doPreview('g')
   await executeMerge(db, makeDeps(), { mergeId, callerUid: G, userChoices: { 'settings/profile': 'keep' }, runId: 'r' })
-  assert.equal((await u(L, 'settings/profile').get()).data().nickname, 'LNick')
+  assert.equal((await u(L, 'settings/profile').get()).data()!.nickname, 'LNick')
   assert.equal((await db.collection(`mergeBackups/${mergeId}/keepOverwritten`).get()).size, 0)
 })
 
 test('executeMerge：沒指定選擇就用預設建議（保留 keepUid 的暱稱，不論誰較新）', async () => {
   const { L, G, u, mergeId } = await doPreview('h')
   await executeMerge(db, makeDeps(), { mergeId, callerUid: G, runId: 'r' })
-  assert.equal((await u(L, 'settings/profile').get()).data().nickname, 'LNick')
+  assert.equal((await u(L, 'settings/profile').get()).data()!.nickname, 'LNick')
 })
 
 test('executeMerge：發起人是保留的那一邊時，被刪除的是另一個帳號', async () => {
   const { L, G, mergeId } = await (async () => {
     const acc = await seed('i')
-    const p = await bindIdentity(db, { callerUid: acc.L, provider: 'google', subject: acc.sub, nowMs: NOW })
+    const p: Doc = await bindIdentity(db, { callerUid: acc.L, provider: 'google', subject: acc.sub, nowMs: NOW })
     return { ...acc, mergeId: p.mergeId, p }
   })()
   const deps = makeDeps()
@@ -269,35 +272,35 @@ test('executeMerge：每個階段失敗後都能重試，備份不會重做（�
   for (const [s, stage, stateAfterFail] of [['j', 'backup_done', 'started'], ['k', 'groups_done', 'groups_done'], ['l', 'profile_done', 'profile_done']]) {
     const { L, G, mergeId } = await doPreview(s)
     let failed = false
-    const deps = makeDeps({ hook: async (st) => { if (st === stage && !failed) { failed = true; throw new Error(`boom-${stage}`) } } })
+    const deps = makeDeps({ hook: async (st: string) => { if (st === stage && !failed) { failed = true; throw new Error(`boom-${stage}`) } } })
     const e = await errorOf(executeMerge(db, deps, { mergeId, callerUid: G, runId: 'r1' }))
-    assert.equal(e.message, `boom-${stage}`)
-    const mid = (await db.doc(`merges/${mergeId}`).get()).data()
+    assert.equal((e as unknown as Error).message, `boom-${stage}`)
+    const mid = (await db.doc(`merges/${mergeId}`).get()).data()!
     assert.equal(mid.state, stateAfterFail, stage)
     assert.equal(mid.lease, null, '失敗後釋放租約，可以立刻重試')
     assert.deepEqual(deps.deleted, [])
-    const bakBefore = (await db.doc(`mergeBackups/${mergeId}`).get()).data()
+    const bakBefore = (await db.doc(`mergeBackups/${mergeId}`).get()).data()!
     assert.ok(bakBefore.counts.groupDocs > 0 && bakBefore.counts.personal > 0, `${stage}：第一次的備份應該有內容`)
 
     const r = await executeMerge(db, deps, { mergeId, callerUid: G, runId: 'r2' })
     assert.deepEqual([r.keepUid, r.dropUid], [L, G], stage)
-    assert.equal((await db.doc(`merges/${mergeId}`).get()).data().state, 'done')
+    assert.equal((await db.doc(`merges/${mergeId}`).get()).data()!.state, 'done')
     assert.deepEqual(deps.deleted, [G])
-    const bakBoth = (await db.doc(`mergeBackups/${mergeId}/groupDocs/${encodeURIComponent(`gBoth${s}`)}`).get()).data()
+    const bakBoth = (await db.doc(`mergeBackups/${mergeId}/groupDocs/${encodeURIComponent(`gBoth${s}`)}`).get()).data()!
     assert.ok(bakBoth.data.members.includes(G), `${stage}：備份應該是搬移前的內容`)
     // 重試不能重做備份：重做會在搬移後掃到空的，把 meta 的筆數洗成 0
     assert.deepEqual((await db.doc(`mergeBackups/${mergeId}`).get()).data(), bakBefore, `${stage}：備份 meta 不應被改動`)
-    assert.ok((await db.doc(`groups/gBoth${s}`).get()).data().members.every((m) => m !== G))
+    assert.ok((await db.doc(`groups/gBoth${s}`).get()).data()!.members.every((m: string) => m !== G))
   }
 })
 
 test('executeMerge：重試時使用第一次存下的解決方案，不受之後傳入的選擇影響', async () => {
   const { L, G, u, mergeId } = await doPreview('m')
   let failed = false
-  const deps = makeDeps({ hook: async (st) => { if (st === 'groups_done' && !failed) { failed = true; throw new Error('boom') } } })
+  const deps = makeDeps({ hook: async (st: string) => { if (st === 'groups_done' && !failed) { failed = true; throw new Error('boom') } } })
   await errorOf(executeMerge(db, deps, { mergeId, callerUid: G, userChoices: { 'settings/profile': 'keep' }, runId: 'r1' }))
   await executeMerge(db, deps, { mergeId, callerUid: G, userChoices: { 'settings/profile': 'drop' }, runId: 'r2' })
-  assert.equal((await u(L, 'settings/profile').get()).data().nickname, 'LNick')
+  assert.equal((await u(L, 'settings/profile').get()).data()!.nickname, 'LNick')
 })
 
 // ---------- 租約、權限、逾時、不合法的選擇 ----------
@@ -314,7 +317,7 @@ test('executeMerge：上一次還在執行（租約未過期）回 409，過期�
 
 test('executeMerge：只有發起人能執行，找不到、預覽逾時、不合法的選擇都拒絕且不改狀態', async () => {
   const { L, G, mergeId } = await doPreview('o')
-  const run = (over) => executeMerge(db, makeDeps(over.deps), { mergeId, callerUid: G, runId: 'r', ...over })
+  const run = (over: Doc) => executeMerge(db, makeDeps(over.deps), { mergeId, callerUid: G, runId: 'r', ...over })
   assert.deepEqual([(await errorOf(run({ callerUid: L }))).code, (await errorOf(run({ callerUid: L }))).status], ['forbidden', 403])
   assert.equal((await errorOf(run({ mergeId: 'nope' }))).code, 'merge_not_found')
   assert.equal((await errorOf(run({ userChoices: { 'settings/nope': 'keep' } }))).code, 'unknown_conflict_path')
@@ -322,8 +325,8 @@ test('executeMerge：只有發起人能執行，找不到、預覽逾時、不�
   // 預覽逾時（時間由 deps.nowMs 注入）
   const late = await errorOf(run({ deps: { nowMs: () => NOW + MERGE_PREVIEW_TTL_MS + 1 } }))
   assert.deepEqual([late.code, late.status], ['preview_expired', 410])
-  assert.equal((await db.doc(`merges/${mergeId}`).get()).data().state, 'previewed')
-  assert.equal((await db.doc(`groups/gBotho`).get()).data().members.includes(G), true) // 什麼都沒動
+  assert.equal((await db.doc(`merges/${mergeId}`).get()).data()!.state, 'previewed')
+  assert.equal((await db.doc(`groups/gBotho`).get()).data()!.members.includes(G), true) // 什麼都沒動
 })
 
 test('previewMerge：任一帳號有進行中的其他合併，或這一對已在執行時拒絕', async () => {
@@ -332,7 +335,7 @@ test('previewMerge：任一帳號有進行中的其他合併，或這一對已�
   const same = await errorOf(previewMerge(db, { callerUid: G, otherUid: L, nowMs: NOW }))
   assert.deepEqual([same.code, same.status], ['merge_in_progress', 409])
   const other = await errorOf(previewMerge(db, { callerUid: G, otherUid: T, nowMs: NOW }))
-  assert.deepEqual([other.code, other.status, other.extra.mergeId], ['other_merge_in_progress', 409, mergeId])
+  assert.deepEqual([other.code, other.status, other.extra!.mergeId], ['other_merge_in_progress', 409, mergeId])
 })
 
 // ---------- 解除綁定 ----------

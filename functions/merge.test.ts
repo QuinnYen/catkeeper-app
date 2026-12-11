@@ -4,7 +4,7 @@ import {
   isGuestUid, assertMergeable, chooseKeepUid, classifyGroups, isSelfTransferAfterMove, countMigrationImpact,
   defaultResolution, classifyPersonalConflicts, buildResolutions, AUTO_RESOLVED_PATHS,
 } from './merge.ts'
-import { MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
+import { MIGRATION_FIELDS, migrationPatch, type MigrationFields } from './migrate.ts'
 import { computeMemberBalances } from '../src/utils/expenseHelpers.ts'
 
 const KEEP = 'U' + 'a'.repeat(32)
@@ -70,8 +70,8 @@ test('合併後刪掉自己轉給自己的轉帳，重算的餘額等於合併�
   const before = computeMemberBalances([KEEP, DROP, THIRD], expenses, settlements)
   const expectedKeep = before[KEEP] + before[DROP]
 
-  const move = (docs, fields) => docs.map((d) => ({ ...d, ...migrationPatch(d, fields, DROP, KEEP) }))
-  const movedSettlements = move(settlements, MIGRATION_FIELDS.settlements).filter((s) => s.from !== s.to)
+  const move = (docs: Record<string, unknown>[], fields: MigrationFields) => docs.map((d) => ({ ...d, ...migrationPatch(d, fields, DROP, KEEP) }))
+  const movedSettlements = move(settlements, MIGRATION_FIELDS.settlements).filter((s) => s.from !== s.to) as typeof settlements
   assert.equal(movedSettlements.length, 2) // 兩筆自付轉帳被刪掉
   const after = computeMemberBalances([KEEP, THIRD], move(expenses, MIGRATION_FIELDS.expenses), movedSettlements)
 
@@ -96,9 +96,9 @@ test('countMigrationImpact：各集合被改動的筆數與會被刪除的自己
 // ---------- 個人資料衝突 ----------
 
 test('defaultResolution：較新的那份，一樣新就保留 keepUid 的', () => {
-  assert.equal(defaultResolution({ keepUpdatedMs: 100, dropUpdatedMs: 200 }), 'drop')
-  assert.equal(defaultResolution({ keepUpdatedMs: 200, dropUpdatedMs: 100 }), 'keep')
-  assert.equal(defaultResolution({ keepUpdatedMs: 100, dropUpdatedMs: 100 }), 'keep')
+  assert.equal(defaultResolution({ path: 'x', keepUpdatedMs: 100, dropUpdatedMs: 200 }), 'drop')
+  assert.equal(defaultResolution({ path: 'x', keepUpdatedMs: 200, dropUpdatedMs: 100 }), 'keep')
+  assert.equal(defaultResolution({ path: 'x', keepUpdatedMs: 100, dropUpdatedMs: 100 }), 'keep')
 })
 
 const profileConflict = { path: 'settings/profile', keepUpdatedMs: 100, dropUpdatedMs: 200 }
@@ -114,7 +114,7 @@ test('classifyPersonalConflicts：oaPrompt 與 fx 設定自動處理，其他需
 })
 
 test('匯率換算設定（settings/fx）合併時自動保留較新的，不問使用者', () => {
-  const fx = (keepUpdatedMs, dropUpdatedMs) => ({ path: 'settings/fx', keepUpdatedMs, dropUpdatedMs })
+  const fx = (keepUpdatedMs: number, dropUpdatedMs: number) => ({ path: 'settings/fx', keepUpdatedMs, dropUpdatedMs })
   assert.deepEqual(classifyPersonalConflicts([fx(1, 9)]).needsChoice, [])
   assert.deepEqual(buildResolutions([fx(1, 9)]), { 'settings/fx': 'drop' }) // 被併入帳號的較新
   assert.deepEqual(buildResolutions([fx(9, 1)]), { 'settings/fx': 'keep' })

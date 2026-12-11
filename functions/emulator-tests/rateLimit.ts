@@ -5,8 +5,9 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { checkRateLimit } from '../rateLimit.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
-let db
+let db: Firestore
 before(async () => {
   initializeApp({ projectId: 'demo-catsplit-ratelimit' })
   db = getFirestore()
@@ -36,7 +37,7 @@ test('並發 20 次、上限 5：只會放行 5 次', async () => {
 })
 
 test('文件帶 expireAt（給 Firestore TTL 政策用），而且不存原始 IP 之類的資料', async () => {
-  const data = (await db.doc('rateLimits/seq').get()).data()
-  assert.deepEqual(Object.keys(data).sort(), ['count', 'expireAt', 'start'])
-  assert.ok(data.expireAt.toMillis() > data.start)
+  const data = (await db.doc('rateLimits/seq').get()).data()!
+  assert.deepEqual(Object.keys(data!).sort(), ['count', 'expireAt', 'start'])
+  assert.ok(data!.expireAt.toMillis() > data!.start)
 })

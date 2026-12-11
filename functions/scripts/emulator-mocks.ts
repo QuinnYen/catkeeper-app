@@ -10,8 +10,8 @@ import { OAuth2Client } from 'google-auth-library'
 
 const realFetch = globalThis.fetch
 
-globalThis.fetch = async (input, init) => {
-  const url = typeof input === 'string' ? input : input?.url
+globalThis.fetch = async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url
   if (url?.startsWith('https://api.line.me/oauth2/v2.1/verify')) {
     const idToken = new URLSearchParams(String(init?.body ?? '')).get('id_token') || ''
     if (idToken.startsWith('bad')) return new Response('invalid', { status: 400 })
@@ -23,13 +23,13 @@ globalThis.fetch = async (input, init) => {
     return Response.json({ access_token: code, id_token: code })
   }
   if (url?.startsWith('https://api.line.me/v2/profile')) {
-    const token = String(init?.headers?.Authorization ?? '').replace(/^Bearer /, '')
+    const token = String((init?.headers as Record<string, string> | undefined)?.Authorization ?? '').replace(/^Bearer /, '')
     return Response.json({ userId: token, displayName: `Mock ${token.slice(0, 6)}`, pictureUrl: 'https://example.com/avatar.png' })
   }
   return realFetch(input, init)
 }
 
-OAuth2Client.prototype.verifyIdToken = async ({ idToken }) => {
+OAuth2Client.prototype.verifyIdToken = (async ({ idToken }: { idToken: string }) => {
   if (String(idToken).startsWith('bad')) throw new Error('mock: invalid signature')
   const ageSeconds = String(idToken).startsWith('old') ? 3600 : 0
   return {
@@ -42,4 +42,4 @@ OAuth2Client.prototype.verifyIdToken = async ({ idToken }) => {
       email: `${idToken}@example.com`,
     }),
   }
-}
+}) as unknown as typeof OAuth2Client.prototype.verifyIdToken

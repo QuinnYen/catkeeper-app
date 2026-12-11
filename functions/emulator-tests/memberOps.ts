@@ -1,5 +1,5 @@
 // memberOps.js 的 Firestore 整合測試：群組搬移、轉帳自付、個人資料搬移、重試安全、合併預覽。
-// 需要 Firestore 模擬器，用 npm run test:merge 執行（不屬於 npm test，檔名刻意不符合 *.test.js）。
+// 需要 Firestore 模擬器，用 npm run test:merge 執行（不屬於 npm test，檔名刻意不符合 *.test.ts）。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
@@ -9,8 +9,10 @@ import {
 } from '../memberOps.ts'
 import { buildResolutions } from '../merge.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
+import type { Doc } from '../test-utils/mocks.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
-let db
+let db: Firestore
 before(() => {
   initializeApp({ projectId: 'demo-catsplit-merge' })
   db = getFirestore()
@@ -19,22 +21,23 @@ before(() => {
 const KEEP = 'U' + 'a'.repeat(32)
 const DROP = 'u_00000000000000000001'
 const THIRD = 'U' + 'c'.repeat(32)
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+type SeedOpts = { members: string[]; createdBy: string; profiles?: Doc; expenses?: Doc[]; settlements?: Doc[]; incomes?: Doc[]; recurring?: Doc[] }
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-const seedGroup = async (id, { members, createdBy, profiles, expenses = [], settlements = [], incomes = [], recurring = [] }) => {
+const seedGroup = async (id: string, { members, createdBy, profiles, expenses = [], settlements = [], incomes = [], recurring = [] }: SeedOpts) => {
   const ref = db.doc(`groups/${id}`)
-  const toDocs = (list) => list.map((d, i) => ({ data: () => d, id: `${i}` }))
+  const toDocs = (list: Doc[]) => list.map((d, i) => ({ data: () => d, id: `${i}` })) as never
   const agg = computeGroupAggregates(members, toDocs(expenses), toDocs(settlements), toDocs(incomes))
   await ref.set({
     name: `Group ${id}`, baseCurrency: 'TWD', createdBy, members,
-    memberProfiles: Object.fromEntries(members.map((m) => [m, profiles?.[m] ?? { name: `N-${m.slice(0, 4)}` }])),
+    memberProfiles: Object.fromEntries(members.map((m: string) => [m, profiles?.[m] ?? { name: `N-${m.slice(0, 4)}` }])),
     ...agg,
   })
-  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes], ['recurring', recurring]]) {
+  for (const [col, list] of [['expenses', expenses], ['settlements', settlements], ['incomes', incomes], ['recurring', recurring]] as [string, Doc[]][]) {
     for (const [i, d] of list.entries()) await ref.collection(col).doc(`${col[0]}${i + 1}`).set(d)
   }
 }
-const readCol = async (groupId, col) => Object.fromEntries((await db.collection(`groups/${groupId}/${col}`).get()).docs.map((d) => [d.id, d.data()]))
+const readCol = async (groupId: string, col: string): Promise<Record<string, Doc>> => Object.fromEntries((await db.collection(`groups/${groupId}/${col}`).get()).docs.map((d) => [d.id, d.data()]))
 
 // ---------- 群組搬移 ----------
 
@@ -74,7 +77,7 @@ test('以 uid 反查所屬群組', async () => {
 })
 
 test('合併預覽（不寫入）：兩邊都在與只有被併入帳號在的群組、帳目筆數、自己轉給自己的轉帳', async () => {
-  const before = (await db.doc('groups/g1').get()).data()
+  const before = (await db.doc('groups/g1').get()).data()!
   const p = await buildMergePreview(db, KEEP, DROP)
   // 群組數一樣多（各 2 個）→ 保留第一個參數
   assert.equal(p.keepUid, KEEP)
@@ -106,13 +109,13 @@ test('合併預覽：群組較多的帳號保留，與參數順序無關', async
 })
 
 test('migrateAllGroups：兩邊都在的群組金額相加、自己轉給自己的轉帳被刪、建立者轉移、其他群組不動', async () => {
-  const g3Before = (await db.doc('groups/g3').get()).data()
+  const g3Before = (await db.doc('groups/g3').get()).data()!
   const result = await migrateAllGroups(db, KEEP, DROP)
   assert.deepEqual(result.migrated.sort(), ['g1', 'g2'])
   assert.deepEqual(result.failed, [])
 
   // g1：兩邊都在
-  const g1 = (await db.doc('groups/g1').get()).data()
+  const g1 = (await db.doc('groups/g1').get()).data()!
   assert.deepEqual([...g1.members].sort(), [KEEP, THIRD].sort())
   assert.equal(g1.createdBy, KEEP)
   assert.ok(!(DROP in g1.memberProfiles) && KEEP in g1.memberProfiles)
@@ -139,7 +142,7 @@ test('migrateAllGroups：兩邊都在的群組金額相加、自己轉給自己�
   assert.equal(g1.memberExpenseCounts[THIRD], 2)
 
   // 群組上存的餘額與筆數，等於以搬移後的文件重新計算的結果（刪掉自付轉帳不影響餘額）
-  const toDocs = (o) => Object.values(o).map((d) => ({ data: () => d }))
+  const toDocs = (o: Record<string, Doc>) => Object.values(o).map((d) => ({ data: () => d })) as never
   const recomputed = computeGroupAggregates(g1.members, toDocs(exp), toDocs(sets), toDocs(inc))
   for (const uid of g1.members) {
     assert.ok(Math.abs(g1.memberBalances[uid] - recomputed.memberBalances[uid]) < 0.005, `${uid}: ${g1.memberBalances[uid]} vs ${recomputed.memberBalances[uid]}`)
@@ -147,7 +150,7 @@ test('migrateAllGroups：兩邊都在的群組金額相加、自己轉給自己�
   }
 
   // g2：只有被併入帳號在，成員身分直接改成保留帳號，名字沿用
-  const g2 = (await db.doc('groups/g2').get()).data()
+  const g2 = (await db.doc('groups/g2').get()).data()!
   assert.deepEqual(g2.members, [KEEP, THIRD])
   assert.equal(g2.memberProfiles[KEEP].name, 'Drop Name')
   assert.ok(!(DROP in g2.memberProfiles))
@@ -195,7 +198,7 @@ test('斷點續跑：帳目已改完、群組文件還沒更新時重跑，結�
   })
   await db.doc('groups/g5/expenses/e1').set({ amount: 10, payments: { [KEEP]: 10 }, splits: { [KEEP]: 10 }, createdBy: KEEP })
   assert.equal(await migrateMember(db, 'g5', DROP, KEEP), true)
-  const g5 = (await db.doc('groups/g5').get()).data()
+  const g5 = (await db.doc('groups/g5').get()).data()!
   assert.deepEqual(g5.members, [KEEP])
   assert.equal(g5.createdBy, KEEP)
   assert.deepEqual(g5.memberBalances, { [KEEP]: 5.5 })
@@ -207,10 +210,10 @@ test('斷點續跑：帳目已改完、群組文件還沒更新時重跑，結�
 // ---------- 個人資料 ----------
 
 // 以後綴區分每一組測試用的帳號，避免互相干擾
-const seedPersonal = async (suffix, { keepProfileFirst = true } = {}) => {
+const seedPersonal = async (suffix: string, { keepProfileFirst = true } = {}) => {
   const keep = `U${suffix.repeat(32)}`
   const drop = `u_${suffix.repeat(20)}`
-  const u = (uid, path) => db.doc(`users/${uid}/${path}`)
+  const u = (uid: string, path: string) => db.doc(`users/${uid}/${path}`)
   await db.doc(`users/${keep}`).set({ name: 'K' })
   await db.doc(`users/${drop}`).set({ name: 'D', provider: 'google' })
   await u(keep, 'paymentMethods/pmK').set({ providerId: 'bank', value: '111' })
@@ -260,21 +263,21 @@ test('搬移個人資料：複製沒有衝突的文件，依選擇處理衝突�
   const stats = await movePersonalData(db, keep, drop, resolutions)
   assert.deepEqual(stats, { copied: 6, overwritten: 1, skipped: 1 })
 
-  assert.equal((await u(keep, 'paymentMethods/pmK').get()).data().value, '111')
-  assert.equal((await u(keep, 'paymentMethods/pmD').get()).data().value, '222')
-  assert.equal((await u(keep, 'spendMethods/sm1').get()).data().name, 'card')
-  assert.equal((await u(keep, 'savingsGoals/sg1').get()).data().title, 'trip')
-  assert.equal((await u(keep, 'savingsGoals/sg1/entries/en1').get()).data().amount, 100)
-  assert.equal((await u(keep, 'savingsGoals/sg1/entries/en2').get()).data().amount, 50)
-  assert.equal((await u(keep, 'savingsGoals/ghost/entries/enGhost').get()).data().amount, 1)
-  assert.equal((await u(keep, 'settings/profile').get()).data().nickname, 'DropNick')
-  assert.equal((await u(keep, 'settings/oaPrompt').get()).data().promptedAt.toMillis(), 2000)
+  assert.equal((await u(keep, 'paymentMethods/pmK').get()).data()!.value, '111')
+  assert.equal((await u(keep, 'paymentMethods/pmD').get()).data()!.value, '222')
+  assert.equal((await u(keep, 'spendMethods/sm1').get()).data()!.name, 'card')
+  assert.equal((await u(keep, 'savingsGoals/sg1').get()).data()!.title, 'trip')
+  assert.equal((await u(keep, 'savingsGoals/sg1/entries/en1').get()).data()!.amount, 100)
+  assert.equal((await u(keep, 'savingsGoals/sg1/entries/en2').get()).data()!.amount, 50)
+  assert.equal((await u(keep, 'savingsGoals/ghost/entries/enGhost').get()).data()!.amount, 1)
+  assert.equal((await u(keep, 'settings/profile').get()).data()!.nickname, 'DropNick')
+  assert.equal((await u(keep, 'settings/oaPrompt').get()).data()!.promptedAt.toMillis(), 2000)
 
   // 來源的子集合都清空，只剩 users/{drop} 本身（合併最後才與 Auth 一起刪）
   assert.deepEqual(await db.doc(`users/${drop}`).listCollections(), [])
   assert.equal((await db.doc(`users/${drop}`).get()).exists, true)
   // 保留帳號原本的文件沒被弄丟
-  assert.equal((await db.doc(`users/${keep}`).get()).data().name, 'K')
+  assert.equal((await db.doc(`users/${keep}`).get()).data()!.name, 'K')
 })
 
 test('搬移個人資料：使用者選保留自己的，被併入帳號的暱稱不會覆蓋', async () => {
@@ -284,7 +287,7 @@ test('搬移個人資料：使用者選保留自己的，被併入帳號的暱�
   assert.equal(buildResolutions(conflicts)['settings/profile'], 'keep')
   const stats = await movePersonalData(db, keep, drop, buildResolutions(conflicts, { 'settings/profile': 'keep' }))
   assert.deepEqual(stats, { copied: 6, overwritten: 0, skipped: 2 })
-  assert.equal((await u(keep, 'settings/profile').get()).data().nickname, 'KeepNick')
+  assert.equal((await u(keep, 'settings/profile').get()).data()!.nickname, 'KeepNick')
 })
 
 test('搬移個人資料：重複執行與中途失敗後重試都安全', async () => {
@@ -296,7 +299,7 @@ test('搬移個人資料：重複執行與中途失敗後重試都安全', async
   const resolutions = buildResolutions(conflicts.filter((c) => c.path.startsWith('settings/')), {})
   const first = await movePersonalData(db, keep, drop, resolutions)
   assert.deepEqual(first, { copied: 5, overwritten: 0, skipped: 3 }) // 暱稱預設保留 keepUid 的，不覆蓋
-  assert.equal((await u(keep, 'paymentMethods/pmD').get()).data().value, '222')
+  assert.equal((await u(keep, 'paymentMethods/pmD').get()).data()!.value, '222')
 
   const second = await movePersonalData(db, keep, drop, resolutions)
   assert.deepEqual(second, { copied: 0, overwritten: 0, skipped: 0 })
@@ -312,8 +315,8 @@ test('不能合併訪客或相同的帳號', async () => {
 
 test('搬移個人資料：雙方都有預設帳本時重算現金帳戶餘額，群組連結取較早的連結時間', async () => {
   const keep = KEEP, drop = DROP
-  const ledger = (uid, id) => db.doc(`users/${uid}/ledgers/${id}`)
-  const seedLedger = async (uid, id, balance, spent, txId) => {
+  const ledger = (uid: string, id: string) => db.doc(`users/${uid}/ledgers/${id}`)
+  const seedLedger = async (uid: string, id: string, balance: number, spent: number, txId: string) => {
     await ledger(uid, id).set({ name: id, baseCurrency: 'TWD' })
     await ledger(uid, id).collection('accounts').doc('cash').set({ name: '現金', type: 'cash', currency: 'TWD', initialBalance: 0, balance, kind: 'normal' })
     await ledger(uid, id).collection('transactions').doc(txId).set({ type: 'expense', accountId: 'cash', amount: spent, currency: 'TWD', baseAmount: spent, exchangeRate: 1, date: '2026-11-01', source: { type: 'manual' } })
@@ -327,13 +330,13 @@ test('搬移個人資料：雙方都有預設帳本時重算現金帳戶餘額�
 
   await movePersonalData(db, keep, drop, {})
 
-  const cash = (await ledger(keep, 'default').collection('accounts').doc('cash').get()).data()
+  const cash = (await ledger(keep, 'default').collection('accounts').doc('cash').get()).data()!
   assert.equal(cash.balance, -150) // 重算：兩邊的帳目都計入
   assert.equal((await ledger(keep, 'default').collection('transactions').get()).size, 2)
-  assert.equal((await ledger(keep, 'trip').collection('accounts').doc('cash').get()).data().balance, -30)
-  const g1 = (await ledger(keep, 'default').collection('groupLinks').doc('g1').get()).data()
+  assert.equal((await ledger(keep, 'trip').collection('accounts').doc('cash').get()).data()!.balance, -30)
+  const g1 = (await ledger(keep, 'default').collection('groupLinks').doc('g1').get()).data()!
   assert.equal(g1.linkedAt.toMillis(), 1000)
   assert.equal(g1.groupName, 'KeepName')
-  assert.equal((await ledger(keep, 'default').collection('groupLinks').doc('g2').get()).data().linkedAt.toMillis(), 2000)
+  assert.equal((await ledger(keep, 'default').collection('groupLinks').doc('g2').get()).data()!.linkedAt.toMillis(), 2000)
   assert.deepEqual(await db.doc(`users/${drop}`).listCollections(), [])
 })

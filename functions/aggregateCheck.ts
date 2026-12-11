@@ -1,5 +1,5 @@
 // 檢查與修復所有群組的彙總欄位（Firestore 操作，db 與重算函式由呼叫端傳入，所以不 import firebase-admin，可在模擬器直接測）。
-// 用法見 scripts/check-aggregates.mjs 與 私有文件（project-notes）。
+// 用法見 scripts/check-aggregates.ts 與 私有文件（project-notes）。
 import type { Firestore, QueryDocumentSnapshot, DocumentSnapshot } from 'firebase-admin/firestore'
 import { diffAggregates, normalizeAggregates, type AggregateDiff, type Aggregates } from './aggregates.ts'
 
@@ -15,7 +15,7 @@ const FAILED_PRECONDITION = 9
  * 回傳 { scanned, mismatched: [{ id, name, diffs, expected, outcome }], fixed, skipped }；
  * outcome 是 'found'（dry-run）、'fixed'、'changed'（寫入前被改過，跳過，重跑即可）。
  */
-type ComputeAggregates = (members: string[], expenses: QueryDocumentSnapshot[], settlements: QueryDocumentSnapshot[], incomes: QueryDocumentSnapshot[]) => Aggregates | Promise<Aggregates>
+export type ComputeAggregates = (members: string[], expenses: QueryDocumentSnapshot[], settlements: QueryDocumentSnapshot[], incomes: QueryDocumentSnapshot[]) => Aggregates | Promise<Aggregates>
 export interface AggregateReportItem { id: string; name: string; diffs: AggregateDiff[]; expected: ReturnType<typeof normalizeAggregates>; outcome: 'found' | 'fixed' | 'changed' }
 
 export const checkAggregates = async (db: Firestore, { computeAggregates, apply = false, groupId = null }: { computeAggregates: ComputeAggregates; apply?: boolean; groupId?: string | null }) => {

@@ -5,8 +5,9 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { deleteLedgerTree, deleteAllLedgers, isValidLedgerId } from '../ledgerOps.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
-let db
+let db: Firestore
 before(async () => {
   initializeApp({ projectId: 'demo-catsplit-ledgerops' })
   db = getFirestore()
@@ -15,7 +16,7 @@ beforeEach(async () => {
   await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-catsplit-ledgerops/databases/(default)/documents', { method: 'DELETE' })
 })
 
-const seedLedger = async (uid, id, txCount = 3) => {
+const seedLedger = async (uid: string, id: string, txCount = 3) => {
   const ref = db.doc(`users/${uid}/ledgers/${id}`)
   await ref.set({ name: id, baseCurrency: 'TWD' })
   await ref.collection('accounts').doc('a1').set({ name: '現金' })
@@ -23,8 +24,8 @@ const seedLedger = async (uid, id, txCount = 3) => {
   for (let i = 0; i < txCount; i++) await ref.collection('transactions').doc(`t${i}`).set({ amount: i + 1 })
   return ref
 }
-const exists = async (path) => (await db.doc(path).get()).exists
-const count = async (path) => (await db.collection(path).get()).size
+const exists = async (path: string) => (await db.doc(path).get()).exists
+const count = async (path: string) => (await db.collection(path).get()).size
 
 test('deleteLedgerTree：刪除帳本文件與所有子集合，不碰別的帳本與別人的資料', async () => {
   await seedLedger('u1', 'l1')
@@ -124,7 +125,7 @@ test('ledgerExportPrefix：只有自己的、存在的帳本有路徑；別人�
 test('exportFileSpec：只有 csv，json 與其他格式不認得', async () => {
   const { exportFileSpec } = await import('../ledgerOps.ts')
   assert.deepEqual(exportFileSpec(undefined), { ext: 'csv', contentType: 'text/csv; charset=utf-8', maxChars: 1_000_000 })
-  assert.equal(exportFileSpec('csv').ext, 'csv')
+  assert.equal(exportFileSpec('csv')!.ext, 'csv')
   assert.equal(exportFileSpec('json'), null)
   assert.equal(exportFileSpec('xml'), null)
   assert.equal(exportFileSpec(''), null)

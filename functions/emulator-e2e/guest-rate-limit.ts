@@ -1,13 +1,14 @@
 // 訪客入口 guestLogin 的端到端測試：列名單、新增訪客、選既有名字照常運作，以及頻率限制（同一個 IP、同一個群組）。
-// 做法同 identity-flow.mjs（需要 auth、firestore、functions 模擬器），用 npm run test:e2e 執行（不屬於 npm test）。
+// 做法同 identity-flow.ts（需要 auth、firestore、functions 模擬器），用 npm run test:e2e 執行（不屬於 npm test）。
 // X-Forwarded-For 最後一個是「實際 IP」，測試靠它模擬不同來源。
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
+import type { Firestore } from 'firebase-admin/firestore'
 
 const FN = 'http://127.0.0.1:5001/demo-catsplit/asia-east1'
-let db
+let db: Firestore
 let ipCounter = 0
 const newIp = () => `203.0.113.${++ipCounter}`
 
@@ -17,10 +18,10 @@ before(async () => {
   await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-catsplit/databases/(default)/documents', { method: 'DELETE' })
 })
 
-const seedGroup = (id, members = ['U' + '1'.repeat(32)]) =>
+const seedGroup = (id: string, members: string[] = ['U' + '1'.repeat(32)]) =>
   db.doc(`groups/${id}`).set({ name: `Group ${id}`, createdBy: members[0], members, memberProfiles: Object.fromEntries(members.map((m) => [m, { name: m.slice(0, 4) }])) })
 
-const guestLogin = async (body, ip = newIp()) => {
+const guestLogin = async (body: Record<string, unknown>, ip = newIp()) => {
   const res = await fetch(`${FN}/guestLogin`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `6.6.6.6, ${ip}` }, // 前面是偽造的，只有最後一個算

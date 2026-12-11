@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   MergeError, parseBindRequest, isFreshProof, decideBind, planUnbind,
   stateRank, isInProgress, mergeDocId, buildMergeRecord, planExecute, conflictsOf,
-  MERGE_PREVIEW_TTL_MS, MERGE_PREVIEW_RECORD_TTL_MS,
+  MERGE_PREVIEW_TTL_MS, MERGE_PREVIEW_RECORD_TTL_MS, type MergeRecord,
 } from './bind.ts'
 
 const ORIGINS = ['https://catsplit-app.firebaseapp.com', 'https://catkeeper.org', 'http://localhost:5173']
@@ -24,7 +24,7 @@ test('parseBindRequest：三種合法形狀', () => {
 })
 
 test('parseBindRequest：其他形狀、過長、非我們網域的 redirectUri 都拒絕', () => {
-  const bad = (body) => assert.throws(() => parseBindRequest(body, { allowedOrigins: ORIGINS }), (e) => e instanceof MergeError && e.code === 'invalid_request' && e.status === 400)
+  const bad = (body: unknown) => assert.throws(() => parseBindRequest(body, { allowedOrigins: ORIGINS }), (e) => e instanceof MergeError && e.code === 'invalid_request' && e.status === 400)
   bad(undefined)
   bad({})
   bad({ provider: 'apple', idToken: 'x' })
@@ -63,7 +63,7 @@ test('decideBind：對照表沒有（或沒有 uid）就新增一筆指向呼叫
 
 // ---------- 解除綁定 ----------
 
-const ids = (...list) => list.map(([id, uid, provider, subject]) => ({ id, uid, provider, subject }))
+const ids = (...list: string[][]) => list.map(([id, uid, provider, subject]) => ({ id, uid, provider, subject }))
 
 test('planUnbind：至少保留一種登入方式', () => {
   const only = ids(['line:' + LINE, LINE, 'line', LINE])
@@ -95,7 +95,7 @@ test('mergeDocId：同一對帳號不分先後同一個 id；不合法的 uid �
   assert.notEqual(mergeDocId(LINE, G_UID), mergeDocId(LINE, G_UID2))
   assert.throws(() => mergeDocId(LINE, ''), /invalid_uid/)
   assert.throws(() => mergeDocId(LINE, 'a/b'), /invalid_uid/)
-  assert.throws(() => mergeDocId(undefined, LINE), /invalid_uid/)
+  assert.throws(() => mergeDocId(undefined as never, LINE), /invalid_uid/)
 })
 
 const preview = {
@@ -122,14 +122,14 @@ test('buildMergeRecord：預覽紀錄的欄位與到期時間', () => {
 
 test('conflictsOf：自動處理與需要決定的衝突合併成一份清單', () => {
   const r = buildMergeRecord({ callerUid: G_UID, otherUid: LINE, preview, nowMs: 0 })
-  assert.deepEqual(conflictsOf(r), [
+  assert.deepEqual(conflictsOf(r as never), [
     { path: 'settings/oaPrompt', keepUpdatedMs: 5, dropUpdatedMs: 1 },
     { path: 'settings/profile', keepUpdatedMs: 1, dropUpdatedMs: 5 },
   ])
 })
 
 test('planExecute：各種現況', () => {
-  const base = buildMergeRecord({ callerUid: G_UID, otherUid: LINE, preview, nowMs: 1000 })
+  const base = buildMergeRecord({ callerUid: G_UID, otherUid: LINE, preview, nowMs: 1000 }) as unknown as MergeRecord
   const now = 2000
   assert.deepEqual(planExecute(null, G_UID, now), { action: 'not_found' })
   assert.deepEqual(planExecute(base, LINE, now), { action: 'forbidden' }) // 只有發起人能執行
@@ -138,8 +138,8 @@ test('planExecute：各種現況', () => {
   assert.deepEqual(planExecute({ ...base, state: 'done' }, G_UID, now), { action: 'done' })
   assert.deepEqual(planExecute({ ...base, state: 'done' }, LINE, now), { action: 'forbidden' })
   // 進行中且租約未過期 → busy；租約過期 → 從斷點繼續；進行中的紀錄不受預覽逾時影響
-  const running = { ...base, state: 'groups_done', lease: { runId: 'r', untilMs: now + 1 } }
+  const running = { ...base, state: 'groups_done', lease: { runId: 'r', untilMs: now + 1 } as never }
   assert.deepEqual(planExecute(running, G_UID, now), { action: 'busy' })
-  assert.deepEqual(planExecute({ ...running, lease: { runId: 'r', untilMs: now - 1 } }, G_UID, now), { action: 'run', fromState: 'groups_done' })
+  assert.deepEqual(planExecute({ ...running, lease: { runId: 'r', untilMs: now - 1 } as never }, G_UID, now), { action: 'run', fromState: 'groups_done' })
   assert.deepEqual(planExecute({ ...running, lease: null }, G_UID, base.expiresAtMs + 99999), { action: 'run', fromState: 'groups_done' })
 })

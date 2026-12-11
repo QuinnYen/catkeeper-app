@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ROLES, normalizeRole, higherRole, hasUnlimitedScan, hasCsvExport, getRole } from './plan.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
 test('normalizeRole：認得的原樣回傳，其他一律 free', () => {
   for (const r of ROLES) assert.equal(normalizeRole(r), r)
@@ -28,7 +29,7 @@ test('hasCsvExport：paid 以上可以，free 與不認得的值不行', () => {
   for (const r of ['free', undefined, 'root']) assert.equal(hasCsvExport(r), false, String(r))
 })
 
-const fakeDb = (impl) => ({ doc: () => ({ get: impl }) })
+const fakeDb = (impl: () => Promise<unknown>) => ({ doc: () => ({ get: impl }) }) as unknown as Firestore
 
 test('getRole：有文件回傳 role，沒文件或值不認得是 free，讀取出錯也是 free', async () => {
   assert.equal(await getRole(fakeDb(async () => ({ exists: true, data: () => ({ role: 'vip' }) })), 'u1'), 'vip')

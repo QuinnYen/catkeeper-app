@@ -11,4 +11,4 @@
 | `fonts/` | 產生登入前介紹頁標題字型子集的腳本（Python） |
 | `storage/` | Cloud Storage bucket 的 CORS 與生命週期設定檔，需手動套用（見 operations 文件） |
 
-後端（`functions/`）自己的腳本與測試在 `functions/scripts/`、`functions/emulator-*`，不在這裡。
+後端（`functions/`）自己的腳本與測試（都是 TypeScript）在 `functions/scripts/`、`functions/emulator-tests/`、`functions/emulator-e2e/` 與 `functions/*.test.ts`，不在這裡。

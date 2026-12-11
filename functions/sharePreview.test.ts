@@ -8,8 +8,8 @@ test('normalizeHl：只認 en，其他值（含 lang 風格的 zh-TW、ja、空�
 })
 
 test('previewText：中文版與改動前逐字相同', () => {
-  assert.deepEqual(previewText('墾丁之旅'), { site: '貓掌櫃 CatKeeper', description: '分帳群組・點開進入記帳', title: '墾丁之旅｜貓掌櫃 CatKeeper' })
-  assert.equal(previewText(undefined).title, '貓掌櫃 CatKeeper')
+  assert.deepEqual(previewText('墾丁之旅', undefined), { site: '貓掌櫃 CatKeeper', description: '分帳群組・點開進入記帳', title: '墾丁之旅｜貓掌櫃 CatKeeper' })
+  assert.equal(previewText(undefined, undefined).title, '貓掌櫃 CatKeeper')
 })
 
 test('previewText：hl=en 時整組文字都是英文', () => {
@@ -21,7 +21,7 @@ test('previewText：hl=en 時整組文字都是英文', () => {
 })
 
 const TEMPLATE = '<!doctype html><html lang="zh-Hant"><head><title>貓掌櫃 CatKeeper</title><script>var a="x"</script></head><body></body></html>'
-const metaOf = (title) => `<meta property="og:title" content="${escapeHtml(title)}" />`
+const metaOf = (title: string) => `<meta property="og:title" content="${escapeHtml(title)}" />`
 
 test('injectPreview：換標題、在 </head> 前加 og 標籤', () => {
   const out = injectPreview(TEMPLATE, { title: '墾丁之旅｜貓掌櫃', tags: metaOf('墾丁之旅'), hl: undefined })
@@ -39,7 +39,7 @@ test('injectPreview：群組名稱含 $& $` $\' 等取代語法時照字面輸�
     const out = injectPreview(TEMPLATE, { title: name, tags: metaOf(name), hl: undefined })
     assert.ok(out.includes(`<title>${escapeHtml(name)}</title>`), `標題要照字面：${name}`)
     assert.ok(out.includes(`content="${escapeHtml(name)}"`), `屬性要照字面：${name}`)
-    assert.equal(out.match(/<title>/g).length, 1, `只有一個 <title>：${name}`)
-    assert.equal(out.match(/<script>/g).length, 1, `腳本不能被複製：${name}`)
+    assert.equal(out.match(/<title>/g)!.length, 1, `只有一個 <title>：${name}`)
+    assert.equal(out.match(/<script>/g)!.length, 1, `腳本不能被複製：${name}`)
   }
 })

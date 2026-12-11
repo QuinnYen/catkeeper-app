@@ -23,7 +23,7 @@ test('diffAggregates：列出每個差異的欄位、成員、存的值與重算
 
 test('diffAggregates：存的資料是空的或型別不對也能比', () => {
   assert.equal(diffAggregates(undefined, base).length, 6) // 2 個總計、2 個餘額、2 個筆數
-  assert.equal(diffAggregates({ ...base, memberBalances: 'x' }, base).some((d) => d.field === 'memberBalances'), true)
+  assert.equal(diffAggregates({ ...base, memberBalances: 'x' as never }, base).some((d) => d.field === 'memberBalances'), true)
   assert.deepEqual(diffAggregates({}, { memberBalances: {}, memberExpenseCounts: {} }), [])
 })
 

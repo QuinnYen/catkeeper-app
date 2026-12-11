@@ -5,64 +5,67 @@ import { buildTransactionsCsv, TX_HEADERS, runUserTxBackup, runAllTxBackups, txF
 import { EXPORT_HEADERS } from '../src/features/fx/tripCsv/export.ts'
 import { parseImportCsv } from '../src/features/fx/tripCsv/parse.ts'
 import { buildSettingsBackup } from '../src/features/cloudBackup/settingsBackup.ts'
+import { asFetch, asDb, type Doc } from './test-utils/mocks.ts'
 
-const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body })
+type Init = { method?: string; body?: unknown; headers?: Record<string, string> }
+
+const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body })
 
 test('exchangeCode：成功、缺 refresh token、缺 scope、invalid_grant', async () => {
-  let sent
-  const ok = async (url, init) => { sent = init.body.toString(); return json({ refresh_token: 'rt', scope: `openid ${DRIVE_SCOPE}` }) }
-  assert.deepEqual(await exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: ok }), { refreshToken: 'rt' })
+  let sent = ''
+  const ok = async (_url: string, init: Init) => { sent = String(init.body); return json({ refresh_token: 'rt', scope: `openid ${DRIVE_SCOPE}` }) }
+  assert.deepEqual(await exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: asFetch(ok) }), { refreshToken: 'rt' })
   assert.match(sent, /redirect_uri=postmessage/)
-  await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ scope: DRIVE_SCOPE }) }), { code: 'no_refresh_token' })
-  await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ refresh_token: 'x', scope: 'openid' }) }), { code: 'scope_missing' })
-  await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ error: 'invalid_grant' }, 400) }), { code: 'code_invalid' })
+  await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: asFetch(async () => json({ scope: DRIVE_SCOPE })) }), { code: 'no_refresh_token' })
+  await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: asFetch(async () => json({ refresh_token: 'x', scope: 'openid' })) }), { code: 'scope_missing' })
+  await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: asFetch(async () => json({ error: 'invalid_grant' }, 400)) }), { code: 'code_invalid' })
 })
 
 test('exchangeCode：Google 的錯誤原因會分開回報', async () => {
   for (const [err, code] of [['redirect_uri_mismatch', 'redirect_uri_mismatch'], ['invalid_client', 'invalid_client'], ['weird', 'exchange_failed']]) {
-    await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ error: err }, 400) }), { code })
+    await assert.rejects(exchangeCode({ code: 'c', clientId: 'i', clientSecret: 's', fetchFn: asFetch(async () => json({ error: err }, 400)) }), { code })
   }
 })
 
 test('refreshAccessToken：invalid_grant 視為撤銷', async () => {
-  assert.equal(await refreshAccessToken({ refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ access_token: 'at' }) }), 'at')
-  await assert.rejects(refreshAccessToken({ refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn: async () => json({ error: 'invalid_grant' }, 400) }), { code: 'revoked' })
+  assert.equal(await refreshAccessToken({ refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn: asFetch(async () => json({ access_token: 'at' })) }), 'at')
+  await assert.rejects(refreshAccessToken({ refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn: asFetch(async () => json({ error: 'invalid_grant' }, 400)) }), { code: 'revoked' })
 })
 
 test('putAppDataFile：沒有舊檔就建立（帶 parents），有就覆蓋', async () => {
-  const calls = []
-  const mk = (existing) => async (url, init = {}) => {
+  const calls: { url: string; method: string; body?: unknown }[] = []
+  const mk = (existing: boolean) => asFetch(async (url, init: Init = {}) => {
     calls.push({ url, method: init.method ?? 'GET', body: init.body })
     return url.includes('upload') ? json({}) : json({ files: existing ? [{ id: 'F1' }] : [] })
-  }
+  })
   await putAppDataFile({ accessToken: 't', name: 'settings-a.json', json: { a: 1 }, fetchFn: mk(false) })
   assert.equal(calls[1].method, 'POST')
-  assert.match(calls[1].body, /appDataFolder/)
+  assert.match(String(calls[1].body), /appDataFolder/)
   calls.length = 0
   await putAppDataFile({ accessToken: 't', name: 'settings-a.json', json: { a: 1 }, fetchFn: mk(true) })
   assert.equal(calls[1].method, 'PATCH')
   assert.match(calls[1].url, /F1\?uploadType/)
-  assert.doesNotMatch(calls[1].body, /parents/)
+  assert.doesNotMatch(String(calls[1].body), /parents/)
 })
 
 test('functions 的設定檔格式與前端 buildSettingsBackup 一致', () => {
-  const ts = (n) => ({ toMillis: () => n })
+  const ts = (n: number) => ({ toMillis: () => n })
   const ledger = { id: 'L', name: 'x', baseCurrency: 'TWD', createdAt: ts(1) }
   const accounts = [{ id: 'a', name: '現金', type: 'cash', currency: 'TWD', initialBalance: 5, balance: 77, kind: 'normal', createdAt: ts(2) }, { id: 'g', kind: 'group', name: 'g', currency: 'TWD' }]
   const categories = [{ id: 'expense_food', kind: 'expense', key: 'food', order: 0 }]
   const recurring = [{ id: 'r', kind: 'expense', name: 'n', accountId: 'a', amount: 1, frequency: 'monthly', startDate: '2026-01-01', createdAt: ts(3) }]
   const trips = [{ id: 't', name: 'T', currency: 'JPY', createdAt: ts(4), deletedAt: ts(9) }]
   const a = buildSettingsFile({ ledger, accounts, categories, recurring, trips, now: 10 })
-  const b = buildSettingsBackup({ ledger, accounts, categories, recurring, trips, now: 10 })
+  const b = buildSettingsBackup({ ledger, accounts, categories, recurring, trips, now: 10 } as never)
   assert.deepEqual(a, JSON.parse(JSON.stringify(b)))
 })
 
 test('runAllBackups：一人撤銷不影響其他人，並標記狀態', async () => {
-  const updates = {}
-  const docs = [['u1', 'good'], ['u2', 'bad']].map(([id, rt]) => ({ id, data: () => ({ refreshToken: rt }), ref: { update: async (v) => { updates[id] = v } } }))
-  const colls = { 'users/u1/ledgers': [], 'users/u2/ledgers': [] }
-  const db = { collection: (p) => (p === 'driveBackups' ? { where: () => ({ get: async () => ({ docs }) }) } : { get: async () => ({ docs: colls[p].map((x) => ({ id: x, data: () => ({}) })) }) }) }
-  const fetchFn = async (url, init) => (init.body.toString().includes('bad') ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'at' }))
+  const updates: Record<string, Doc> = {}
+  const docs = [['u1', 'good'], ['u2', 'bad']].map(([id, rt]) => ({ id, data: () => ({ refreshToken: rt }), ref: { update: async (v: Doc) => { updates[id] = v } } }))
+  const colls: Record<string, string[]> = { 'users/u1/ledgers': [], 'users/u2/ledgers': [] }
+  const db = asDb({ collection: (p: string) => (p === 'driveBackups' ? { where: () => ({ get: async () => ({ docs }) }) } : { get: async () => ({ docs: colls[p].map((x) => ({ id: x, data: () => ({}) })) }) }) })
+  const fetchFn = asFetch(async (_url, init) => (String(init.body).includes('bad') ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'at' })))
   const stats = await runAllBackups({ db, clientId: 'i', clientSecret: 's', fetchFn, now: 5, log: {} })
   assert.deepEqual(stats, { ok: 1, failed: 0, revoked: 1 })
   assert.equal(updates.u1.lastBackupAt, 5)
@@ -72,11 +75,11 @@ test('runAllBackups：一人撤銷不影響其他人，並標記狀態', async (
 
 test('deleteDriveBackupOf：撤銷失敗仍會刪文件；沒有文件也不出錯', async () => {
   let deleted = 0
-  const mk = (exists) => ({ doc: () => ({ get: async () => ({ exists, data: () => ({ refreshToken: 'rt' }) }), delete: async () => { deleted++ } }) })
-  await deleteDriveBackupOf(mk(true), 'u1', async () => { throw new Error('network') })
+  const mk = (exists: boolean) => asDb({ doc: () => ({ get: async () => ({ exists, data: () => ({ refreshToken: 'rt' }) }), delete: async () => { deleted++ } }) })
+  await deleteDriveBackupOf(mk(true), 'u1', asFetch(async () => { throw new Error('network') }))
   assert.equal(deleted, 1)
   let revoked = 0
-  await deleteDriveBackupOf(mk(false), 'u1', async () => { revoked++ })
+  await deleteDriveBackupOf(mk(false), 'u1', asFetch(async () => { revoked++ }))
   assert.equal(revoked, 0)
   assert.equal(deleted, 2)
 })
@@ -92,7 +95,7 @@ const ctx = { ledger: ledgerX, accounts: [{ id: 'a1', name: '現金', currency: 
 
 test('帳目備份 CSV：表頭與前端匯出一致，只含支出收入，可被匯入解析器原樣讀回', () => {
   assert.deepEqual(TX_HEADERS, EXPORT_HEADERS)
-  const { csv, count } = buildTransactionsCsv(ctx)
+  const { csv, count } = buildTransactionsCsv(ctx as never)
   assert.equal(count, 2)
   const parsed = parseImportCsv(csv)
   assert.deepEqual(parsed.errors, [])
@@ -102,25 +105,25 @@ test('帳目備份 CSV：表頭與前端匯出一致，只含支出收入，可�
   assert.match(csv, /"'=SUM\(1\)"/) // 公式開頭加單引號防注入
 })
 
-const fakeDb = ({ ledgers = [{ id: 'L1', baseCurrency: 'TWD', name: 'x' }], tx = txs, docs = [] } = {}) => ({
-  collection: (p) => {
+const fakeDb = ({ ledgers = [{ id: 'L1', baseCurrency: 'TWD', name: 'x' }], tx = txs as Doc[], docs = [] as unknown[] } = {}) => asDb({
+  collection: (p: string) => {
     if (p === 'driveBackups') return { where: () => ({ get: async () => ({ docs }) }) }
-    if (p.endsWith('/transactions')) return { orderBy: () => ({ limit: (n) => ({ get: async () => ({ docs: tx.slice(0, n).map((x) => ({ id: x.id, data: () => x })) }) }) }) }
+    if (p.endsWith('/transactions')) return { orderBy: () => ({ limit: (n: number) => ({ get: async () => ({ docs: tx.slice(0, n).map((x) => ({ id: x.id, data: () => x })) }) }) }) }
     return { get: async () => ({ docs: (p.endsWith('/ledgers') ? ledgers : p.endsWith('/accounts') ? ctx.accounts : []).map((x) => ({ id: x.id, data: () => x })) }) }
   },
 })
 
 test('runUserTxBackup：上傳 CSV、只保留最近 4 份、超過上限標記截斷', async () => {
-  const calls = []
+  const calls: { url: string; method: string }[] = []
   const old = ['20260101', '20260108', '20260115', '20260122', '20260129'].map((d, i) => ({ id: `F${i}`, name: `transactions-L1-${d}.csv` }))
-  const fetchFn = async (url, init = {}) => {
+  const fetchFn = asFetch(async (url, init: Init = {}) => {
     calls.push({ url, method: init.method ?? 'GET' })
     if (url.startsWith('https://oauth2')) return json({ access_token: 'at' })
     if (url.includes('upload')) return json({})
     if (init.method === 'DELETE') return json({})
     if (url.includes('name%20contains')) return json({ files: old })
     return json({ files: [] })
-  }
+  })
   const r = await runUserTxBackup({ db: fakeDb(), uid: 'u', refreshToken: 'r', clientId: 'i', clientSecret: 's', fetchFn, now: Date.UTC(2026, 1, 3), cap: 3 })
   assert.deepEqual([r.count, r.truncated, r.errors], [1, true, []])
   assert.equal(calls.filter((c) => c.method === 'DELETE').length, 1) // 5 份 → 刪最舊 1 份
@@ -128,14 +131,14 @@ test('runUserTxBackup：上傳 CSV、只保留最近 4 份、超過上限標記�
 })
 
 test('runAllTxBackups：未滿 6 天的跳過、時間預算用完就延後、失敗不影響其他人', async () => {
-  const mk = (id, last) => ({ id, data: () => ({ refreshToken: id, lastTxBackupAt: last }), ref: { update: async (v) => { updates[id] = v } } })
-  const updates = {}
+  const mk = (id: string, last: number) => ({ id, data: () => ({ refreshToken: id, lastTxBackupAt: last }), ref: { update: async (v: Doc) => { updates[id] = v } } })
+  const updates: Record<string, Doc> = {}
   const now = 10 * 24 * 3600 * 1000
   const docs = [mk('recent', now - 1000), mk('bad', 0), mk('good', 5)]
-  const fetchFn = async (url, init = {}) => {
-    if (url.startsWith('https://oauth2')) return init.body.toString().includes('bad') ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'at' })
+  const fetchFn = asFetch(async (url, init: Init = {}) => {
+    if (url.startsWith('https://oauth2')) return String(init.body).includes('bad') ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'at' })
     return json({ files: [] })
-  }
+  })
   const stats = await runAllTxBackups({ db: fakeDb({ docs, ledgers: [] }), clientId: 'i', clientSecret: 's', fetchFn, now, log: {} })
   assert.deepEqual(stats, { ok: 1, failed: 0, revoked: 1, deferred: 0 })
   assert.equal(updates.recent, undefined)
@@ -148,7 +151,7 @@ test('runAllTxBackups：未滿 6 天的跳過、時間預算用完就延後、�
 })
 
 test('listTxBackups / readTxBackup：只認帳目備份檔名，不接受任意檔名', async () => {
-  const fetchFn = async (url) => (url.includes('alt=media') ? { ok: true, text: async () => 'csv' } : json({ files: [{ id: 'F', name: 'transactions-L1-20260101.csv', size: '12' }, { id: 'G', name: 'settings-L1.json' }] }))
+  const fetchFn = asFetch(async (url) => (url.includes('alt=media') ? { ok: true, text: async () => 'csv' } : json({ files: [{ id: 'F', name: 'transactions-L1-20260101.csv', size: '12' }, { id: 'G', name: 'settings-L1.json' }] })))
   assert.deepEqual((await listTxBackups({ accessToken: 't', fetchFn })).map((f) => f.name), ['transactions-L1-20260101.csv'])
   assert.deepEqual(await readTxBackup({ accessToken: 't', name: 'transactions-L1-20260101.csv', fetchFn }), { name: 'transactions-L1-20260101.csv', csv: 'csv' })
   await assert.rejects(readTxBackup({ accessToken: 't', name: '../x', fetchFn }), { code: 'invalid_name' })

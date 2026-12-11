@@ -21,8 +21,8 @@ test('nextWindowState：時間窗過了重新計、時鐘倒退與壞資料也�
   const full = { start: 1000, count: 3 }
   assert.deepEqual(nextWindowState({ state: full, now: 1000 + W, limit: 3, windowMs: W }).state, { start: 1000 + W, count: 1 })
   assert.equal(nextWindowState({ state: full, now: 500, limit: 3, windowMs: W }).allowed, true)
-  assert.equal(nextWindowState({ state: { start: 'x', count: 1 }, now: 5000, limit: 1, windowMs: W }).allowed, true)
-  assert.equal(nextWindowState({ state: {}, now: 5000, limit: 1, windowMs: W }).allowed, true)
+  assert.equal(nextWindowState({ state: { start: 'x', count: 1 } as never, now: 5000, limit: 1, windowMs: W }).allowed, true)
+  assert.equal(nextWindowState({ state: {} as never, now: 5000, limit: 1, windowMs: W }).allowed, true)
 })
 
 test('clientIpFrom：取 X-Forwarded-For 最後一個（前面的可偽造），沒有就用 req.ip，再沒有是 unknown', () => {

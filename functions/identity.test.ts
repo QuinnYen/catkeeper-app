@@ -91,14 +91,14 @@ test('googleProfileFromPayload：拒絕不明發行者、缺少或不安全的 s
 })
 
 const fakeDeps = (over = {}) => {
-  const calls = []
+  const calls: unknown[][] = []
   return {
     calls,
     deps: {
       verifyGoogle: async () => ({ iss: 'accounts.google.com', sub: '1122', name: 'Amy' }),
-      resolveUid: async (subject) => { calls.push(['resolve', subject]); return { uid: 'u_00000000000000000001', isNew: true } },
-      syncProfile: async (uid, name, picture) => { calls.push(['sync', uid, name, picture]); return { name: 'Shown', avatar: 'https://example.com/shown.png', provider: null } },
-      createToken: async (uid) => { calls.push(['token', uid]); return `token-${uid}` },
+      resolveUid: async (subject: string) => { calls.push(['resolve', subject]); return { uid: 'u_00000000000000000001', isNew: true } },
+      syncProfile: async (uid: string, name: string, picture: string | null) => { calls.push(['sync', uid, name, picture]); return { name: 'Shown', avatar: 'https://example.com/shown.png', provider: null } },
+      createToken: async (uid: string) => { calls.push(['token', uid]); return `token-${uid}` },
       ...over,
     },
   }

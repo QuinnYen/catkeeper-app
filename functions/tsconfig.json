@@ -1,11 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "allowJs": true,
-    "checkJs": false,
+    "allowJs": false,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -17,6 +16,6 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node"]
   },
-  "include": ["*.js", "*.ts"],
-  "exclude": ["node_modules", "*.test.js", "scripts", "emulator-tests", "emulator-e2e"]
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "lib"]
 }

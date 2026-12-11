@@ -5,14 +5,14 @@ import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from './inviteCode.ts'
 
 const NOW = 1_800_000_000_000
 const DAY = 24 * 3600 * 1000
-const code = (e) => e?.code
+const code = (e: unknown) => (e as { code?: string } | null)?.code
 
 test('generateCode：長度、字元集正確，且能通過 normalizeCode；rng 每個位置都被用到', () => {
   const c = generateCode()
   assert.equal(c.length, CODE_LENGTH)
   assert.ok([...c].every((ch) => CODE_ALPHABET.includes(ch)))
   assert.equal(normalizeCode(c), c)
-  const calls = []
+  const calls: number[] = []
   const fixed = generateCode((n) => { calls.push(n); return 0 })
   assert.equal(fixed, CODE_ALPHABET[0].repeat(CODE_LENGTH))
   assert.deepEqual(calls, Array(CODE_LENGTH).fill(CODE_ALPHABET.length))

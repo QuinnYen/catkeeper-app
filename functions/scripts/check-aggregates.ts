@@ -5,18 +5,18 @@
 //
 // 用法（PowerShell，在 functions 資料夾內；通常由 .github/workflows/check-aggregates.yml 執行）：
 //   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\service-account.json"
-//   node scripts/check-aggregates.mjs --project catsplit-app                    # dry-run
-//   node scripts/check-aggregates.mjs --project catsplit-app --apply            # 寫回
-//   node scripts/check-aggregates.mjs --project catsplit-app --group <群組 id>  # 只處理一個群組
+//   node scripts/check-aggregates.ts --project catsplit-app                    # dry-run
+//   node scripts/check-aggregates.ts --project catsplit-app --apply            # 寫回
+//   node scripts/check-aggregates.ts --project catsplit-app --group <群組 id>  # 只處理一個群組
 // 結束碼：dry-run 發現有差異時是 2（讓排程或 CI 能看出來）；其餘成功是 0。
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { checkAggregates } from '../aggregateCheck.ts'
+import { checkAggregates, type ComputeAggregates } from '../aggregateCheck.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 const args = process.argv.slice(2)
 const apply = args.includes('--apply')
-const valueOf = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined }
+const valueOf = (flag: string) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined }
 const projectId = valueOf('--project') ?? process.env.GOOGLE_CLOUD_PROJECT
 const groupId = valueOf('--group') ?? null
 if (!projectId) {
@@ -28,7 +28,7 @@ initializeApp({ projectId })
 const db = getFirestore()
 
 const main = async () => {
-  const report = await checkAggregates(db, { computeAggregates: computeGroupAggregates, apply, groupId })
+  const report = await checkAggregates(db, { computeAggregates: computeGroupAggregates as unknown as ComputeAggregates, apply, groupId })
   console.log(`掃描 ${report.scanned} 個群組，${report.mismatched.length} 個彙總對不上。`)
   for (const g of report.mismatched) {
     console.log(`\n群組 ${g.id}「${g.name}」[${g.outcome}]`)

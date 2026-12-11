@@ -2,10 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { normalizeCode, formatCode, planRedeem, GRANTABLE_ROLES, CODE_LENGTH } from './inviteCode.ts'
 import { isUpgrade } from './plan.ts'
+import { loose } from '../scripts/tests/helpers/loose.ts'
 
 const NOW = 1_800_000_000_000
 const base = { role: 'vip', maxUses: 1, usedCount: 0, usedBy: [], expireAtMs: NOW + 1000 }
-const plan = (over = {}, ctx = {}) => planRedeem({ codeData: { ...base, ...over }, uid: 'u1', currentRole: 'free', nowMs: NOW, ...ctx })
+const plan = (over: Record<string, unknown> = {}, ctx: Record<string, unknown> = {}) => loose(planRedeem({ codeData: { ...base, ...over } as never, uid: 'u1', currentRole: 'free', nowMs: NOW, ...ctx }))
 
 test('normalizeCode：去掉空白與連字號、轉大寫；格式或字元不對回傳 null', () => {
   assert.equal(normalizeCode('abcd-efgh-jkmn'), 'ABCDEFGHJKMN')
@@ -31,7 +32,7 @@ test('planRedeem：正常兌換，最後一個名額標記 usedUp', () => {
 })
 
 test('planRedeem：不存在、碼本身不合法、過期、用完、已用過', () => {
-  assert.equal(planRedeem({ codeData: null, uid: 'u1', currentRole: 'free', nowMs: NOW }).error, 'code_not_found')
+  assert.equal(loose(planRedeem({ codeData: null, uid: 'u1', currentRole: 'free', nowMs: NOW })).error, 'code_not_found')
   assert.equal(plan({ role: 'admin' }).error, 'code_invalid')
   assert.equal(plan({ role: 'free' }).error, 'code_invalid')
   assert.equal(plan({ role: 'root' }).error, 'code_invalid')

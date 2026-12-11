@@ -7,19 +7,20 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { createLinkCode, redeemLinkCode, deleteLinkCodesOf } from '../linkFlow.ts'
 import { hashLinkCode, generateLinkCode, LINK_CODE_TTL_MS } from '../linkCode.ts'
 import { purgeExpired } from '../mergeFlow.ts'
+import type { Firestore } from 'firebase-admin/firestore'
 
-let db
+let db: Firestore
 before(() => {
   initializeApp({ projectId: 'demo-catsplit-linkflow' })
   db = getFirestore()
 })
 
 const NOW = 1_800_000_000_000
-const errorOf = async (promise) => {
-  try { await promise } catch (e) { return e }
+const errorOf = async (promise: Promise<unknown>) => {
+  try { await promise } catch (e) { return e as { code?: string; status?: number; extra?: Record<string, unknown> } }
   assert.fail('expected an error')
 }
-const seedUser = (uid) => db.doc(`users/${uid}`).set({ name: 'N' })
+const seedUser = (uid: string) => db.doc(`users/${uid}`).set({ name: 'N' })
 
 test('createLinkCode：回傳 43 字元的碼與到期時間，資料庫只存雜湊，不存明碼', async () => {
   const uid = 'U' + '1'.repeat(32)
@@ -29,7 +30,7 @@ test('createLinkCode：回傳 43 字元的碼與到期時間，資料庫只存�
   assert.equal(expiresAtMs, NOW + LINK_CODE_TTL_MS)
   const snap = await db.doc(`linkCodes/${hashLinkCode(code)}`).get()
   assert.equal(snap.exists, true)
-  assert.equal(snap.data().uid, uid)
+  assert.equal(snap.data()!.uid, uid)
   assert.equal(JSON.stringify(snap.data()).includes(code), false)
   assert.equal((await db.doc(`linkCodes/${code}`).get()).exists, false)
 })

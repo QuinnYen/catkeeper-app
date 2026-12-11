@@ -19,13 +19,13 @@ test('summarizeCspReport：新格式（Reporting API）', () => {
 })
 
 test('summarizeCspReport：關鍵字（inline、eval）原樣保留；壞資料、太大、不是違規報告回傳 null', () => {
-  assert.equal(summarizeCspReport(JSON.stringify({ 'csp-report': { 'blocked-uri': 'inline', 'violated-directive': 'script-src' } })).blocked, 'inline')
+  assert.equal(summarizeCspReport(JSON.stringify({ 'csp-report': { 'blocked-uri': 'inline', 'violated-directive': 'script-src' } }))!.blocked, 'inline')
   for (const bad of [undefined, '', 'not json', '{}', '[]', JSON.stringify({ a: 1 }), JSON.stringify([{ type: 'deprecation', body: {} }]), 'x'.repeat(9000)]) assert.equal(summarizeCspReport(bad), null)
 })
 
 test('summarizeCspReport：欄位過長會被截斷', () => {
   const r = summarizeCspReport(JSON.stringify({ 'csp-report': { 'blocked-uri': 'https://a.example/' + 'x'.repeat(500), 'violated-directive': 'img-src' } }))
-  assert.ok(r.blocked.length <= 200)
+  assert.ok(r!.blocked!.length <= 200)
 })
 
 test('buildCsp：指令用分號隔開、最後帶 report-uri；腳本不放行內嵌與 eval（樣式因 Google 登入需要 unsafe-inline）', () => {
@@ -36,5 +36,5 @@ test('buildCsp：指令用分號隔開、最後帶 report-uri；腳本不放行�
   for (const d of ['default-src', 'script-src']) assert.ok(!DIRECTIVES[d].includes("'unsafe-inline'"), `${d} 不能放行內嵌`)
   assert.match(csp, /object-src 'none'/)
   assert.match(csp, /frame-ancestors 'none'/)
-  assert.ok(!buildCsp({ reportUri: null }).includes('report-uri'))
+  assert.ok(!buildCsp({ reportUri: null as never }).includes('report-uri'))
 })

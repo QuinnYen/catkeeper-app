@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.ts'
+import { loose } from '../scripts/tests/helpers/loose.ts'
 
 test('isValidUid：LINE userId 與內部 uid 可以，帶路徑符號或過長都不行', () => {
   assert.equal(isValidUid('U' + 'a'.repeat(32)), true)
@@ -17,11 +18,11 @@ test('canReadPayeeMethods：兩個人都在群組才行', () => {
 })
 
 test('canReadPayeeMethods：群組不存在、呼叫者不在群組、收款人不在群組、收款人是虛擬成員都拒絕', () => {
-  assert.equal(canReadPayeeMethods({ group: null, callerUid: 'U_caller', payeeUid: 'U_payee' }).reason, 'group_not_found')
-  assert.equal(canReadPayeeMethods({ group: {}, callerUid: 'U_caller', payeeUid: 'U_payee' }).reason, 'group_not_found')
-  assert.equal(canReadPayeeMethods({ group, callerUid: 'U_outsider', payeeUid: 'U_payee' }).reason, 'not_a_member')
-  assert.equal(canReadPayeeMethods({ group, callerUid: 'U_caller', payeeUid: 'U_other' }).reason, 'payee_not_member')
-  assert.equal(canReadPayeeMethods({ group, callerUid: 'U_caller', payeeUid: 'p_guest1' }).reason, 'no_account')
+  assert.equal(loose(canReadPayeeMethods({ group: null, callerUid: 'U_caller', payeeUid: 'U_payee' })).reason, 'group_not_found')
+  assert.equal(loose(canReadPayeeMethods({ group: {} as never, callerUid: 'U_caller', payeeUid: 'U_payee' })).reason, 'group_not_found')
+  assert.equal(loose(canReadPayeeMethods({ group, callerUid: 'U_outsider', payeeUid: 'U_payee' })).reason, 'not_a_member')
+  assert.equal(loose(canReadPayeeMethods({ group, callerUid: 'U_caller', payeeUid: 'U_other' })).reason, 'payee_not_member')
+  assert.equal(loose(canReadPayeeMethods({ group, callerUid: 'U_caller', payeeUid: 'p_guest1' })).reason, 'no_account')
 })
 
 test('publicMethodView：只回傳需要的字串欄位，不帶 createdAt、isPublic 與其他欄位', () => {
