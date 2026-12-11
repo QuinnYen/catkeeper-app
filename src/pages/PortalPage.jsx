@@ -1,10 +1,11 @@
-// /home — 入口頁：頂部使用者列（右上角放應用程式圖示）加四張功能票券（記帳、分帳、目標、匯率），票券裡放摘要（features/home，P29），沒有底部列。
+// /home — 入口頁：頂部使用者列（右上角是和其他頁相同的「菜單」鈕 HomeButton，桌機有側欄時隱藏）加四張功能票券（記帳、分帳、目標、匯率），票券裡放摘要（features/home，P29），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
-// 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；Google OAuth 品牌驗證要求首頁看得到這兩個連結與應用程式圖示。
+// 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；（Google 品牌驗證看的是未登入的介紹頁 LoginScreen，不是這一頁。）
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
+import HomeButton from '../components/HomeButton'
 import HomeEntries from '../features/home/HomeEntries'
 import { useSplitSummary, useLedgerSummary, useGoalSummary, useFxSummary } from '../features/home/useHomeSummary'
 import { useGoRoot } from '../hooks/useGoRoot'
@@ -31,12 +32,7 @@ const PortalPage = () => {
 
   return (
     <div className="cs-home-page" style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
-      <UserHeader right={(
-        <div className="cs-homebtn" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0, color: 'var(--cs-rc-head-text)' }}>
-          <img src="/icon-192.png" alt={t('app.title')} width={32} height={32} style={{ borderRadius: 7, display: 'block' }} />
-          <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('tab.home')}</span>
-        </div>
-      )} />
+      <UserHeader right={<HomeButton />} />
 
       <div className="cs-body cs-home" style={{ padding: 16, flex: 1 }}>
         {anyError && (
