@@ -10,6 +10,7 @@ import useSyncMemberProfile from './hooks/useSyncMemberProfile'
 import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
 import { pageTitleKey } from './utils/pageTitle'
 import UpdateBanner from './components/UpdateBanner'
+import OfflineBanner from './components/OfflineBanner'
 
 // 首頁與群組頁是主要落地頁（含邀請連結），直接載入；其餘頁面用到才下載
 import HomePage from './pages/HomePage'
@@ -154,6 +155,7 @@ const App = () => (
   <BrowserRouter>
     <PageTitle />
     <UpdateBanner />
+    <OfflineBanner />
     <Suspense fallback={<LoadingScreen />}>
       <AppRoutes />
     </Suspense>

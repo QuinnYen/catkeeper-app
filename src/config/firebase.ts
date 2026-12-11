@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { initializeFirestore, memoryLocalCache, memoryLruGarbageCollector, connectFirestoreEmulator } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, connectAuthEmulator } from 'firebase/auth';
 
@@ -48,10 +48,23 @@ export const getAppCheckToken = async () => {
     return null;
   }
 };
-// 預設的記憶體快取在「最後一個監聽者取消」時立刻丟掉資料：個人帳本切分頁（頁面卸載再掛上）就得重新等伺服器，畫面跳一次「載入中」。
-// 改用 LRU 回收：資料留在記憶體（預設上限 40 MB，超過才丟最久沒用的），重新訂閱時先用快取立即顯示，伺服器的結果回來再更新。
-// 只存在記憶體，不寫入磁碟，重新整理或關閉頁面就清空，不會有登出後資料殘留在裝置上的問題
-export const db = initializeFirestore(app, { localCache: memoryLocalCache({ garbageCollector: memoryLruGarbageCollector() }) });
+// 本機快取落地到 IndexedDB（P19 離線使用）：離線時重新整理仍有資料，離線寫入會排隊、連線後自動送出。
+// 持久快取本身帶記憶體層，切分頁（頁面卸載再掛上）時先用快取立即顯示，不會跳「載入中」。
+// persistentMultipleTabManager：多個分頁共用同一份快取。瀏覽器不支援 IndexedDB（部分無痕模式）時 SDK 會自動退回記憶體快取。
+// 資料會留在裝置上，所以登出時一定要呼叫 wipeLocalCache() 清掉（共用裝置）
+export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+// 清除本機的 Firestore 快取（登出用）。規定要先 terminate，之後 db 就不能再用，所以清完重新載入頁面（登出本來就回登入頁）。
+// 清除失敗（例如別的分頁還開著）不擋登出：照樣重新載入
+export const wipeLocalCache = async () => {
+  try {
+    await terminate(db)
+    await clearIndexedDbPersistence(db)
+  } catch (e) {
+    console.warn('[Firestore] clear local cache failed', e)
+  }
+  window.location.reload()
+}
 export const storage = getStorage(app);
 // 不用 getAuth()：它預設附帶彈窗／重新導向解析器，啟動時就會載入 auth/iframe.js（約 93 KiB，再串 getProjectConfig，關鍵路徑超過 2 秒）。
 // 本專案登入都是自己的 OAuth 加 custom token（沒有 signInWithPopup／Redirect），用不到它。

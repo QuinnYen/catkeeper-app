@@ -29,6 +29,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'payMethod.other': 'Other',
   'common.loading': 'Loading...',
   'update.available': 'A new version is available',
+  'offline.banner': 'You are offline. Changes will sync when you reconnect',
   'update.reload': 'Update now',
   'update.later': 'Later',
   'common.cancel': 'Cancel',

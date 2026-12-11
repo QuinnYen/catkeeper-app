@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { signInAnonymously, signInWithCustomToken, signOut, onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore'
-import { auth, db } from '../config/firebase'
+import { auth, db, wipeLocalCache } from '../config/firebase'
 import { initLiff } from '../config/liff'
 import { useI18n } from '../i18n/I18nProvider'
 import {
@@ -438,8 +438,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(GUEST_NAMES_KEY)
     if (liffInstance?.isLoggedIn()) liffInstance.logout()
-    signOut(auth).catch(() => {})
     setUser(null)
+    // 先登出再清本機快取（清完會重新載入頁面）
+    signOut(auth).catch(() => {}).finally(() => { void wipeLocalCache() })
   }
 
   // 不登入 LINE，以訪客名字使用（uid 即該名字的成員 id，同一時間只代表一個群組）。
@@ -471,8 +472,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const forgetGuestName = (groupId: string) => {
     writeGuestNames(readGuestNames().filter(g => g.groupId !== groupId))
     localStorage.removeItem(STORAGE_KEY)
-    signOut(auth).catch(() => {})
     setUser(null)
+    signOut(auth).catch(() => {}).finally(() => { void wipeLocalCache() })
   }
 
   // 訪客進入另一個選過名字的群組時，自動切換成該群組的名字。
