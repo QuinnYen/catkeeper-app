@@ -41,7 +41,8 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
     }
   }
   const today = new Date()
-  const dateText = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const pad = (n) => String(n).padStart(2, '0')
+  const dateText = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())} ${pad(today.getHours())}:${pad(today.getMinutes())}`
   const isEn = lang === 'en'
 
   const methods = [
@@ -80,7 +81,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
             </>
           )}
 
-          <div className="lg-login">
+          <div className="lg-login-wrap"><div className="lg-login">
             <div className="lg-login-h"><b>{t('login.title')}</b>{!isEn && <span>SIGN IN</span>}</div>
             <div className="lg-methods">
               {methods.map((m) => <div key={m.id}>{m.node}</div>)}
@@ -93,15 +94,10 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
               <a href={isEn ? '/privacy.html#english' : '/privacy.html'}>{t('home.menu.privacy')}</a>
               {t('login.consent.post')}
             </p>
-          </div>
+          </div></div>
 
           {guestGroupId && <div className="lg-guest"><GuestJoin groupId={guestGroupId} /></div>}
 
-          {!guestGroupId && (
-            <button type="button" className="lg-tag" onClick={() => document.getElementById('lg-receipt')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              {t('login.seeReceipt')}
-            </button>
-          )}
         </header>
 
         {!guestGroupId && (

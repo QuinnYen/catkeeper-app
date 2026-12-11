@@ -20,21 +20,25 @@
 .lg::before { content: ''; position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 22px 22px; }
 .lg *, .lg *::before, .lg *::after { box-sizing: border-box; }
 .lg a { color: inherit; }
-.lg-stage { position: relative; max-width: 1180px; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lg-stage { position: relative; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+/* 手機：標題區拆開成一般區塊，登入卡（外層 .lg-login-wrap）黏在畫面上方，收據捲動時滑到它底下 */
+.lg-mast { display: contents; }
+.lg-mast > * { position: relative; }
+.lg-login-wrap { position: sticky !important; top: 0; z-index: 5; margin: 0 -20px; padding: 12px 20px 14px; background: var(--navy); }
 
 /* 左側大字（手機＝頁首） */
-.lg-mast { color: var(--paper); padding: 20px 0 24px; }
+.lg-mast { color: var(--paper); }
+.lg-brand { padding-top: 20px; }
 .lg-brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 13px; letter-spacing: .14em; color: #c5ccd6; }
 .lg-brand img { width: 40px; height: 40px; border-radius: 10px; background: var(--paper); }
 .lg-h1 { margin: 12px 0 0; font-family: var(--display); font-weight: 900; font-size: clamp(56px, 17vw, 132px); line-height: 1; white-space: nowrap; letter-spacing: -.02em; }
 .lg-h1 .o { color: var(--logo); }
-.lg-slogan { margin: 10px 0 0; font-family: var(--display); font-weight: 900; font-size: 20px; color: var(--logo); letter-spacing: .04em; }
-.lg-lede { margin: 4px 0 0; font-size: 15px; max-width: 24em; color: #dfe5ee; }
-.lg-tag { margin-top: 16px; display: inline-block; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: #c5ccd6; background: none; border: 1px dashed #6b7c96; padding: 5px 12px; cursor: pointer; }
-.lg-tag:focus-visible, .lg-btn:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+.lg-slogan { margin: 10px 0 14px; font-family: var(--display); font-weight: 900; font-size: 20px; color: var(--logo); letter-spacing: .04em; }
+.lg-lede { margin: -8px 0 6px; font-size: 15px; max-width: 24em; color: #dfe5ee; }
+.lg-btn:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
 
 /* 登入卡：固定在最上方，登入方式是一個清單，要加新的就多放一格 */
-.lg-login { color: var(--ink); margin-top: 20px; background: var(--paper); border-radius: 8px; padding: 16px 16px 14px; max-width: 420px; }
+.lg-login { color: var(--ink); background: var(--paper); border-radius: 8px; padding: 16px 16px 14px; max-width: 420px; }
 .lg-login-h { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px; }
 .lg-login-h b { font-family: var(--display); font-size: 20px; font-weight: 900; letter-spacing: .1em; }
 .lg-login-h span { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--sub); }
@@ -83,16 +87,16 @@
 
 /* 邀請連結進來：只留標題與登入卡，置中 */
 .lg.invite .lg-stage { max-width: 520px; }
-.lg.invite .lg-mast { padding-top: 32px; }
+.lg.invite .lg-brand { padding-top: 32px; }
 
 @media (min-width: 1024px) {
-  .lg:not(.invite) .lg-stage { grid-template-columns: minmax(0, 1fr) 540px; gap: 72px; padding: 0 40px; }
-  .lg:not(.invite) .lg-mast { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
+  .lg:not(.invite) .lg-stage { display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: 72px; padding: 0 40px; }
+  .lg:not(.invite) .lg-mast { display: flex; position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
   .lg:not(.invite) .lg-h1 { font-size: clamp(120px, 12.5vw, 176px); margin-top: 28px; }
   .lg:not(.invite) .lg-slogan { font-size: 28px; margin-top: 24px; }
   .lg:not(.invite) .lg-lede { font-size: 18px; }
-  .lg:not(.invite) .lg-login { margin-top: 28px; }
-  .lg:not(.invite) .lg-tag { align-self: flex-start; }
+  .lg:not(.invite) .lg-login-wrap { position: static !important; margin: 28px 0 0; padding: 0; background: none; }
+  .lg:not(.invite) .lg-brand { padding-top: 0; }
   .lg-paper { padding: 60px 0 80px; }
   .lg-receipt { margin: 0; max-width: none; }
 }
