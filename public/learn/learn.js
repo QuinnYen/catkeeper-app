@@ -15,7 +15,7 @@
   function autoLang() {
     if (!root.hasAttribute('data-autolang')) return;
     if (/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent)) return;
-    try { if (localStorage.getItem(LANG_KEY)) return; } catch (e) { /* 讀不到就當作沒選過 */ }
+    try { if (localStorage.getItem(LANG_KEY)) return; } catch { /* 讀不到就當作沒選過 */ }
     var prim = function (t) { return String(t).toLowerCase().split('-')[0]; };
     var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
     var alts = document.querySelectorAll('link[rel="alternate"][hreflang]');
@@ -31,10 +31,10 @@
   autoLang();
 
   function fromHome() {
-    try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+    try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
   }
   function mark(v) {
-    try { v ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch (e) { /* 存不了就當作直接開啟 */ }
+    try { v ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch { /* 存不了就當作直接開啟 */ }
   }
 
   // 在首頁（根頁）時，清掉「從首頁進入」的標記，等使用者點進子頁再設定
@@ -48,7 +48,7 @@
     if (u.origin !== location.origin || u.pathname.indexOf('/learn') !== 0) return;
     // 語言切換連結：記住選擇（之後不再自動導向），照一般連結前進
     if (a.hasAttribute('data-lang')) {
-      try { localStorage.setItem(LANG_KEY, a.getAttribute('data-lang')); } catch (e) { /* 存不了就算了 */ }
+      try { localStorage.setItem(LANG_KEY, a.getAttribute('data-lang')); } catch { /* 存不了就算了 */ }
       return;
     }
     var toHome = u.pathname === HOME || u.pathname === HOME.replace(/\/$/, '');

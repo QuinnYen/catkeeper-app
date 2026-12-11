@@ -4,17 +4,20 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, getDocs, collection, query, where, deleteDoc } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
-const dbAs = (uid, claims) => env.authenticatedContext(uid, claims).firestore()
-const methodDoc = (db, uid, id = 'm1') => doc(db, 'users', uid, 'paymentMethods', id)
-const method = (over = {}) => ({ providerId: 'bank', value: '123456', isPublic: true, ...over })
+let env: ModularEnv
+const dbAs = (uid: string, claims?: Record<string, unknown>) => env.authenticatedContext(uid, claims).firestore()
+const methodDoc = (db: Firestore, uid: string, id = 'm1') => doc(db, 'users', uid, 'paymentMethods', id)
+const method = (over: Doc = {}) => ({ providerId: 'bank', value: '123456', isPublic: true, ...over })
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit-paymethods',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {

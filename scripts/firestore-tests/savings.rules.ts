@@ -3,20 +3,23 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, deleteDoc, updateDoc } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
-const dbAs = (uid, claims) => env.authenticatedContext(uid, claims).firestore()
-const goalRef = (db, uid, id = 'g1') => doc(db, 'users', uid, 'savingsGoals', id)
-const entryRef = (db, uid, id = 'e1') => doc(db, 'users', uid, 'savingsGoals', 'g1', 'entries', id)
+let env: ModularEnv
+const dbAs = (uid: string, claims?: Record<string, unknown>) => env.authenticatedContext(uid, claims).firestore()
+const goalRef = (db: Firestore, uid: string, id = 'g1') => doc(db, 'users', uid, 'savingsGoals', id)
+const entryRef = (db: Firestore, uid: string, id = 'e1') => doc(db, 'users', uid, 'savingsGoals', 'g1', 'entries', id)
 
-const goal = (extra = {}) => ({ title: '旅遊基金', targetAmount: 10000, currency: 'TWD', targetDate: null, ...extra })
-const entry = (extra = {}) => ({ type: 'save', amount: 500, title: '發薪日', date: '2026-11-02', ...extra })
+const goal = (extra: Doc = {}) => ({ title: '旅遊基金', targetAmount: 10000, currency: 'TWD', targetDate: null, ...extra })
+const entry = (extra: Doc = {}) => ({ type: 'save', amount: 500, title: '發薪日', date: '2026-11-02', ...extra })
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit-savings',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {
@@ -66,7 +69,7 @@ test('訪客 token 不能寫目標與紀錄', async () => {
 
 test('目標驗證：標題、金額、貨幣、目標日期', async () => {
   const db = dbAs('u1')
-  const w = (extra) => setDoc(goalRef(db, 'u1'), goal(extra))
+  const w = (extra: Doc = {}) => setDoc(goalRef(db, 'u1'), goal(extra))
   await assertFails(w({ title: '' }))
   await assertFails(w({ title: 'a'.repeat(51) }))
   await assertFails(w({ targetAmount: 0 }))
@@ -80,7 +83,7 @@ test('目標驗證：標題、金額、貨幣、目標日期', async () => {
 
 test('紀錄驗證：類型、金額、標題、日期', async () => {
   const db = dbAs('u1')
-  const w = (extra) => setDoc(entryRef(db, 'u1'), entry(extra))
+  const w = (extra: Doc = {}) => setDoc(entryRef(db, 'u1'), entry(extra))
   await assertFails(w({ type: 'other' }))
   await assertFails(w({ amount: 0 }))
   await assertFails(w({ amount: -5 }))

@@ -3,9 +3,12 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, updateDoc, increment, deleteField, arrayUnion } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
 const GID = 'g1'
-let env
+let env: ModularEnv
 
 const baseGroup = () => ({
   name: 'Trip',
@@ -18,25 +21,25 @@ const baseGroup = () => ({
   memberBalances: {},
 })
 
-const seed = (extra = {}) =>
+const seed = (extra: Doc = {}) =>
   env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups', GID), { ...baseGroup(), ...extra }))
 
-const groupAs = (uid, claims) => doc(env.authenticatedContext(uid, claims).firestore(), 'groups', GID)
+const groupAs = (uid: string, claims?: Record<string, unknown>) => doc(env.authenticatedContext(uid, claims).firestore(), 'groups', GID)
 
 // 與 AddExpensePage 新增支出時對群組文件的更新相同形狀
-const accountingUpdate = (uid) => ({
+const accountingUpdate = (uid: string) => ({
   totalAmount: increment(300),
   totalExpenses: increment(1),
   [`memberBalances.${uid}`]: increment(200),
 })
 
-const tripBudget = (amount) => ({ amount, period: { type: 'trip' } })
+const tripBudget = (amount: number) => ({ amount, period: { type: 'trip' } })
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {
@@ -106,7 +109,7 @@ test('建立者寫 amount <= 0 被拒', async () => {
 })
 
 test('建立者寫非數字 amount 被拒', async () => {
-  await assertFails(updateDoc(groupAs('owner'), { budget: tripBudget('1000') }))
+  await assertFails(updateDoc(groupAs('owner'), { budget: tripBudget('1000' as never) }))
 })
 
 test('建立者寫超過上限的 amount 被拒', async () => {
@@ -148,7 +151,7 @@ test('成員新增虛擬成員仍允許', async () => {
 })
 
 // ── 分類預算 byCategory 與彙總欄位 categoryTotals ──
-const catBudget = (byCategory) => ({ ...tripBudget(5000), byCategory })
+const catBudget = (byCategory: Doc) => ({ ...tripBudget(5000), byCategory })
 
 test('建立者設定分類上限允許（單一分類、全部 8 個、空 map）', async () => {
   const ref = groupAs('owner')
@@ -175,7 +178,7 @@ test('分類上限不合法被拒：0、負數、非數字、超過上限', asyn
 
 test('byCategory 不是 map、或有未知分類鍵被拒', async () => {
   const ref = groupAs('owner')
-  await assertFails(updateDoc(ref, { budget: catBudget('food') }))
+  await assertFails(updateDoc(ref, { budget: catBudget('food' as never) }))
   await assertFails(updateDoc(ref, { budget: catBudget([1000]) }))
   await assertFails(updateDoc(ref, { budget: catBudget({ 伴手禮: 1000 }) }))
   await assertFails(updateDoc(ref, { budget: catBudget({ food: 1000, refund: 500 }) }))

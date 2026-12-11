@@ -4,16 +4,19 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, deleteDoc, updateDoc } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
-const dbAs = (uid, claims) => env.authenticatedContext(uid, claims).firestore()
-const fxDoc = (db, uid) => doc(db, 'users', uid, 'settings', 'fx')
+let env: ModularEnv
+const dbAs = (uid: string, claims?: Record<string, unknown>) => env.authenticatedContext(uid, claims).firestore()
+const fxDoc = (db: Firestore, uid: string) => doc(db, 'users', uid, 'settings', 'fx')
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit-fxsettings',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {
@@ -46,7 +49,7 @@ test('別人不能讀寫我的設定，未登入與訪客不能寫', async () =>
 
 test('欄位驗證：小數位數、預設金額、符號、百分比、自訂匯率數量、未知欄位', async () => {
   const db = dbAs('u1')
-  const w = (data) => setDoc(fxDoc(db, 'u1'), data)
+  const w = (data: Doc) => setDoc(fxDoc(db, 'u1'), data)
   await assertSucceeds(w({ decimals: 0 }))
   await assertSucceeds(w({ decimals: 3 }))
   await assertFails(w({ decimals: 4 }))
@@ -90,7 +93,7 @@ test('欄位驗證：小數位數、預設金額、符號、百分比、自訂�
   await assertFails(w({ cardFeePercent: 100.1 }))
   await assertFails(w({ cardFeePercent: '1.5' }))
   await assertFails(w({ extra: 1 }))
-  const rates = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`R${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}_TWD`, 1]))
+  const rates = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`R${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}_TWD`, 1]))
   await assertSucceeds(w({ customRates: rates(20) }))
   await assertFails(w({ customRates: rates(21) }))
   await assertFails(w({ customRates: [1, 2] }))

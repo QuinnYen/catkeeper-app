@@ -3,10 +3,13 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
+let env: ModularEnv
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-catsplit-drivebackups', firestore: { rules: readFileSync('firestore.rules', 'utf8') } })
+  env = asModular(await initializeTestEnvironment({ projectId: 'demo-catsplit-drivebackups', firestore: { rules: readFileSync('firestore.rules', 'utf8') } }))
 })
 beforeEach(async () => {
   await env.clearFirestore()

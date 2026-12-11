@@ -16,5 +16,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "scripts/tests"]
+  "include": ["src", "scripts/tests", "scripts/firestore-tests"]
 }

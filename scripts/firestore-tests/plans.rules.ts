@@ -3,16 +3,19 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, deleteDoc, updateDoc } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
-const dbAs = (uid, claims) => env.authenticatedContext(uid, claims).firestore()
+let env: ModularEnv
+const dbAs = (uid: string, claims?: Record<string, unknown>) => env.authenticatedContext(uid, claims).firestore()
 const anon = () => env.unauthenticatedContext().firestore()
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit-plans',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {

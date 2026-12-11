@@ -6,31 +6,34 @@ import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { doc, getDoc, setDoc, updateDoc, deleteField, Timestamp, collection, getDocs, query, where } from 'firebase/firestore'
 import { purgeTrip, PURGE_CHUNK } from '../../src/features/fx/trashPurge.ts'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
+let env: ModularEnv
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-catsplit-purge', firestore: { rules: readFileSync('firestore.rules', 'utf8') } })
+  env = asModular(await initializeTestEnvironment({ projectId: 'demo-catsplit-purge', firestore: { rules: readFileSync('firestore.rules', 'utf8') } }))
 })
 beforeEach(async () => { await env.clearFirestore() })
 after(async () => { await env?.cleanup() })
 
 const UID = 'u1'
 const L = 'l1'
-const ref = (db, ...p) => doc(db, 'users', UID, 'ledgers', L, ...p)
+const ref = (db: Firestore, ...p: string[]) => doc(db, 'users', UID, 'ledgers', L, ...p)
 const ownerDb = () => env.authenticatedContext(UID).firestore()
 const now = () => Timestamp.now()
 
-const account = (balance, extra = {}) => ({ name: '帳戶', type: 'cash', currency: 'TWD', initialBalance: 0, balance, kind: 'normal', createdAt: now(), ...extra })
-const expense = (amount, extra = {}) => ({
+const account = (balance: number, extra: Doc = {}) => ({ name: '帳戶', type: 'cash', currency: 'TWD', initialBalance: 0, balance, kind: 'normal', createdAt: now(), ...extra })
+const expense = (amount: number, extra: Doc = {}) => ({
   type: 'expense', accountId: 'cash', amount, currency: 'TWD', exchangeRate: 1, baseAmount: amount, category: 'food', date: '2026-11-08', source: { type: 'manual' }, createdAt: now(), ...extra,
 })
-const income = (amount, extra = {}) => expense(amount, { type: 'income', ...extra })
-const transfer = (amount, toAmount, extra = {}) => ({
+const income = (amount: number, extra: Doc = {}) => expense(amount, { type: 'income', ...extra })
+const transfer = (amount: number, toAmount: number, extra: Doc = {}) => ({
   type: 'transfer', accountId: 'cash', toAccountId: 'card', amount, currency: 'TWD', toAmount, date: '2026-11-08', source: { type: 'manual' }, createdAt: now(), ...extra,
 })
 
 // 種資料（略過 rules）：帳本、兩個帳戶（餘額 = 期初 − 旅程帳目的影響）、一趟垃圾桶中的旅程與它的帳目、一筆不屬於旅程的帳目
-const seed = async ({ txs, cash = 0, card = 0, trashed = true, cashExists = true }) => {
+const seed = async ({ txs, cash = 0, card = 0, trashed = true, cashExists = true }: { txs: Doc[]; cash?: number; card?: number; trashed?: boolean; cashExists?: boolean }) => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore()
     await setDoc(doc(db, 'users', UID, 'ledgers', L), { name: '帳本', baseCurrency: 'TWD', createdAt: now() })
@@ -38,12 +41,12 @@ const seed = async ({ txs, cash = 0, card = 0, trashed = true, cashExists = true
     await setDoc(ref(db, 'accounts', 'card'), account(card, { name: '卡' }))
     await setDoc(ref(db, 'trips', 'tp1'), { name: '大分', currency: 'JPY', createdAt: now(), ...(trashed && { deletedAt: now() }) })
     await setDoc(ref(db, 'transactions', 'keep'), expense(77)) // 一般帳目，不能被動到
-    await Promise.all(txs.map((tx, i) => setDoc(ref(db, 'transactions', `t${i}`), { ...tx, tripId: 'tp1' })))
+    await Promise.all(txs.map((tx: Doc, i: number) => setDoc(ref(db, 'transactions', `t${i}`), { ...tx, tripId: 'tp1' })))
   })
 }
 // withSecurityRulesDisabled 不回傳值，結果要從閉包帶出來
-const read = async (path) => {
-  let out = null
+const read = async (path: string[]) => {
+  let out = null as Doc | null
   await env.withSecurityRulesDisabled(async (ctx) => {
     const snap = await getDoc(ref(ctx.firestore(), ...path))
     out = snap.exists() ? snap.data() : null
@@ -67,7 +70,7 @@ test('連同帳目刪除，並退回帳戶餘額（支出、收入、轉帳）�
   assert.deepEqual(await balances(), { cash: 5000, card: 0 })
   assert.equal(await tripTxCount(), 0)
   assert.equal(await read(['trips', 'tp1']), null) // 旅程文件最後才刪
-  assert.equal((await read(['transactions', 'keep'])).amount, 77)
+  assert.equal((await read(['transactions', 'keep']))!.amount, 77)
 })
 
 test('跨幣別帳目用扣款金額退回', async () => {

@@ -25,7 +25,7 @@
 // 2) 畫面繪製前先設好主題。邏輯同 src/theme/theme.js 的 resolveTheme，修改時兩處要同步
 ;(function () {
   var m = null
-  try { m = localStorage.getItem('cs-theme') } catch (e) { /* 無痕模式等讀不到，用系統設定 */ }
+  try { m = localStorage.getItem('cs-theme') } catch { /* 無痕模式等讀不到，用系統設定 */ }
   var d = m === 'dark' || (m !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = d ? 'dark' : 'light'
 })()

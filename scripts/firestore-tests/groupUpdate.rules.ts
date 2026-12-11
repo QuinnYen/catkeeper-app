@@ -4,9 +4,12 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, updateDoc, increment, deleteField, arrayRemove } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
 const GID = 'g1'
-let env
+let env: ModularEnv
 
 const baseGroup = () => ({
   name: 'Trip',
@@ -21,10 +24,10 @@ const baseGroup = () => ({
 })
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit-groupupdate',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {
@@ -36,7 +39,7 @@ after(async () => {
   await env?.cleanup()
 })
 
-const groupAs = (uid, claims) => doc(env.authenticatedContext(uid, claims).firestore(), 'groups', GID)
+const groupAs = (uid: string, claims?: Record<string, unknown>) => doc(env.authenticatedContext(uid, claims).firestore(), 'groups', GID)
 
 test('新增帳目時的彙總更新（成員與訪客都可以）', async () => {
   const update = { totalAmount: increment(300), totalExpenses: increment(1), 'memberBalances.mem': increment(200), 'memberExpenseCounts.mem': increment(1) }

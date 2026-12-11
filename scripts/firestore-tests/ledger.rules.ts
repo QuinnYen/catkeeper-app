@@ -4,33 +4,36 @@ import { test, before, beforeEach, after } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, deleteDoc, updateDoc, Timestamp } from 'firebase/firestore'
+import type { Doc } from '../tests/helpers/loose.ts'
+import type { Firestore } from 'firebase/firestore'
+import { asModular, type ModularEnv } from '../tests/helpers/rulesEnv.ts'
 
-let env
-const dbAs = (uid, claims) => env.authenticatedContext(uid, claims).firestore()
-const ledgerRef = (db, uid, id = 'l1') => doc(db, 'users', uid, 'ledgers', id)
-const accountRef = (db, uid, id = 'a1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'accounts', id)
-const txRef = (db, uid, id = 't1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'transactions', id)
-const linkRef = (db, uid, id = 'g1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'groupLinks', id)
-const tripRef = (db, uid, id = 'tp1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'trips', id)
+let env: ModularEnv
+const dbAs = (uid: string, claims?: Record<string, unknown>) => env.authenticatedContext(uid, claims).firestore()
+const ledgerRef = (db: Firestore, uid: string, id = 'l1') => doc(db, 'users', uid, 'ledgers', id)
+const accountRef = (db: Firestore, uid: string, id = 'a1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'accounts', id)
+const txRef = (db: Firestore, uid: string, id = 't1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'transactions', id)
+const linkRef = (db: Firestore, uid: string, id = 'g1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'groupLinks', id)
+const tripRef = (db: Firestore, uid: string, id = 'tp1', ledger = 'l1') => doc(db, 'users', uid, 'ledgers', ledger, 'trips', id)
 
 const now = () => Timestamp.now()
-const ledger = (extra = {}) => ({ name: '日本行 2026', baseCurrency: 'JPY', createdAt: now(), ...extra })
-const account = (extra = {}) => ({ name: '現金', type: 'cash', currency: 'JPY', initialBalance: 0, balance: 0, kind: 'normal', createdAt: now(), ...extra })
-const expense = (extra = {}) => ({
+const ledger = (extra: Doc = {}) => ({ name: '日本行 2026', baseCurrency: 'JPY', createdAt: now(), ...extra })
+const account = (extra: Doc = {}) => ({ name: '現金', type: 'cash', currency: 'JPY', initialBalance: 0, balance: 0, kind: 'normal', createdAt: now(), ...extra })
+const expense = (extra: Doc = {}) => ({
   type: 'expense', accountId: 'a1', amount: 980, currency: 'JPY', exchangeRate: 1, baseAmount: 980,
   title: '拉麵', category: 'food', note: '', date: '2026-11-24', source: { type: 'manual' }, createdAt: now(), ...extra,
 })
-const trip = (extra = {}) => ({ name: '2026 大分溫泉', currency: 'JPY', createdAt: now(), ...extra })
-const transfer = (extra = {}) => ({
+const trip = (extra: Doc = {}) => ({ name: '2026 大分溫泉', currency: 'JPY', createdAt: now(), ...extra })
+const transfer = (extra: Doc = {}) => ({
   type: 'transfer', accountId: 'a1', amount: 4200, currency: 'TWD', toAccountId: 'a2', toAmount: 20000,
   date: '2026-11-23', source: { type: 'manual' }, createdAt: now(), ...extra,
 })
 
 before(async () => {
-  env = await initializeTestEnvironment({
+  env = asModular(await initializeTestEnvironment({
     projectId: 'demo-catsplit-ledger',
     firestore: { rules: readFileSync('firestore.rules', 'utf8') },
-  })
+  }))
 })
 
 beforeEach(async () => {
@@ -105,7 +108,7 @@ test('訪客 token 不能寫帳本、帳戶、帳目與群組連結', async () =
 
 test('帳本驗證：名稱、統計幣別、未知欄位', async () => {
   const db = dbAs('u1')
-  const w = (extra) => setDoc(ledgerRef(db, 'u1'), ledger(extra))
+  const w = (extra: Doc = {}) => setDoc(ledgerRef(db, 'u1'), ledger(extra))
   await assertFails(w({ name: '' }))
   await assertFails(w({ name: 'a'.repeat(21) }))
   await assertFails(w({ name: 123 }))
@@ -119,8 +122,8 @@ test('帳本驗證：名稱、統計幣別、未知欄位', async () => {
 
 test('帳本期間設定：月開始日 0–28（0 是月末）、週開始日 0／1／6，必須是整數', async () => {
   const db = dbAs('u1')
-  const w = (extra) => setDoc(ledgerRef(db, 'u1'), ledger(extra))
-  const ok = (id, extra) => setDoc(ledgerRef(db, 'u1', id), ledger(extra))
+  const w = (extra: Doc = {}) => setDoc(ledgerRef(db, 'u1'), ledger(extra))
+  const ok = (id: string, extra: Doc = {}) => setDoc(ledgerRef(db, 'u1', id), ledger(extra))
   await assertSucceeds(ok('l1', { monthStartDay: 5, weekStartDay: 1 }))
   await assertSucceeds(ok('l2', { monthStartDay: 0, weekStartDay: 6 }))
   await assertSucceeds(ok('l3', { monthStartDay: 28, weekStartDay: 0 }))
@@ -136,7 +139,7 @@ test('帳本期間設定：月開始日 0–28（0 是月末）、週開始日 0
 
 test('帳本年開始月與預算：年開始月 1–12 整數，預算必須是正數', async () => {
   const db = dbAs('u1')
-  const ok = (id, extra) => setDoc(ledgerRef(db, 'u1', id), ledger(extra))
+  const ok = (id: string, extra: Doc = {}) => setDoc(ledgerRef(db, 'u1', id), ledger(extra))
   await assertSucceeds(ok('l1', { yearStartMonth: 4, monthBudget: 30000, yearBudget: 360000 }))
   await assertSucceeds(ok('l2', { yearStartMonth: 12, monthBudget: 100.5 }))
   await assertFails(ok('l3', { yearStartMonth: 0 }))
@@ -162,7 +165,7 @@ test('帳本統計幣別與建立時間建立後不可改', async () => {
 
 test('帳戶驗證：名稱、種類、幣別、餘額、快照帳戶', async () => {
   const db = dbAs('u1')
-  const w = (extra) => setDoc(accountRef(db, 'u1'), account(extra))
+  const w = (extra: Doc = {}) => setDoc(accountRef(db, 'u1'), account(extra))
   await assertFails(w({ name: '' }))
   await assertFails(w({ name: 'a'.repeat(21) }))
   await assertFails(w({ type: 'crypto' }))
@@ -202,12 +205,12 @@ test('帳戶管理：期初餘額與餘額可一起調整、封存與取消封�
 
 // ---------- 類別 ----------
 
-const categoryRef = (db, uid, id) => doc(db, 'users', uid, 'ledgers', 'l1', 'categories', id)
+const categoryRef = (db: Firestore, uid: string, id: string) => doc(db, 'users', uid, 'ledgers', 'l1', 'categories', id)
 
 test('類別：欄位、種類、文件 id 與 key 對應、自訂類別必須有名稱、順序是整數', async () => {
   const db = dbAs('u1')
   await assertSucceeds(setDoc(ledgerRef(db, 'u1'), ledger()))
-  const w = (id, data) => setDoc(categoryRef(db, 'u1', id), data)
+  const w = (id: string, data: Doc) => setDoc(categoryRef(db, 'u1', id), data)
   await assertSucceeds(w('e_food', { kind: 'expense', key: 'food', order: 0 }))
   await assertSucceeds(w('i_other', { kind: 'income', key: 'other', order: 4, name: '雜項收入' }))
   await assertSucceeds(w('e_other', { kind: 'expense', key: 'other', order: 7 })) // 支出與收入的 other 不撞
@@ -233,7 +236,7 @@ test('類別：欄位、種類、文件 id 與 key 對應、自訂類別必須�
 test('類別與帳戶：圖示只能是精選清單裡的 key', async () => {
   const db = dbAs('u1')
   await assertSucceeds(setDoc(ledgerRef(db, 'u1'), ledger()))
-  const w = (id, data) => setDoc(categoryRef(db, 'u1', id), data)
+  const w = (id: string, data: Doc) => setDoc(categoryRef(db, 'u1', id), data)
   await assertSucceeds(w('e_food', { kind: 'expense', key: 'food', order: 0, icon: 'coffee' }))
   await assertSucceeds(w('e_c_abc', { kind: 'expense', key: 'c_abc', name: '咖啡', order: 8, icon: 'paw-print' }))
   await assertFails(w('e_daily', { kind: 'expense', key: 'daily', order: 1, icon: 'rocket' })) // 不在清單
@@ -256,13 +259,13 @@ test('類別：別人與未登入不能讀寫，訪客不能寫', async () => {
 
 // ---------- 固定收支 ----------
 
-const ruleRef = (db, uid, id = 'r1') => doc(db, 'users', uid, 'ledgers', 'l1', 'recurring', id)
-const rule = (extra = {}) => ({ kind: 'expense', name: '房租', accountId: 'cash', amount: 8000, frequency: 'monthly', startDate: '2026-11-05', dayOfMonth: 5, enabled: true, createdAt: now(), ...extra })
+const ruleRef = (db: Firestore, uid: string, id = 'r1') => doc(db, 'users', uid, 'ledgers', 'l1', 'recurring', id)
+const rule = (extra: Doc = {}) => ({ kind: 'expense', name: '房租', accountId: 'cash', amount: 8000, frequency: 'monthly', startDate: '2026-11-05', dayOfMonth: 5, enabled: true, createdAt: now(), ...extra })
 
 test('固定收支規則：欄位、種類、頻率、日期格式、金額、轉帳條件', async () => {
   const db = dbAs('u1')
   await assertSucceeds(setDoc(ledgerRef(db, 'u1'), ledger()))
-  const w = (id, extra) => setDoc(ruleRef(db, 'u1', id), rule(extra))
+  const w = (id: string, extra: Doc = {}) => setDoc(ruleRef(db, 'u1', id), rule(extra))
   await assertSucceeds(w('a', { category: 'daily', note: '每月房租', endDate: '2027-11-05', rate: 0.21, generatedThrough: '2026-11-05' }))
   await assertSucceeds(w('b', { kind: 'income', frequency: 'weekly', dayOfMonth: 0 }))
   await assertSucceeds(w('c', { kind: 'transfer', toAccountId: 'bank' }))
@@ -294,11 +297,11 @@ test('固定收支規則：別人與訪客不能讀寫', async () => {
 
 test('固定收支產生的帳目：來源 recurring 要帶規則 id 與原定日期；帳本假日調整只接受三個值', async () => {
   const db = dbAs('u1')
-  const recurring = (extra) => expense({ source: { type: 'recurring', ruleId: 'r1', scheduled: '2026-11-05' }, ...extra })
+  const recurring = (extra: Doc = {}) => expense({ source: { type: 'recurring', ruleId: 'r1', scheduled: '2026-11-05' }, ...extra })
   await assertSucceeds(setDoc(txRef(db, 'u1', 'r_r1_2026-11-05'), recurring()))
   await assertFails(setDoc(txRef(db, 'u1', 'x1'), expense({ source: { type: 'recurring' } })))
   await assertFails(setDoc(txRef(db, 'u1', 'x2'), expense({ source: { type: 'recurring', ruleId: 'r1', scheduled: '11/05' } })))
-  const ok = (id, extra) => setDoc(ledgerRef(db, 'u1', id), ledger(extra))
+  const ok = (id: string, extra: Doc = {}) => setDoc(ledgerRef(db, 'u1', id), ledger(extra))
   await assertSucceeds(ok('h1', { holidayAdjust: 'before' }))
   await assertSucceeds(ok('h2', { holidayAdjust: 'after' }))
   await assertSucceeds(ok('h3', { holidayAdjust: 'none' }))
@@ -309,7 +312,7 @@ test('固定收支產生的帳目：來源 recurring 要帶規則 id 與原定�
 
 test('收入與支出驗證：種類、金額、幣別、日期、匯率與統計金額', async () => {
   const db = dbAs('u1')
-  const w = (extra) => setDoc(txRef(db, 'u1'), expense(extra))
+  const w = (extra: Doc = {}) => setDoc(txRef(db, 'u1'), expense(extra))
   await assertFails(w({ type: 'refund' }))
   await assertFails(w({ amount: 0 }))
   await assertFails(w({ amount: -1 }))
@@ -332,8 +335,8 @@ test('收入與支出驗證：種類、金額、幣別、日期、匯率與統�
 
 test('收入與支出必須帶匯率與統計金額；不能帶轉帳欄位', async () => {
   const db = dbAs('u1')
-  const noRate = expense(); delete noRate.exchangeRate
-  const noBase = expense(); delete noBase.baseAmount
+  const noRate = expense() as Doc; delete noRate.exchangeRate
+  const noBase = expense() as Doc; delete noBase.baseAmount
   await assertFails(setDoc(txRef(db, 'u1'), noRate))
   await assertFails(setDoc(txRef(db, 'u1'), noBase))
   await assertFails(setDoc(txRef(db, 'u1'), expense({ toAccountId: 'a2' })))
@@ -351,8 +354,8 @@ test('跨幣別帳目可帶扣款金額與扣款匯率，且須為正數', async
 test('轉帳驗證：轉入帳戶與轉入金額、不能自己轉給自己、不帶匯率與統計金額', async () => {
   const db = dbAs('u1')
   await assertSucceeds(setDoc(txRef(db, 'u1'), transfer()))
-  const noTo = transfer(); delete noTo.toAccountId
-  const noToAmount = transfer(); delete noToAmount.toAmount
+  const noTo = transfer() as Doc; delete noTo.toAccountId
+  const noToAmount = transfer() as Doc; delete noToAmount.toAmount
   await assertFails(setDoc(txRef(db, 'u1', 't2'), noTo))
   await assertFails(setDoc(txRef(db, 'u1', 't3'), noToAmount))
   await assertFails(setDoc(txRef(db, 'u1', 't4'), transfer({ toAccountId: 'a1' })))
@@ -364,7 +367,7 @@ test('轉帳驗證：轉入帳戶與轉入金額、不能自己轉給自己、�
 
 test('帳目來源驗證：種類、群組帳目要有群組與項目 id', async () => {
   const db = dbAs('u1')
-  const w = (source, id = 't1') => setDoc(txRef(db, 'u1', id), expense({ source }))
+  const w = (source: unknown, id = 't1') => setDoc(txRef(db, 'u1', id), expense({ source }))
   await assertSucceeds(w({ type: 'manual' }))
   await assertSucceeds(w({ type: 'fx' }, 't2'))
   await assertSucceeds(w({ type: 'group', groupId: 'g1', kind: 'expense', itemId: 'e1' }, 't3'))
@@ -375,7 +378,7 @@ test('帳目來源驗證：種類、群組帳目要有群組與項目 id', async
   await assertFails(w({ type: 'manual', extra: 1 }, 't8'))
   await assertFails(w({ type: 'group', groupId: 'g1', kind: 'expense', itemId: 'e1', detached: 'yes' }, 't9'))
   await assertFails(w('manual', 't10'))
-  await assertFails(setDoc(txRef(db, 'u1', 't11'), (() => { const t = expense(); delete t.source; return t })()))
+  await assertFails(setDoc(txRef(db, 'u1', 't11'), (() => { const t = expense() as Doc; delete t.source; return t })()))
 })
 
 test('帳目建立時間建立後不可改', async () => {
@@ -395,7 +398,7 @@ test('同一個 uid 底下的不同帳本互不影響，帳目路徑必須在自
 
 test('群組連結驗證：欄位與群組名稱', async () => {
   const db = dbAs('u1')
-  const w = (data, id = 'g1') => setDoc(linkRef(db, 'u1', id), data)
+  const w = (data: Doc, id = 'g1') => setDoc(linkRef(db, 'u1', id), data)
   await assertSucceeds(w({ linkedAt: now(), groupName: '日本行' }))
   await assertFails(w({ linkedAt: now() }, 'g2'))
   await assertFails(w({ groupName: '日本行' }, 'g3'))
@@ -427,7 +430,7 @@ test('旅程：本人可建立、讀取、更新、刪除；別人、未登入�
 
 test('旅程驗證：名稱、旅行地貨幣、母國貨幣、預算、開關、垃圾桶時間、舊欄位、未知欄位', async () => {
   const db = dbAs('u1')
-  const w = (data, id) => setDoc(tripRef(db, 'u1', id), data)
+  const w = (data: Doc, id: string) => setDoc(tripRef(db, 'u1', id), data)
   await assertSucceeds(w(trip({ startDate: '2026-11-07', endDate: '2026-11-10', countInStats: false, rows: ['JPY', 'TWD', 'CNY'], payCurrency: 'JPY' }), 'ok1'))
   await assertSucceeds(w(trip({ deletedAt: now() }), 'ok2'))
   await assertSucceeds(w(trip({ homeCurrency: 'TWD', budget: 30000.5 }), 'ok3'))
@@ -468,7 +471,7 @@ test('旅程建立時間建立後不可改，其他欄位可改', async () => {
 
 test('帳目的 tripId：選填，字串 1–100 字；支出、收入、轉帳都可帶', async () => {
   const db = dbAs('u1')
-  const w = (data, id) => setDoc(txRef(db, 'u1', id), data)
+  const w = (data: Doc, id: string) => setDoc(txRef(db, 'u1', id), data)
   await assertSucceeds(w(expense({ tripId: 'tp1', source: { type: 'fx' } }), 'e1'))
   await assertSucceeds(w(expense({ type: 'income', tripId: 'tp1' }), 'e2'))
   await assertSucceeds(w(transfer({ tripId: 'tp1' }), 'e3'))

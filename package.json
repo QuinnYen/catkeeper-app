@@ -13,7 +13,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "node --test",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-catsplit \"node --test \\\"scripts/firestore-tests/*.mjs\\\"\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-catsplit \"node --test \\\"scripts/firestore-tests/*.ts\\\"\"",
     "test:merge": "firebase emulators:exec --only firestore --project demo-catsplit \"node --test \\\"functions/emulator-tests/*.ts\\\"\"",
     "test:e2e": "firebase emulators:exec --only auth,firestore,functions,storage --project demo-catsplit \"node --test --test-concurrency=1 \\\"functions/emulator-e2e/*.ts\\\"\"",
     "check:cjk": "node scripts/checks/check-cjk.mjs",
