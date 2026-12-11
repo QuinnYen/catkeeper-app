@@ -17,49 +17,52 @@ import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
 import { expenseDeltas, incomeDeltas, toIncrements } from '../utils/groupWrites'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
-import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
+import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex, type LiffLike } from '../utils/flexMessages'
 import { ROUTES } from '../routes'
 import { markGroupChanged } from '../features/ledger/syncInterval'
+import type { Group, SplitType } from '../types/group'
+import type { MemberEntry } from '../components/PayerSplitFields'
+import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
 
 const AddExpensePage = () => {
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
   const { user, liffInstance } = useApp()
   const navigate = useNavigate()
   const { t, fmt } = useI18n()
 
-  const [kind, setKind] = useState('expense')
-  const [group, setGroup] = useState(null)
+  const [kind, setKind] = useState<'expense' | 'income' | 'sponsorship'>('expense')
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0])
   const [customCategory, setCustomCategory] = useState('')
   const [isEditingCategory, setIsEditingCategory] = useState(false)
   const [typedAmount, setAmount] = useState('')
-  const [paidBy, setPaidBy] = useState(user?.uid)
+  const [paidBy, setPaidBy] = useState<string>(user?.uid as string)
   const [multiPayer, setMultiPayer] = useState(false)
-  const [payerAmounts, setPayerAmounts] = useState({})
+  const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>({})
   const [payerExcluded, setPayerExcluded] = useState(false)
-  const [splitType, setSplitType] = useState('equal')
+  const [splitType, setSplitType] = useState<SplitType>('equal')
   // 切到逐項再切回來時，回到原本選的分帳方式
-  const [lastNormalSplit, setLastNormalSplit] = useState('equal')
-  const changeSplitType = (v) => { setSplitType(v); if (v !== 'items') setLastNormalSplit(v) }
-  const [customAmounts, setCustomAmounts] = useState({})
-  const [percentages, setPercentages] = useState({})
-  const [shares, setShares] = useState({})
-  const [subsetMembers, setSubsetMembers] = useState({})
+  const [lastNormalSplit, setLastNormalSplit] = useState<SplitType>('equal')
+  const changeSplitType = (v: SplitType) => { setSplitType(v); if (v !== 'items') setLastNormalSplit(v) }
+  const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({})
+  const [percentages, setPercentages] = useState<Record<string, string>>({})
+  const [shares, setShares] = useState<Record<string, string>>({})
+  const [subsetMembers, setSubsetMembers] = useState<Record<string, boolean>>({})
   // 逐項分帳：品項、稅服務費（金額欄在這個模式下由它們算出，唯讀）
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState<FormItem[]>([])
   const [feeAmount, setFeeAmount] = useState('')
-  const [feeMode, setFeeMode] = useState('proportional')
+  const [feeMode, setFeeMode] = useState<NonNullable<FeeInput['mode']>>('proportional')
   const [currency, setCurrency] = useState('TWD')
   const [baseCurrency, setBaseCurrency] = useState('TWD')
   const [expenseDate, setExpenseDate] = useState(nowStr)
   const [shareToLine, setShareToLine] = useState(false)
   const [note, setNote] = useState('')
-  const [receiptFile, setReceiptFile] = useState(null)
-  const [receiptPreview, setReceiptPreview] = useState(null)
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [spendType, setSpendType] = useState(CASH)
   const [spendNote, setSpendNote] = useState('')
@@ -73,9 +76,9 @@ const AddExpensePage = () => {
     const fetchGroup = async () => {
       const snap = await getDoc(doc(db, 'groups', id))
       if (!snap.exists()) return
-      const data = { id: snap.id, ...snap.data() }
+      const data = { id: snap.id, ...(snap.data() as Group) }
       // 非成員（例如點到群組公告的「記一筆」）先去群組頁加入
-      if (!data.members?.includes(user?.uid)) {
+      if (!data.members?.includes(user?.uid as string)) {
         navigate(ROUTES.group(id), { replace: true })
         return
       }
@@ -83,21 +86,21 @@ const AddExpensePage = () => {
       const base = data.baseCurrency || 'TWD'
       setBaseCurrency(base)
       setCurrency(base)
-      const initEmpty = {}
+      const initEmpty: Record<string, string> = {}
       data.members.forEach(uid => { initEmpty[uid] = '' })
       setCustomAmounts({ ...initEmpty })
       setPercentages({ ...initEmpty })
-      const sharesInit = {}
+      const sharesInit: Record<string, string> = {}
       data.members.forEach(uid => { sharesInit[uid] = '1' })
       setShares(sharesInit)
-      const subsetInit = {}
+      const subsetInit: Record<string, boolean> = {}
       data.members.forEach(uid => { subsetInit[uid] = true })
       setSubsetMembers(subsetInit)
     }
     fetchGroup()
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const members = Object.entries(group?.memberProfiles || {})
+  const members = Object.entries(group?.memberProfiles || {}) as MemberEntry[]
 
   const sharesTotal = Object.values(shares).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const percentageTotal = Object.values(percentages).reduce((s, v) => s + (parseFloat(v) || 0), 0)
@@ -112,7 +115,7 @@ const AddExpensePage = () => {
 
   // 預算提示：用群組彙總欄位（頁面讀一次）；外幣在匯率就緒前不顯示；收入讓淨額減少
   const amountNum = parseFloat(amount) || 0
-  const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate > 0 ? amountNum * exchangeRate : 0)
+  const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate! > 0 ? amountNum * exchangeRate! : 0)
   const budgetPreview = baseAmountNum > 0
     ? kind === 'sponsorship' ? undefined : computeBudgetStatus(group?.budget, { totalAmount: group?.totalAmount, totalIncome: group?.totalIncome }, { delta: kind === 'income' ? -baseAmountNum : baseAmountNum }) ?? undefined
     : undefined
@@ -130,7 +133,7 @@ const AddExpensePage = () => {
     if (!title.trim()) return false
     if (!expenseDate) return false
     if (!amount || parseFloat(amount) <= 0) return false
-    if (currency !== baseCurrency && (rateLoading || !(exchangeRate > 0))) return false
+    if (currency !== baseCurrency && (rateLoading || !(exchangeRate! > 0))) return false
     if (multiPayer && Math.abs(payerTotal - parseFloat(amount)) > 0.01) return false
     if (splitType === 'custom' && Math.abs(customTotal - parseFloat(amount)) > 0.01) return false
     if (splitType === 'percentage' && Math.abs(percentageTotal - 100) > 0.01) return false
@@ -144,7 +147,7 @@ const AddExpensePage = () => {
     return true
   }
 
-  const uploadReceipt = async (expenseId) => {
+  const uploadReceipt = async (expenseId: string) => {
     if (!receiptFile) return null
     const { default: imageCompression } = await import('browser-image-compression')
     const compressed = await imageCompression(receiptFile, { maxSizeMB: 0.3, maxWidthOrHeight: 1200, useWebWorker: true })
@@ -154,7 +157,7 @@ const AddExpensePage = () => {
     return snapshot.ref.fullPath
   }
 
-  const switchKind = (next) => {
+  const switchKind = (next: 'expense' | 'income' | 'sponsorship') => {
     if (next === kind) return
     setKind(next)
     if (next !== 'expense' && splitType === 'items') setSplitType('equal') // 逐項分帳只有支出
@@ -192,7 +195,7 @@ const AddExpensePage = () => {
           splits: baseSplits,
           ...(splitType === 'shares' && { shares }),
           ...(note.trim() && { note: note.trim() }),
-          createdBy: user.uid,
+          createdBy: user!.uid,
           createdAt: Timestamp.fromDate(new Date(expenseDate)),
           hasTime: true,
           addedAt: serverTimestamp(),
@@ -221,7 +224,7 @@ const AddExpensePage = () => {
         ...(splitType === 'shares' && { shares }),
         ...(isItems && { items: itemsForSave(effectiveItems), ...(feeForSave(feeAmount, feeMode) && { fee: feeForSave(feeAmount, feeMode) }) }),
         ...(note.trim() && { note: note.trim() }),
-        createdBy: user.uid,
+        createdBy: user!.uid,
         createdAt: Timestamp.fromDate(new Date(expenseDate)),
         hasTime: true,
         addedAt: serverTimestamp(),
@@ -236,16 +239,16 @@ const AddExpensePage = () => {
         if (receiptPath) await updateDoc(docRef, { receiptPath })
       } catch (uploadErr) {
         console.error('Receipt upload failed', uploadErr)
-        alert(t('add.receiptFailed', { reason: uploadErr?.code || uploadErr?.message || t('add.unknownError') }))
+        alert(t('add.receiptFailed', { reason: (uploadErr as { code?: string; message?: string })?.code || (uploadErr as { message?: string })?.message || t('add.unknownError') }))
       }
 
       if (shareToLine && safeIsInClient()) {
-        const payerName = payerLabel(basePayments, group.memberProfiles, t, t('common.someone'))
+        const payerName = payerLabel(basePayments, group!.memberProfiles, t, t('common.someone'))
         const currencyObj = getCurrency(currency)
         const splitCount = effectiveUids.length
         const perPerson = splitCount > 0 ? parseFloat(amount) / splitCount : 0
         try {
-          await sendLedgerFlex(liffInstance, buildLedgerFlex({
+          await sendLedgerFlex(liffInstance as LiffLike, buildLedgerFlex({
             altText: t('flex.alt', { payer: payerName, title: title.trim(), amount: `${currencyObj.symbol}${fmt.amount(parseFloat(amount), currency)}` }),
             headerText: t('flex.title'),
             title: title.trim(),
@@ -253,8 +256,8 @@ const AddExpensePage = () => {
             rows: [
               [t('flex.payer'), payerName],
               // 逐項分帳每人金額不同，不顯示平均值
-              ...(isItems ? [] : [[t('flex.perPerson'), fmt.money(perPerson, currency)]]),
-              [t('flex.group'), group.name],
+              ...(isItems ? [] : [[t('flex.perPerson'), fmt.money(perPerson, currency)] as [string, string]]),
+              [t('flex.group'), group!.name],
             ],
             openLabel: t('flex.openGroup'),
             groupUrl: groupLiffUrl(id),
@@ -290,7 +293,7 @@ const AddExpensePage = () => {
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{kind === 'sponsorship' ? t('add.sponsorship') : kind === 'income' ? t('add.income') : t('add.expense')}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
-          {[['expense', t('kind.expense')], ['income', t('kind.income')], ['sponsorship', t('kind.sponsorship')]].map(([k, label]) => (
+          {([['expense', t('kind.expense')], ['income', t('kind.income')], ['sponsorship', t('kind.sponsorship')]] as ['expense' | 'income' | 'sponsorship', string][]).map(([k, label]) => (
             <button
               key={k}
               onClick={() => switchKind(k)}

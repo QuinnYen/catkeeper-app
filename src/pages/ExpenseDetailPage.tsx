@@ -18,8 +18,9 @@ import { spendMethodText } from '../utils/spendMethods'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 import { ROUTES } from '../routes'
+import type { EntryDoc, Expense, Group } from '../types/group'
 
-const SPLIT_LABEL = {
+const SPLIT_LABEL: Record<string, string> = {
   equal: 'detail.split.equal',
   subset: 'detail.split.subset',
   shares: 'detail.split.shares',
@@ -28,8 +29,8 @@ const SPLIT_LABEL = {
   items: 'detail.split.items',
 }
 
-const ExpenseDetailPage = ({ kind = 'expense' }) => {
-  const { id, expenseId } = useParams()
+const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) => {
+  const { id, expenseId } = useParams() as { id: string; expenseId: string }
   const isIncome = kind === 'income'
   const col = isIncome ? 'incomes' : 'expenses'
   const payField = isIncome ? 'received' : 'payments'
@@ -37,9 +38,9 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
   const { user } = useApp()
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
-  const [group, setGroup] = useState(null)
-  const [expense, setExpense] = useState(null)
-  const [ruleTitle, setRuleTitle] = useState(null) // 固定項目帳目：來源規則的名稱（規則已刪除或讀不到時維持 null，只顯示標籤）
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [expense, setExpense] = useState<EntryDoc | null>(null)
+  const [ruleTitle, setRuleTitle] = useState<string | null>(null) // 固定項目帳目：來源規則的名稱（規則已刪除或讀不到時維持 null，只顯示標籤）
   const [ruleGone, setRuleGone] = useState(false) // 確定規則文件不存在才為 true（讀取中或讀取失敗不宣稱已刪除）
   const isSponsorship = !!expense?.isSponsorship
   const receiptUrl = useStorageImage(expense?.receiptPath)
@@ -57,11 +58,11 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
         getDoc(doc(db, 'groups', id, col, expenseId)),
       ])
       if (!groupSnap.exists() || !expenseSnap.exists()) return
-      setGroup({ id: groupSnap.id, ...groupSnap.data() })
-      const data = expenseSnap.data()
+      setGroup({ id: groupSnap.id, ...(groupSnap.data() as Group) })
+      const data = expenseSnap.data() as Expense & Partial<EntryDoc>
       setExpense({ id: expenseSnap.id, ...data })
-      if (isRecurringEntry(data) && data.source.ruleId) {
-        getDoc(doc(db, 'groups', id, 'recurring', data.source.ruleId)).then((r) => { if (r.exists()) setRuleTitle(r.data().title); else setRuleGone(true) }).catch(() => {})
+      if (isRecurringEntry(data) && data.source!.ruleId) {
+        getDoc(doc(db, 'groups', id, 'recurring', data.source!.ruleId)).then((r) => { if (r.exists()) setRuleTitle(r.data().title); else setRuleGone(true) }).catch(() => {})
       }
     }
     fetchData()
@@ -79,9 +80,9 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
   const expCurr = getCurrency(expense.currency || group.baseCurrency || 'TWD')
   const hasFx = expense.currency && expense.currency !== (group.baseCurrency || 'TWD')
   // 支出本身就是母國貨幣時，主金額已經是了，不再重複；匯率抓不到就不顯示
-  const showHomeRef = !!homeCode && homeRate > 0 && expense.currency !== homeCode
-  const payerEntries = Object.entries(expense[payField] || {})
-  const isPayer = user?.uid in (expense[payField] || {})
+  const showHomeRef = !!homeCode && homeRate! > 0 && expense.currency !== homeCode
+  const payerEntries = Object.entries((isIncome ? expense.received : expense.payments) || {})
+  const isPayer = (user?.uid as string) in ((isIncome ? expense.received : expense.payments) || {})
 
   const dateStr = expense.createdAt?.toDate
     ? toLocalDateStr(expense.createdAt.toDate())
@@ -121,7 +122,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: 'var(--cs-text-sub)' }}>
                   <RecurringTag compact />
                   <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                    {ruleTitle ? t('groupRecurring.detail', { name: ruleTitle, date: expense.source.scheduled }) : t('groupRecurring.detailNoRule', { date: expense.source.scheduled })}
+                    {ruleTitle ? t('groupRecurring.detail', { name: ruleTitle, date: expense.source!.scheduled as string }) : t('groupRecurring.detailNoRule', { date: expense.source!.scheduled as string })}
                   </span>
                 </div>
               )}
@@ -150,7 +151,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
                   {t('detail.homeRate', { rate: formatRate(homeRate) })}
                 </span>
                 <span style={{ flexShrink: 0 }}>
-                  {t('detail.homeApprox', { amount: fmt.money(expense.amount * homeRate, homeCode) })}
+                  {t('detail.homeApprox', { amount: fmt.money(expense.amount * homeRate!, homeCode) })}
                 </span>
               </div>
             )}
@@ -181,7 +182,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
                 <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{isSponsorship ? t('detail.whoSponsored') : isIncome ? t('detail.whoReceived') : t('detail.whoPaid')}</div>
                 <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>
                   {payerLabel(expense[payField], group.memberProfiles, t)}
-                  {!(expense.splits?.[payerEntries[0]?.[0]] > 0) && <span style={{ fontSize: 11, color: 'var(--cs-text-sub)', fontWeight: 400 }}> {isIncome ? t('detail.notInIncome') : t('detail.notInSplit')}</span>}
+                  {!((expense.splits?.[payerEntries[0]?.[0]] ?? 0) > 0) && <span style={{ fontSize: 11, color: 'var(--cs-text-sub)', fontWeight: 400 }}> {isIncome ? t('detail.notInIncome') : t('detail.notInSplit')}</span>}
                 </div>
               </div>
             </div>
@@ -200,7 +201,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{isSponsorship ? t('detail.splitSponsorship') : isIncome ? t('detail.splitIncome') : t('detail.splitExpense')}</div>
             <div style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500 }}>
-              {SPLIT_LABEL[expense.splitType] ? t(SPLIT_LABEL[expense.splitType]) : expense.splitType}
+              {SPLIT_LABEL[expense.splitType as string] ? t(SPLIT_LABEL[expense.splitType as string]) : expense.splitType}
             </div>
           </div>
 
@@ -246,11 +247,11 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
         </div>
 
         {/* 逐項分帳：品項明細（原幣金額）與稅服務費 */}
-        {expense.splitType === 'items' && expense.items?.length > 0 && (
+        {expense.splitType === 'items' && (expense.items?.length ?? 0) > 0 && (
           <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }}>{t('items.detail.items')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {expense.items.map((it, i) => (
+              {expense.items!.map((it, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)', wordBreak: 'break-word' }}>{it.name}</div>
@@ -297,14 +298,14 @@ const ExpenseDetailPage = ({ kind = 'expense' }) => {
         )}
 
         {/* 我的份額卡 */}
-        {expense.splits?.[user?.uid] != null && (
+        {expense.splits?.[user?.uid as string] != null && (
           <div style={{ background: isPayer ? 'var(--cs-success-bg)' : 'var(--cs-soft)', borderRadius: 6, border: `0.5px solid ${isPayer ? 'var(--cs-success-border)' : 'var(--cs-border)'}`, padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <div style={{ fontSize: 12, color: isPayer ? 'var(--cs-rc-get)' : 'var(--cs-text-sub)', marginBottom: 2 }}>
                 {isSponsorship ? (isPayer ? t('detail.myShare.sponsorPayer') : t('detail.myShare.sponsorOther')) : isIncome ? (isPayer ? t('detail.myShare.incomePayer') : t('detail.myShare.incomeOther')) : (isPayer ? t('detail.myShare.expensePayer') : t('detail.myShare.expenseOther'))}
               </div>
               <div style={{ fontSize: 20, fontWeight: 600, color: isPayer ? 'var(--cs-success)' : 'var(--cs-rc-owe)' }}>
-                {fmt.money(hasFx && expense.exchangeRate ? expense.splits[user.uid] / expense.exchangeRate : expense.splits[user.uid], expCurr.code)}
+                {fmt.money(hasFx && expense.exchangeRate ? expense.splits![user!.uid] / expense.exchangeRate : expense.splits![user!.uid], expCurr.code)}
               </div>
             </div>
             <div>{isPayer ? <HandCoins size={32} color="var(--cs-rc-get)" /> : <Banknote size={32} color="var(--cs-rc-owe)" />}</div>

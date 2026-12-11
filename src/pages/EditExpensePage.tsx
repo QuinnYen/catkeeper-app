@@ -23,14 +23,17 @@ import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH, normalizeSpendType } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
+import type { AmountMap, EntryDoc, Expense, Group, SplitType } from '../types/group'
+import type { MemberEntry } from '../components/PayerSplitFields'
+import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
 
-const EditExpensePage = ({ kind = 'expense' }) => {
+const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) => {
   const { t } = useI18n()
   const { user } = useApp()
-  const { id, expenseId } = useParams()
+  const { id, expenseId } = useParams() as { id: string; expenseId: string }
   const navigate = useNavigate()
   const isIncome = kind === 'income'
   const col = isIncome ? 'incomes' : 'expenses'
@@ -38,8 +41,8 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const detailPath = ROUTES.groupEntry(id, isIncome ? 'income' : 'expense', expenseId)
   const categoryList = isIncome ? EDIT_INCOME_CATEGORIES : EDIT_EXPENSE_CATEGORIES
 
-  const [group, setGroup] = useState(null)
-  const [originalExpense, setOriginalExpense] = useState(null)
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [originalExpense, setOriginalExpense] = useState<EntryDoc | null>(null)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0])
   const [customCategory, setCustomCategory] = useState('')
@@ -47,34 +50,34 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   const [typedAmount, setAmount] = useState('')
   const [paidBy, setPaidBy] = useState('')
   const [multiPayer, setMultiPayer] = useState(false)
-  const [payerAmounts, setPayerAmounts] = useState({})
+  const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>({})
   const [payerExcluded, setPayerExcluded] = useState(false)
-  const [splitType, setSplitType] = useState('equal')
+  const [splitType, setSplitType] = useState<SplitType>('equal')
   // 切到逐項再切回來時，回到原本選的分帳方式
-  const [lastNormalSplit, setLastNormalSplit] = useState('equal')
-  const changeSplitType = (v) => { setSplitType(v); if (v !== 'items') setLastNormalSplit(v) }
-  const [customAmounts, setCustomAmounts] = useState({})
-  const [percentages, setPercentages] = useState({})
-  const [shares, setShares] = useState({})
-  const [subsetMembers, setSubsetMembers] = useState({})
+  const [lastNormalSplit, setLastNormalSplit] = useState<SplitType>('equal')
+  const changeSplitType = (v: SplitType) => { setSplitType(v); if (v !== 'items') setLastNormalSplit(v) }
+  const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({})
+  const [percentages, setPercentages] = useState<Record<string, string>>({})
+  const [shares, setShares] = useState<Record<string, string>>({})
+  const [subsetMembers, setSubsetMembers] = useState<Record<string, boolean>>({})
   // 逐項分帳：品項、稅服務費（金額欄在這個模式下由它們算出，唯讀）
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState<FormItem[]>([])
   const [feeAmount, setFeeAmount] = useState('')
-  const [feeMode, setFeeMode] = useState('proportional')
+  const [feeMode, setFeeMode] = useState<NonNullable<FeeInput['mode']>>('proportional')
   const [currency, setCurrency] = useState('TWD')
   const [baseCurrency, setBaseCurrency] = useState('TWD')
   const [expenseDate, setExpenseDate] = useState('')
   const [note, setNote] = useState('')
-  const [receiptFile, setReceiptFile] = useState(null)
-  const [receiptPreview, setReceiptPreview] = useState(null)
-  const [existingReceiptPath, setExistingReceiptPath] = useState(null)
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null)
+  const [existingReceiptPath, setExistingReceiptPath] = useState<string | null>(null)
   const [removeExistingReceipt, setRemoveExistingReceipt] = useState(false)
   const [loading, setLoading] = useState(false)
   const [spendType, setSpendType] = useState(CASH)
   const [spendNote, setSpendNote] = useState('')
   const spendMethods = useSpendMethods(user?.guest ? null : user?.uid)
 
-  const [savedRate, setSavedRate] = useState(null)
+  const [savedRate, setSavedRate] = useState<{ currency: string; rate: number } | null>(null)
   const isSponsorship = !!originalExpense?.isSponsorship
 
   const { exchangeRate, setManualRate, rateLoading, rateError, rateManual } = useExchangeRate(currency, baseCurrency, savedRate)
@@ -87,32 +90,32 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       ])
       if (!groupSnap.exists() || !expenseSnap.exists()) return
 
-      const groupData = { id: groupSnap.id, ...groupSnap.data() }
-      const expense = { id: expenseSnap.id, ...expenseSnap.data() }
+      const groupData = { id: groupSnap.id, ...(groupSnap.data() as Group) }
+      const expense = { id: expenseSnap.id, ...(expenseSnap.data() as Expense) } as EntryDoc
       setGroup(groupData)
       setOriginalExpense(expense)
 
       const base = groupData.baseCurrency || 'TWD'
       setBaseCurrency(base)
       if (expense.receiptPath) setExistingReceiptPath(expense.receiptPath)
-      setTitle(expense.title)
+      setTitle(expense.title as string)
       setNote(expense.note || '')
       setSpendType(normalizeSpendType(expense.paymentMethod))
       setSpendNote(expense.paymentNote || '')
       setAmount(String(expense.originalAmount ?? expense.amount))
       setCurrency(expense.currency || base)
       setSavedRate({ currency: expense.currency || base, rate: expense.exchangeRate ?? 1 })
-      const payments = expense[payField] || {}
+      const payments: AmountMap = (isIncome ? expense.received : expense.payments) || {}
       const payerUids = Object.keys(payments)
       const rate = expense.exchangeRate ?? 1
       if (payerUids.length > 1) {
         setMultiPayer(true)
         setPayerAmounts(Object.fromEntries(payerUids.map(uid => [uid, String(parseFloat((payments[uid] / rate).toFixed(2)))])))
-        setPaidBy(primaryPayer(payments))
+        setPaidBy(primaryPayer(payments) as string)
       } else {
-        setPaidBy(payerUids[0])
+        setPaidBy(payerUids[0] as string)
         // 單一付款人沒有分到錢，代表當初勾了「不參與分攤」
-        setPayerExcluded(!(expense.splits?.[payerUids[0]] > 0))
+        setPayerExcluded(!((expense.splits?.[payerUids[0]] ?? 0) > 0))
       }
       setSplitType(expense.splitType || 'equal')
       if (expense.splitType && expense.splitType !== 'items') setLastNormalSplit(expense.splitType)
@@ -130,18 +133,18 @@ const EditExpensePage = ({ kind = 'expense' }) => {
         setCategory(cat)
       }
 
-      const initEmpty = {}
+      const initEmpty: Record<string, string> = {}
       groupData.members.forEach(uid => { initEmpty[uid] = '' })
-      const initShares = {}
+      const initShares: Record<string, string> = {}
       groupData.members.forEach(uid => { initShares[uid] = '1' })
-      const initSubset = {}
+      const initSubset: Record<string, boolean> = {}
       groupData.members.forEach(uid => { initSubset[uid] = true })
 
       const existingSplits = expense.splits || {}
       const existingRate = expense.exchangeRate ?? 1
 
       if (expense.splitType === 'custom') {
-        const customInit = {}
+        const customInit: Record<string, string> = {}
         groupData.members.forEach(uid => {
           const baseAmt = existingSplits[uid] || 0
           customInit[uid] = existingRate > 0 ? String(parseFloat((baseAmt / existingRate).toFixed(2))) : ''
@@ -152,8 +155,8 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       }
 
       if (expense.splitType === 'shares' && expense.shares) {
-        const sharesInit = {}
-        groupData.members.forEach(uid => { sharesInit[uid] = String(expense.shares[uid] ?? '1') })
+        const sharesInit: Record<string, string> = {}
+        groupData.members.forEach(uid => { sharesInit[uid] = String(expense.shares![uid] ?? '1') })
         setShares(sharesInit)
       } else {
         setShares(initShares)
@@ -169,7 +172,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
       }
 
       if (expense.splitType === 'subset') {
-        const subsetInit = {}
+        const subsetInit: Record<string, boolean> = {}
         groupData.members.forEach(uid => { subsetInit[uid] = uid in existingSplits })
         setSubsetMembers(subsetInit)
       } else {
@@ -179,7 +182,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
     fetchData()
   }, [id, expenseId, col, payField, categoryList])
 
-  const members = Object.entries(group?.memberProfiles || {})
+  const members = Object.entries(group?.memberProfiles || {}) as MemberEntry[]
 
   const sharesTotal = Object.values(shares).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const percentageTotal = Object.values(percentages).reduce((s, v) => s + (parseFloat(v) || 0), 0)
@@ -195,12 +198,12 @@ const EditExpensePage = ({ kind = 'expense' }) => {
   // 預算提示：用群組彙總欄位（頁面讀一次），以新金額替換原帳目；外幣在匯率就緒前不顯示；收入讓淨額減少
   const sign = isIncome ? -1 : 1
   const amountNum = parseFloat(amount) || 0
-  const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate > 0 ? amountNum * exchangeRate : 0)
+  const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate! > 0 ? amountNum * exchangeRate! : 0)
   const budgetPreview = baseAmountNum > 0 && !isSponsorship
     ? computeBudgetStatus(group?.budget, { totalAmount: group?.totalAmount, totalIncome: group?.totalIncome }, { delta: sign * baseAmountNum, replace: sign * (originalExpense?.amount ?? 0) }) ?? undefined
     : undefined
   // 分類預算（只算支出）：原帳目同分類才扣掉原金額
-  const categoryBudget = budgetPreview && !isIncome ? categoryBudgetPreview(group, category, { delta: baseAmountNum, original: originalExpense }) : undefined
+  const categoryBudget = budgetPreview && !isIncome ? categoryBudgetPreview(group, category, { delta: baseAmountNum, original: originalExpense ?? undefined }) : undefined
 
   const effectiveUids = (() => {
     let uids = members.map(([uid]) => uid)
@@ -213,7 +216,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
     if (!title.trim()) return false
     if (!expenseDate) return false
     if (!amount || parseFloat(amount) <= 0) return false
-    if (currency !== baseCurrency && (rateLoading || !(exchangeRate > 0))) return false
+    if (currency !== baseCurrency && (rateLoading || !(exchangeRate! > 0))) return false
     if (multiPayer && Math.abs(payerTotal - parseFloat(amount)) > 0.01) return false
     if (splitType === 'custom' && Math.abs(customTotal - parseFloat(amount)) > 0.01) return false
     if (splitType === 'percentage' && Math.abs(percentageTotal - 100) > 0.01) return false
@@ -282,7 +285,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
         ...receiptUpdate,
       })
 
-      await recomputeGroupAggregates(id, group.members)
+      await recomputeGroupAggregates(id, group!.members)
       navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {
       console.error('Failed to save', error)
@@ -296,7 +299,7 @@ const EditExpensePage = ({ kind = 'expense' }) => {
     try {
       await deleteDoc(doc(db, 'groups', id, col, expenseId))
       await deleteFileByPath(existingReceiptPath)
-      await recomputeGroupAggregates(id, group.members)
+      await recomputeGroupAggregates(id, group!.members)
       navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {
       console.error('Failed to delete', error)

@@ -144,5 +144,6 @@ export const useFxSummary = () => {
     const adjusted = adjustRates(rates, d.customRates, d.base)
     return lastCalcRate(d.rows, adjusted)
   }, [d, rates])
-  return { status: base.status === 'ready' ? 'ready' : base.status, data: value, retry: base.retry }
+  const status: SummaryStatus = base.status === 'ready' ? 'ready' : base.status
+  return { status, data: value, retry: base.retry }
 }

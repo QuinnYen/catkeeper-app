@@ -1,5 +1,5 @@
 // /payment-methods — 我的收款方式：新增、編輯、刪除，可切換是否公開顯示，並預覽對方看到的樣子與測試開啟 App。
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, deleteField } from 'firebase/firestore'
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
@@ -16,15 +16,17 @@ import QrImage from '../components/QrImage'
 import QrScanModal from '../components/QrScanModal'
 import { REGIONS, PROVIDERS, getProvider, providerName, methodName, normalizeValue, describeMethod, validatePayment, sortMethods } from '../config/paymentProviders'
 import { ROUTES } from '../routes'
+import type { DragEndEvent } from '@dnd-kit/core'
+import type { PaymentMethod } from '../types/payment'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const input = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
-const label = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
-const iconBtn = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
+const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
+const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
+const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 
-const Switch = ({ checked, onChange }) => (
+const Switch = ({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) => (
   <button
     role="switch"
     aria-checked={checked}
@@ -36,10 +38,12 @@ const Switch = ({ checked, onChange }) => (
 )
 
 const REGION_IDS = REGIONS.map(r => r.id)
-const emptyForm = { regionId: 'tw', providerId: '', value: '', bankCode: '', customName: '', qr: '', label: '', isPublic: true }
+interface MethodForm { regionId: string; providerId: string; value: string; bankCode: string; customName: string; qr: string; label: string; isPublic: boolean }
+type MethodDoc = PaymentMethod & { id: string }
+const emptyForm: MethodForm = { regionId: 'tw', providerId: '', value: '', bankCode: '', customName: '', qr: '', label: '', isPublic: true }
 
 // 可長按拖曳排序的卡片：滑鼠要移動一小段才開始拖，觸控要長按 250ms（短按與捲動不受影響）
-const SortableCard = ({ id, children }) => {
+const SortableCard = ({ id, children }: { id: string; children: ReactNode }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <div
@@ -68,24 +72,24 @@ const PaymentMethodsPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
   const goRoot = useGoRoot()
-  const [methods, setMethods] = useState(null)
-  const [form, setForm] = useState(null) // null 表示表單收起
-  const [editingId, setEditingId] = useState(null)
+  const [methods, setMethods] = useState<MethodDoc[] | null>(null)
+  const [form, setForm] = useState<MethodForm | null>(null) // null 表示表單收起
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [preview, setPreview] = useState(null)
+  const [preview, setPreview] = useState<MethodDoc | null>(null)
   const [scanning, setScanning] = useState(false)
 
-  const colRef = collection(db, 'users', user.uid, 'paymentMethods')
+  const colRef = collection(db, 'users', user!.uid, 'paymentMethods')
 
   useEffect(() => {
-    return onSnapshot(collection(db, 'users', user.uid, 'paymentMethods'), snap => {
-      setMethods(sortMethods(snap.docs.map(d => ({ id: d.id, ...d.data() }))))
+    return onSnapshot(collection(db, 'users', user!.uid, 'paymentMethods'), snap => {
+      setMethods(sortMethods(snap.docs.map(d => ({ id: d.id, ...(d.data() as PaymentMethod) }))) as MethodDoc[])
     }, err => {
       console.error('Failed to load payment methods', err)
       setMethods([])
     })
-  }, [user.uid])
+  }, [user!.uid])
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -93,12 +97,12 @@ const PaymentMethodsPage = () => {
   )
 
   // 放開後依新順序把 order 寫回（全部重寫，舊資料沒有 order 也一併補上）
-  const handleDragEnd = async ({ active, over }) => {
+  const handleDragEnd = async ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
-    const from = methods.findIndex(m => m.id === active.id)
-    const to = methods.findIndex(m => m.id === over.id)
+    const from = methods!.findIndex(m => m.id === active.id)
+    const to = methods!.findIndex(m => m.id === over.id)
     if (from < 0 || to < 0) return
-    const next = arrayMove(methods, from, to)
+    const next = arrayMove(methods!, from, to)
     setMethods(next)
     try {
       const batch = writeBatch(db)
@@ -112,30 +116,30 @@ const PaymentMethodsPage = () => {
 
   const providers = form ? PROVIDERS.filter(p => p.region === form.regionId || p.region === '*') : []
   const provider = form ? getProvider(form.providerId) : null
-  const patch = (p) => { setForm(f => ({ ...f, ...p })); setError('') }
+  const patch = (p: Partial<MethodForm>) => { setForm(f => ({ ...f!, ...p })); setError('') }
 
   const startAdd = () => { setEditingId(null); setForm(emptyForm); setError('') }
-  const startEdit = (m) => {
+  const startEdit = (m: MethodDoc) => {
     setEditingId(m.id)
-    setForm({ regionId: REGION_IDS.includes(getProvider(m.providerId)?.region) ? getProvider(m.providerId).region : 'tw', providerId: m.providerId, value: m.value, bankCode: m.bankCode ?? '', customName: m.customName ?? '', qr: m.qr ?? '', label: m.label ?? '', isPublic: m.isPublic })
+    setForm({ regionId: REGION_IDS.includes(getProvider(m.providerId)?.region as string) ? getProvider(m.providerId)!.region : 'tw', providerId: m.providerId, value: m.value as string, bankCode: m.bankCode ?? '', customName: m.customName ?? '', qr: m.qr ?? '', label: m.label ?? '', isPublic: m.isPublic as boolean })
     setError('')
   }
 
   const handleSave = async () => {
     if (!provider) return setError(t('pay.selectMethod'))
-    const value = normalizeValue(provider, form.value)
-    const bankCode = form.bankCode.trim()
-    const customName = form.customName.trim()
-    const qr = provider.kind === 'custom' ? form.qr : ''
+    const value = normalizeValue(provider, form!.value)
+    const bankCode = form!.bankCode.trim()
+    const customName = form!.customName.trim()
+    const qr = provider.kind === 'custom' ? form!.qr : ''
     const msg = validatePayment(provider, { value, bankCode, customName, qr }, t)
     if (msg) return setError(msg)
-    const data = { providerId: provider.id, value, label: form.label.trim(), isPublic: form.isPublic, ...(provider.kind === 'bank' ? { bankCode } : {}), ...(provider.kind === 'custom' ? { customName } : {}) }
+    const data = { providerId: provider.id, value, label: form!.label.trim(), isPublic: form!.isPublic, ...(provider.kind === 'bank' ? { bankCode } : {}), ...(provider.kind === 'custom' ? { customName } : {}) }
     setSaving(true)
     try {
       if (editingId) await updateDoc(doc(colRef, editingId), { ...data, ...(provider.kind === 'custom' ? { qr: qr || deleteField() } : {}) })
       else {
         // 新的排在最後；舊資料可能還沒有 order，就以目前的位置數量接在後面
-        const order = methods.reduce((max, m) => Math.max(max, typeof m.order === 'number' ? m.order : -1), methods.length - 1) + 1
+        const order = methods!.reduce((max, m) => Math.max(max, typeof m.order === 'number' ? m.order : -1), methods!.length - 1) + 1
         await addDoc(colRef, { ...data, ...(qr ? { qr } : {}), order, createdAt: serverTimestamp() })
       }
       setForm(null)
@@ -146,8 +150,8 @@ const PaymentMethodsPage = () => {
     setSaving(false)
   }
 
-  const handleDelete = async (m) => {
-    if (!confirm(t('pay.confirmDelete', { name: methodName(m, t) }))) return
+  const handleDelete = async (m: MethodDoc) => {
+    if (!confirm(t('pay.confirmDelete', { name: methodName(m, t) as string }))) return
     try {
       await deleteDoc(doc(colRef, m.id))
     } catch (err) {
@@ -177,7 +181,7 @@ const PaymentMethodsPage = () => {
           <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('pay.empty')}</div>
         )}
 
-        {methods?.length > 1 && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{t('pay.dragHint')}</div>}
+        {(methods?.length ?? 0) > 1 && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{t('pay.dragHint')}</div>}
 
         {methods && (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -261,7 +265,7 @@ const PaymentMethodsPage = () => {
             )}
             {provider && (
               <div>
-                <div style={label}>{provider.kind === 'bank' ? t('pay.accountLabel') : provider.kind === 'custom' ? t('pay.detailsLabel') : t(provider.valueLabelKey)}{provider.kind !== 'custom' && <RequiredMark />}</div>
+                <div style={label}>{provider.kind === 'bank' ? t('pay.accountLabel') : provider.kind === 'custom' ? t('pay.detailsLabel') : t(provider.valueLabelKey as string)}{provider.kind !== 'custom' && <RequiredMark />}</div>
                 {/* App 類 maxLength=1000 是貼上整段分享文字的上限，儲存前會 parse 成短值；custom 的 200 與 firestore.rules 的 value 上限一致 */}
                 <input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} aria-required={provider.kind !== 'custom' ? 'true' : undefined} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} style={input} />
                 {provider.hintKey && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t(provider.hintKey)}</div>}

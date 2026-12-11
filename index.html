@@ -33,7 +33,7 @@
          網址的 ?v= 由 vite.config.js 的 bootAssets 在建置時換成檔案內容的雜湊 -->
     <script src="/boot.js"></script>
     <link rel="stylesheet" href="/boot.css" />
-    <!-- 開機畫面（樣式在 /boot.css）：位置、大小、底色與 App 的 LoadingScreen（src/App.jsx）一致。
+    <!-- 開機畫面（樣式在 /boot.css）：位置、大小、底色與 App 的 LoadingScreen（src/App.tsx）一致。
          logo 與 LoadingScreen、登入頁共用 /cat-logo.webp（改圖時 index.html 兩處與 src/utils/brand.js 的 ?v= 一起改），先 preload 才不會在 React 接手時空白一下 -->
     <link rel="preload" as="image" href="/cat-logo.webp?v=1" type="image/webp" />
   </head>
@@ -55,6 +55,6 @@
         </nav>
       </main>
     </noscript>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

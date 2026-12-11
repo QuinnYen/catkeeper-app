@@ -19,9 +19,11 @@ import { buildPersonBreakdown } from '../utils/settleBreakdown'
 import { useI18n } from '../i18n/I18nProvider'
 import { paymentMethodLabel } from '../i18n/codes'
 import { ROUTES } from '../routes'
+import type { AmountMap, Expense, Group, Income, MemberProfile, Settlement } from '../types/group'
+import type { SettleSuggestion } from '../utils/settleSuggestions'
 
 // 單筆轉帳建議：幣別與匯率由最上方總覽卡片統一選擇後傳入，金額依即時匯率換算；紀錄會存實際轉的幣別與匯率
-const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateLoading, onGo, onInfo }) => {
+const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateLoading, onGo, onInfo }: { s: SettleSuggestion; from?: MemberProfile; to?: MemberProfile; baseCurrency: string; currency: string; exchangeRate?: number | null; rateLoading: boolean; onGo: (query: string) => void; onInfo: () => void }) => {
   const { t, fmt } = useI18n()
   const isForeign = currency !== baseCurrency
   const ready = !isForeign || (exchangeRate != null && exchangeRate > 0)
@@ -75,20 +77,22 @@ const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateL
   )
 }
 
+type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string }
+
 const SettlePage = () => {
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
   const navigate = useNavigate()
   const { t, fmt: i18nFmt } = useI18n()
-  const [group, setGroup] = useState(null)
-  const [expenses, setExpenses] = useState([])
-  const [balances, setBalances] = useState({})
-  const [settledRecords, setSettledRecords] = useState([])
-  const [settlements, setSettlements] = useState([])
-  const [incomes, setIncomes] = useState([])
-  const [breakdown, setBreakdown] = useState(null)
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [expenses, setExpenses] = useState<Expense[]>([])
+  const [balances, setBalances] = useState<AmountMap>({})
+  const [settledRecords, setSettledRecords] = useState<SettlementDoc[]>([])
+  const [settlements, setSettlements] = useState<SettleSuggestion[]>([])
+  const [incomes, setIncomes] = useState<Income[]>([])
+  const [breakdown, setBreakdown] = useState<SettleSuggestion | null>(null)
   const [loading, setLoading] = useState(true)
   // 轉帳幣別：null 代表沿用群組基準幣；整頁的轉帳建議共用同一個幣別與匯率
-  const [transferCurrency, setTransferCurrency] = useState(null)
+  const [transferCurrency, setTransferCurrency] = useState<string | null>(null)
 
   const baseCurrency = group?.baseCurrency || 'TWD'
   const currency = transferCurrency ?? baseCurrency
@@ -98,7 +102,7 @@ const SettlePage = () => {
     const fetchData = async () => {
       const groupSnap = await getDoc(doc(db, 'groups', id))
       if (!groupSnap.exists()) return
-      const groupData = { id: groupSnap.id, ...groupSnap.data() }
+      const groupData = { id: groupSnap.id, ...(groupSnap.data() as Group) }
       setGroup(groupData)
 
       const [expensesSnap, settlementsSnap, incomesSnap] = await Promise.all([
@@ -106,11 +110,11 @@ const SettlePage = () => {
         getDocs(collection(db, 'groups', id, 'settlements')),
         getDocs(collection(db, 'groups', id, 'incomes')),
       ])
-      const expensesData = expensesSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const expensesData = expensesSnap.docs.map(d => ({ id: d.id, ...(d.data() as Expense) }))
       setExpenses(expensesData)
-      const settlementsData = settlementsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const settlementsData = settlementsSnap.docs.map(d => ({ id: d.id, ...(d.data() as Settlement) }))
       setSettledRecords(settlementsData)
-      const incomesData = incomesSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const incomesData = incomesSnap.docs.map(d => ({ id: d.id, ...(d.data() as Income) }))
       setIncomes(incomesData)
 
       // 計算餘額：支出分帳 + 已結清紀錄 + 收入（含贊助）
@@ -133,11 +137,11 @@ const SettlePage = () => {
     )
   }
 
-  const fmt = (amount) => i18nFmt.money(amount, baseCurrency)
+  const fmt = (amount: number) => i18nFmt.money(amount, baseCurrency)
 
   // 某人的餘額由哪些部分組成（付了、應付、已結清轉帳、收入／退款、贊助），加總等於他的餘額
-  const personBreakdown = (uid) => buildPersonBreakdown(uid, { expenses, settlements: settledRecords, incomes })
-  const signedFmt = (v) => `${v > 0 ? '+' : '-'}${fmt(Math.abs(v))}`
+  const personBreakdown = (uid: string) => buildPersonBreakdown(uid, { expenses, settlements: settledRecords, incomes })
+  const signedFmt = (v: number) => `${v > 0 ? '+' : '-'}${fmt(Math.abs(v))}`
   const breakdownRows = (breakdown ? [breakdown.from, breakdown.to] : []).map(uid => ({
     uid, name: group.memberProfiles?.[uid]?.name, avatar: group.memberProfiles?.[uid]?.avatar, ...personBreakdown(uid),
   }))
@@ -213,7 +217,7 @@ const SettlePage = () => {
                     <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)', marginBottom: 2 }}>{profile?.name}</div>
                     <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('settle.paid', { amount: fmt(d.paid) })}</div>
                     <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('settle.owes', { amount: fmt(d.owes) })}</div>
-                    {[[t('settle.lineSettled'), d.settled], [t('settle.lineIncome'), d.income], [t('settle.sponsorLine'), d.sponsor]]
+                    {([[t('settle.lineSettled'), d.settled], [t('settle.lineIncome'), d.income], [t('settle.sponsorLine'), d.sponsor]] as [string, number][])
                       .filter(([, v]) => Math.abs(v) > 0.01)
                       .map(([label, v]) => (
                         <div key={label} style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>{label} {signedFmt(v)}</div>

@@ -1,5 +1,6 @@
 // /group/:id — 群組首頁：總支出、依時間排列的支出與轉帳紀錄（可搜尋、依類別篩選）；訪客從邀請連結進來時也在此選名字加入。
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, collection, onSnapshot, orderBy, query, where, limit, getDocs, Timestamp, deleteDoc, updateDoc, arrayUnion } from 'firebase/firestore'
@@ -32,25 +33,35 @@ import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { computeBudgetStatus } from '../utils/budget'
 import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
 import { ROUTES } from '../routes'
+import type { QuerySnapshot } from 'firebase/firestore'
+import type { EntryDoc, Group, Income, MemberProfile, Settlement } from '../types/group'
 import useGroupRecurringRun from '../hooks/useGroupRecurringRun'
 import useToast from '../hooks/useToast'
 import Toast from '../components/Toast'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 
+type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
+type Stamp = { hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
+type IncomeDoc = Income & { id: string; currency?: string; originalAmount?: number; source?: { type?: string } }
+type TimelineDoc =
+  | (EntryDoc & Stamp & { _type: 'expense' })
+  | (IncomeDoc & Stamp & { _type: 'income' })
+  | (SettlementDoc & Stamp & { _type: 'settlement' })
+
 const EXPORT_CSV_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/exportCsv')
 
 const GroupPage = () => {
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
   const { user, claimMember, liffInstance } = useApp()
   const ensureCsvAllowed = useCsvGate()
   const { t, fmt, lang } = useI18n()
   const navigate = useNavigate()
   const goRoot = useGoRoot()
-  const [group, setGroup] = useState(null)
-  const [expenses, setExpenses] = useState([])
-  const [settlements, setSettlements] = useState([])
-  const [incomes, setIncomes] = useState([])
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [expenses, setExpenses] = useState<EntryDoc[]>([])
+  const [settlements, setSettlements] = useState<SettlementDoc[]>([])
+  const [incomes, setIncomes] = useState<IncomeDoc[]>([])
   const [loading, setLoading] = useState(true)
   // 從明細頁按上一頁回來時，還原月份、篩選與捲動位置（只在 POP 導覽時讀取）
   const navType = useNavigationType()
@@ -58,25 +69,25 @@ const GroupPage = () => {
   const returnKey = `cs-group-return-${id}`
   const [restore] = useState(() => {
     if (navType !== 'POP' && !location.state?.restoreList) return null
-    try { return JSON.parse(sessionStorage.getItem(returnKey)) } catch { return null }
+    try { return JSON.parse(sessionStorage.getItem(returnKey) as string) } catch { return null }
   })
-  const [monthKey, setMonthKey] = useState(restore?.monthKey ?? null) // 'YYYY-MM'；null 表示還在找最近有帳的月份
-  const [monthSpan, setMonthSpan] = useState(null) // { first, last }：有帳的最早與最晚月份；查詢失敗時維持 null（不限制）
+  const [monthKey, setMonthKey] = useState<string | null>(restore?.monthKey ?? null) // 'YYYY-MM'；null 表示還在找最近有帳的月份
+  const [monthSpan, setMonthSpan] = useState<{ first: string; last: string } | null>(null) // { first, last }：有帳的最早與最晚月份；查詢失敗時維持 null（不限制）
   const [allMode, setAllMode] = useState(!!restore?.allMode)
   const [monthPickerOpen, setMonthPickerOpen] = useState(false)
   const [groupHasItems, setGroupHasItems] = useState(true)
   const [searchOpen, setSearchOpen] = useState(false)
   const [filters, setFilters] = useState(restore?.filters ?? EMPTY_FILTERS)
-  const [openMenuId, setOpenMenuId] = useState(null)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [menuUp, setMenuUp] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const [settingsPos, setSettingsPos] = useState(null)
-  const [detailSettlementId, setDetailSettlementId] = useState(null)
+  const [settingsPos, setSettingsPos] = useState<{ top: number; right: number } | null>(null)
+  const [detailSettlementId, setDetailSettlementId] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [joinError, setJoinError] = useState('')
   const [groupMissing, setGroupMissing] = useState(false)
-  const [loadedCover, setLoadedCover] = useState(null)
+  const [loadedCover, setLoadedCover] = useState<string | null>(null)
 
   const [isMember, setIsMember] = useState(false)
   // 開啟群組時補入固定項目（P9）；補入後明細與彙總由即時訂閱自動更新
@@ -106,7 +117,7 @@ const GroupPage = () => {
       setGroupMissing(!snap.exists())
       if (!snap.exists()) return
       const data = snap.data()
-      setGroup({ id: snap.id, ...data })
+      setGroup({ id: snap.id, ...data } as Group & { id: string })
       // 子集合只有成員讀得到；非成員時先不訂閱，否則被拒絕的監聽器不會在加入後自動恢復。
       // 加入時本地快照會先於伺服器確認就出現新成員身分，此時訂閱會被規則拒絕，
       // 所以寫入未確認前沿用先前的判斷，等伺服器確認後才開始訂閱
@@ -128,12 +139,12 @@ const GroupPage = () => {
     let cancelled = false
     // 各集合查最新與最舊各一筆（共 6 筆讀取），得到有帳的起訖月份；預設落在最晚的那個月
     const cols = ['expenses', 'incomes', 'settlements']
-    const edge = (col, dir) => getDocs(query(collection(db, 'groups', id, col), orderBy('createdAt', dir), limit(1)))
+    const edge = (col: string, dir: 'asc' | 'desc') => getDocs(query(collection(db, 'groups', id, col), orderBy('createdAt', dir), limit(1)))
     Promise.all([...cols.map(c => edge(c, 'desc')), ...cols.map(c => edge(c, 'asc'))]).then(snaps => {
       if (cancelled) return
       const newest = snaps.slice(0, cols.length)
       const oldest = snaps.slice(cols.length)
-      const millisOf = (list) => list.flatMap(sn => sn.docs.map(d => d.data().createdAt?.toMillis?.() ?? 0)).filter(Boolean)
+      const millisOf = (list: QuerySnapshot[]) => list.flatMap(sn => sn.docs.map(d => d.data().createdAt?.toMillis?.() ?? 0)).filter(Boolean)
       const last = latestMonthKey(millisOf(newest), Date.now())
       setGroupHasItems(newest.some(sn => !sn.empty))
       setMonthSpan({ first: earliestMonthKey(millisOf(oldest)) ?? last, last })
@@ -147,32 +158,32 @@ const GroupPage = () => {
 
   useEffect(() => {
     if (!isMember || !rangeKey) return
-    const rangeQuery = (col) => {
+    const rangeQuery = (col: string) => {
       const base = collection(db, 'groups', id, col)
       if (rangeKey === 'all') return query(base, orderBy('createdAt', 'desc'))
       const { start, end } = monthRange(rangeKey)
       return query(base, where('createdAt', '>=', Timestamp.fromDate(start)), where('createdAt', '<', Timestamp.fromDate(end)), orderBy('createdAt', 'desc'))
     }
-    const toList = (snapshot) => snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+    const toList = <T,>(snapshot: QuerySnapshot) => snapshot.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as T)
     const unsubs = [
       onSnapshot(rangeQuery('expenses'), (snapshot) => {
-        setExpenses(toList(snapshot))
+        setExpenses(toList<EntryDoc>(snapshot))
         setLoading(false)
       }, (error) => {
         console.error('Failed to load expenses:', error)
         setLoading(false)
       }),
-      onSnapshot(rangeQuery('settlements'), (snapshot) => setSettlements(toList(snapshot)), (error) => {
+      onSnapshot(rangeQuery('settlements'), (snapshot) => setSettlements(toList<SettlementDoc>(snapshot)), (error) => {
         console.error('Failed to load settlements:', error)
       }),
-      onSnapshot(rangeQuery('incomes'), (snapshot) => setIncomes(toList(snapshot)), (error) => {
+      onSnapshot(rangeQuery('incomes'), (snapshot) => setIncomes(toList<IncomeDoc>(snapshot)), (error) => {
         console.error('Failed to load incomes:', error)
       }),
     ]
     return () => unsubs.forEach(unsub => unsub())
   }, [id, isMember, rangeKey])
 
-  const selectMonth = (key) => {
+  const selectMonth = (key: string) => {
     if (!allMode && key === monthKey) return
     setLoading(true)
     setAllMode(false)
@@ -183,7 +194,7 @@ const GroupPage = () => {
     setAllMode(a => !a)
   }
 
-  const openDetail = (path) => {
+  const openDetail = (path: string) => {
     try {
       sessionStorage.setItem(returnKey, JSON.stringify({ monthKey, allMode, filters, scrollY: window.scrollY }))
     } catch { /* 存不了就回到最上面 */ }
@@ -196,20 +207,20 @@ const GroupPage = () => {
     requestAnimationFrame(() => window.scrollTo({ top: restore.scrollY ?? 0 }))
   }, [loading, restore, returnKey])
 
-  const handleDeleteExpense = async (expenseId) => {
+  const handleDeleteExpense = async (expenseId: string) => {
     if (!window.confirm(t('group.confirmDeleteExpense'))) return
     setOpenMenuId(null)
     try {
       const { receiptPath } = expenses.find(e => e.id === expenseId) ?? {}
       await deleteDoc(doc(db, 'groups', id, 'expenses', expenseId))
       await deleteFileByPath(receiptPath)
-      await recomputeGroupAggregates(id, group.members)
+      await recomputeGroupAggregates(id, group!.members)
     } catch (error) {
       console.error('Failed to delete expense', error)
     }
   }
 
-  const handleDeleteSettlement = async (settlementId, groupSnapshot) => {
+  const handleDeleteSettlement = async (settlementId: string, groupSnapshot: Group) => {
     if (!window.confirm(t('group.confirmDeleteSettlement'))) return
     try {
       await deleteDoc(doc(db, 'groups', id, 'settlements', settlementId))
@@ -228,14 +239,14 @@ const GroupPage = () => {
     if (exporting || !ensureCsvAllowed()) return
     // 畫面上只載入部分月份，匯出要抓全部帳目
     setExporting(true)
-    let csv, filename
+    let csv: string, filename: string
     try {
       const [expSnap, setSnap, incSnap] = await Promise.all(['expenses', 'settlements', 'incomes'].map(col => getDocs(collection(db, 'groups', id, col))))
-      const toList = (snap) => snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      const allIncomes = toList(incSnap)
-      const allSettlements = toList(setSnap)
-      csv = buildCsv({ expenses: toList(expSnap), incomes: allIncomes, settlements: allSettlements, group, uid: user?.uid, t })
-      filename = csvFileName({ group, incomes: allIncomes, settlements: allSettlements, t })
+      const toList = <T,>(snap: QuerySnapshot) => snap.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as T)
+      const allIncomes = toList<IncomeDoc>(incSnap)
+      const allSettlements = toList<SettlementDoc>(setSnap)
+      csv = buildCsv({ expenses: toList<EntryDoc>(expSnap), incomes: allIncomes, settlements: allSettlements, group: group as Group & { baseCurrency: string }, uid: user?.uid as string, t })
+      filename = csvFileName({ group: group as Group & { baseCurrency: string }, incomes: allIncomes, settlements: allSettlements, t })
     } catch (e) {
       console.error('Export failed', e)
       alert(t('group.exportFailed'))
@@ -247,7 +258,7 @@ const GroupPage = () => {
     // 自動複製並用彈窗提示，由使用者貼到手機瀏覽器的網址列下載
     if (liffInstance?.isInClient?.() && EXPORT_CSV_URL) {
       try {
-        const idToken = await auth.currentUser.getIdToken()
+        const idToken = await auth.currentUser!.getIdToken()
         const res = await fetch(EXPORT_CSV_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
@@ -282,9 +293,9 @@ const GroupPage = () => {
   }
 
   // LINE 使用者認領訪客名字：之後這個名字只有本人能用
-  const handleClaim = async (placeholderId) => {
-    const name = group.memberProfiles?.[placeholderId]?.name
-    if (!window.confirm(t('group.claimConfirm', { name }))) return
+  const handleClaim = async (placeholderId: string) => {
+    const name = group!.memberProfiles?.[placeholderId]?.name
+    if (!window.confirm(t('group.claimConfirm', { name: name as string }))) return
     setJoining(true)
     setJoinError('')
     try {
@@ -301,12 +312,12 @@ const GroupPage = () => {
     setJoinError('')
     try {
       await updateDoc(doc(db, 'groups', id), {
-        members: arrayUnion(user.uid),
-        [`memberProfiles.${user.uid}`]: { name: user.name, avatar: user.avatar ?? null },
+        members: arrayUnion(user!.uid),
+        [`memberProfiles.${user!.uid}`]: { name: user!.name, avatar: user!.avatar ?? null },
       })
     } catch (error) {
       console.error('Join failed', error)
-      setJoinError(error?.code === 'permission-denied'
+      setJoinError((error as { code?: string })?.code === 'permission-denied'
         ? t('group.joinDenied')
         : t('group.joinFailed'))
       setJoining(false)
@@ -337,9 +348,9 @@ const GroupPage = () => {
 
   // 未加入成員 → 顯示加入畫面
   if (!isMember) {
-    const profiles = Object.values(group.memberProfiles || {})
+    const profiles = Object.values(group.memberProfiles || {}) as MemberProfile[]
     const placeholders = (group.members || []).filter(m => group.memberProfiles?.[m]?.placeholder)
-    const choosingIdentity = !user.guest && placeholders.length > 0 && !joinAsNew
+    const choosingIdentity = !user!.guest && placeholders.length > 0 && !joinAsNew
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
         <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 32px', position: 'relative' }}>
@@ -371,7 +382,7 @@ const GroupPage = () => {
               )}
             </div>
           </div>
-          {!user.guest && !choosingIdentity && <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          {!user!.guest && !choosingIdentity && <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('group.joinAs')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--cs-soft)', borderRadius: 6, padding: '10px 12px' }}>
               <Avatar src={user?.avatar} name={user?.name} size={40} />
@@ -383,8 +394,8 @@ const GroupPage = () => {
             </div>
           </div>}
           {/* 訪客（已在其他群組用訪客名字）：輸入新名字或選既有名字 */}
-          {user.guest && (
-            <GuestJoin groupId={id} guests={placeholders.map(pid => ({ id: pid, name: group.memberProfiles[pid].name }))} />
+          {user!.guest && (
+            <GuestJoin groupId={id} guests={placeholders.map(pid => ({ id: pid, name: group.memberProfiles![pid]!.name as string }))} />
           )}
           {choosingIdentity && (
             <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
@@ -398,8 +409,8 @@ const GroupPage = () => {
                     disabled={joining}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--cs-soft)', border: 'none', borderRadius: 6, padding: '10px 12px', cursor: joining ? 'not-allowed' : 'pointer', textAlign: 'left' }}
                   >
-                    <Avatar src={null} name={group.memberProfiles[pid].name} size={36} />
-                    <span style={{ flex: 1, fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{group.memberProfiles[pid].name}</span>
+                    <Avatar src={null} name={group.memberProfiles![pid]!.name} size={36} />
+                    <span style={{ flex: 1, fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{group.memberProfiles![pid]!.name}</span>
                     <span style={{ fontSize: 12, color: 'var(--cs-rc-stamp)' }}>{t('group.claimButton')}</span>
                   </button>
                 ))}
@@ -418,7 +429,7 @@ const GroupPage = () => {
               {t('group.notInList')}
             </button>
           )}
-          {joinAsNew && placeholders.length > 0 && !user.guest && (
+          {joinAsNew && placeholders.length > 0 && !user!.guest && (
             <button
               onClick={() => setJoinAsNew(false)}
               style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', fontSize: 13, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
@@ -426,7 +437,7 @@ const GroupPage = () => {
               {t('group.backToClaim')}
             </button>
           )}
-          {!user.guest && !choosingIdentity && <button
+          {!user!.guest && !choosingIdentity && <button
             onClick={handleJoin}
             disabled={joining}
             style={{
@@ -448,7 +459,7 @@ const GroupPage = () => {
     )
   }
 
-  const profiles = Object.values(group.memberProfiles || {})
+  const profiles = Object.values(group.memberProfiles || {}) as MemberProfile[]
   // 從即時清單取值，刪除後會自動變成 undefined 而關閉彈窗
   const detailSettlement = settlements.find(s => s.id === detailSettlementId)
 
@@ -506,10 +517,10 @@ const GroupPage = () => {
             />
             <div className="cs-cover" style={{ position: 'absolute', inset: 0, zIndex: -2 }}>
               <img
-                ref={el => { if (el?.complete && el.naturalWidth) setLoadedCover(group.coverUrl) }}
+                ref={el => { if (el?.complete && el.naturalWidth) setLoadedCover(group.coverUrl ?? null) }}
                 src={group.coverUrl}
                 alt=""
-                onLoad={() => setLoadedCover(group.coverUrl)}
+                onLoad={() => setLoadedCover(group.coverUrl ?? null)}
                 style={{
                   position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover',
                   opacity: loadedCover === group.coverUrl ? 1 : 0, transition: 'opacity 0.25s',
@@ -657,7 +668,7 @@ const GroupPage = () => {
         {/* 月份切換：搜尋／篩選中改看全部結果，這一列先收起 */}
         {monthKey && groupHasItems && !isFiltering(filters) && (!monthSpan || monthSpan.first !== monthSpan.last) && (() => {
           const sum = summarizeLoaded(expenses, incomes)
-          const arrow = (enabled) => ({ background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '2px 12px', cursor: enabled ? 'pointer' : 'default', color: 'var(--cs-text-sub)', opacity: enabled ? 1 : 0.3 })
+          const arrow = (enabled: boolean): CSSProperties => ({ background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '2px 12px', cursor: enabled ? 'pointer' : 'default', color: 'var(--cs-text-sub)', opacity: enabled ? 1 : 0.3 })
           const canPrev = isMonthInRange(shiftMonth(monthKey, -1), monthSpan?.first, monthSpan?.last)
           const canNext = isMonthInRange(shiftMonth(monthKey, 1), monthSpan?.first, monthSpan?.last)
           return (
@@ -706,20 +717,20 @@ const GroupPage = () => {
           // Merge expenses and settlements into unified timeline: by date (createdAt) desc,
           // then within the same day by time desc: 有 hasTime 的支出用消費時間（createdAt），
           // 其餘（舊支出、轉帳）用實際記帳時間（addedAt，退回 createdAt）
-          const dayKey = (item) => {
+          const dayKey = (item: TimelineDoc) => {
             const d = item.createdAt?.toDate?.()
             return d ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : 0
           }
           // addedAt 為 null 代表剛寫入、伺服器時間尚未回填，視為最新
-          const sortTime = (item) => item.hasTime
+          const sortTime = (item: TimelineDoc) => item.hasTime
             ? (item.createdAt?.toMillis?.() ?? 0)
             : item.addedAt === null
               ? Infinity
               : (item.addedAt?.toMillis?.() ?? item.createdAt?.toMillis?.() ?? 0)
-          const allItems = [
-            ...expenses.map(e => ({ ...e, _type: 'expense' })),
-            ...settlements.map(s => ({ ...s, _type: 'settlement' })),
-            ...incomes.map(i => ({ ...i, _type: 'income' })),
+          const allItems: TimelineDoc[] = [
+            ...expenses.map(e => ({ ...e, _type: 'expense' as const })),
+            ...settlements.map(s => ({ ...s, _type: 'settlement' as const })),
+            ...incomes.map(i => ({ ...i, _type: 'income' as const })),
           ].sort((a, b) => dayKey(b) - dayKey(a) || sortTime(b) - sortTime(a))
 
           if (allItems.length === 0) return groupHasItems ? (
@@ -728,7 +739,7 @@ const GroupPage = () => {
 
           const filtering = isFiltering(filters)
           const shownItems = applyFilters(allItems, filters, {
-            uid: user?.uid, memberProfiles: group.memberProfiles, baseCurrency: group.baseCurrency || 'TWD',
+            uid: user?.uid as string, memberProfiles: group.memberProfiles, baseCurrency: group.baseCurrency || 'TWD',
             categoryLabelOf: (raw) => categoryLabel(raw, t),
           })
           const filterBanner = filtering && (
@@ -752,18 +763,18 @@ const GroupPage = () => {
             </>
           )
 
-          const toDateLabel = (item) => item.createdAt?.toDate
+          const toDateLabel = (item: TimelineDoc) => item.createdAt?.toDate
             ? fmt.date(item.createdAt.toDate())
             : t('group.unknownDate')
 
           // 非群組基底幣別的卡片用醒目外框，避免和基底幣別的金額看混
-          const foreignBorder = (item, normal = 'var(--cs-border)') =>
+          const foreignBorder = (item: TimelineDoc, normal = 'var(--cs-border)') =>
             item.currency && item.currency !== (group.baseCurrency || 'TWD')
               ? '1.5px solid var(--cs-warn)'
               : `0.5px solid ${normal}`
 
-          const groups = []
-          let currentDate = null
+          const groups: { date: string; items: TimelineDoc[] }[] = []
+          let currentDate: string | null = null
           shownItems.forEach(item => {
             const dateLabel = toDateLabel(item)
             if (dateLabel !== currentDate) {
@@ -980,7 +991,7 @@ const GroupPage = () => {
         <SearchSheet
           initial={filters}
           categories={Array.from(new Set([...expenses, ...incomes].map(e => normalizeCategory(e.category))))}
-          currencies={Array.from(new Set([...expenses, ...incomes, ...settlements].map(e => e.currency || group.baseCurrency || 'TWD')))}
+          currencies={Array.from(new Set([...expenses, ...incomes, ...settlements].map((e: { currency?: string }) => e.currency || group.baseCurrency || 'TWD')))}
           onApply={(f) => { setFilters(f); setSearchOpen(false) }}
           onClose={() => setSearchOpen(false)}
         />
@@ -989,7 +1000,7 @@ const GroupPage = () => {
       {inviteOpen && (
         <InviteModal
           content={buildShareContent(id, group, t, lang)}
-          text={t('group.inviteText', { user: user?.name, group: group.name })}
+          text={t('group.inviteText', { user: user?.name as string, group: group.name })}
           liff={liffInstance}
           onClose={() => setInviteOpen(false)}
         />
@@ -1031,7 +1042,7 @@ const GroupPage = () => {
                 [t('group.detail.method'), detailSettlement.paymentMethod && paymentMethodLabel(detailSettlement.paymentMethod, t)],
                 [t('group.detail.note'), detailSettlement.note],
                 [t('group.detail.time'), detailSettlement.createdAt?.toDate && fmt.dateTimeFull(detailSettlement.createdAt.toDate())],
-                [t('group.detail.by'), group.memberProfiles?.[detailSettlement.settledBy]?.name],
+                [t('group.detail.by'), group.memberProfiles?.[detailSettlement.settledBy as string]?.name],
               ].filter(([, v]) => v).map(([label, value]) => (
                 <div key={label} style={{ display: 'flex', gap: 12, fontSize: 13 }}>
                   <div style={{ width: 64, flexShrink: 0, color: 'var(--cs-text-sub)' }}>{label}</div>

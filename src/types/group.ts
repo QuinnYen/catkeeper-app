@@ -46,6 +46,18 @@ export interface Expense {
   createdAt?: TimestampLike
 }
 
+/** 群組裡一筆支出或收入的文件（編輯頁、明細頁共用；收入用 received，支出用 payments） */
+export interface EntryDoc extends Expense {
+  id: string
+  received?: AmountMap
+  isSponsorship?: boolean
+  paymentMethod?: string
+  paymentNote?: string
+  receiptPath?: string | null
+  /** 定期收支自動產生的帳目會帶 source: { type: 'recurring' } */
+  source?: { type?: string; ruleId?: string; scheduled?: string }
+}
+
 export interface Income {
   title?: string
   note?: string
@@ -76,7 +88,7 @@ export interface GroupBudget {
 
 export interface MemberProfile {
   name?: string
-  avatar?: string
+  avatar?: string | null
   placeholder?: boolean
 }
 
@@ -94,7 +106,7 @@ export interface Group {
   name: string
   icon?: string
   iconColor?: string
-  coverUrl?: string
+  coverUrl?: string | null
   createdBy: Uid
   members: Uid[]
   memberProfiles?: MemberProfiles

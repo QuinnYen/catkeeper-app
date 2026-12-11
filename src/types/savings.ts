@@ -19,7 +19,7 @@ export interface SavingsEntry {
   amount: number
   title?: string
   date?: string
-  createdAt?: TimestampLike
+  createdAt?: TimestampLike & { toMillis?: () => number }
 }
 
 /** 新增或編輯一筆存提款時要寫入的欄位（不含 id 與 createdAt） */

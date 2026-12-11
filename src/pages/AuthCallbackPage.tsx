@@ -6,13 +6,14 @@ import { useI18n } from '../i18n/I18nProvider'
 import GroupIcon from '../components/GroupIcon'
 import { mergeErrorKey, savePreview } from '../utils/mergeUi'
 import { ROUTES } from '../routes'
+import type { MergePreview } from '../types/merge'
 
 const AuthCallbackPage = () => {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { completeOAuthCallback } = useApp()
   const { t } = useI18n()
-  const [exchangeError, setError] = useState(null)
+  const [exchangeError, setError] = useState<string | null>(null)
   const ranRef = useRef(false)
 
   const code = params.get('code')
@@ -28,15 +29,16 @@ const AuthCallbackPage = () => {
     if (ranRef.current || oauthError) return
     ranRef.current = true
 
-    completeOAuthCallback({ code, state })
+    completeOAuthCallback({ code: code as string, state: state as string })
       .then((r) => {
         // 在設定頁綁定 LINE 回來：對方是有資料的帳號就到合併確認頁，否則回設定頁
-        if (r?.purpose === 'bind') {
-          if (r.result.status === 'merge_required') {
-            savePreview(window.localStorage, r.result, 'line')
+        if ('purpose' in r && r.purpose === 'bind') {
+          const bound = r.result as MergePreview & { status: string }
+          if (bound.status === 'merge_required') {
+            savePreview(window.localStorage, bound, 'line')
             navigate(ROUTES.merge, { replace: true })
           } else {
-            navigate(`/settings?bound=${r.result.status === 'bound' ? '1' : 'already'}`, { replace: true })
+            navigate(`/settings?bound=${bound.status === 'bound' ? '1' : 'already'}`, { replace: true })
           }
           return
         }

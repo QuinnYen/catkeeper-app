@@ -1,5 +1,5 @@
 // /split — 分帳根頁（群組列表）：使用者資訊與我的群組列表，頂部是使用者列（頭像點開帳號選單）；右上角是首頁圓鈕；底部是 SplitTabBar（分帳／收款／建立群組／付款／匯率）。未登入由 App.jsx 的 LoginScreen 處理。
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useApp, MAX_GUEST_NAMES } from '../context/AppContext'
@@ -13,6 +13,9 @@ import SplitTabBar from '../components/SplitTabBar'
 import { computeBudgetStatus } from '../utils/budget'
 import { getBalanceStatus } from '../utils/balanceStatus'
 import { ROUTES } from '../routes'
+import type { Group, MemberProfile, MemberProfiles } from '../types/group'
+
+type GroupDoc = Group & { id: string }
 
 const GROUPS_PER_PAGE = 10
 
@@ -25,7 +28,7 @@ const HomePage = () => {
   const [showArchived, setShowArchived] = useState(false)
   const [page, setPage] = useState(1)
 
-  const myIdIn = (group) => user?.guest
+  const myIdIn = (group: GroupDoc) => user?.guest
     ? guestNames.find(g => g.groupId === group.id)?.memberId
     : user?.uid
 
@@ -77,9 +80,9 @@ const HomePage = () => {
 
         {/* 群組卡片 render helper */}
         {!loading && (() => {
-          const renderCard = (group) => {
-            const profiles = Object.values(group.memberProfiles || {}).slice(0, 3)
-            const bal = group.memberBalances?.[myIdIn(group)] ?? null
+          const renderCard = (group: GroupDoc) => {
+            const profiles = (Object.values((group.memberProfiles || {}) as MemberProfiles) as MemberProfile[]).slice(0, 3)
+            const bal = group.memberBalances?.[myIdIn(group) as string] ?? null
             const balStatus = bal !== null ? getBalanceStatus(bal, group.baseCurrency) : null
             const isSettled = balStatus === 'settled'
             const isPositive = balStatus === 'receive'
@@ -88,8 +91,8 @@ const HomePage = () => {
             // 有封面時卡片高度不變，封面當背景（lazy 載入）加暗色漸層，文字改淺色
             const hasCover = !!group.coverUrl
             const subColor = hasCover ? 'rgba(255,255,255,0.85)' : 'var(--cs-rc-sub)'
-            const statusStyle = { fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', textAlign: 'right' }
-            const nameStyle = { fontSize: 15, fontWeight: 600, color: hasCover ? '#fff' : 'var(--cs-rc-ink)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+            const statusStyle: CSSProperties = { fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', textAlign: 'right' }
+            const nameStyle: CSSProperties = { fontSize: 15, fontWeight: 600, color: hasCover ? '#fff' : 'var(--cs-rc-ink)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
             return (
               <div
                 key={group.id}
@@ -104,7 +107,7 @@ const HomePage = () => {
               >
                 {hasCover && (
                   <>
-                    <img src={group.coverUrl} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: -2 }} />
+                    <img src={group.coverUrl ?? undefined} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: -2 }} />
                     <div style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'linear-gradient(90deg, rgba(0,0,0,0.4), rgb(53 19 0) 100%)' }} />
                   </>
                 )}

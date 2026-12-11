@@ -7,15 +7,16 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
+import type { Group } from '../types/group'
 
 const MembersPage = () => {
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
   const { user, forgetGuestName } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
-  const [group, setGroup] = useState(null)
-  const [removingUid, setRemovingUid] = useState(null)
-  const [renamingUid, setRenamingUid] = useState(null)
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [removingUid, setRemovingUid] = useState<string | null>(null)
+  const [renamingUid, setRenamingUid] = useState<string | null>(null)
   const [renameInput, setRenameInput] = useState('')
   const [renameSaving, setRenameSaving] = useState(false)
   const [placeholderName, setPlaceholderName] = useState('')
@@ -24,24 +25,24 @@ const MembersPage = () => {
   useEffect(() => {
     const fetch = async () => {
       const snap = await getDoc(doc(db, 'groups', id))
-      if (snap.exists()) setGroup({ id: snap.id, ...snap.data() })
+      if (snap.exists()) setGroup({ id: snap.id, ...snap.data() } as Group & { id: string })
     }
     fetch()
   }, [id])
 
-  const handleRenameMember = async (uid) => {
+  const handleRenameMember = async (uid: string) => {
     const trimmed = renameInput.trim()
-    if (!trimmed || trimmed === group.memberProfiles?.[uid]?.name) {
+    if (!trimmed || trimmed === group!.memberProfiles?.[uid]?.name) {
       setRenamingUid(null)
       return
     }
     setRenameSaving(true)
     const updatedProfiles = {
-      ...group.memberProfiles,
-      [uid]: { ...group.memberProfiles[uid], name: trimmed },
+      ...group!.memberProfiles,
+      [uid]: { ...group!.memberProfiles![uid], name: trimmed },
     }
     await updateDoc(doc(db, 'groups', id), { memberProfiles: updatedProfiles })
-    setGroup(prev => ({ ...prev, memberProfiles: updatedProfiles }))
+    setGroup(prev => ({ ...prev!, memberProfiles: updatedProfiles }))
     setRenamingUid(null)
     setRenameSaving(false)
   }
@@ -50,7 +51,7 @@ const MembersPage = () => {
   const handleAddPlaceholder = async () => {
     const trimmed = placeholderName.trim()
     if (!trimmed || addingPlaceholder) return
-    if (group.members.length >= 50) {
+    if (group!.members.length >= 50) {
       alert(t('eg.limit50'))
       return
     }
@@ -63,9 +64,9 @@ const MembersPage = () => {
         [`memberProfiles.${pid}`]: profile,
       })
       setGroup(prev => ({
-        ...prev,
-        members: [...prev.members, pid],
-        memberProfiles: { ...prev.memberProfiles, [pid]: profile },
+        ...prev!,
+        members: [...prev!.members, pid],
+        memberProfiles: { ...prev!.memberProfiles, [pid]: profile },
       }))
       setPlaceholderName('')
     } catch (error) {
@@ -75,19 +76,19 @@ const MembersPage = () => {
     setAddingPlaceholder(false)
   }
 
-  const handleRemoveMember = async (uid) => {
-    if (uid === group.createdBy) return
-    if (!confirm(t('eg.confirmRemove', { name: group.memberProfiles?.[uid]?.name }))) return
+  const handleRemoveMember = async (uid: string) => {
+    if (uid === group!.createdBy) return
+    if (!confirm(t('eg.confirmRemove', { name: group!.memberProfiles?.[uid]?.name as string }))) return
     setRemovingUid(uid)
-    const updatedProfiles = { ...group.memberProfiles }
+    const updatedProfiles = { ...group!.memberProfiles }
     delete updatedProfiles[uid]
     await updateDoc(doc(db, 'groups', id), {
       members: arrayRemove(uid),
       memberProfiles: updatedProfiles,
     })
     setGroup(prev => ({
-      ...prev,
-      members: prev.members.filter(m => m !== uid),
+      ...prev!,
+      members: prev!.members.filter(m => m !== uid),
       memberProfiles: updatedProfiles,
     }))
     setRemovingUid(null)

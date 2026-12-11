@@ -1,6 +1,6 @@
 // /settings — 設定：上方顯示自己的頭像與名稱，下方分兩個分頁：外觀（顯示名稱、語言、外觀）與帳號（登入方式、危險區）；
 // 條款與隱私權連結固定在最下面。
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore'
@@ -8,6 +8,8 @@ import { Trash2 } from 'lucide-react'
 import { db } from '../config/firebase'
 import { useApp, NICKNAME_MAX_LENGTH } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
+import type { Lang } from '../i18n/core'
+import type { Group } from '../types/group'
 import { useTheme } from '../theme/ThemeProvider'
 import Avatar from '../components/Avatar'
 import HomeButton from '../components/HomeButton'
@@ -18,9 +20,9 @@ import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
 import { ROUTES } from '../routes'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
-const tabButton = (active) => ({
+const tabButton = (active: boolean): CSSProperties => ({
   flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
   fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
 })
@@ -33,7 +35,7 @@ const SettingsPage = () => {
   const { mode, setMode } = useTheme()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [groups, setGroups] = useState(null)
+  const [groups, setGroups] = useState<(Group & { id: string })[] | null>(null)
   const [deletingData, setDeletingData] = useState(false)
   const [startPageRaw, setStartPageState] = useState(getStartPage)
   // 訪客選不到記帳與目標：顯示實際會開的頁面
@@ -46,17 +48,17 @@ const SettingsPage = () => {
   const activeTab = canDelete ? tab : 'appearance'
   // 有暱稱時 user.lineName 才有值；輸入框沒動過就顯示目前暱稱
   const currentNickname = user?.lineName ? user.name : ''
-  const [nicknameInput, setNicknameInput] = useState(null)
+  const [nicknameInput, setNicknameInput] = useState<string | null>(null)
   const [nicknameSaving, setNicknameSaving] = useState(false)
-  const nicknameDirty = nicknameInput !== null && nicknameInput.trim() !== currentNickname
+  const nicknameDirty = nicknameInput !== null && nicknameInput!.trim() !== currentNickname
   // Google 帳號沒有 LINE 名字可退回，顯示名稱不能清空
   const isGoogleUser = user?.provider === 'google'
-  const canSaveNickname = nicknameDirty && !nicknameSaving && (!isGoogleUser || nicknameInput.trim() !== '')
+  const canSaveNickname = nicknameDirty && !nicknameSaving && (!isGoogleUser || nicknameInput!.trim() !== '')
 
   const handleSaveNickname = async () => {
     setNicknameSaving(true)
     try {
-      await saveNickname(nicknameInput)
+      await saveNickname(nicknameInput as string)
       setNicknameInput(null)
     } catch (error) {
       console.error('Failed to save nickname', error)
@@ -69,9 +71,9 @@ const SettingsPage = () => {
   // 刪除資料要知道自己在哪些群組；訪客不能刪除，不需要讀取
   useEffect(() => {
     if (!canDelete) return
-    const q = query(collection(db, 'groups'), where('members', 'array-contains', user.uid), orderBy('createdAt', 'desc'))
+    const q = query(collection(db, 'groups'), where('members', 'array-contains', user!.uid), orderBy('createdAt', 'desc'))
     return onSnapshot(q, (snap) => {
-      setGroups(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      setGroups(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Group & { id: string }))
     }, (error) => {
       console.error('Failed to load groups:', error)
       setGroups([])
@@ -79,10 +81,10 @@ const SettingsPage = () => {
   }, [canDelete, user?.uid])
 
   const handleDeleteMyData = async () => {
-    const { toDelete, toLeave, toDissolve } = planDeleteMyData(groups, user.uid)
+    const { toDelete, toLeave, toDissolve } = planDeleteMyData(groups!, user!.uid)
     const dissolveIds = new Set(toDissolve.map(g => g.id))
     const keep = toLeave.filter(g => !dissolveIds.has(g.id))
-    const owing = keep.filter(g => !isBalanceSettled(g.memberBalances?.[user.uid], g.baseCurrency))
+    const owing = keep.filter(g => !isBalanceSettled(g.memberBalances?.[user!.uid], g.baseCurrency))
     const lines = [
       t('home.del.title'),
       '',
@@ -96,7 +98,7 @@ const SettingsPage = () => {
     if (!confirm(lines.join('\n'))) return
     setDeletingData(true)
     try {
-      await deleteMyData(groups, user.uid)
+      await deleteMyData(groups!, user!.uid)
       logout()
     } catch (error) {
       console.error('Failed to delete data', error)
@@ -161,7 +163,7 @@ const SettingsPage = () => {
               </button>
             </div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginTop: 8 }}>
-              {isGoogleUser ? t('settings.nicknameHintRequired') : t('settings.nicknameHint', { name: user?.lineName ?? user?.name })}
+              {isGoogleUser ? t('settings.nicknameHintRequired') : t('settings.nicknameHint', { name: (user?.lineName ?? user?.name) as string })}
             </div>
           </div>
         )}
@@ -171,7 +173,7 @@ const SettingsPage = () => {
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.language')}</div>
             <select
               value={lang}
-              onChange={e => setLang(e.target.value)}
+              onChange={e => setLang(e.target.value as Lang)}
               style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               <option value="zh-TW">{t('lang.zh-TW')}</option>

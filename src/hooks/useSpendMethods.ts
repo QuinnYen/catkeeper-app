@@ -7,12 +7,13 @@ import type { Stamp } from '../types/ledger.ts'
 export interface SpendMethod {
   id: string
   name?: string
+  type?: string
   createdAt?: Stamp
   [field: string]: unknown
 }
 
 // 監聽我的付款方式清單（不含內建現金）；載入前為 null，依建立時間排序
-const useSpendMethods = (uid: Uid) => {
+const useSpendMethods = (uid: Uid | null | undefined) => {
   const [methods, setMethods] = useState<SpendMethod[] | null>(null)
   useEffect(() => {
     if (!uid) return

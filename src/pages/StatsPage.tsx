@@ -1,5 +1,5 @@
 // /group/:id/stats — 群組統計：總覽，下方分「圖表」（類別佔比、每月趨勢）、「帳戶」（付款方式、每人付款總額）與「預算」（總預算與各分類預算）三個分頁。
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { doc, collection, getDoc, getDocs } from 'firebase/firestore'
 import { BarChart3 } from 'lucide-react'
@@ -14,26 +14,27 @@ import { sumBySpendMethod, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
 import { computeBudgetStatus, categoryBudgetList, sumByBudgetCategory } from '../utils/budget'
 import BudgetRow from '../features/ledger/BudgetRow'
+import type { Expense, Group, Income } from '../types/group'
 
 const TREND_MONTHS = 12
 
-const tabButton = (active) => ({
+const tabButton = (active: boolean): CSSProperties => ({
   flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
   fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
 })
 
-const cardStyle = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
-const titleStyle = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
+const cardStyle: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
+const titleStyle: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
 
 const MONTH_KEYS = ['stats.month.1', 'stats.month.2', 'stats.month.3', 'stats.month.4', 'stats.month.5', 'stats.month.6', 'stats.month.7', 'stats.month.8', 'stats.month.9', 'stats.month.10', 'stats.month.11', 'stats.month.12']
 
 const StatsPage = () => {
   const { t, fmt: i18nFmt } = useI18n()
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
   const navigate = useNavigate()
-  const [group, setGroup] = useState(null)
-  const [expenses, setExpenses] = useState(null)
-  const [incomes, setIncomes] = useState([])
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [expenses, setExpenses] = useState<Expense[] | null>(null)
+  const [incomes, setIncomes] = useState<Income[]>([])
   const [tab, setTab] = useState('charts')
 
   useEffect(() => {
@@ -44,9 +45,9 @@ const StatsPage = () => {
         getDocs(collection(db, 'groups', id, 'incomes')),
       ])
       if (!groupSnap.exists()) return
-      setGroup({ id: groupSnap.id, ...groupSnap.data() })
-      setIncomes(incSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(i => !i.isSponsorship)) // 贊助不算收入
-      setExpenses(expSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+      setGroup({ id: groupSnap.id, ...groupSnap.data() } as Group & { id: string })
+      setIncomes(incSnap.docs.map(d => ({ id: d.id, ...(d.data() as Income) })).filter(i => !i.isSponsorship)) // 贊助不算收入
+      setExpenses(expSnap.docs.map(d => ({ id: d.id, ...(d.data() as Expense) })))
     }
     fetchData()
   }, [id])
@@ -55,9 +56,9 @@ const StatsPage = () => {
     if (!expenses) return null
     const total = expenses.reduce((s, e) => s + e.amount, 0)
 
-    const byCategory = {}
-    const byPayer = {}
-    const byMonth = {}
+    const byCategory: Record<string, number> = {}
+    const byPayer: Record<string, number> = {}
+    const byMonth: Record<string, number> = {}
     expenses.forEach(e => {
       const cat = normalizeCategory(e.category)
       byCategory[cat] = (byCategory[cat] || 0) + e.amount
@@ -79,7 +80,7 @@ const StatsPage = () => {
       .sort((a, b) => b.amount - a.amount)
 
     // 範圍：最早到最晚有帳目的月份（無帳目時只顯示本月），超過上限時取最近的 TREND_MONTHS 個月
-    const toIndex = (key) => { const [y, m] = key.split('-').map(Number); return y * 12 + m - 1 }
+    const toIndex = (key: string) => { const [y, m] = key.split('-').map(Number); return y * 12 + m - 1 }
     const keys = Object.keys(byMonth).map(toIndex)
     const now = new Date()
     const last = keys.length ? Math.max(...keys) : now.getFullYear() * 12 + now.getMonth()
@@ -105,11 +106,11 @@ const StatsPage = () => {
   }
 
   const baseCode = group.baseCurrency || 'TWD'
-  const fmt = (n) => i18nFmt.money(n, baseCode)
-  const count = expenses.length
+  const fmt = (n: number) => i18nFmt.money(n, baseCode)
+  const count = expenses!.length
   const incomeTotal = incomes.reduce((s, i) => s + i.amount, 0)
   const balance = incomeTotal - stats.total
-  const statCard = (items) => (
+  const statCard = (items: { label: string; value: string | number; color?: string }[]) => (
     <div style={{ ...cardStyle, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
       {items.map(item => (
         <div key={item.label}>
@@ -136,7 +137,7 @@ const StatsPage = () => {
   )
   // 預算分頁：總預算讀群組彙總（與群組頁、首頁一致）；各分類用已載入的支出即時算，不依賴 categoryTotals
   const budgetTotal = computeBudgetStatus(group.budget, { totalAmount: group.totalAmount, totalIncome: group.totalIncome })
-  const budgetCategories = budgetTotal ? categoryBudgetList(group.budget, sumByBudgetCategory(expenses)) : []
+  const budgetCategories = budgetTotal ? categoryBudgetList(group.budget, sumByBudgetCategory(expenses!)) : []
   const maxMonth = Math.max(...stats.months.map(m => m.amount), 1)
   const maxPayer = stats.payers[0]?.amount || 1
 

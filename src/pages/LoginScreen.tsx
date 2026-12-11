@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties, type ReactElement } from 'react'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import GuestJoin from '../components/GuestJoin'
 import { isLineUserAgent } from '../utils/authSession'
@@ -25,13 +25,13 @@ const googleWidth = () => Math.max(200, Math.min(388, window.innerWidth - 72))
  * 登入方式放在 methods 清單裡，要新增只要多放一項。
  * 邀請連結進來時（guestGroupId）不顯示收據，只留標題、登入卡與訪客加入。
  */
-const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
+const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }: { onLogin: () => void; onGoogleLogin: (credential: string) => Promise<unknown>; guestGroupId?: string | null }) => {
   const { t, lang } = useI18n()
   const [googleError, setGoogleError] = useState(false)
   const [gWidth] = useState(googleWidth)
   // LINE 內建瀏覽器常擋 Google 登入，不顯示按鈕（要用 Google 的話，之後可在外部瀏覽器登入）
   const showGoogle = !isLineUserAgent(navigator.userAgent)
-  const handleGoogleCredential = async (credential) => {
+  const handleGoogleCredential = async (credential: string) => {
     setGoogleError(false)
     try {
       await onGoogleLogin(credential)
@@ -41,7 +41,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
     }
   }
   const today = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
+  const pad = (n: number) => String(n).padStart(2, '0')
   const dateText = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())} ${pad(today.getHours())}:${pad(today.getMinutes())}`
   const isEn = lang === 'en'
 
@@ -64,7 +64,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
         </div>
       ),
     },
-  ].filter(Boolean)
+  ].filter((m): m is { id: string; node: ReactElement } => !!m)
 
   return (
     <div className={`lg${guestGroupId ? ' invite' : ''}${isEn ? ' en' : ''}`}>
@@ -112,7 +112,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }) => {
                 <section className="lg-item" key={n}>
                   <div className="lg-row"><span className="lg-no">{String(n).padStart(2, '0')}</span><h2>{t(`login.item${n}.title`)}</h2><span className="lg-qty">{t(`login.item${n}.qty`)}</span></div>
                   <p>{t(`login.item${n}.desc`)}</p>
-                  <div className="lg-slip" style={{ '--r': `${rot}deg` }}>
+                  <div className="lg-slip" style={{ '--r': `${rot}deg` } as CSSProperties}>
                     <img src={`/landing/${img}.webp`} alt={t(`login.item${n}.alt`)} width="600" height="150" loading="lazy" decoding="async" />
                   </div>
                 </section>

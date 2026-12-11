@@ -1,27 +1,28 @@
 // /admin/invites — 管理員專用的邀請碼頁，三個分頁：發放（產生邀請碼）、管理（改到期日與可用次數、刪除）、使用者（有特權的人，可調整權限）。
 // 這一頁只是入口：真正的權限檢查在雲端函式 adminAction（plans/{uid}.role 必須是 admin），非管理員打開也只會看到「只有管理員能使用」。
 // 資料說明與規則見 私有文件（project-notes）。
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, Copy, Pencil, Trash2, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import RequiredMark from '../components/RequiredMark'
-import identityApi from '../utils/identityApi'
+import identityApi, { type ApiError } from '../utils/identityApi'
 import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../utils/adminUi'
 import { ROUTES } from '../routes'
+import type { TFn } from '../types/i18n'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const label = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
-const input = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }
-const primaryButton = (enabled) => ({ width: '100%', padding: '12px 0', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, color: 'var(--cs-rc-stamp-text)', cursor: enabled ? 'pointer' : 'not-allowed', background: enabled ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)' })
-const iconButton = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }
-const tabButton = (active) => ({
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
+const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
+const input: CSSProperties = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }
+const primaryButton = (enabled: boolean): CSSProperties => ({ width: '100%', padding: '12px 0', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, color: 'var(--cs-rc-stamp-text)', cursor: enabled ? 'pointer' : 'not-allowed', background: enabled ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)' })
+const iconButton: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }
+const tabButton = (active: boolean): CSSProperties => ({
   flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
   fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
 })
 
-const copyText = async (text) => {
+const copyText = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text)
     return true
@@ -30,22 +31,28 @@ const copyText = async (text) => {
   }
 }
 
+interface AdminCode { code: string; role: string; usedCount?: number; maxUses: number; expireAtMs?: number; note?: string }
+interface AdminUser { uid: string; name?: string; role: string }
+type Act = <T>(body: Record<string, unknown>) => Promise<T | null>
+type Fmt = ReturnType<typeof useI18n>['fmt']
+
 const InviteAdminPage = () => {
   const { getIdToken } = useApp()
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
   const [tab, setTab] = useState('create')
-  const [errorKey, setErrorKey] = useState(null)
+  const [errorKey, setErrorKey] = useState<string | null>(null)
 
   // 共用：呼叫管理員操作，失敗時記錄錯誤訊息並回傳 null
   // 成功時才清掉上一個錯誤（在 await 之後；進入分頁就載入清單的 effect 裡不能同步 setState）
-  const act = useCallback(async (body) => {
+  const act: Act = useCallback(async <T,>(body: Record<string, unknown>): Promise<T | null> => {
     try {
-      const res = await identityApi.adminAction(await getIdToken(), body)
+      const res = await identityApi.adminAction((await getIdToken()) as string, body)
       setErrorKey(null)
-      return res
+      return res as T
     } catch (e) {
-      setErrorKey(adminErrorKey(e?.code, e?.data?.field))
+      const err = e as ApiError
+      setErrorKey(adminErrorKey(err?.code, (err?.data as { field?: string } | undefined)?.field))
       return null
     }
   }, [getIdToken])
@@ -78,14 +85,14 @@ const InviteAdminPage = () => {
 
 // ---------- 發放 ----------
 
-const CreateTab = ({ act, t }) => {
+const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
   const [role, setRole] = useState('vip')
   const [count, setCount] = useState('1')
   const [maxUses, setMaxUses] = useState('1')
   const [expire, setExpire] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [created, setCreated] = useState(null) // { codes, copied }
+  const [created, setCreated] = useState<{ codes: string[]; copied: boolean } | null>(null) // { codes, copied }
   const countNum = Number(count)
   const usesNum = Number(maxUses)
   const valid = Number.isInteger(countNum) && countNum >= 1 && Number.isInteger(usesNum) && usesNum >= 1
@@ -93,17 +100,17 @@ const CreateTab = ({ act, t }) => {
   const handleCreate = async () => {
     if (!valid || busy) return
     setBusy(true)
-    const body = { action: 'createCodes', role, count: countNum, maxUses: usesNum }
+    const body: Record<string, unknown> = { action: 'createCodes', role, count: countNum, maxUses: usesNum }
     const ms = dateToExpireMs(expire)
     if (ms) body.expireAtMs = ms
     if (note.trim()) body.note = note.trim()
-    const res = await act(body)
+    const res = await act<{ codes: string[] }>(body)
     setBusy(false)
     if (res) setCreated({ codes: res.codes, copied: false })
   }
 
   const handleCopyAll = async () => {
-    if (await copyText(created.codes.join('\n'))) setCreated((c) => ({ ...c, copied: true }))
+    if (await copyText(created!.codes.join('\n'))) setCreated((c) => ({ ...c!, copied: true }))
   }
 
   return (
@@ -155,10 +162,10 @@ const CreateTab = ({ act, t }) => {
 
 // ---------- 管理 ----------
 
-const ManageTab = ({ act, t, fmt }) => {
-  const [codes, setCodes] = useState(null)
-  const [editing, setEditing] = useState(null) // { code, expire, maxUses }
-  const [copiedCode, setCopiedCode] = useState(null)
+const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
+  const [codes, setCodes] = useState<AdminCode[] | null>(null)
+  const [editing, setEditing] = useState<{ code: string; expire: string; origExpire: string; maxUses: string } | null>(null) // { code, expire, maxUses }
+  const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [now] = useState(() => Date.now())
 
   // 重新載入用計數觸發（effect 內不直接呼叫會 setState 的函式）
@@ -166,14 +173,14 @@ const ManageTab = ({ act, t, fmt }) => {
   const load = () => setReloadKey((k) => k + 1)
   useEffect(() => {
     let alive = true
-    act({ action: 'listCodes' }).then((res) => { if (alive) setCodes(res?.codes ?? []) })
+    act<{ codes: AdminCode[] }>({ action: 'listCodes' }).then((res) => { if (alive) setCodes(res?.codes ?? []) })
     return () => { alive = false }
   }, [act, reloadKey])
 
   const handleSave = async () => {
-    const body = { action: 'updateCode', code: editing.code, maxUses: Number(editing.maxUses) }
+    const body: Record<string, unknown> = { action: 'updateCode', code: editing!.code, maxUses: Number(editing!.maxUses) }
     // 到期日沒改就不送（已過期的碼原本的日期在過去，送出去會被拒絕）
-    const ms = editing.expire !== editing.origExpire ? dateToExpireMs(editing.expire) : null
+    const ms = editing!.expire !== editing!.origExpire ? dateToExpireMs(editing!.expire) : null
     if (ms) body.expireAtMs = ms
     if (await act(body)) {
       setEditing(null)
@@ -181,12 +188,12 @@ const ManageTab = ({ act, t, fmt }) => {
     }
   }
 
-  const handleDelete = async (code) => {
+  const handleDelete = async (code: string) => {
     if (!confirm(t('admin.deleteConfirm'))) return
     if (await act({ action: 'deleteCode', code })) load()
   }
 
-  const handleCopy = async (code) => {
+  const handleCopy = async (code: string) => {
     if (await copyText(code)) {
       setCopiedCode(code)
       setTimeout(() => setCopiedCode((c) => (c === code ? null : c)), 1500)
@@ -212,19 +219,19 @@ const ManageTab = ({ act, t, fmt }) => {
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.7, marginTop: 4 }}>
-              {t(`plan.role.${c.role}`)} · {t('admin.uses', { used: c.usedCount, max: c.maxUses })}
-              {' · '}{status === 'active' ? t('admin.expires', { date: fmt.date(c.expireAtMs) }) : t(`admin.status.${status}`)}
+              {t(`plan.role.${c.role}`)} · {t('admin.uses', { used: c.usedCount as number, max: c.maxUses })}
+              {' · '}{status === 'active' ? t('admin.expires', { date: fmt.date(c.expireAtMs as number) }) : t(`admin.status.${status}`)}
               {c.note && <> · {c.note}</>}
             </div>
             {isEditing && (
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 10 }}>
                 <div style={{ flex: 1 }}>
                   <div style={label}>{t('admin.expire')}</div>
-                  <input type="date" value={editing.expire} onChange={(e) => setEditing({ ...editing, expire: e.target.value })} style={input} />
+                  <input type="date" value={editing!.expire} onChange={(e) => setEditing({ ...editing!, expire: e.target.value })} style={input} />
                 </div>
                 <div style={{ width: 90 }}>
                   <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
-                  <input type="number" inputMode="numeric" min="1" max="1000" value={editing.maxUses} onChange={(e) => setEditing({ ...editing, maxUses: e.target.value })} aria-required="true" style={input} />
+                  <input type="number" inputMode="numeric" min="1" max="1000" value={editing!.maxUses} onChange={(e) => setEditing({ ...editing!, maxUses: e.target.value })} aria-required="true" style={input} />
                 </div>
                 <button onClick={handleSave} aria-label={t('common.save')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><Check size={18} /></button>
                 <button onClick={() => setEditing(null)} aria-label={t('common.cancel')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><X size={18} /></button>
@@ -239,18 +246,18 @@ const ManageTab = ({ act, t, fmt }) => {
 
 // ---------- 使用者 ----------
 
-const UsersTab = ({ act, t }) => {
-  const [users, setUsers] = useState(null)
+const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
+  const [users, setUsers] = useState<AdminUser[] | null>(null)
 
   const [reloadKey, setReloadKey] = useState(0)
   const load = () => setReloadKey((k) => k + 1)
   useEffect(() => {
     let alive = true
-    act({ action: 'listPlans' }).then((res) => { if (alive) setUsers(res?.users ?? []) })
+    act<{ users: AdminUser[] }>({ action: 'listPlans' }).then((res) => { if (alive) setUsers(res?.users ?? []) })
     return () => { alive = false }
   }, [act, reloadKey])
 
-  const handleChange = async (u, role) => {
+  const handleChange = async (u: AdminUser, role: string) => {
     if (role === u.role) return
     if (!confirm(t('admin.users.confirm', { name: u.name || t('admin.users.unnamed'), role: t(`plan.role.${role}`) }))) return
     if (await act({ action: 'setUserRole', uid: u.uid, role })) load()

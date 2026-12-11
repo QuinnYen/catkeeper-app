@@ -1,5 +1,6 @@
 // /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Ko-fi 連結；Google Play 版：原生付款，尚未開放）、
 // 以及邀請碼兌換。入口在頭像選單（components/useAccountMenu.js）。權限與額度見 私有文件（project-notes）。
+import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, Minus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -11,17 +12,18 @@ import { isTwa } from '../utils/twa'
 import { ROUTES } from '../routes'
 import kofiButton from '../assets/kofi-support-button.webp'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const heading = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
+const heading: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }
 
 // 免費與付費的比較表：[標籤 key, 免費, 付費]；true＝有、false＝沒有，字串＝直接顯示
-const COMPARE = [
+type CellValue = boolean | { day: number; month: number }
+const COMPARE: [string, CellValue, CellValue][] = [
   ['support.cmp.scan', { day: 10, month: 100 }, { day: 50, month: 500 }],
   ['support.cmp.csv', false, true],
   ['support.cmp.core', true, true],
 ]
 
-const Cell = ({ v, strong }) => {
+const Cell = ({ v, strong }: { v: CellValue; strong?: boolean }) => {
   const { t } = useI18n()
   if (v === true) return <Check size={18} strokeWidth={3} color="var(--cs-success)" aria-label={t('support.cmp.yes')} />
   if (v === false) return <Minus size={18} color="var(--cs-text-mute)" aria-label={t('support.cmp.no')} />

@@ -36,12 +36,12 @@ const CreateGroupPage = () => {
         name: name.trim(),
         icon,
         iconColor,
-        createdBy: user.uid,
-        members: [user.uid],
+        createdBy: user!.uid,
+        members: [user!.uid],
         memberProfiles: {
-          [user.uid]: {
-            name: user.name,
-            avatar: user.avatar ?? null,
+          [user!.uid]: {
+            name: user!.name,
+            avatar: user!.avatar ?? null,
           }
         },
         totalAmount: 0,

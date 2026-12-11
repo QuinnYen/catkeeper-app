@@ -17,7 +17,7 @@ type GoalData = NonNullable<ReturnType<typeof useGoalSummary>['data']>
 type FxData = NonNullable<ReturnType<typeof useFxSummary>['data']>
 
 /** 一張票券的摘要狀態；data 的型別依入口而不同，用到時再轉型 */
-interface Summ { status: SummaryStatus; data?: unknown }
+export interface Summ { status: SummaryStatus; data?: unknown; retry?: () => void }
 
 // 四個入口的清單來自 components/navItems.js（與側欄、功能切換面板同一份）；這裡只加上票券說明文字的文字鍵（portal.<id>）
 const ENTRIES = NAV_ITEMS.filter((n) => n.id !== 'home').map((n) => ({ ...n, desc: `portal.${n.id}` }))

@@ -14,38 +14,40 @@ import { methodName } from '../config/paymentProviders'
 import { getCurrency } from '../config/currencies'
 import useExchangeRate from '../hooks/useExchangeRate'
 import { computeTransferAmounts } from '../utils/transferAmounts'
-import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex } from '../utils/flexMessages'
+import { buildLedgerFlex, groupLiffUrl, sendLedgerFlex, type LiffLike } from '../utils/flexMessages'
 import { fetchPayeeMethods } from '../utils/payeeApi'
 import { useI18n } from '../i18n/I18nProvider'
 import { PAYMENT_METHOD_CODES, paymentMethodLabel } from '../i18n/codes'
 import { ROUTES } from '../routes'
+import type { Group } from '../types/group'
+import type { PayeeMethod } from '../utils/payeeApi'
 
 // 代碼與 paymentProviders 的 id 一致的項目，會自動帶出收款人對應的收款方式
 const PAYMENT_METHODS = PAYMENT_METHOD_CODES
 
 const TransferPage = () => {
-  const { id } = useParams()
+  const { id } = useParams() as { id: string }
   const [searchParams] = useSearchParams()
   const { user, liffInstance } = useApp()
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
 
-  const fromUid = searchParams.get('from')
-  const toUid = searchParams.get('to')
+  const fromUid = searchParams.get('from') as string
+  const toUid = searchParams.get('to') as string
   const baseSuggested = parseFloat(searchParams.get('amount') || '0') // 結算頁的建議金額，單位是群組基準幣
   const currency = searchParams.get('currency') || 'TWD' // 這筆要用哪個幣別轉；匯率由本頁自己抓，不從網址帶
 
-  const [group, setGroup] = useState(null)
-  const [customAmount, setCustomAmount] = useState(null) // null：沒改過，沿用建議金額
+  const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
+  const [customAmount, setCustomAmount] = useState<string | null>(null) // null：沒改過，沿用建議金額
   const [paymentMethod, setPaymentMethod] = useState('cash')
   const [note, setNote] = useState('')
   const [shareToLine, setShareToLine] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [payeeMethods, setPayeeMethods] = useState([]) // 收款人公開的收款方式
+  const [payeeMethods, setPayeeMethods] = useState<PayeeMethod[]>([]) // 收款人公開的收款方式
 
   useEffect(() => {
     getDoc(doc(db, 'groups', id)).then(snap => {
-      if (snap.exists()) setGroup({ id: snap.id, ...snap.data() })
+      if (snap.exists()) setGroup({ id: snap.id, ...snap.data() } as Group & { id: string })
     })
   }, [id])
 
@@ -91,7 +93,7 @@ const TransferPage = () => {
         ...(isForeign && { originalAmount: actualAmount, exchangeRate: rate }),
         paymentMethod,
         note: note.trim(),
-        settledBy: user.uid,
+        settledBy: user!.uid,
         settledAt: serverTimestamp(),
         createdAt: serverTimestamp(),
       })
@@ -102,19 +104,19 @@ const TransferPage = () => {
       await batch.commit()
 
       if (shareToLine && safeIsInClient()) {
-        const from = group.memberProfiles?.[fromUid]?.name ?? t('common.someone')
-        const to = group.memberProfiles?.[toUid]?.name ?? t('common.someone')
+        const from = group!.memberProfiles?.[fromUid]?.name ?? t('common.someone')
+        const to = group!.memberProfiles?.[toUid]?.name ?? t('common.someone')
         const symbol = getCurrency(currency).symbol
         try {
-          await sendLedgerFlex(liffInstance, buildLedgerFlex({
+          await sendLedgerFlex(liffInstance as LiffLike, buildLedgerFlex({
             altText: t('flex.transferAlt', { from, to, amount: `${symbol}${fmt.amount(actualAmount, currency)}` }),
             headerText: t('flex.transferTitle'),
             title: `${from} → ${to}`,
             amount: fmt.money(actualAmount, currency),
             rows: [
               [t('group.detail.method'), paymentMethodLabel(paymentMethod, t)],
-              ...(note.trim() ? [[t('group.detail.note'), note.trim()]] : []),
-              [t('flex.group'), group.name],
+              ...(note.trim() ? [[t('group.detail.note'), note.trim()] as [string, string]] : []),
+              [t('flex.group'), group!.name],
             ],
             openLabel: t('flex.openGroup'),
             groupUrl: groupLiffUrl(id),

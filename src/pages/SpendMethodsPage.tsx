@@ -1,5 +1,5 @@
 // /spend-methods — 我的付款方式清單：新增、修改、刪除記帳時可選的項目，每項歸屬一個固定大類（現金、信用卡…），統計只看大類。
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { collection, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore'
 import { Pencil, Trash2 } from 'lucide-react'
@@ -7,36 +7,36 @@ import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import BackClose from '../components/BackClose'
-import useSpendMethods from '../hooks/useSpendMethods'
+import useSpendMethods, { type SpendMethod } from '../hooks/useSpendMethods'
 import { SPEND_TYPES, DEFAULT_LIST_TYPE, normalizeSpendType, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
 
 const NAME_MAX = 20
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const input = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
-const iconBtn = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
+const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
+const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 
 const SpendMethodsPage = () => {
   const { user } = useApp()
   const { t } = useI18n()
   const goRoot = useGoRoot()
-  const methods = useSpendMethods(user.uid)
-  const [form, setForm] = useState(null) // null 表示表單收起；{ id?, name }
+  const methods = useSpendMethods(user!.uid)
+  const [form, setForm] = useState<{ id?: string; name: string; type: string } | null>(null) // null 表示表單收起；{ id?, name }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const colRef = collection(db, 'users', user.uid, 'spendMethods')
+  const colRef = collection(db, 'users', user!.uid, 'spendMethods')
 
   const handleSave = async () => {
-    const name = form.name.trim()
+    const name = form!.name.trim()
     if (!name) return setError(t('spend.err.name'))
-    if (methods.some(m => m.name === name && m.id !== form.id)) return setError(t('spend.err.duplicate'))
+    if (methods!.some(m => m.name === name && m.id !== form!.id)) return setError(t('spend.err.duplicate'))
     setSaving(true)
     try {
-      if (form.id) await updateDoc(doc(colRef, form.id), { name, type: form.type })
-      else await addDoc(colRef, { name, type: form.type, createdAt: serverTimestamp() })
+      if (form!.id) await updateDoc(doc(colRef, form!.id), { name, type: form!.type })
+      else await addDoc(colRef, { name, type: form!.type, createdAt: serverTimestamp() })
       setForm(null)
     } catch (err) {
       console.error('Failed to save spend method', err)
@@ -45,8 +45,8 @@ const SpendMethodsPage = () => {
     setSaving(false)
   }
 
-  const handleDelete = async (m) => {
-    if (!confirm(t('spend.confirmDelete', { name: m.name }))) return
+  const handleDelete = async (m: SpendMethod) => {
+    if (!confirm(t('spend.confirmDelete', { name: m.name as string }))) return
     try {
       await deleteDoc(doc(colRef, m.id))
     } catch (err) {
@@ -80,7 +80,7 @@ const SpendMethodsPage = () => {
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{spendTypeLabel(m.type, t)}</div>
             </div>
-            <button onClick={() => { setForm({ id: m.id, name: m.name, type: normalizeSpendType(m.type) }); setError('') }} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
+            <button onClick={() => { setForm({ id: m.id, name: m.name as string, type: normalizeSpendType(m.type) }); setError('') }} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
             <button onClick={() => handleDelete(m)} aria-label={t('common.delete')} style={iconBtn}><Trash2 size={18} color="var(--cs-danger)" /></button>
           </div>
         ))}
@@ -90,8 +90,8 @@ const SpendMethodsPage = () => {
             <BackClose onClose={() => setForm(null)} />
             <div style={{ ...card, width: '100%', maxWidth: 360, padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{form.id ? t('spend.editTitle') : t('spend.addTitle')}</div>
-              <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} aria-required="true" style={input} />
-              <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} style={input}>
+              <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f!, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} aria-required="true" style={input} />
+              <select value={form.type} onChange={e => setForm(f => ({ ...f!, type: e.target.value }))} style={input}>
                 {SPEND_TYPES.map(c => <option key={c} value={c}>{spendTypeLabel(c, t)}</option>)}
               </select>
               {error && <div style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}

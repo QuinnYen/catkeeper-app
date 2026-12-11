@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { I18nProvider } from './i18n/I18nProvider'
 import { AppProvider } from './context/AppContext'
-import App from './App.jsx'
+import App from './App.tsx'
 import './index.css'
 import { launchRedirect } from './utils/startPage'
 
@@ -31,7 +31,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   })
 }
 
-createRoot(document.getElementById('root')).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <I18nProvider>

@@ -1,19 +1,20 @@
 // /merge — 帳號合併確認頁：顯示合併預覽（群組、帳目、個人資料衝突），使用者確認後才執行。
 // 預覽由設定頁的綁定產生並暫存（見 LoginMethodsCard 與 AuthCallbackPage），10 分鐘內有效。
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
-import identityApi from '../utils/identityApi'
+import identityApi, { type ApiError } from '../utils/identityApi'
+import type { MergeChoice } from '../types/merge'
 import {
   loadPreview, clearPreview, initialChoices, buildResolutionsPayload, conflictLabelKey, conflictValues, summarizePreview, mergeErrorKey,
 } from '../utils/mergeUi'
 import { ROUTES } from '../routes'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const sectionLabel = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
+const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
-const Header = ({ onBack, title, backLabel }) => (
+const Header = ({ onBack, title, backLabel }: { onBack: () => void; title: string; backLabel: string }) => (
   <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <button onClick={onBack} aria-label={backLabel} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
@@ -28,9 +29,9 @@ const MergePage = () => {
   const navigate = useNavigate()
   // 預覽逾時（10 分鐘）或不存在都當作沒有，顯示請使用者重新綁定
   const [preview] = useState(() => loadPreview(window.localStorage, Date.now()))
-  const [choices, setChoices] = useState(() => (preview ? initialChoices(preview) : {}))
+  const [choices, setChoices] = useState<Record<string, MergeChoice>>(() => (preview ? initialChoices(preview) : {}))
   const [working, setWorking] = useState(false)
-  const [errorKey, setErrorKey] = useState(null)
+  const [errorKey, setErrorKey] = useState<string | null>(null)
   const backToSettings = () => navigate(ROUTES.settings, { replace: true })
 
   if (!preview) {
@@ -56,15 +57,15 @@ const MergePage = () => {
     setWorking(true)
     setErrorKey(null)
     try {
-      const result = await identityApi.executeMerge(await getIdToken(), preview.mergeId, buildResolutionsPayload(preview, choices))
+      const result = await identityApi.executeMerge((await getIdToken()) as string, preview.mergeId as string, buildResolutionsPayload(preview, choices))
       clearPreview(window.localStorage)
       // 整頁重新載入，所以成功後不需要還原 working
       await completeMerge(result)
     } catch (e) {
-      console.error('merge failed', e?.code || e)
+      console.error('merge failed', (e as ApiError)?.code || e)
       // 逾時或找不到，預覽已經沒用了；其他錯誤（例如部分群組失敗）保留預覽，讓使用者再按一次繼續
-      if (['preview_expired', 'merge_not_found'].includes(e?.code)) clearPreview(window.localStorage)
-      setErrorKey(mergeErrorKey(e?.code))
+      if (['preview_expired', 'merge_not_found'].includes((e as ApiError)?.code)) clearPreview(window.localStorage)
+      setErrorKey(mergeErrorKey((e as ApiError)?.code))
       setWorking(false)
     }
   }
@@ -103,7 +104,7 @@ const MergePage = () => {
                     <legend style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', marginBottom: 6, padding: 0 }}>
                       {labelKey ? t(labelKey) : t('merge.conflict.other', { path: c.path })}
                     </legend>
-                    {['initiator', 'other'].map((choice) => (
+                    {(['initiator', 'other'] as const).map((choice) => (
                       <label key={choice} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', fontSize: 13, color: 'var(--cs-text)', cursor: 'pointer' }}>
                         <input
                           type="radio"

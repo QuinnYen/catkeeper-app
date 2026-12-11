@@ -1,6 +1,6 @@
 // /savings/:goalId — 儲蓄頁：頂部是使用者列（頭像＋招呼語，右上角首頁圓鈕），下面是返回鍵與目標標題；已存金額、進度條、目標日期，可新增紀錄（底部中間的凸起鈕）；紀錄清單在已存金額卡片下方，點一列可編輯或刪除。
 // 編輯與刪除目標在目標列表卡片最右邊的鉛筆（彈出視窗），這頁沒有編輯鈕。底部列同目標區，中間凸起鈕是「新增紀錄」。
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { db } from '../config/firebase'
@@ -19,41 +19,42 @@ import { sumSaved, resolveSaved, progressRatio, progressPercent, daysLeft } from
 import { addSavingsEntry, updateSavingsEntry, deleteSavingsEntry } from '../utils/savingsData'
 import { todayStr } from '../utils/expenseHelpers'
 import { ROUTES } from '../routes'
+import type { SavingsEntry, SavingsEntryInput, SavingsGoal } from '../types/savings'
 
-const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
+const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
 
 const SavingsGoalPage = () => {
   const { user } = useApp()
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
-  const { goalId } = useParams()
-  const [goal, setGoal] = useState(null)
+  const { goalId } = useParams() as { goalId: string }
+  const [goal, setGoal] = useState<SavingsGoal | null>(null)
   const [showModal, setShowModal] = useState(false)
-  const [editing, setEditing] = useState(null)
-  const entries = useSavingsEntries(user.uid, goalId)
+  const [editing, setEditing] = useState<(SavingsEntry & { id: string }) | null>(null)
+  const entries = useSavingsEntries(user!.uid, goalId)
 
   useEffect(() => {
-    return onSnapshot(doc(db, 'users', user.uid, 'savingsGoals', goalId), snap => {
-      if (snap.exists()) setGoal({ id: snap.id, ...snap.data() })
+    return onSnapshot(doc(db, 'users', user!.uid, 'savingsGoals', goalId), snap => {
+      if (snap.exists()) setGoal({ id: snap.id, ...snap.data() } as SavingsGoal)
       else navigate(ROUTES.savings, { replace: true })
     }, err => {
       console.error('Failed to load savings goal', err)
       navigate(ROUTES.savings, { replace: true })
     })
-  }, [user.uid, goalId, navigate])
+  }, [user!.uid, goalId, navigate])
 
   // 日期新到舊；同日以建立時間新到舊（剛寫入、時間戳還沒回填的排最前）
   const sorted = useMemo(() => (entries ?? []).slice().sort((a, b) =>
-    b.date.localeCompare(a.date) || (b.createdAt?.toMillis?.() ?? Infinity) - (a.createdAt?.toMillis?.() ?? Infinity)), [entries])
+    (b.date as string).localeCompare(a.date as string) || (b.createdAt?.toMillis?.() ?? Infinity) - (a.createdAt?.toMillis?.() ?? Infinity)), [entries])
 
-  const addEntry = (data) => addSavingsEntry(user.uid, goal, data)
+  const addEntry = (data: SavingsEntryInput) => addSavingsEntry(user!.uid, goal as SavingsGoal, data)
 
   const saved = sumSaved(entries ?? [])
   // P31：舊目標沒有 savedAmount，這頁已載入全部紀錄，順手補寫（清單與首頁才不用再讀紀錄）
   useEffect(() => {
     if (!goal || entries === null || resolveSaved(goal) !== null) return
-    updateDoc(doc(db, 'users', user.uid, 'savingsGoals', goal.id), { savedAmount: saved }).catch(err => console.error('Failed to backfill savedAmount', err))
-  }, [goal, entries, saved, user.uid])
+    updateDoc(doc(db, 'users', user!.uid, 'savingsGoals', goal.id), { savedAmount: saved }).catch(err => console.error('Failed to backfill savedAmount', err))
+  }, [goal, entries, saved, user!.uid])
   const ratio = goal ? progressRatio(saved, goal.targetAmount) : 0
   const left = goal ? daysLeft(goal.targetDate, todayStr()) : null
   const symbol = goal ? getCurrency(goal.currency).symbol : ''
@@ -104,8 +105,8 @@ const SavingsGoalPage = () => {
         <SavingsEntryModal
           entry={editing}
           onClose={() => setEditing(null)}
-          onSubmit={(data) => updateSavingsEntry(user.uid, goal, editing, data)}
-          onDelete={() => deleteSavingsEntry(user.uid, goal, editing)}
+          onSubmit={(data) => updateSavingsEntry(user!.uid, goal as SavingsGoal, editing, data)}
+          onDelete={() => deleteSavingsEntry(user!.uid, goal as SavingsGoal, editing)}
         />
       )}
     </div>

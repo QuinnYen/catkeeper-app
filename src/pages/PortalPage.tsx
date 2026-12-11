@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
 import HomeButton from '../components/HomeButton'
-import HomeEntries from '../features/home/HomeEntries'
+import HomeEntries, { type Summ } from '../features/home/HomeEntries'
 import { useSplitSummary, useLedgerSummary, useGoalSummary, useFxSummary } from '../features/home/useHomeSummary'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { preloadFeatures } from '../utils/preloadFeatures'
@@ -15,18 +15,18 @@ const PortalPage = () => {
   const { user } = useApp()
   const { t, lang } = useI18n()
   const goRoot = useGoRoot()
-  const sums = { ledger: useLedgerSummary(), split: useSplitSummary(), goals: useGoalSummary(), fx: useFxSummary() }
+  const sums: Record<string, Summ> = { ledger: useLedgerSummary(), split: useSplitSummary(), goals: useGoalSummary(), fx: useFxSummary() }
   const anyError = Object.values(sums).some((x) => x.status === 'error')
   const retryAll = () => Object.values(sums).forEach((x) => x.retry?.())
   // 新使用者：能讀的都是空（訪客用不到的不算）
   const allEmpty = Object.values(sums).every((x) => x.status === 'empty' || x.status === 'locked') && Object.values(sums).some((x) => x.status === 'empty')
   const [notice, setNotice] = useState(false)
-  const timer = useRef(null)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => clearTimeout(timer.current as ReturnType<typeof setTimeout>), [])
   useEffect(() => preloadFeatures(), []) // 閒置時預載各功能頁的程式碼，點票券不用等下載
   const showNotice = () => {
     setNotice(true)
-    clearTimeout(timer.current)
+    clearTimeout(timer.current as ReturnType<typeof setTimeout>)
     timer.current = setTimeout(() => setNotice(false), 2500)
   }
 

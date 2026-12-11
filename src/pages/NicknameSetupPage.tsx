@@ -1,6 +1,6 @@
 // Google 帳號首次登入：先設定顯示名稱（暱稱）才能進首頁。Google 帳號沒有 LINE 名字可當預設，所以暱稱不能留空；
 // 預設帶 Google 上的名字（最多 20 字），之後可到設定頁修改。完成後 needsNickname 變 false，App.jsx 會自動進入首頁。
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useApp, NICKNAME_MAX_LENGTH } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO as catLogo } from '../utils/brand'
@@ -12,7 +12,7 @@ const NicknameSetupPage = () => {
   const [saving, setSaving] = useState(false)
   const canSave = value.trim().length > 0 && !saving
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!canSave) return
     setSaving(true)

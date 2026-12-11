@@ -90,6 +90,7 @@ interface ExpenseFormProps {
   effectiveUids: Uid[]
   note: string
   setNote: (v: string) => void
+  receiptFile?: File | null
   setReceiptFile?: (file: File | null) => void
   receiptPreview?: string | null
   setReceiptPreview: (v: string | null) => void
