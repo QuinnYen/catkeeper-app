@@ -1,0 +1,105 @@
+/* 登入前介紹頁（src/pages/LoginScreen.jsx）：整頁是一張熱感收據。
+   深藍底＋紙色收據＋橘色印章，不跟 App 的深淺色主題走（深淺色下都一樣）。
+   標題字型是只含標題字的 Noto Sans TC 900 子集（public/fonts，約 12KB），內文用系統字型，不下載中文字型。 */
+@font-face {
+  font-family: 'Noto Sans TC Landing';
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/noto-sans-tc-900-landing.woff2') format('woff2');
+}
+.lg {
+  --navy: #1b2a41; --paper: #fbfbf9; --ink: #1b2a41; --sub: #4b5870; --rule: #aab3c0;
+  --stamp: #d9540a; --stamp-text: #c2410c; --logo: #f77f2f;
+  --sans: system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --display: 'Noto Sans TC Landing', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  position: relative; min-height: 100vh; background: var(--navy); color: var(--ink);
+  font-family: var(--sans); line-height: 1.7; -webkit-font-smoothing: antialiased;
+}
+.lg::before { content: ''; position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px); background-size: 22px 22px; }
+.lg *, .lg *::before, .lg *::after { box-sizing: border-box; }
+.lg a { color: inherit; }
+.lg-stage { position: relative; max-width: 1180px; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* 左側大字（手機＝頁首） */
+.lg-mast { color: var(--paper); padding: 20px 0 24px; }
+.lg-brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 13px; letter-spacing: .14em; color: #c5ccd6; }
+.lg-brand img { width: 40px; height: 40px; border-radius: 10px; background: var(--paper); }
+.lg-h1 { margin: 12px 0 0; font-family: var(--display); font-weight: 900; font-size: clamp(56px, 17vw, 132px); line-height: 1; white-space: nowrap; letter-spacing: -.02em; }
+.lg-h1 .o { color: var(--logo); }
+.lg-slogan { margin: 10px 0 0; font-family: var(--display); font-weight: 900; font-size: 20px; color: var(--logo); letter-spacing: .04em; }
+.lg-lede { margin: 4px 0 0; font-size: 15px; max-width: 24em; color: #dfe5ee; }
+.lg-tag { margin-top: 16px; display: inline-block; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: #c5ccd6; background: none; border: 1px dashed #6b7c96; padding: 5px 12px; cursor: pointer; }
+.lg-tag:focus-visible, .lg-btn:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+
+/* 登入卡：固定在最上方，登入方式是一個清單，要加新的就多放一格 */
+.lg-login { color: var(--ink); margin-top: 20px; background: var(--paper); border-radius: 8px; padding: 16px 16px 14px; max-width: 420px; }
+.lg-login-h { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px; }
+.lg-login-h b { font-family: var(--display); font-size: 20px; font-weight: 900; letter-spacing: .1em; }
+.lg-login-h span { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--sub); }
+.lg-methods { display: grid; gap: 8px; }
+.lg-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 11px 16px; border: 0; border-radius: 6px; font: 700 16px var(--sans); cursor: pointer; }
+.lg-btn:active { filter: brightness(.92); }
+.lg-btn.line { background: #06C755; color: #fff; box-shadow: 0 4px 16px rgba(6,199,85,.25); }
+.lg-google { min-height: 44px; }
+.lg-error { margin-top: 8px; font-size: 12px; color: #b42318; text-align: center; line-height: 1.6; }
+.lg-consent { margin: 10px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--sub); text-align: center; }
+.lg-about { color: #c5ccd6; }
+.lg-guest { margin-top: 18px; display: flex; justify-content: center; }
+
+/* 收據 */
+.lg-paper { position: relative; padding: 8px 0 40px; }
+.lg-receipt { position: relative; background: var(--paper); max-width: 540px; margin: 0 auto; padding: 34px 24px 46px; --z: 14px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/var(--z) 100%, linear-gradient(#000 0 0) top/100% calc(100% - var(--z)/2) no-repeat;
+  -webkit-mask-composite: source-over;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/var(--z) 100%, linear-gradient(#000 0 0) top/100% calc(100% - var(--z)/2) no-repeat;
+  mask-composite: add;
+  filter: drop-shadow(0 18px 30px rgba(0,0,0,.35)); }
+.lg-rhead { text-align: center; border-bottom: 2px solid var(--ink); padding-bottom: 16px; }
+.lg-shop { font-family: var(--display); font-weight: 900; font-size: 34px; letter-spacing: .2em; margin: 0; line-height: 1.2; }
+.lg-meta { font-family: var(--mono); font-size: 12px; color: var(--sub); letter-spacing: .08em; margin-top: 6px; display: flex; justify-content: space-between; }
+.lg-item { padding: 22px 0 24px; border-bottom: 1.5px dashed var(--rule); }
+.lg-row { display: grid; grid-template-columns: 34px 1fr auto; column-gap: 10px; align-items: baseline; }
+.lg-no { font-family: var(--mono); font-size: 13px; color: var(--sub); }
+.lg-item h2 { margin: 0; font-family: var(--display); font-size: 38px; font-weight: 900; line-height: 1.15; letter-spacing: .04em; }
+.lg-qty { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--stamp-text); text-align: right; }
+.lg-item p { margin: 8px 0 0 44px; font-size: 15.5px; color: var(--sub); max-width: 30em; }
+.lg-slip { margin: 16px 0 0 44px; position: relative; border: 1px solid var(--rule); background: #fff; padding: 6px; transform: rotate(var(--r, -1deg)); }
+.lg-slip img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top left; }
+.lg-slip::before { content: ''; position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; transform: translateX(-50%) rotate(-2deg); background: rgba(217,84,10,.22); border: 1px solid rgba(217,84,10,.3); }
+.lg-sub { padding: 18px 0 22px; font-family: var(--mono); font-size: 13.5px; }
+.lg-sub div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.lg-sub b { font-family: var(--sans); font-weight: 700; white-space: nowrap; }
+.lg-total { display: flex; flex-direction: column; align-items: flex-start; min-height: 96px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 14px 0; position: relative; }
+.lg-total span { font-family: var(--mono); font-size: 13px; letter-spacing: .14em; }
+.lg-total strong { white-space: nowrap; font-family: var(--display); font-size: 30px; font-weight: 900; letter-spacing: .04em; }
+.lg-stamp { position: absolute; right: -4px; top: -8px; width: 122px; height: 122px; border: 4px solid var(--stamp); color: var(--stamp-text); border-radius: 6px; display: grid; place-items: center; text-align: center; transform: rotate(-11deg);
+  font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1.1; letter-spacing: .08em; mix-blend-mode: multiply; }
+.lg-stamp small { display: block; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .18em; margin-top: 2px; }
+.lg-stamp::after { content: ''; position: absolute; inset: 5px; border: 1.5px solid var(--stamp); border-radius: 3px; }
+.lg-barcode { height: 46px; margin: 30px auto 8px; max-width: 280px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 9px, var(--ink) 9px 12px, transparent 12px 14px); }
+.lg-thanks { text-align: center; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; color: var(--sub); }
+
+/* 邀請連結進來：只留標題與登入卡，置中 */
+.lg.invite .lg-stage { max-width: 520px; }
+.lg.invite .lg-mast { padding-top: 32px; }
+
+@media (min-width: 1024px) {
+  .lg:not(.invite) .lg-stage { grid-template-columns: minmax(0, 1fr) 540px; gap: 72px; padding: 0 40px; }
+  .lg:not(.invite) .lg-mast { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
+  .lg:not(.invite) .lg-h1 { font-size: clamp(120px, 12.5vw, 176px); margin-top: 28px; }
+  .lg:not(.invite) .lg-slogan { font-size: 28px; margin-top: 24px; }
+  .lg:not(.invite) .lg-lede { font-size: 18px; }
+  .lg:not(.invite) .lg-login { margin-top: 28px; }
+  .lg:not(.invite) .lg-tag { align-self: flex-start; }
+  .lg-paper { padding: 60px 0 80px; }
+  .lg-receipt { margin: 0; max-width: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lg-stamp { animation: lg-thud .5s cubic-bezier(.2,.9,.3,1.3) .3s both; }
+  @keyframes lg-thud { from { transform: rotate(-11deg) scale(1.6); opacity: 0; } to { transform: rotate(-11deg) scale(1); opacity: 1; } }
+}
+
+.lg.en .lg-h1 { font-size: clamp(44px, 13.5vw, 112px); }
+@media (min-width: 1024px) { .lg.en:not(.invite) .lg-h1 { font-size: clamp(84px, 9vw, 128px); } }
