@@ -1,39 +1,60 @@
 // 綁定與帳號合併的流程（Firestore 操作，db 與 Auth 相關函式由呼叫端傳入，所以不 import firebase-admin，可在模擬器直接測）。
 // 純判斷在 bind.js、merge.js；群組與個人資料的實際搬移在 memberOps.js。
+import type { Firestore } from 'firebase-admin/firestore'
 import {
   MergeError, MERGE_LEASE_MS, MERGE_DONE_TTL_MS,
   decideBind, planUnbind, planExecute, buildMergeRecord, mergeDocId, isInProgress, stateRank, conflictsOf,
+  type MergeRecord,
 } from './bind.ts'
-import { assertMergeable, buildResolutions } from './merge.ts'
-import { buildMergePreview, migrateAllGroups, movePersonalData, readPersonalTree } from './memberOps.js'
+import { assertMergeable, buildResolutions, type Resolution } from './merge.ts'
+import { buildMergePreview, migrateAllGroups, movePersonalData, readPersonalTree } from './memberOps.ts'
 import { identityKey } from './identity.ts'
 import { mergeProfiles } from './profile.js'
 import { normalizeRole, higherRole } from './plan.ts'
 import { MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 
 const ALREADY_EXISTS = 6
-const enc = (s) => encodeURIComponent(s)
+
+type Db = Firestore
+// merges/{id} 文件裡流程會用到的欄位
+interface MergeDoc extends MergeRecord {
+  uids: string[]
+  keepUid: string
+  dropUid: string
+  resolutions?: Record<string, Resolution>
+  backupDone?: boolean
+}
+// 呼叫端傳入的外部相依（Auth 與 Drive 備份等，測試可替換）
+export interface MergeDeps {
+  deleteAuthUser: (uid: string) => Promise<unknown>
+  createToken: (uid: string) => Promise<string>
+  deleteDriveBackup?: (uid: string) => Promise<unknown>
+  nowMs?: () => number
+  hook?: (stage: string) => Promise<unknown> | unknown
+}
+const errCode = (e: unknown) => (e as { code?: unknown } | null)?.code
+const enc = (s: string) => encodeURIComponent(s)
 
 // ---------- 對照表 ----------
 
-const getIdentity = async (db, provider, subject) => {
+const getIdentity = async (db: Db, provider: string, subject: string) => {
   const snap = await db.doc(`identities/${identityKey(provider, subject)}`).get()
-  return snap.exists ? { id: snap.id, ...snap.data() } : null
+  return snap.exists ? { id: snap.id, ...(snap.data() as { uid?: unknown }) } : null
 }
 
 // 沒有才建立；回傳是否由這次呼叫建立（已存在代表剛好被別人先建立）
-const createIdentityIfAbsent = async (db, provider, subject, uid, nowMs) => {
+const createIdentityIfAbsent = async (db: Db, provider: string, subject: string, uid: string, nowMs: number) => {
   try {
     await db.doc(`identities/${identityKey(provider, subject)}`).create({ uid, provider, subject, createdAt: new Date(nowMs) })
     return true
   } catch (e) {
-    if (e.code === ALREADY_EXISTS) return false
+    if (errCode(e) === ALREADY_EXISTS) return false
     throw e
   }
 }
 
 // 呼叫者自己的所有對照項
-export const listIdentitiesOf = async (db, uid) => {
+export const listIdentitiesOf = async (db: Db, uid: string) => {
   const snap = await db.collection('identities').where('uid', '==', uid).get()
   return snap.docs.map((d) => {
     const x = d.data()
@@ -43,8 +64,8 @@ export const listIdentitiesOf = async (db, uid) => {
 
 // ---------- 預覽 ----------
 
-const findInProgressMerges = async (db, uids, exceptId) => {
-  const ids = new Set()
+const findInProgressMerges = async (db: Db, uids: string[], exceptId: string) => {
+  const ids = new Set<string>()
   for (const uid of uids) {
     const snap = await db.collection('merges').where('uids', 'array-contains', uid).get()
     snap.docs.forEach((d) => { if (d.id !== exceptId && isInProgress(d.data().state)) ids.add(d.id) })
@@ -53,7 +74,7 @@ const findInProgressMerges = async (db, uids, exceptId) => {
 }
 
 // 給前端看的預覽內容（不含內部 uid 以外的紀錄細節）
-const publicPreview = (mergeId, record) => ({
+const publicPreview = (mergeId: string, record: ReturnType<typeof buildMergeRecord>) => ({
   mergeId,
   initiatorIsDropped: record.dropUid === record.initiatorUid,
   groups: record.preview.groups,
@@ -66,18 +87,18 @@ const publicPreview = (mergeId, record) => ({
  * 兩個帳號都有資料時，建立合併預覽（dry-run，不改任何資料）並存成 merges/{id}（狀態 previewed）。
  * 同一對帳號固定同一份紀錄；任一帳號有進行中的其他合併、或這一對已在執行，會拒絕（409）。
  */
-export const previewMerge = async (db, { callerUid, otherUid, nowMs }) => {
+export const previewMerge = async (db: Db, { callerUid, otherUid, nowMs }: { callerUid: string; otherUid: string; nowMs: number }) => {
   try {
     assertMergeable(callerUid, otherUid)
   } catch (e) {
-    throw new MergeError(e.message, 400)
+    throw new MergeError((e as Error).message, 400)
   }
   const mergeId = mergeDocId(callerUid, otherUid)
   const busy = await findInProgressMerges(db, [callerUid, otherUid], mergeId)
   if (busy.length > 0) throw new MergeError('other_merge_in_progress', 409, { mergeId: busy[0] })
   const ref = db.doc(`merges/${mergeId}`)
   const existing = await ref.get()
-  if (existing.exists && isInProgress(existing.data().state)) throw new MergeError('merge_in_progress', 409, { mergeId })
+  if (existing.exists && isInProgress(existing.data()!.state)) throw new MergeError('merge_in_progress', 409, { mergeId })
 
   const preview = await buildMergePreview(db, callerUid, otherUid)
   const record = buildMergeRecord({ callerUid, otherUid, preview, nowMs })
@@ -90,7 +111,7 @@ export const previewMerge = async (db, { callerUid, otherUid, nowMs }) => {
  *  { status: 'bound' }（新增一筆對照項）、{ status: 'already_bound' }、
  *  { status: 'merge_required', ...預覽 }（對方是另一個有資料的帳號，要合併）
  */
-export const bindIdentity = async (db, { callerUid, provider, subject, nowMs }) => {
+export const bindIdentity = async (db: Db, { callerUid, provider, subject, nowMs }: { callerUid: string; provider: string; subject: string; nowMs: number }) => {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const identity = await getIdentity(db, provider, subject)
     const d = decideBind({ callerUid, identity })
@@ -113,7 +134,7 @@ export const bindIdentity = async (db, { callerUid, provider, subject, nowMs }) 
  * - keepOverwritten：解決方案選「用被併入帳號的」而被覆蓋的保留帳號文件
  * meta 文件最後才寫，有 meta 才代表備份完整；重試時 backupDone 為 false 才會重做（此時一定還沒開始搬移）。
  */
-const backupBeforeMerge = async (db, mergeId, merge, nowMs) => {
+const backupBeforeMerge = async (db: Db, mergeId: string, merge: MergeDoc, nowMs: number) => {
   const { keepUid, dropUid, resolutions = {} } = merge
   const bref = db.doc(`mergeBackups/${mergeId}`)
   const writer = db.bulkWriter()
@@ -158,7 +179,7 @@ const backupBeforeMerge = async (db, mergeId, merge, nowMs) => {
 // ---------- 收尾 ----------
 
 // 被併入帳號的對照項全部改指向保留帳號，再刪 users/{drop} 與 Auth。每一步都可重複執行
-const finalizeMerge = async (db, deps, merge) => {
+const finalizeMerge = async (db: Db, deps: MergeDeps, merge: MergeDoc) => {
   const { keepUid, dropUid } = merge
   const snap = await db.collection('identities').where('uid', '==', dropUid).get()
   for (const d of snap.docs) await d.ref.update({ uid: keepUid, mergedFrom: dropUid })
@@ -193,38 +214,39 @@ const finalizeMerge = async (db, deps, merge) => {
  * deps：{ deleteAuthUser(uid), createToken(uid), deleteDriveBackup?(uid), nowMs?(), hook?(stage) }；hook 只給測試注入失敗用
  * 回傳 { keepUid, dropUid, firebaseToken, alreadyDone }；firebaseToken 是保留帳號的 custom token（被刪的那個帳號的 session 會失效，要靠它重新登入）
  */
-export const executeMerge = async (db, deps, { mergeId, callerUid, userChoices, runId }) => {
+export const executeMerge = async (db: Db, deps: MergeDeps, { mergeId, callerUid, userChoices, runId }: { mergeId: string; callerUid: string; userChoices?: Record<string, unknown>; runId: string }) => {
   const now = () => (deps.nowMs ? deps.nowMs() : Date.now())
   const ref = db.doc(`merges/${mergeId}`)
   const startMs = now()
 
   const claimed = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref)
-    const merge = snap.exists ? snap.data() : null
+    const merge = snap.exists ? (snap.data() as MergeDoc) : null
     const plan = planExecute(merge, callerUid, startMs)
     if (plan.action !== 'run') return { plan, merge }
-    const patch = { lease: { runId, untilMs: startMs + MERGE_LEASE_MS } }
-    if (merge.state === 'previewed') {
+    const patch: Record<string, unknown> = { lease: { runId, untilMs: startMs + MERGE_LEASE_MS } }
+    if (merge!.state === 'previewed') {
       let resolutions
       try {
-        resolutions = buildResolutions(conflictsOf(merge), userChoices ?? {})
+        resolutions = buildResolutions(conflictsOf(merge!), userChoices ?? {})
       } catch (e) {
-        throw new MergeError(String(e.message).split(':')[0], 400)
+        throw new MergeError(String((e as Error).message).split(':')[0], 400)
       }
       Object.assign(patch, { state: 'started', resolutions, startedAtMs: startMs, expireAtMs: null })
     }
     tx.update(ref, patch)
-    return { plan, merge: { ...merge, ...patch } }
+    return { plan, merge: { ...merge!, ...patch } as MergeDoc }
   })
 
-  const errors = { not_found: ['merge_not_found', 404], forbidden: ['forbidden', 403], expired: ['preview_expired', 410], busy: ['merge_running', 409] }
-  if (errors[claimed.plan.action]) throw new MergeError(...errors[claimed.plan.action])
+  const errors: Record<string, [string, number]> = { not_found: ['merge_not_found', 404], forbidden: ['forbidden', 403], expired: ['preview_expired', 410], busy: ['merge_running', 409] }
+  const failure = errors[claimed.plan.action]
+  if (failure) throw new MergeError(failure[0], failure[1])
   if (claimed.plan.action === 'done') {
-    const { keepUid, dropUid } = claimed.merge
+    const { keepUid, dropUid } = claimed.merge!
     return { keepUid, dropUid, firebaseToken: await deps.createToken(keepUid), alreadyDone: true }
   }
 
-  const m = claimed.merge
+  const m = claimed.merge!
   const { keepUid, dropUid } = m
   try {
     await deps.hook?.('start')
@@ -256,7 +278,7 @@ export const executeMerge = async (db, deps, { mergeId, callerUid, userChoices, 
     const doneMs = now()
     await ref.update({ state: 'done', finishedAtMs: doneMs, expireAtMs: doneMs + MERGE_DONE_TTL_MS, lease: null })
   } catch (e) {
-    await ref.update({ lease: null, error: e.code ?? e.message ?? 'unknown' }).catch(() => {})
+    await ref.update({ lease: null, error: errCode(e) ?? (e as Error).message ?? 'unknown' }).catch(() => {})
     throw e
   }
   return { keepUid, dropUid, firebaseToken: await deps.createToken(keepUid), alreadyDone: false }
@@ -267,14 +289,14 @@ export const executeMerge = async (db, deps, { mergeId, callerUid, userChoices, 
 /**
  * 解除一個登入方式（identityId 是對照項的文件 id，例如 google:1122）。至少要保留一種；解除就是刪掉那個對照項。
  */
-export const unbindIdentity = async (db, { callerUid, identityId }) => {
+export const unbindIdentity = async (db: Db, { callerUid, identityId }: { callerUid: string; identityId: string }) => {
   const mine = await listIdentitiesOf(db, callerUid)
   const plan = planUnbind({ callerUid, identities: mine, targetId: identityId })
   if (!plan.ok) throw new MergeError(plan.error, plan.error === 'last_identity' ? 409 : 404)
   const ref = db.doc(`identities/${identityId}`)
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref)
-    if (!snap.exists || snap.data().uid !== callerUid) throw new MergeError('identity_not_found', 404)
+    if (!snap.exists || snap.data()!.uid !== callerUid) throw new MergeError('identity_not_found', 404)
     tx.delete(ref)
   })
 }
@@ -285,8 +307,8 @@ export const unbindIdentity = async (db, { callerUid, identityId }) => {
  * 刪掉過期的合併紀錄、備份、一次性連結碼與邀請碼（expireAtMs 小於現在；邀請碼用完後 expireAtMs 會縮短到一天後）：沒人確認的預覽一天後、完成的合併與備份 30 天後、連結碼過期一小時後。
  * 進行中的合併 expireAtMs 為 null，不會被刪。每次最多處理 limit 筆，回傳刪掉的路徑。
  */
-export const purgeExpired = async (db, nowMs, limit = 20) => {
-  const deleted = []
+export const purgeExpired = async (db: Db, nowMs: number, limit = 20) => {
+  const deleted: string[] = []
   for (const col of ['merges', 'mergeBackups', 'linkCodes', 'inviteCodes']) {
     const snap = await db.collection(col).where('expireAtMs', '<', nowMs).limit(limit).get()
     for (const d of snap.docs) {
@@ -298,7 +320,7 @@ export const purgeExpired = async (db, nowMs, limit = 20) => {
 }
 
 // 刪除帳號時，一併刪掉牽涉到這個 uid 的合併紀錄與備份（備份裡有另一個帳號的資料）
-export const deleteMergeDataOf = async (db, uid) => {
+export const deleteMergeDataOf = async (db: Db, uid: string) => {
   for (const col of ['merges', 'mergeBackups']) {
     const snap = await db.collection(col).where('uids', 'array-contains', uid).get()
     for (const d of snap.docs) await db.recursiveDelete(d.ref)

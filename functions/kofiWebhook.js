@@ -5,7 +5,7 @@
 //   產生 1 次可用的 paid 邀請碼寫進 inviteCodes → 寄到贊助者 email。寄信失敗回 500；Ko-fi 是否會重送沒有文件說明，所以付款記錄與碼先寫入，
 //   失敗的記錄（emailSent 為 false）可以在 Firestore Console 看到並人工補寄。Ko-fi 沒有退款事件，退款要人工處理。
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { generateCode } from './adminOps.js'
+import { generateCode } from './adminOps.ts'
 import { formatCode } from './inviteCode.ts'
 
 const DAY_MS = 24 * 3600 * 1000

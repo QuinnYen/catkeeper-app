@@ -4,7 +4,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { runAdminAction } from '../adminOps.js'
+import { runAdminAction } from '../adminOps.ts'
 import { redeemInviteCode, normalizeCode } from '../inviteCode.ts'
 
 let db

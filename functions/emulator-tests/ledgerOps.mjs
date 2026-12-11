@@ -4,7 +4,7 @@ import { test, before, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { deleteLedgerTree, deleteAllLedgers, isValidLedgerId } from '../ledgerOps.js'
+import { deleteLedgerTree, deleteAllLedgers, isValidLedgerId } from '../ledgerOps.ts'
 
 let db
 before(async () => {
@@ -92,7 +92,7 @@ test('deleteAllLedgers：刪除這個人所有帳本，別人的不動；沒有�
 })
 
 test('planBalanceRepair：依期初餘額與帳目重算，快照帳目與快照帳戶不算，轉帳兩邊都算', async () => {
-  const { planBalanceRepair } = await import('../ledgerOps.js')
+  const { planBalanceRepair } = await import('../ledgerOps.ts')
   const accounts = [
     { id: 'cash', kind: 'normal', initialBalance: 100, balance: 100 },
     { id: 'bank', kind: 'normal', initialBalance: 0, balance: 999 },
@@ -112,7 +112,7 @@ test('planBalanceRepair：依期初餘額與帳目重算，快照帳目與快照
 })
 
 test('ledgerExportPrefix：只有自己的、存在的帳本有路徑；別人的與無效 id 回 null', async () => {
-  const { ledgerExportPrefix } = await import('../ledgerOps.js')
+  const { ledgerExportPrefix } = await import('../ledgerOps.ts')
   await db.doc('users/u1/ledgers/l1').set({ name: 'A' })
   assert.equal(await ledgerExportPrefix(db, 'u1', 'l1'), 'exports/u1/l1')
   assert.equal(await ledgerExportPrefix(db, 'u2', 'l1'), null)
@@ -122,7 +122,7 @@ test('ledgerExportPrefix：只有自己的、存在的帳本有路徑；別人�
 })
 
 test('exportFileSpec：只有 csv，json 與其他格式不認得', async () => {
-  const { exportFileSpec } = await import('../ledgerOps.js')
+  const { exportFileSpec } = await import('../ledgerOps.ts')
   assert.deepEqual(exportFileSpec(undefined), { ext: 'csv', contentType: 'text/csv; charset=utf-8', maxChars: 1_000_000 })
   assert.equal(exportFileSpec('csv').ext, 'csv')
   assert.equal(exportFileSpec('json'), null)

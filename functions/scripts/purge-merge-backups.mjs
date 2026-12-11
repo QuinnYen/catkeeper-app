@@ -7,7 +7,7 @@
 // 對本機模擬器執行時，先設定環境變數 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080。
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { purgeExpired } from '../mergeFlow.js'
+import { purgeExpired } from '../mergeFlow.ts'
 
 const args = process.argv.slice(2)
 const apply = args.includes('--apply')

@@ -10,7 +10,7 @@ export const LINK_RECORD_TTL_MS = 60 * 60 * 1000 // 過期後多留一小時再�
 const CODE_FORMAT = /^[A-Za-z0-9_-]{43}$/
 
 export const generateLinkCode = () => randomBytes(32).toString('base64url')
-export const isLinkCodeFormat = (code: unknown) => typeof code === 'string' && CODE_FORMAT.test(code)
+export const isLinkCodeFormat = (code: unknown): code is string => typeof code === 'string' && CODE_FORMAT.test(code)
 export const hashLinkCode = (code: string) => createHash('sha256').update(code).digest('hex')
 
 export const buildLinkRecord = ({ uid, nowMs }: { uid: string; nowMs: number }) => ({

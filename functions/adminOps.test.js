@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { generateCode, parseCreateInput, checkExpire, MAX_COUNT, MAX_USES, DEFAULT_EXPIRE_DAYS } from './adminOps.js'
+import { generateCode, parseCreateInput, checkExpire, MAX_COUNT, MAX_USES, DEFAULT_EXPIRE_DAYS } from './adminOps.ts'
 import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from './inviteCode.ts'
 
 const NOW = 1_800_000_000_000

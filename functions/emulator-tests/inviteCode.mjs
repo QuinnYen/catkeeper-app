@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { redeemInviteCode, USED_UP_KEEP_MS } from '../inviteCode.ts'
-import { purgeExpired } from '../mergeFlow.js'
+import { purgeExpired } from '../mergeFlow.ts'
 
 let db
 before(async () => {
