@@ -167,7 +167,7 @@ export default {
   'tab.split': '分帳',
   'tab.goals': '目標',
   'tab.fx': '匯率',
-  'tab.switch': '功能',
+  'tab.switch': '菜單',
   'portal.ledger': '每天的收入與支出',
   'portal.split': '和朋友分攤、結清欠款',
   'portal.goals': '為想買的東西存錢',
