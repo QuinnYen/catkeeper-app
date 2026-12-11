@@ -1,7 +1,7 @@
 // 管理員操作（邀請碼的發放、管理，以及使用者權限的調整）。只有 plans/{uid}.role 是 admin 的人能呼叫（runAdminAction 檢查，
 // 讀不到權限就當 free，所以出錯時是拒絕）。HTTP 端點 adminAction 在 index.js。規則與資料說明見私有文件（project-notes）。
 import { randomInt } from 'node:crypto'
-import { MergeError } from './bind.js'
+import { MergeError } from './bind.ts'
 import { getRole, normalizeRole } from './plan.ts'
 import { CODE_ALPHABET, CODE_LENGTH, GRANTABLE_ROLES, normalizeCode, formatCode } from './inviteCode.ts'
 

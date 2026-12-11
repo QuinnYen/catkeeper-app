@@ -7,7 +7,7 @@ import { getFirestore } from 'firebase-admin/firestore'
 import {
   bindIdentity, previewMerge, executeMerge, unbindIdentity, purgeExpired, deleteMergeDataOf, listIdentitiesOf,
 } from '../mergeFlow.js'
-import { MergeError, mergeDocId, MERGE_PREVIEW_TTL_MS } from '../bind.js'
+import { MergeError, mergeDocId, MERGE_PREVIEW_TTL_MS } from '../bind.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 let db

@@ -3,13 +3,13 @@
 import {
   MergeError, MERGE_LEASE_MS, MERGE_DONE_TTL_MS,
   decideBind, planUnbind, planExecute, buildMergeRecord, mergeDocId, isInProgress, stateRank, conflictsOf,
-} from './bind.js'
-import { assertMergeable, buildResolutions } from './merge.js'
+} from './bind.ts'
+import { assertMergeable, buildResolutions } from './merge.ts'
 import { buildMergePreview, migrateAllGroups, movePersonalData, readPersonalTree } from './memberOps.js'
-import { identityKey } from './identity.js'
+import { identityKey } from './identity.ts'
 import { mergeProfiles } from './profile.js'
 import { normalizeRole, higherRole } from './plan.ts'
-import { MIGRATION_FIELDS, migrationPatch } from './migrate.js'
+import { MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 
 const ALREADY_EXISTS = 6
 const enc = (s) => encodeURIComponent(s)

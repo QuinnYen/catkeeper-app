@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeHl, previewText, escapeHtml, injectPreview } from './sharePreview.js'
+import { normalizeHl, previewText, escapeHtml, injectPreview } from './sharePreview.ts'
 
 test('normalizeHl：只認 en，其他值（含 lang 風格的 zh-TW、ja、空值）一律是繁體中文', () => {
   assert.equal(normalizeHl('en'), 'en')

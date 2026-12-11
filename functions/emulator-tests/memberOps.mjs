@@ -7,7 +7,7 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore'
 import {
   migrateMember, migrateAllGroups, findGroupsOf, listPersonalConflicts, movePersonalData, buildMergePreview,
 } from '../memberOps.js'
-import { buildResolutions } from '../merge.js'
+import { buildResolutions } from '../merge.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 let db

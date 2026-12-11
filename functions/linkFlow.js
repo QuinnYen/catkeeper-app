@@ -1,5 +1,5 @@
 // 一次性連結碼的 Firestore 流程（db 由呼叫端傳入，可在模擬器直接測）。純函式在 linkCode.js。
-import { MergeError } from './bind.js'
+import { MergeError } from './bind.ts'
 import {
   LINK_CODE_TTL_MS, generateLinkCode, isLinkCodeFormat, hashLinkCode, buildLinkRecord, planRedeem,
 } from './linkCode.ts'

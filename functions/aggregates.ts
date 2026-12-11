@@ -5,27 +5,30 @@
 
 const EPS = 0.005 // 金額到分，浮點誤差不算差異
 
-export const SCALAR_FIELDS = ['totalAmount', 'totalExpenses', 'totalIncome', 'incomeCount']
-export const MAP_FIELDS = ['memberBalances', 'memberExpenseCounts', 'categoryTotals']
+export const SCALAR_FIELDS = ['totalAmount', 'totalExpenses', 'totalIncome', 'incomeCount'] as const
+export const MAP_FIELDS = ['memberBalances', 'memberExpenseCounts', 'categoryTotals'] as const
 
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
-export const round2 = (n) => Math.round(n * 100) / 100
+export type Aggregates = Partial<Record<(typeof SCALAR_FIELDS)[number], number>> & Partial<Record<(typeof MAP_FIELDS)[number], Record<string, number>>>
+export interface AggregateDiff { field: string; key?: string; stored: number; expected: number }
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+export const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
  * 比較群組文件上存的彙總與重算出來的值，回傳差異清單 [{ field, key?, stored, expected }]，沒有差異回空陣列。
  * 欄位或成員沒有存視為 0（舊群組可能沒有 totalIncome 之類的欄位）。
  * categoryTotals 是分類預算用的各分類加總；舊群組沒存而帳目有內建分類時會被列為差異，--apply 就是一次補齊。
  */
-export const diffAggregates = (stored, expected) => {
-  const diffs = []
+export const diffAggregates = (stored: Aggregates | null | undefined, expected: Aggregates | null | undefined): AggregateDiff[] => {
+  const diffs: AggregateDiff[] = []
   for (const field of SCALAR_FIELDS) {
     const s = num(stored?.[field])
     const e = num(expected?.[field])
     if (Math.abs(s - e) > EPS) diffs.push({ field, stored: s, expected: e })
   }
   for (const field of MAP_FIELDS) {
-    const sMap = stored?.[field] && typeof stored[field] === 'object' ? stored[field] : {}
-    const eMap = expected?.[field] ?? {}
+    const sMap: Record<string, number> = stored?.[field] && typeof stored[field] === 'object' ? stored[field] : {}
+    const eMap: Record<string, number> = expected?.[field] ?? {}
     for (const key of new Set([...Object.keys(sMap), ...Object.keys(eMap)])) {
       const s = num(sMap[key])
       const e = num(eMap[key])
@@ -36,7 +39,7 @@ export const diffAggregates = (stored, expected) => {
 }
 
 // 寫回群組文件的值：金額與餘額取到分，避免把浮點誤差（0.30000000000000004）存進去
-export const normalizeAggregates = (expected) => ({
+export const normalizeAggregates = (expected: Aggregates) => ({
   totalAmount: round2(num(expected.totalAmount)),
   totalExpenses: num(expected.totalExpenses),
   totalIncome: round2(num(expected.totalIncome)),

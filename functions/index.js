@@ -9,15 +9,15 @@ import { getStorage } from 'firebase-admin/storage'
 import { randomBytes } from 'node:crypto'
 import { migrateMember as migrateMemberOp } from './memberOps.js'
 import { deleteLedgerTree, deleteAllLedgers, isValidLedgerId, ledgerExportPrefix, exportFileSpec } from './ledgerOps.js'
-import { MergeError, parseBindRequest, isFreshProof } from './bind.js'
+import { MergeError, parseBindRequest, isFreshProof } from './bind.ts'
 import {
   bindIdentity as bindIdentityFlow, executeMerge as executeMergeFlow, unbindIdentity as unbindIdentityFlow,
   listIdentitiesOf, purgeExpired, deleteMergeDataOf,
 } from './mergeFlow.js'
 import { createLinkCode as createLinkCodeFlow, redeemLinkCode as redeemLinkCodeFlow, deleteLinkCodesOf } from './linkFlow.js'
 import { OAuth2Client } from 'google-auth-library'
-import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.js'
-import { previewText, escapeHtml, injectPreview } from './sharePreview.js'
+import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.ts'
+import { previewText, escapeHtml, injectPreview } from './sharePreview.ts'
 import { nextProfile } from './profile.js'
 import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.ts'
 import { checkRateLimit, clientIpFrom, hashIp, limitKey } from './rateLimit.ts'

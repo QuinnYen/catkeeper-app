@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diffAggregates, normalizeAggregates, round2 } from './aggregates.js'
+import { diffAggregates, normalizeAggregates, round2 } from './aggregates.ts'
 
 const base = { totalAmount: 100, totalExpenses: 2, totalIncome: 0, incomeCount: 0, memberBalances: { a: 50, b: -50 }, memberExpenseCounts: { a: 2, b: 1 } }
 

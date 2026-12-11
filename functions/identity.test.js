@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   identityKey, isInternalUid, makeUid, resolveLineUid,
   cleanDisplayName, resolveGoogleUid, googleProfileFromPayload, exchangeGoogleLogin,
-} from './identity.js'
+} from './identity.ts'
 
 test('makeUid：u_ 加 20 位十六進位，不以 p_ 開頭', () => {
   const uid = makeUid()

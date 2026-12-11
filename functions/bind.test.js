@@ -4,7 +4,7 @@ import {
   MergeError, parseBindRequest, isFreshProof, decideBind, planUnbind,
   stateRank, isInProgress, mergeDocId, buildMergeRecord, planExecute, conflictsOf,
   MERGE_PREVIEW_TTL_MS, MERGE_PREVIEW_RECORD_TTL_MS,
-} from './bind.js'
+} from './bind.ts'
 
 const ORIGINS = ['https://catsplit-app.firebaseapp.com', 'https://catkeeper.org', 'http://localhost:5173']
 const LINE = 'U' + 'a'.repeat(32)

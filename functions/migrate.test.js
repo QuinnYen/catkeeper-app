@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { moveKey, MIGRATION_FIELDS, migrationPatch } from './migrate.js'
+import { moveKey, MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 import { computeMemberBalances } from '../src/utils/expenseHelpers.ts'
 
 // 修改前 migrateMember 內的 patch 計算（原樣保留當 oracle，確認抽成純函式後行為不變）

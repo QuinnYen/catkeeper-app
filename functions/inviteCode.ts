@@ -3,7 +3,7 @@
 //   role（vip、paid）、maxUses、usedCount、usedBy（已兌換的 uid 陣列）、expireAtMs、createdAtMs、createdBy、note（選填）
 // 碼用 12 個字元（32 種、去掉容易看錯的 I、O、0、1），約 60 位元，加上兌換端點的頻率限制，暴力猜碼不可行。
 // 這個檔案放純函式與「接 db 參數」的交易，方便測試；HTTP 端點（redeemInviteCode）在 index.js。
-import { MergeError } from './bind.js'
+import { MergeError } from './bind.ts'
 import type { Firestore } from 'firebase-admin/firestore'
 import { normalizeRole, isUpgrade, ROLES } from './plan.ts'
 import type { Role } from './plan.ts'

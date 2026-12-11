@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {
   isGuestUid, assertMergeable, chooseKeepUid, classifyGroups, isSelfTransferAfterMove, countMigrationImpact,
   defaultResolution, classifyPersonalConflicts, buildResolutions, AUTO_RESOLVED_PATHS,
-} from './merge.js'
-import { MIGRATION_FIELDS, migrationPatch } from './migrate.js'
+} from './merge.ts'
+import { MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 import { computeMemberBalances } from '../src/utils/expenseHelpers.ts'
 
 const KEEP = 'U' + 'a'.repeat(32)
