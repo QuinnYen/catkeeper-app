@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   LINK_CODE_TTL_MS, LINK_RECORD_TTL_MS, generateLinkCode, isLinkCodeFormat, hashLinkCode, buildLinkRecord, planRedeem,
-} from './linkCode.js'
+} from './linkCode.ts'
 
 test('generateLinkCode：43 個 base64url 字元，每次不同', () => {
   const codes = Array.from({ length: 200 }, () => generateLinkCode())

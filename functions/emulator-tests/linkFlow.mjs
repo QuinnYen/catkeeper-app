@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { createLinkCode, redeemLinkCode, deleteLinkCodesOf } from '../linkFlow.js'
-import { hashLinkCode, generateLinkCode, LINK_CODE_TTL_MS } from '../linkCode.js'
+import { hashLinkCode, generateLinkCode, LINK_CODE_TTL_MS } from '../linkCode.ts'
 import { purgeExpired } from '../mergeFlow.js'
 
 let db

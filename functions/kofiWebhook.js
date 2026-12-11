@@ -6,7 +6,7 @@
 //   失敗的記錄（emailSent 為 false）可以在 Firestore Console 看到並人工補寄。Ko-fi 沒有退款事件，退款要人工處理。
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { generateCode } from './adminOps.js'
-import { formatCode } from './inviteCode.js'
+import { formatCode } from './inviteCode.ts'
 
 const DAY_MS = 24 * 3600 * 1000
 export const CODE_VALID_DAYS = 60

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.js'
+import { isValidUid, canReadPayeeMethods, publicMethodView, sortPublicMethods } from './payInfo.ts'
 
 test('isValidUid：LINE userId 與內部 uid 可以，帶路徑符號或過長都不行', () => {
   assert.equal(isValidUid('U' + 'a'.repeat(32)), true)

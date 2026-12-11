@@ -2,7 +2,7 @@
 import { MergeError } from './bind.js'
 import {
   LINK_CODE_TTL_MS, generateLinkCode, isLinkCodeFormat, hashLinkCode, buildLinkRecord, planRedeem,
-} from './linkCode.js'
+} from './linkCode.ts'
 
 /**
  * 為已登入的帳號產生一個一次性連結碼（回傳明碼，資料庫只存雜湊）。

@@ -4,7 +4,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { checkRateLimit } from '../rateLimit.js'
+import { checkRateLimit } from '../rateLimit.ts'
 
 let db
 before(async () => {

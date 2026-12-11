@@ -8,7 +8,7 @@ import { assertMergeable, buildResolutions } from './merge.js'
 import { buildMergePreview, migrateAllGroups, movePersonalData, readPersonalTree } from './memberOps.js'
 import { identityKey } from './identity.js'
 import { mergeProfiles } from './profile.js'
-import { normalizeRole, higherRole } from './plan.js'
+import { normalizeRole, higherRole } from './plan.ts'
 import { MIGRATION_FIELDS, migrationPatch } from './migrate.js'
 
 const ALREADY_EXISTS = 6

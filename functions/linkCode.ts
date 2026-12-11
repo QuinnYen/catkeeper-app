@@ -10,10 +10,10 @@ export const LINK_RECORD_TTL_MS = 60 * 60 * 1000 // 過期後多留一小時再�
 const CODE_FORMAT = /^[A-Za-z0-9_-]{43}$/
 
 export const generateLinkCode = () => randomBytes(32).toString('base64url')
-export const isLinkCodeFormat = (code) => typeof code === 'string' && CODE_FORMAT.test(code)
-export const hashLinkCode = (code) => createHash('sha256').update(code).digest('hex')
+export const isLinkCodeFormat = (code: unknown) => typeof code === 'string' && CODE_FORMAT.test(code)
+export const hashLinkCode = (code: string) => createHash('sha256').update(code).digest('hex')
 
-export const buildLinkRecord = ({ uid, nowMs }) => ({
+export const buildLinkRecord = ({ uid, nowMs }: { uid: string; nowMs: number }) => ({
   uid,
   createdAtMs: nowMs,
   expiresAtMs: nowMs + LINK_CODE_TTL_MS,
@@ -21,7 +21,8 @@ export const buildLinkRecord = ({ uid, nowMs }) => ({
 })
 
 // 兌換時依紀錄決定：沒有（不存在或已兌換過）→ link_invalid；已逾時 → link_expired
-export const planRedeem = (record, nowMs) => {
+export interface LinkRecord { uid: string; createdAtMs: number; expiresAtMs: number; expireAtMs: number }
+export const planRedeem = (record: LinkRecord | null | undefined, nowMs: number): { ok: true } | { ok: false; error: 'link_invalid' | 'link_expired' } => {
   if (!record) return { ok: false, error: 'link_invalid' }
   if (record.expiresAtMs <= nowMs) return { ok: false, error: 'link_expired' }
   return { ok: true }

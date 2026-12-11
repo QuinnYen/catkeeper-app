@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { runAdminAction } from '../adminOps.js'
-import { redeemInviteCode, normalizeCode } from '../inviteCode.js'
+import { redeemInviteCode, normalizeCode } from '../inviteCode.ts'
 
 let db
 before(async () => {

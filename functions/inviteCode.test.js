@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeCode, formatCode, planRedeem, GRANTABLE_ROLES, CODE_LENGTH } from './inviteCode.js'
-import { isUpgrade } from './plan.js'
+import { normalizeCode, formatCode, planRedeem, GRANTABLE_ROLES, CODE_LENGTH } from './inviteCode.ts'
+import { isUpgrade } from './plan.ts'
 
 const NOW = 1_800_000_000_000
 const base = { role: 'vip', maxUses: 1, usedCount: 0, usedBy: [], expireAtMs: NOW + 1000 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ROLES, normalizeRole, higherRole, hasUnlimitedScan, hasCsvExport, getRole } from './plan.js'
+import { ROLES, normalizeRole, higherRole, hasUnlimitedScan, hasCsvExport, getRole } from './plan.ts'
 
 test('normalizeRole：認得的原樣回傳，其他一律 free', () => {
   for (const r of ROLES) assert.equal(normalizeRole(r), r)

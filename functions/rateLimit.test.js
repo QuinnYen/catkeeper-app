@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { nextWindowState, clientIpFrom, hashIp, limitKey } from './rateLimit.js'
+import { nextWindowState, clientIpFrom, hashIp, limitKey } from './rateLimit.ts'
 
 const W = 60_000
 

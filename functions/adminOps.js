@@ -2,8 +2,8 @@
 // 讀不到權限就當 free，所以出錯時是拒絕）。HTTP 端點 adminAction 在 index.js。規則與資料說明見私有文件（project-notes）。
 import { randomInt } from 'node:crypto'
 import { MergeError } from './bind.js'
-import { getRole, normalizeRole } from './plan.js'
-import { CODE_ALPHABET, CODE_LENGTH, GRANTABLE_ROLES, normalizeCode, formatCode } from './inviteCode.js'
+import { getRole, normalizeRole } from './plan.ts'
+import { CODE_ALPHABET, CODE_LENGTH, GRANTABLE_ROLES, normalizeCode, formatCode } from './inviteCode.ts'
 
 const DAY_MS = 24 * 3600 * 1000
 export const DEFAULT_EXPIRE_DAYS = 30

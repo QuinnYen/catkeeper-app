@@ -3,17 +3,17 @@
 
 // LINE userId（U + 32 個十六進位）、內部 uid（u_ 開頭）。只允許安全字元：uid 會組進 Firestore 路徑，不能有 /
 export const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
-export const isValidUid = (uid) => typeof uid === 'string' && UID_PATTERN.test(uid)
+export const isValidUid = (uid: unknown) => typeof uid === 'string' && UID_PATTERN.test(uid)
 
 // 虛擬成員（訪客名字）沒有帳號，不會有收款方式
-const isPlaceholderId = (id) => typeof id === 'string' && id.startsWith('p_')
+const isPlaceholderId = (id: unknown) => typeof id === 'string' && id.startsWith('p_')
 
 /**
  * 呼叫者能不能看這位收款人的公開收款方式：群組存在、兩個人都是這個群組的成員、收款人有帳號。
  * 訪客（p_ 開頭的 uid）也可以看（轉帳頁要顯示收款資訊），但前提是他在 members 裡。
  * @returns { ok: true } | { ok: false, reason: 'group_not_found' | 'not_a_member' | 'payee_not_member' | 'no_account' }
  */
-export const canReadPayeeMethods = ({ group, callerUid, payeeUid }) => {
+export const canReadPayeeMethods = ({ group, callerUid, payeeUid }: { group: { members?: string[] } | null | undefined; callerUid: string; payeeUid: string }): { ok: true } | { ok: false; reason: 'group_not_found' | 'not_a_member' | 'payee_not_member' | 'no_account' } => {
   if (!group || !Array.isArray(group.members)) return { ok: false, reason: 'group_not_found' }
   if (!group.members.includes(callerUid)) return { ok: false, reason: 'not_a_member' }
   if (!group.members.includes(payeeUid)) return { ok: false, reason: 'payee_not_member' }
@@ -23,15 +23,16 @@ export const canReadPayeeMethods = ({ group, callerUid, payeeUid }) => {
 
 // 回傳給前端的欄位（沒有 createdAt、isPublic 等內部欄位）；只留字串欄位
 const FIELDS = ['providerId', 'value', 'label', 'bankCode', 'customName', 'qr']
-export const publicMethodView = (id, data) => {
-  const out = { id }
-  for (const k of FIELDS) if (typeof data?.[k] === 'string') out[k] = data[k]
+export interface PublicMethod { id: string; order?: number; [field: string]: string | number | undefined }
+export const publicMethodView = (id: string, data: Record<string, unknown> | null | undefined) => {
+  const out: PublicMethod = { id }
+  for (const k of FIELDS) if (typeof data?.[k] === 'string') out[k] = data[k] as string
   if (typeof data?.order === 'number') out.order = data.order
   return out
 }
 
 // 依 order 排序，沒有 order 的（舊資料）排在後面，再依 id 讓順序穩定。只用 order，不回傳建立時間
-export const sortPublicMethods = (methods) =>
+export const sortPublicMethods = (methods: PublicMethod[]) =>
   [...methods].sort((a, b) => {
     const oa = typeof a.order === 'number' ? a.order : Infinity
     const ob = typeof b.order === 'number' ? b.order : Infinity
