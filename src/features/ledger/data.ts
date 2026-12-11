@@ -1,6 +1,6 @@
 // 個人帳本的 Firestore 讀寫（資料存取層）：畫面與 hooks 不直接組路徑或寫 batch，一律經過這裡。
 // 餘額（accounts.balance）在記帳、編輯、刪除時於同一個 batch 用 increment 更新，增量由 balance.ts 算。
-import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, setDoc, getDocs, query, where, limit } from 'firebase/firestore'
+import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, getDocs, query, where, limit } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { invalidateMonthCache } from './monthCache.ts'
 import { commitBatch } from './writeSync.ts'
@@ -39,7 +39,7 @@ export const createLedger = async (uid: Uid, { name, baseCurrency, cashName, id 
     kind: 'normal',
     createdAt: serverTimestamp(),
   })
-  await batch.commit()
+  await commitBatch(batch)
   return ledgerId
 }
 
@@ -88,7 +88,8 @@ const accountRefOf = (uid: Uid, ledgerId: string, accountId: string) => doc(db, 
 // 新增帳戶：幣別建立後不可改；餘額從期初餘額開始
 export const createAccount = async (uid: Uid, ledgerId: string, { name, type, currency, initialBalance, icon }: { name: string; type: string; currency: string; initialBalance: number; icon?: string }) => {
   const ref = doc(collection(db, ...accountsPath(uid, ledgerId)))
-  await setDoc(ref, {
+  const batch = writeBatch(db)
+  batch.set(ref, {
     name: name.trim().slice(0, ACCOUNT_NAME_MAX),
     type,
     currency,
@@ -98,6 +99,7 @@ export const createAccount = async (uid: Uid, ledgerId: string, { name, type, cu
     ...(icon && { icon }),
     createdAt: serverTimestamp(),
   })
+  await commitBatch(batch)
   return ref.id
 }
 
@@ -110,13 +112,13 @@ export const updateAccount = (uid: Uid, ledgerId: string, account: Account, { na
   }
   const batch = writeBatch(db)
   batch.update(accountRefOf(uid, ledgerId, account.id), patch)
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 export const setAccountArchived = (uid: Uid, ledgerId: string, accountId: string, archived: boolean) => {
   const batch = writeBatch(db)
   batch.update(accountRefOf(uid, ledgerId, accountId), { archived })
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 // 帳戶是否有帳目（記在這個帳戶，或轉帳轉入這個帳戶）；有帳目的帳戶不能刪除，只能封存
@@ -132,7 +134,7 @@ export const accountHasTransactions = async (uid: Uid, ledgerId: string, account
 export const deleteAccount = (uid: Uid, ledgerId: string, accountId: string) => {
   const batch = writeBatch(db)
   batch.delete(accountRefOf(uid, ledgerId, accountId))
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 /**
@@ -146,7 +148,7 @@ export const repairBalances = async (uid: Uid, ledgerId: string, accounts: Accou
   if (fixes.length === 0) return fixes
   const batch = writeBatch(db)
   for (const f of fixes) batch.update(accountRefOf(uid, ledgerId, f.id), { balance: f.to })
-  await batch.commit()
+  await commitBatch(batch)
   return fixes
 }
 
@@ -157,21 +159,21 @@ export const saveSnapshotEdits = (uid: Uid, ledgerId: string, tx: Transaction, {
   if (note !== (tx.note ?? '')) edited.note = true
   const batch = writeBatch(db)
   batch.update(doc(db, ...transactionsPath(uid, ledgerId), tx.id), { category, note, source: { ...tx.source, ...(Object.keys(edited).length > 0 && { edited }) } })
-  return batch.commit().then(() => invalidateMonthCache(uid, ledgerId))
+  return commitBatch(batch).then(() => invalidateMonthCache(uid, ledgerId))
 }
 
 // 帳本改名（統計幣別建立後不可改，rules 也擋）
 export const renameLedger = (uid: Uid, ledgerId: string, name: string) => {
   const batch = writeBatch(db)
   batch.update(doc(db, ...ledgerPath(uid, ledgerId)), { name: name.trim().slice(0, LEDGER_NAME_MAX) })
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 // 帳本的期間設定（見 dates.ts 的 periodSettings）：monthStartDay 0–28（0 是月末）、weekStartDay 0／1／6
 export const updateLedgerPeriod = (uid: Uid, ledgerId: string, patch: Pick<Ledger, 'monthStartDay' | 'weekStartDay' | 'yearStartMonth' | 'holidayAdjust'>) => {
   const batch = writeBatch(db)
   batch.update(doc(db, ...ledgerPath(uid, ledgerId)), patch)
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 /**
@@ -185,7 +187,7 @@ export const applyCategoryChange = async (uid: Uid, ledgerId: string, stored: Ca
   const batch = writeBatch(db)
   for (const s of plan.sets) batch.set(doc(db, ...categoriesPath(uid, ledgerId), s.id), s.data)
   for (const id of plan.deletes) batch.delete(doc(db, ...categoriesPath(uid, ledgerId), id))
-  await batch.commit()
+  await commitBatch(batch)
   return { ok: true }
 }
 
@@ -195,14 +197,16 @@ export const updateLedgerBudget = (uid: Uid, ledgerId: string, patch: { monthBud
   for (const [k, v] of Object.entries(patch)) data[k] = v === null ? deleteField() : v
   const batch = writeBatch(db)
   batch.update(doc(db, ...ledgerPath(uid, ledgerId)), data)
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 // ---------- 固定收支與固定轉帳（規則）----------
 // data 是規則欄位（不含 createdAt、generatedThrough）；沒有值的選填欄位不要放進去（undefined 會被 Firestore 拒絕）
 export const createRecurring = async (uid: Uid, ledgerId: string, data: Omit<LedgerRecurringRule, 'id' | 'enabled' | 'generatedThrough' | 'createdAt'>) => {
   const ref = doc(collection(db, ...recurringPath(uid, ledgerId)))
-  await setDoc(ref, { ...data, enabled: true, createdAt: serverTimestamp() })
+  const batch = writeBatch(db)
+  batch.set(ref, { ...data, enabled: true, createdAt: serverTimestamp() })
+  await commitBatch(batch)
   return ref.id
 }
 
@@ -212,11 +216,11 @@ export const updateRecurring = (uid: Uid, ledgerId: string, ruleId: string, patc
   for (const [k, v] of Object.entries(patch)) data[k] = v === null ? deleteField() : v
   const batch = writeBatch(db)
   batch.update(doc(db, ...recurringPath(uid, ledgerId), ruleId), data)
-  return batch.commit()
+  return commitBatch(batch)
 }
 
 export const deleteRecurring = (uid: Uid, ledgerId: string, ruleId: string) => {
   const batch = writeBatch(db)
   batch.delete(doc(db, ...recurringPath(uid, ledgerId), ruleId))
-  return batch.commit()
+  return commitBatch(batch)
 }

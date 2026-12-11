@@ -2,6 +2,7 @@
 // refresh() 手動重新整理一律同步。
 // 無法讀取的群組（已退出或已刪除）不動現有快照帳目，只回報給畫面提示。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 import { syncGroup } from './groupSync'
 import { shouldSyncGroup, readLastSync, writeLastSync, markGroupChanged } from './syncInterval'
 import type { Uid } from '../../types/group.ts'
@@ -31,11 +32,12 @@ export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnre
   useEffect(() => { latest.current = { accounts, categories, onUnreadable } })
   const [state, setState] = useState<SyncState>({ scope: '', syncing: false, unreadable: [], ratePending: false, scanned: {} })
   const [tick, setTick] = useState(0)
+  const online = useOnlineStatus() // 同步要讀群組資料，離線時先不做，連線後再自動同步
   const scope = `${uid}/${ledger?.id}`
   const ready = accounts !== null
 
   useEffect(() => {
-    if (!links || !ledger || !ready) return
+    if (!links || !ledger || !ready || !online) return
     const candidates = links.filter((l) => l.linkedAt && !done.current.has(`${scope}/${l.id}`))
     if (candidates.length === 0) return
     candidates.forEach((l) => done.current.add(`${scope}/${l.id}`))
@@ -73,7 +75,7 @@ export const useLedgerSync = ({ uid, ledger, links, accounts, categories, onUnre
       setState((s) => ({ scope, syncing: false, scanned: { ...(s.scope === scope ? s.scanned : {}), ...scanned }, ratePending: s.scope === scope && s.ratePending ? true : ratePending, unreadable: [...(s.scope === scope ? s.unreadable.filter((u) => !todo.some((l) => l.id === u.id)) : []), ...unreadable] }))
       if (unreadable.length > 0) latest.current.onUnreadable?.(unreadable)
     })()
-  }, [uid, ledger, scope, links, ready, tick])
+  }, [uid, ledger, scope, links, ready, online, tick])
 
   const refresh = useCallback(() => {
     for (const key of [...done.current]) if (key.startsWith(`${scope}/`)) done.current.delete(key)

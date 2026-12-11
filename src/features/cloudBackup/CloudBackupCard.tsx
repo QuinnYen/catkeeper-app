@@ -39,6 +39,7 @@ const CloudBackupCard = () => {
   }, [])
 
   const run = async (name: string, fn: () => Promise<void>) => {
+    if (!navigator.onLine) { setError(t('offline.needNetwork')); return } // 雲端備份要連線
     setBusy(name); setError('')
     try { await fn() } catch (e) { setError(t(driveErrorKey((e as DriveErr).code ?? (e as DriveErr).message))) } finally { setBusy(null) }
   }

@@ -56,6 +56,7 @@ const LedgerSwitchCard = () => {
 
   const remove = async () => {
     if (ledgers.length <= 1 || busy || !window.confirm(t('ledger.edit.deleteConfirm', { name: ledger.name }))) return
+    if (!navigator.onLine) { setError(t('offline.needNetwork')); return } // 刪除帳本由雲端函式執行
     setBusy(true)
     setError('')
     try {
