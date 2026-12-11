@@ -3,18 +3,9 @@
 // desktopOnly：手機不顯示（首頁的入口票券本身就是導覽，手機不放底部列）；其他頁以後遷移進共用外殼時不帶這個參數。
 // 桌機版固定在視窗左側，頁面要在 ≥1024px 加 .cs-with-sidenav 讓出 232px。
 // guest：訪客的記帳與目標灰色，點了呼叫 onLocked。
-import { House, BookOpen, Users, PiggyBank, ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO } from '../utils/brand'
-import { ROUTES } from '../routes'
-
-const ITEMS = [
-  { id: 'home', path: ROUTES.home, Icon: House, label: 'tab.home' },
-  { id: 'ledger', path: ROUTES.ledger, Icon: BookOpen, label: 'tab.ledger', needsAccount: true },
-  { id: 'split', path: ROUTES.split, Icon: Users, label: 'tab.split' },
-  { id: 'goals', path: ROUTES.savings, Icon: PiggyBank, label: 'tab.goals', needsAccount: true },
-  { id: 'fx', path: ROUTES.fx, Icon: ArrowLeftRight, label: 'tab.fx' },
-]
+import { NAV_ITEMS } from './navItems'
 
 const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false }) => {
   const { t, lang } = useI18n()
@@ -24,7 +15,7 @@ const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false })
         <img src={CAT_LOGO} alt="" width={38} height={38} />
         <span>{t('app.title').split(' ')[0]}</span>
       </div>
-      {ITEMS.map(({ id, path, Icon, label, needsAccount }) => {
+      {NAV_ITEMS.map(({ id, path, Icon, label, needsAccount }) => {
         const locked = guest && needsAccount
         return (
           <button

@@ -380,8 +380,15 @@
   .cs-appnav-foot a { color: var(--cs-text-sub); }
   html.cs-has-sidenav { --sidenav-w: 232px; }
   .cs-with-sidenav { margin-left: var(--sidenav-w, 0px); }
+  /* 有共用側欄時，右上角的功能切換鈕多餘，藏起來（側欄已有同樣的五項） */
+  html.cs-has-sidenav .cs-homebtn { display: none !important; }
   /* 底部列固定在視窗底部：左邊讓出側欄，內容區置中才會對準（沒有側欄時 --sidenav-w 是 0） */
   .cs-tabbar { left: var(--sidenav-w, 0px) !important; }
+  /* 按鈕群組限寬 480 置中：padding 的百分比是以視窗寬算的，有側欄時要自己扣掉側欄寬 */
+  html.cs-has-sidenav .cs-tabbar {
+    padding-left: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;
+    padding-right: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;
+  }
   .cs-with-sidenav .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
   .cs-home-legal { display: none !important; }
   .cs-body.cs-home { max-width: 880px; }

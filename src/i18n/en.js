@@ -169,6 +169,7 @@ export default {
   'tab.split': 'Split',
   'tab.goals': 'Goals',
   'tab.fx': 'FX',
+  'tab.switch': 'Menu',
   'portal.ledger': 'Daily income and expenses',
   'portal.split': 'Split costs and settle up with friends',
   'portal.goals': 'Save up for what you want',
