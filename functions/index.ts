@@ -1,4 +1,6 @@
-import { onRequest } from 'firebase-functions/v2/https'
+import { onRequest, type Request } from 'firebase-functions/v2/https'
+import type { Response } from 'express'
+import type { DecodedIdToken } from 'firebase-admin/auth'
 import { onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore'
 import { defineSecret } from 'firebase-functions/params'
 import { initializeApp } from 'firebase-admin/app'
@@ -56,7 +58,7 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173',
 ])
 
-const setCors = (req, res) => {
+const setCors = (req: Request, res: Response) => {
   const origin = req.headers.origin
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.set('Access-Control-Allow-Origin', origin)
@@ -72,7 +74,7 @@ const setCors = (req, res) => {
 // 刪除我的資料時由 detachMember 一併刪除。
 // 每個登入方式的名稱與頭像各存一份（names / avatars 的 line、google），顯示用的 name、avatar、provider 由規則決定
 // （LINE 優先，見 profile.js）；回傳寫入的 { name, avatar, provider }（失敗時回 null）
-const syncUserProfile = async (uid, loginProvider, { name, picture }) => {
+const syncUserProfile = async (uid: string, loginProvider: 'line' | 'google', { name, picture }: { name?: unknown; picture?: unknown }) => {
   try {
     const db = getFirestore()
     const ref = db.doc(`users/${uid}`)
@@ -91,7 +93,7 @@ const syncUserProfile = async (uid, loginProvider, { name, picture }) => {
 // 查 identities/line:{userId} 決定這個 LINE 使用者的內部 uid；沒有對照項就是全新的使用者，用新的內部 uid（u_ 開頭）並建立對照項。
 // 在 transaction 內完成，避免並行登入建出兩筆。對照表只有 Admin SDK 讀寫得到（rules 全拒）。
 // 帳號合併之後，對照項可能指向別的 uid，查表失敗時不能另外給一個 uid，否則會登入到錯的帳號；失敗就讓登入失敗（呼叫端回 500），使用者重試即可。
-const resolveUidForLine = async (lineUserId) => {
+const resolveUidForLine = async (lineUserId: string) => {
   const db = getFirestore()
   const ref = db.doc(`identities/${identityKey('line', lineUserId)}`)
   return db.runTransaction(async (tx) => {
@@ -143,7 +145,7 @@ export const lineLogin = onRequest(
         return
       }
 
-      const tokenJson = await tokenRes.json()
+      const tokenJson = (await tokenRes.json()) as { access_token: string; id_token?: string }
       const { access_token, id_token } = tokenJson
 
       // 用 access_token 拿 profile（最穩定，不用解析 JWT）
@@ -158,7 +160,7 @@ export const lineLogin = onRequest(
         return
       }
 
-      const profile = await profileRes.json()
+      const profile = (await profileRes.json()) as { userId: string; displayName?: string; pictureUrl?: string }
       const uid = await resolveUidForLine(profile.userId)
       await syncUserProfile(uid, 'line', { name: profile.displayName, picture: profile.pictureUrl })
       const firebaseToken = await getAuth().createCustomToken(uid)
@@ -213,7 +215,7 @@ export const verifyLiffToken = onRequest(
         return
       }
 
-      const claims = await verifyRes.json()
+      const claims = (await verifyRes.json()) as { sub: string; name?: string; picture?: string }
       const uid = await resolveUidForLine(claims.sub)
       await syncUserProfile(uid, 'line', { name: claims.name, picture: claims.picture })
       const firebaseToken = await getAuth().createCustomToken(uid)
@@ -233,7 +235,7 @@ export const verifyLiffToken = onRequest(
 
 // 查 identities/google:{sub}；沒有就產生新的內部 uid（u_…）並建立對照項，在 transaction 內完成，
 // 避免同一個 Google 帳號從兩個裝置同時首次登入而建出兩個 uid。Google 沒有舊 uid 可沿用，所以查表失敗時直接讓登入失敗
-const resolveUidForGoogle = async (subject) => {
+const resolveUidForGoogle = async (subject: string) => {
   const db = getFirestore()
   const ref = db.doc(`identities/${identityKey('google', subject)}`)
   return db.runTransaction(async (tx) => {
@@ -276,11 +278,14 @@ export const authExchange = onRequest(
         idToken,
         verifyGoogle: async (token) => {
           const ticket = await googleClient.verifyIdToken({ idToken: token, audience: GOOGLE_CLIENT_ID })
-          return ticket.getPayload()
+          return ticket.getPayload() as unknown as Record<string, unknown>
         },
         resolveUid: resolveUidForGoogle,
         // Google 的名稱與頭像只存自己那一份，不蓋掉 LINE 的；顯示用的由 syncUserProfile 決定並回傳
-        syncProfile: (uid, name, picture) => syncUserProfile(uid, 'google', { name, picture }),
+        syncProfile: async (uid, name, picture) => {
+          const shown = await syncUserProfile(uid, 'google', { name, picture })
+          return shown && { name: shown.name ?? undefined, avatar: shown.avatar, provider: shown.provider }
+        },
         createToken: (uid) => getAuth().createCustomToken(uid),
       })
       res.status(status).json(body)
@@ -296,7 +301,9 @@ export const authExchange = onRequest(
 // 第二種身分若已是另一個有資料的帳號，要先預覽、確認後才合併（流程見 mergeFlow.js 與 私有文件（project-notes））。
 
 // POST 端點共用的外殼：處理 CORS 與方法，requireAuth 時要求登入且不是訪客；並把 MergeError 轉成對應的 HTTP 狀態
-const postHandler = (handler, { requireAuth }) => async (req, res) => {
+type Caller = DecodedIdToken
+type HandlerCtx = { req: Request; caller: Caller | null }
+const postHandler = (handler: (ctx: HandlerCtx) => Promise<unknown>, { requireAuth }: { requireAuth: boolean }) => async (req: Request, res: Response) => {
   setCors(req, res)
   if (req.method === 'OPTIONS') {
     res.status(204).send('')
@@ -306,7 +313,7 @@ const postHandler = (handler, { requireAuth }) => async (req, res) => {
     res.status(405).json({ error: 'method_not_allowed' })
     return
   }
-  let caller = null
+  let caller: Caller | null = null
   if (requireAuth) {
     caller = await verifyBearer(req)
     if (!caller || caller.guest) {
@@ -326,12 +333,12 @@ const postHandler = (handler, { requireAuth }) => async (req, res) => {
   }
 }
 // 需要登入且不是訪客的端點
-const authedPost = (handler) => postHandler(handler, { requireAuth: true })
+const authedPost = (handler: (ctx: { req: Request; caller: Caller }) => Promise<unknown>) => postHandler(({ req, caller }) => handler({ req, caller: caller! }), { requireAuth: true })
 // 不需要登入的端點（憑證在請求內容裡，例如一次性連結碼）
-const publicPost = (handler) => postHandler(handler, { requireAuth: false })
+const publicPost = (handler: (ctx: { req: Request }) => Promise<unknown>) => postHandler(({ req }) => handler({ req }), { requireAuth: false })
 
 // 驗證第二種身分的憑證，回傳 { provider, subject }；憑證太舊或無效丟 MergeError(401)
-const verifyProof = async (proof) => {
+const verifyProof = async (proof: ReturnType<typeof parseBindRequest>) => {
   const proofError = () => new MergeError('proof_invalid', 401)
   try {
     if (proof.provider === 'google') {
@@ -339,16 +346,16 @@ const verifyProof = async (proof) => {
       const payload = ticket.getPayload()
       // Google ID token 簽發後 10 分鐘內才接受，避免外洩的舊 token 被拿來把別人的帳號併進自己的
       if (!isFreshProof(payload?.iat, Date.now())) throw new MergeError('proof_expired', 401)
-      return { provider: 'google', subject: googleProfileFromPayload(payload).subject }
+      return { provider: 'google', subject: googleProfileFromPayload(payload as unknown as Record<string, unknown>).subject }
     }
-    if (proof.liffIdToken) {
+    if ('liffIdToken' in proof) {
       const res = await fetch('https://api.line.me/oauth2/v2.1/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ id_token: proof.liffIdToken, client_id: LINE_CHANNEL_ID }),
       })
       if (!res.ok) throw proofError()
-      const claims = await res.json()
+      const claims = (await res.json()) as { sub: string }
       identityKey('line', claims.sub)
       return { provider: 'line', subject: claims.sub }
     }
@@ -365,15 +372,15 @@ const verifyProof = async (proof) => {
       }),
     })
     if (!tokenRes.ok) throw proofError()
-    const { access_token } = await tokenRes.json()
+    const { access_token } = (await tokenRes.json()) as { access_token: string }
     const profileRes = await fetch('https://api.line.me/v2/profile', { headers: { Authorization: `Bearer ${access_token}` } })
     if (!profileRes.ok) throw proofError()
-    const profile = await profileRes.json()
+    const profile = (await profileRes.json()) as { userId: string }
     identityKey('line', profile.userId)
     return { provider: 'line', subject: profile.userId }
   } catch (e) {
     if (e instanceof MergeError) throw e
-    console.error('verifyProof error', e?.message || e)
+    console.error('verifyProof error', (e as Error)?.message || e)
     throw proofError()
   }
 }
@@ -417,7 +424,7 @@ export const executeMerge = onRequest(
     }
     const db = getFirestore()
     const result = await executeMergeFlow(db, {
-      deleteAuthUser: (uid) => getAuth().deleteUser(uid).catch((e) => {
+      deleteAuthUser: (uid) => getAuth().deleteUser(uid).catch((e: { code?: string }) => {
         if (e.code !== 'auth/user-not-found') throw e
       }),
       createToken: (uid) => getAuth().createCustomToken(uid),
@@ -484,7 +491,17 @@ export const redeemLinkCode = onRequest(
 
 // ---------- 訪客：選名字登入 / LINE 認領訪客名字 ----------
 
-const verifyBearer = async (req) => {
+// 群組文件中這支檔案會用到的欄位
+interface GroupData {
+  name?: string
+  members: string[]
+  createdBy?: string
+  coverUrl?: string
+  memberProfiles?: Record<string, { name?: string; placeholder?: boolean; [k: string]: unknown }>
+  [k: string]: unknown
+}
+
+const verifyBearer = async (req: Request) => {
   const m = /^Bearer (.+)$/.exec(req.headers.authorization || '')
   if (!m) return null
   try {
@@ -495,21 +512,21 @@ const verifyBearer = async (req) => {
 }
 
 // 把群組內 fromId 的紀錄與成員身分改成 toUid（實作在 memberOps.js，那邊接收 db 參數，方便在模擬器測試）
-const migrateMember = (groupId, fromId, toUid, profileOverride = {}) =>
+const migrateMember = (groupId: string, fromId: string, toUid: string, profileOverride: Record<string, unknown> = {}) =>
   migrateMemberOp(getFirestore(), groupId, fromId, toUid, profileOverride)
 
 // 虛擬成員（訪客名字）的 id 一律以 p_ 開頭；LINE userId 不含底線，不會撞號
-const isGuestId = (id) => typeof id === 'string' && /^p_[A-Za-z0-9]{1,40}$/.test(id)
+const isGuestId = (id: unknown): id is string => typeof id === 'string' && /^p_[A-Za-z0-9]{1,40}$/.test(id)
 
-const readGroup = async (groupId) => {
+const readGroup = async (groupId: unknown): Promise<GroupData | null> => {
   if (typeof groupId !== 'string' || !/^[A-Za-z0-9]{1,40}$/.test(groupId)) return null
   const snap = await getFirestore().doc(`groups/${groupId}`).get()
-  return snap.exists ? snap.data() : null
+  return snap.exists ? (snap.data() as GroupData) : null
 }
 
-const guestList = (group) => group.members
+const guestList = (group: GroupData) => group.members
   .filter((m) => isGuestId(m) && group.memberProfiles?.[m]?.placeholder)
-  .map((m) => ({ id: m, name: group.memberProfiles[m].name }))
+  .map((m) => ({ id: m, name: group.memberProfiles![m].name }))
 
 const MAX_MEMBERS = 50
 
@@ -521,7 +538,7 @@ const GUEST_LIMITS = {
   ipNew: { limit: 20, windowMs: 60 * 60 * 1000 },
   groupNew: { limit: 30, windowMs: 60 * 60 * 1000 },
 }
-const rateCheck = async (key, { limit, windowMs }) => {
+const rateCheck = async (key: string, { limit, windowMs }: { limit: number; windowMs: number }) => {
   try {
     return await checkRateLimit(getFirestore(), { key, limit, windowMs })
   } catch (e) {
@@ -529,19 +546,19 @@ const rateCheck = async (key, { limit, windowMs }) => {
     return { allowed: true, retryAfterMs: 0 }
   }
 }
-const rateLimited = (res, check) => {
+const rateLimited = (res: Response, check: { retryAfterMs: number }) => {
   res.set('Retry-After', String(Math.max(1, Math.ceil(check.retryAfterMs / 1000))))
   res.status(429).json({ error: 'rate_limited', retryAfterSec: Math.max(1, Math.ceil(check.retryAfterMs / 1000)) })
 }
-const normalizeName = (n) => n.normalize('NFKC').trim().toLowerCase()
+const normalizeName = (n: string) => n.normalize('NFKC').trim().toLowerCase()
 
 // 以訪客自己輸入的名字新增一位虛擬成員；同名（忽略大小寫與全半形）視為已存在
-const createGuest = (groupId, name) => {
+const createGuest = (groupId: string, name: string): Promise<{ error: string; memberId?: undefined } | { memberId: string; error?: undefined }> => {
   const db = getFirestore()
   const groupRef = db.doc(`groups/${groupId}`)
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(groupRef)
-    const group = snap.data()
+    const group = snap.data() as GroupData
     const key = normalizeName(name)
     const taken = Object.values(group.memberProfiles || {}).some((p) => normalizeName(p?.name || '') === key)
     if (taken) return { error: 'name_taken' }
@@ -607,7 +624,7 @@ export const guestLogin = onRequest(
           res.status(409).json({ error: result.error })
           return
         }
-        guestId = result.memberId
+        guestId = result.memberId!
       } else if (memberId === undefined) {
         res.json({ groupName: group.name, guests: guestList(group) })
         return
@@ -617,7 +634,7 @@ export const guestLogin = onRequest(
       }
 
       const firebaseToken = await getAuth().createCustomToken(guestId, { guest: true, groupId })
-      res.json({ firebaseToken, memberId: guestId, name: name !== undefined ? name.trim() : group.memberProfiles[guestId].name })
+      res.json({ firebaseToken, memberId: guestId, name: name !== undefined ? name.trim() : group.memberProfiles![guestId].name })
     } catch (e) {
       console.error('guestLogin error', e)
       res.status(500).json({ error: 'internal_error' })
@@ -727,7 +744,7 @@ export const parseReceipt = onRequest(
     try {
       await getAppCheck().verifyToken(appCheckToken)
     } catch (e) {
-      console.warn('parseReceipt app check rejected', e?.code, e?.message)
+      console.warn('parseReceipt app check rejected', (e as { code?: unknown })?.code, (e as Error)?.message)
       throw new MergeError('app_check_invalid', 401)
     }
 
@@ -739,7 +756,7 @@ export const parseReceipt = onRequest(
     // vip 以上不限次數：不回傳剩餘次數，前端就不顯示「今日剩餘」；paid 額度放寬（scanLimitsFor）
     const role = await getRole(db, caller.uid)
     const unlimited = hasUnlimitedScan(role)
-    let remaining
+    let remaining: { day: number; month: number } | null
     try {
       remaining = await consumeQuota(db, { uid: caller.uid, limits: scanLimitsFor(role) })
       if (unlimited) remaining = null
@@ -748,11 +765,11 @@ export const parseReceipt = onRequest(
       throw e
     }
 
-    let result
+    let result: Awaited<ReturnType<typeof callGemini>>
     try {
       result = await callGemini({ apiKey: GEMINI_API_KEY.value(), mimeType, data, lang })
     } catch (e) {
-      console.error('parseReceipt upstream error', e?.message)
+      console.error('parseReceipt upstream error', (e as Error)?.message)
       await refundQuota(db, { uid: caller.uid })
       throw new MergeError('upstream_error', 502)
     }
@@ -777,7 +794,7 @@ export const redeemInviteCode = onRequest(
   { cors: false, region: 'asia-east1', maxInstances: 3 },
   authedPost(async ({ req, caller }) => {
     const ipHash = hashIp(clientIpFrom({ forwardedFor: req.headers['x-forwarded-for'], ip: req.ip }))
-    for (const [key, cfg] of [[limitKey('redeemUser', caller.uid), REDEEM_LIMITS.perUser], [limitKey('redeemIp', ipHash), REDEEM_LIMITS.perIp]]) {
+    for (const [key, cfg] of [[limitKey('redeemUser', caller.uid), REDEEM_LIMITS.perUser], [limitKey('redeemIp', ipHash), REDEEM_LIMITS.perIp]] as [string, { limit: number; windowMs: number }][]) {
       const check = await rateCheck(key, cfg)
       if (!check.allowed) throw new MergeError('rate_limited', 429, { retryAfterSec: Math.max(1, Math.ceil(check.retryAfterMs / 1000)) })
     }
@@ -818,7 +835,7 @@ export const kofiWebhook = onRequest(
       console.log('kofiWebhook', JSON.stringify({ id: evt.id, status: result.status }))
       res.json({ ok: true, status: result.status })
     } catch (e) {
-      console.error('kofiWebhook error', JSON.stringify({ id: evt.id, message: e?.message }))
+      console.error('kofiWebhook error', JSON.stringify({ id: evt.id, message: (e as Error)?.message }))
       res.status(500).json({ error: 'internal_error' })
     }
   }
@@ -857,8 +874,8 @@ export const cspReport = onRequest(
 
 // ---------- 訪客 Auth 紀錄清理：訪客 uid（p_）離開 members 或群組被刪除後，刪掉它的 Auth 紀錄 ----------
 
-const deleteGuestAuth = (ids) => Promise.all(
-  ids.filter(isGuestId).map((id) => getAuth().deleteUser(id).catch((e) => {
+const deleteGuestAuth = (ids: unknown[]) => Promise.all(
+  ids.filter(isGuestId).map((id) => getAuth().deleteUser(id).catch((e: { code?: string }) => {
     if (e.code !== 'auth/user-not-found') console.error('deleteGuestAuth error', id, e)
   }))
 )
@@ -879,7 +896,7 @@ export const cleanupGuestsOnMemberRemoved = onDocumentUpdated(
   (event) => {
     const before = event.data?.before.data()?.members || []
     const after = new Set(event.data?.after.data()?.members || [])
-    return deleteGuestAuth(before.filter((m) => !after.has(m)))
+    return deleteGuestAuth(before.filter((m: string) => !after.has(m)))
   }
 )
 
@@ -888,7 +905,7 @@ export const cleanupGuestsOnMemberRemoved = onDocumentUpdated(
 const EXPORT_URL_TTL_MS = 5 * 60 * 1000
 
 // 整個群組刪除：子集合（支出、轉帳）、群組文件與 Storage 檔案（收據、封面）
-const deleteGroupCompletely = async (groupId) => {
+const deleteGroupCompletely = async (groupId: string) => {
   const bucket = getStorage().bucket()
   await Promise.all([
     bucket.deleteFiles({ prefix: `receipts/${groupId}/` }),
@@ -903,7 +920,7 @@ const deleteGroupCompletely = async (groupId) => {
  * 先轉建立者、再改帳目：中途失敗時呼叫者仍是成員，重試即可繼續。
  * 回傳 'detached' | 'deleted' | 'skipped'（已不在群組，視為完成）。
  */
-const detachFromGroup = async (groupId, uid) => {
+const detachFromGroup = async (groupId: string, uid: string) => {
   const group = await readGroup(groupId)
   if (!group || !group.members.includes(uid)) return 'skipped'
   if (group.createdBy === uid) {
@@ -983,8 +1000,8 @@ export const detachMember = onRequest(
       return
     }
 
-    const results = {}
-    const failed = []
+    const results: Record<string, string> = {}
+    const failed: string[] = []
     for (const groupId of groupIds) {
       try {
         results[groupId] = await detachFromGroup(groupId, caller.uid)
@@ -1008,7 +1025,7 @@ export const detachMember = onRequest(
         await getAuth().deleteUser(caller.uid)
         accountDeleted = true
       } catch (e) {
-        if (e.code === 'auth/user-not-found') accountDeleted = true
+        if ((e as { code?: string }).code === 'auth/user-not-found') accountDeleted = true
         else {
           console.error('detachMember deleteUser error', e)
           failed.push('account')
@@ -1133,15 +1150,16 @@ export const exportCsv = onRequest(
 
 const SITE_ORIGIN = 'https://catkeeper.org'
 const TEMPLATE_TTL_MS = 60 * 1000
-let templateCache = { html: null, at: 0 }
+let templateCache: { html: string | null; at: number } = { html: null, at: 0 }
 
 // 分享連結預覽用：Hosting 靜態檔就是 index.html，這裡抓回來再塞進群組專屬的 OG 標籤
-const loadIndexHtml = async () => {
+const loadIndexHtml = async (): Promise<string> => {
   if (templateCache.html && Date.now() - templateCache.at < TEMPLATE_TTL_MS) return templateCache.html
   const r = await fetch(`${SITE_ORIGIN}/index.html`)
   if (!r.ok) throw new Error(`index.html ${r.status}`)
-  templateCache = { html: await r.text(), at: Date.now() }
-  return templateCache.html
+  const html = await r.text()
+  templateCache = { html, at: Date.now() }
+  return html
 }
 
 /**
@@ -1180,7 +1198,7 @@ export const sharePage = onRequest(
 
 // ---------- 雲端備份（Google Drive appDataFolder）----------
 // 詳見 functions/driveBackup.js。refresh token 存在 driveBackups/{uid}，客戶端不能讀寫（firestore.rules）。
-const driveErrorStatus = (e) => { if (e instanceof DriveError) throw new MergeError(e.code, e.status); throw e }
+const driveErrorStatus = (e: unknown): never => { if (e instanceof DriveError) throw new MergeError(e.code, e.status); throw e }
 
 // 前端用 GIS initCodeClient 取得 code 後呼叫：換 refresh token、存起來並立刻備份一次
 export const connectDrive = onRequest(
@@ -1189,10 +1207,10 @@ export const connectDrive = onRequest(
     const code = req.body?.code
     if (typeof code !== 'string' || !code) throw new MergeError('missing_params', 400)
     const clientSecret = GOOGLE_OAUTH_CLIENT_SECRET.value()
-    let refreshToken
+    let refreshToken: string
     try {
       ;({ refreshToken } = await exchangeCode({ code, clientId: GOOGLE_CLIENT_ID, clientSecret }))
-    } catch (e) { driveErrorStatus(e) }
+    } catch (e) { return driveErrorStatus(e) }
     const db = getFirestore()
     await db.doc(`driveBackups/${caller.uid}`).set({ refreshToken, enabled: true, connectedAt: Date.now(), lastBackupAt: null, lastError: null })
     try {
@@ -1215,7 +1233,7 @@ export const driveBackupNow = onRequest(
     const ref = db.doc(`driveBackups/${caller.uid}`)
     const snap = await ref.get()
     if (!snap.exists) throw new MergeError('not_connected', 404)
-    const d = snap.data()
+    const d = snap.data()!
     if (d.enabled !== true) throw new MergeError('revoked', 400)
     if (d.lastBackupAt && Date.now() - d.lastBackupAt < 60_000) return { backedUp: 0, lastBackupAt: d.lastBackupAt, throttled: true }
     try {
@@ -1244,7 +1262,7 @@ export const driveStatus = onRequest(
   authedPost(async ({ caller }) => {
     const snap = await getFirestore().doc(`driveBackups/${caller.uid}`).get()
     if (!snap.exists) return { connected: false }
-    const d = snap.data()
+    const d = snap.data()!
     return { connected: true, enabled: d.enabled === true, lastBackupAt: d.lastBackupAt ?? null, lastError: d.lastError ?? null, lastTxBackupAt: d.lastTxBackupAt ?? null, lastTxError: d.lastTxError ?? null }
   })
 )
@@ -1256,7 +1274,7 @@ export const readDriveBackups = onRequest(
     const snap = await getFirestore().doc(`driveBackups/${caller.uid}`).get()
     if (!snap.exists) throw new MergeError('not_connected', 404)
     try {
-      const accessToken = await refreshAccessToken({ refreshToken: snap.data().refreshToken, clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
+      const accessToken = await refreshAccessToken({ refreshToken: snap.data()!.refreshToken, clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_OAUTH_CLIENT_SECRET.value() })
       // kind: 'transactions' 且沒有 name → 帳目備份檔清單；有 name → 該檔的 CSV 內容；預設是設定檔
       if (req.body?.kind === 'transactions') {
         const name = req.body.name
