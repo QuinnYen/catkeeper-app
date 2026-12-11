@@ -14,6 +14,7 @@ import UpdateBanner from './components/UpdateBanner'
 // 首頁與群組頁是主要落地頁（含邀請連結），直接載入；其餘頁面用到才下載
 import HomePage from './pages/HomePage'
 import PortalPage from './pages/PortalPage'
+import AppShell from './components/AppShell'
 import GroupPage from './pages/GroupPage'
 import BackGuard from './components/BackGuard'
 import { ROUTES, ROUTE_PATTERNS } from './routes'
@@ -94,7 +95,9 @@ const ProtectedRoutes = () => {
     <Routes>
       <Route path={ROUTE_PATTERNS.root} element={<Navigate to={ROUTES.home} replace />} />
       <Route path={ROUTE_PATTERNS.split} element={<HomePage />} />
-      <Route path={ROUTE_PATTERNS.home} element={<PortalPage />} />
+      <Route element={<AppShell />}>
+        <Route path={ROUTE_PATTERNS.home} element={<PortalPage />} />
+      </Route>
       <Route element={<PersonalLayout />}>
         <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
         <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
