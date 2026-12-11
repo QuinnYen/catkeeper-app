@@ -22,7 +22,7 @@ node scripts/learn/build.mjs
 
 1. 複製 `langs/en.mjs` 為 `langs/ja.mjs`，翻譯 `ui`、`nav`、`pages` 內的文字。頁面代號（home、travel…）與 `c.u('代號')` 不要動。
 2. `langs/index.mjs` 裡把 `ja` 那一行的 `soon: true` 拿掉，並加上 `load: () => import('./ja.mjs')`。
-3. `src/utils/learnUrl.js` 加上 `ja: '/learn/ja/'`，App 內的說明連結才會依介面語言進對應版本。
+3. `src/utils/learnUrl.ts` 加上 `ja: '/learn/ja/'`，App 內的說明連結才會依介面語言進對應版本。
 4. 執行 build。缺少任何一頁或目錄項目時 build 會直接報錯。
 
 hreflang、sitemap 的語言對照、目錄底下的語言切換、依瀏覽器語言導向，都由語言清單自動帶出，不用另外改。
