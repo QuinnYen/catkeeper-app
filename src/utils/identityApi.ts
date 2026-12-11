@@ -48,7 +48,7 @@ export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHAN
     listIdentities: (idToken: string) => call('listIdentities', idToken),
     // proof：{ provider: 'google', idToken } | { provider: 'line', code, redirectUri } | { provider: 'line', liffIdToken }
     bindIdentity: (idToken: string, proof: unknown) => call('bindIdentity', idToken, proof),
-    executeMerge: (idToken: string, mergeId: string, resolutions: unknown) => call('executeMerge', idToken, { mergeId, resolutions }),
+    executeMerge: (idToken: string, mergeId: string, resolutions?: unknown) => call('executeMerge', idToken, { mergeId, resolutions }),
     unbindIdentity: (idToken: string, identityId: string) => call('unbindIdentity', idToken, { identityId }),
     // 在 LINE 內產生一次性連結碼（5 分鐘、單次），帶到外部瀏覽器兌換成同一個帳號的登入；兌換不需要登入
     createLinkCode: (idToken: string) => call('createLinkCode', idToken),
