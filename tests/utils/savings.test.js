@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sumSaved, progressRatio, progressPercent, daysLeft, isValidAmount, signedAmount, savedDelta, resolveSaved } from '../../src/utils/savings.js'
+import { sumSaved, progressRatio, progressPercent, daysLeft, isValidAmount, signedAmount, savedDelta, resolveSaved } from '../../src/utils/savings.ts'
 
 const save = (amount) => ({ type: 'save', amount })
 const withdraw = (amount) => ({ type: 'withdraw', amount })

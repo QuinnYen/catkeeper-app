@@ -8,7 +8,7 @@ import {
   migrateMember, migrateAllGroups, findGroupsOf, listPersonalConflicts, movePersonalData, buildMergePreview,
 } from '../memberOps.js'
 import { buildResolutions } from '../merge.js'
-import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
+import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 let db
 before(() => {

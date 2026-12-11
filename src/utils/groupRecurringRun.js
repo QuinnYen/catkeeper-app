@@ -2,9 +2,9 @@
 // 每個區塊（最多 200 筆）在同一個交易裡：確認規則的 generatedThrough 還是計畫時的值（別人已補過就放棄）、
 // 寫入帳目（id 固定）、用 increment 更新群組彙總、推進 generatedThrough。兩人同時開啟、重複開啟都不會重複入帳。
 import { collection, doc, getDocs, runTransaction, increment, serverTimestamp, Timestamp } from 'firebase/firestore'
-import { planGroupRecurring, buildRecurringEntry } from './groupRecurring.js'
-import { mergeDeltas, toIncrements } from './groupWrites.js'
-import { buildHomeRef } from './expenseHelpers.js'
+import { planGroupRecurring, buildRecurringEntry } from './groupRecurring.ts'
+import { mergeDeltas, toIncrements } from './groupWrites.ts'
+import { buildHomeRef } from './expenseHelpers.ts'
 
 export const loadGroupRules = async (db, groupId) => {
   const snap = await getDocs(collection(db, 'groups', groupId, 'recurring'))

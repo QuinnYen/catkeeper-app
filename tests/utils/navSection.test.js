@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { navSectionOf } from '../../src/utils/navSection.js'
+import { navSectionOf } from '../../src/utils/navSection.ts'
 
 test('側欄高亮：各功能的根頁與子頁', () => {
   assert.equal(navSectionOf('/home'), 'home')

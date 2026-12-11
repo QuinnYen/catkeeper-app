@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sumBySpendMethod, normalizeSpendType, spendMethodText, spendTypeBg, watermarkLabel, SPEND_TYPES } from '../../src/utils/spendMethods.js'
+import { sumBySpendMethod, normalizeSpendType, spendMethodText, spendTypeBg, watermarkLabel, SPEND_TYPES } from '../../src/utils/spendMethods.ts'
 
 test('spendTypeBg：六個大類顏色互不相同，缺值與不認得的值同現金', () => {
   const colors = SPEND_TYPES.map(spendTypeBg)

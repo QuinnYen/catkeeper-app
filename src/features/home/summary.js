@@ -1,8 +1,8 @@
 // 首頁四個入口的摘要計算（純函式，P29；私有文件 guides/home-and-shell.md）。
 // 資料由 useHomeSummary.js 讀取後傳進來；這裡不碰 Firestore。
 import { summarizeEntries, isPersonalTx } from '../ledger/summary.js'
-import { getBalanceStatus } from '../../utils/balanceStatus.js'
-import { progressRatio, progressPercent } from '../../utils/savings.js'
+import { getBalanceStatus } from '../../utils/balanceStatus.ts'
+import { progressRatio, progressPercent } from '../../utils/savings.ts'
 import { pairRate } from '../fx/fxMath.js'
 
 // 分帳：待收、待付的群組數與群組總數（已封存的不算）。myIdOf(group) 回傳「我」在這個群組的成員 id（訪客是各群組自己的訪客名字 id）。

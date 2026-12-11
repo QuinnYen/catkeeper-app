@@ -5,7 +5,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
+import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 const FN = 'http://127.0.0.1:5001/demo-catsplit/asia-east1'
 const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1'

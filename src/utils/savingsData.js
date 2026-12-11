@@ -1,6 +1,6 @@
 import { doc, collection, getDocs, writeBatch, deleteDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
 import { db } from '../config/firebase'
-import { sumSaved, savedDelta, resolveSaved } from './savings.js'
+import { sumSaved, savedDelta, resolveSaved } from './savings.ts'
 
 const BATCH_LIMIT = 500 // Firestore 一個 batch 最多 500 筆操作
 

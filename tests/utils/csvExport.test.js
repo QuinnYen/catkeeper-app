@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import zhTW from '../../src/i18n/zh-TW.js'
 import en from '../../src/i18n/en.js'
 import { translate } from '../../src/i18n/core.js'
-import { buildCsv, csvFileName, escapeCell } from '../../src/utils/csvExport.js'
+import { buildCsv, csvFileName, escapeCell } from '../../src/utils/csvExport.ts'
 
 const DICTS = { 'zh-TW': zhTW, en }
 const tz = (key, params) => translate(DICTS, 'zh-TW', key, params)

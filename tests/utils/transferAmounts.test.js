@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeTransferAmounts } from '../../src/utils/transferAmounts.js'
+import { computeTransferAmounts } from '../../src/utils/transferAmounts.ts'
 
 const base = { baseSuggested: 10000, currency: 'JPY', baseCurrency: 'JPY', rateToCurrency: 1, customAmount: null }
 

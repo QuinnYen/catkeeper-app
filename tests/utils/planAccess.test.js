@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { canExportCsv, csvAccessStatus } from '../../src/utils/planAccess.js'
+import { canExportCsv, csvAccessStatus } from '../../src/utils/planAccess.ts'
 
 test('canExportCsv：paid、vip、admin 可以；free 與不認得的值不行', () => {
   for (const r of ['paid', 'vip', 'admin']) assert.equal(canExportCsv(r), true, r)

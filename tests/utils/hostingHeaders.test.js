@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ROUTE_PATTERNS } from '../../src/routes.js'
+import { ROUTE_PATTERNS } from '../../src/routes.ts'
 import { buildCsp, CSP_HEADER_NAME } from '../../functions/csp.js'
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')

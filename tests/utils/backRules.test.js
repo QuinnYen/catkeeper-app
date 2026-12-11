@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { backTarget } from '../../src/utils/backRules.js'
+import { backTarget } from '../../src/utils/backRules.ts'
 
 test('返回規則：功能區根頁要詢問是否離開', () => {
   for (const p of ['/home', '/split', '/ledger', '/savings', '/fx', '/fx/', '/ledger/']) assert.deepEqual(backTarget(p), { type: 'exit' }, p)

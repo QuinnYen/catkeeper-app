@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getStartPage, setStartPage, startPath, takeLaunch, DEFAULT_START_PAGE } from '../../src/utils/startPage.js'
+import { getStartPage, setStartPage, startPath, takeLaunch, DEFAULT_START_PAGE } from '../../src/utils/startPage.ts'
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) } }
 
@@ -44,7 +44,7 @@ test('takeLaunch：第一次 true，之後 false', () => {
 })
 
 test('launchRedirect：第一次進 / 導向入口頁；其他情況不導向；一律記下已開過', async () => {
-  const { launchRedirect } = await import('../../src/utils/startPage.js')
+  const { launchRedirect } = await import('../../src/utils/startPage.ts')
   const at = (pathname, search = '') => ({ pathname, search })
   // 自訂關閉時（預設）：一律入口頁，不看存的偏好
   const local = memory(); setStartPage('fx', local)

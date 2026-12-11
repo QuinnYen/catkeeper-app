@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { checkAggregates } from '../aggregateCheck.js'
-import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
+import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 let db
 before(async () => {

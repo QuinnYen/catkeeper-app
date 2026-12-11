@@ -1,7 +1,7 @@
 // P28 匯出：帳目 → 固定格式 CSV（純函式）。表頭固定、不隨語言變，匯出的檔案可以原樣再匯入（見 parse.js）。
 // 範圍：tripId 有值就只匯該旅程的帳目，沒有就是整個帳本。只匯支出與收入（轉帳與尚未匯入的群組快照不匯出）。
 // 每一列都帶旅程、帳戶、金額的完整資訊（雙幣別：實際金額與幣別、統計幣別金額、帳戶扣款金額），這樣在空帳號也能重建。
-import { escapeCell } from '../../../utils/csvExport.js'
+import { escapeCell } from '../../../utils/csvExport.ts'
 import { isSnapshotTx } from '../../ledger/source.js'
 import { categoryName } from '../../ledger/categories.js'
 import { tripHome } from '../trips.js'

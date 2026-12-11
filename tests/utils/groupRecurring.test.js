@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { planGroupRecurring, buildRecurringEntry, ruleDegraded, scheduleOf } from '../../src/utils/groupRecurring.js'
-import { computeGroupAggregates, computeSplits, applyExchangeRate } from '../../src/utils/expenseHelpers.js'
-import { mergeDeltas } from '../../src/utils/groupWrites.js'
+import { planGroupRecurring, buildRecurringEntry, ruleDegraded, scheduleOf } from '../../src/utils/groupRecurring.ts'
+import { computeGroupAggregates, computeSplits, applyExchangeRate } from '../../src/utils/expenseHelpers.ts'
+import { mergeDeltas } from '../../src/utils/groupWrites.ts'
 
 const members = ['a', 'b', 'c']
 const rent = (extra = {}) => ({ id: 'r1', kind: 'expense', title: '房租', category: 'housing', currency: 'TWD', amount: 9000, paidBy: { a: 9000 }, splitType: 'equal', frequency: 'monthly', startDate: '2026-09-05', monthDay: 5, endMode: 'never', enabled: true, createdBy: 'a', ...extra })
@@ -114,7 +114,7 @@ test('scheduleOf：endMode 決定結束條件', () => {
 })
 
 test('isRecurringEntry：看 source.type', async () => {
-  const { isRecurringEntry } = await import('../../src/utils/groupRecurring.js')
+  const { isRecurringEntry } = await import('../../src/utils/groupRecurring.ts')
   assert.equal(isRecurringEntry({ source: { type: 'recurring', ruleId: 'r1' } }), true)
   assert.equal(isRecurringEntry({ source: { type: 'other' } }), false)
   assert.equal(isRecurringEntry({}), false)

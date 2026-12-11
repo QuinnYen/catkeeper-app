@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { learnUrl } from '../../src/utils/learnUrl.js'
+import { learnUrl } from '../../src/utils/learnUrl.ts'
 
 describe('learnUrl', () => {
   it('中文介面進預設語言的說明首頁', () => {

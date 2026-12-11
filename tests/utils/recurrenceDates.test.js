@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { scheduledDates, addDays, MAX_END_COUNT } from '../../src/utils/recurrenceDates.js'
+import { scheduledDates, addDays, MAX_END_COUNT } from '../../src/utils/recurrenceDates.ts'
 
 const monthly = { frequency: 'monthly', startDate: '2026-01-31', dayOfMonth: 0 }
 

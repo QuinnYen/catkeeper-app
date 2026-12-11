@@ -4,7 +4,7 @@
 // 幣別一律是帳戶幣別；帳戶幣別與統計幣別不同時，統計匯率用規則上固定的 rate。
 import { roundToCurrency } from '../../config/currencies.js'
 import { balanceDeltas } from './balance.js'
-import { addDays, scheduledDates } from '../../utils/recurrenceDates.js'
+import { addDays, scheduledDates } from '../../utils/recurrenceDates.ts'
 
 // 日期計算搬到 utils/recurrenceDates.js（群組的重複支出共用），這裡重新匯出，原本的匯入不用改
 export { addDays, scheduledDates }

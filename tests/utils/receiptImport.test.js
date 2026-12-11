@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { receiptToForm, planScanFields } from '../../src/utils/receiptImport.js'
+import { receiptToForm, planScanFields } from '../../src/utils/receiptImport.ts'
 
 const base = { merchant: 'X', date: null, currency: 'JPY', subtotal: null, tax: null, serviceFee: null }
 

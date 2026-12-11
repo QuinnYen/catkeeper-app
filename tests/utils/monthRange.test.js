@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../../src/utils/monthRange.js'
+import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../../src/utils/monthRange.ts'
 
 test('toMonthKey：月份補零', () => {
   assert.equal(toMonthKey(new Date(2026, 0, 31)), '2026-01')

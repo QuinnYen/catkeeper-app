@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeSplits, applyExchangeRate, computeMemberBalances, computeMemberExpenseCounts, computeGroupAggregates, primaryPayer, payerLabel, buildPayments, matchExpense, buildHomeRef, savedHomeRate, computeItemSplits, validateItems, excludeFromItems } from '../../src/utils/expenseHelpers.js'
+import { computeSplits, applyExchangeRate, computeMemberBalances, computeMemberExpenseCounts, computeGroupAggregates, primaryPayer, payerLabel, buildPayments, matchExpense, buildHomeRef, savedHomeRate, computeItemSplits, validateItems, excludeFromItems } from '../../src/utils/expenseHelpers.ts'
 
 test('buildHomeRef：有母國幣就存當下匯率與幣別', async () => {
   const fetchRate = async (from, to) => (from === 'JPY' && to === 'TWD' ? 0.22 : 0)

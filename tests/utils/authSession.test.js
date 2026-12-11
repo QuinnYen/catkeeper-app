@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   uidFromLoginResponse, buildSessionUser, cachedLineUserId, canReuseCachedSession, isLineUserAgent, needsNicknameSetup,
   sessionUserFromProfile, readLinkCode, canShowLoginBeforeLiff, canRestoreBeforeLiff, isWaitingForNickname,
-} from '../../src/utils/authSession.js'
+} from '../../src/utils/authSession.ts'
 
 const LINE = 'U' + 'a'.repeat(32)
 const INTERNAL = 'u_00000000000000000001'

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel } from '../../src/utils/budget.js'
+import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel } from '../../src/utils/budget.ts'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
 

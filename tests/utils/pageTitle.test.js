@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pageTitleKey } from '../../src/utils/pageTitle.js'
+import { pageTitleKey } from '../../src/utils/pageTitle.ts'
 
 test('pageTitleKey：各頁路徑對到頁面名稱 key', () => {
   assert.equal(pageTitleKey('/split'), 'tab.split')

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialForm, validateForm, formToRule, effectiveUidsOf, backfillCount } from '../../src/utils/groupRecurringForm.js'
-import { buildRecurringEntry } from '../../src/utils/groupRecurring.js'
+import { initialForm, validateForm, formToRule, effectiveUidsOf, backfillCount } from '../../src/utils/groupRecurringForm.ts'
+import { buildRecurringEntry } from '../../src/utils/groupRecurring.ts'
 
 const members = ['a', 'b', 'c']
 const base = () => initialForm({ memberUids: members, uid: 'b', baseCurrency: 'TWD', today: '2026-12-08' })

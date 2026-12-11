@@ -12,7 +12,7 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { checkAggregates } from '../aggregateCheck.js'
-import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
+import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 const args = process.argv.slice(2)
 const apply = args.includes('--apply')

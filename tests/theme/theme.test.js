@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeMode, resolveTheme } from '../../src/theme/theme.js'
+import { normalizeMode, resolveTheme } from '../../src/theme/theme.ts'
 
 test('normalizeMode 接受合法值', () => {
   assert.equal(normalizeMode('light'), 'light')

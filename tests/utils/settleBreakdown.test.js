@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildPersonBreakdown } from '../../src/utils/settleBreakdown.js'
-import { computeMemberBalances } from '../../src/utils/expenseHelpers.js'
+import { buildPersonBreakdown } from '../../src/utils/settleBreakdown.ts'
+import { computeMemberBalances } from '../../src/utils/expenseHelpers.ts'
 
 const expenses = [
   { amount: 300, payments: { a: 300 }, splits: { a: 100, b: 100, c: 100 } },

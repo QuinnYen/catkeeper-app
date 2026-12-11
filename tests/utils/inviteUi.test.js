@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { inviteErrorKey } from '../../src/utils/inviteUi.js'
+import { inviteErrorKey } from '../../src/utils/inviteUi.ts'
 
 test('inviteErrorKey：不存在與不合法都是「不正確」，其他對應各自的訊息，未知代碼是 generic', () => {
   assert.equal(inviteErrorKey('code_not_found'), 'inviteCode.err.invalid')

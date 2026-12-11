@@ -16,7 +16,7 @@ import { fxSettingsPath } from '../fx/paths.js'
 import { mergeFxSettings, resolveRows } from '../fx/fxSettings.js'
 import { adjustRates } from '../fx/fxMath.js'
 import { useFxRates } from '../fx/hooks.js'
-import { resolveSaved } from '../../utils/savings.js'
+import { resolveSaved } from '../../utils/savings.ts'
 import { backfillSavedAmount } from '../../utils/savingsData.js'
 import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from './summary.js'
 

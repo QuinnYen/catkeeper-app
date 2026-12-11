@@ -8,7 +8,7 @@ import {
   bindIdentity, previewMerge, executeMerge, unbindIdentity, purgeExpired, deleteMergeDataOf, listIdentitiesOf,
 } from '../mergeFlow.js'
 import { MergeError, mergeDocId, MERGE_PREVIEW_TTL_MS } from '../bind.js'
-import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
+import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 let db
 before(() => {

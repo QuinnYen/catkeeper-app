@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   resolutionFromChoice, choiceFromResolution, initialChoices, buildResolutionsPayload, conflictLabelKey, conflictValues,
   isPreviewExpired, summarizePreview, mergeErrorKey, savePreview, loadPreview, clearPreview, PREVIEW_STORAGE_KEY,
-} from '../../src/utils/mergeUi.js'
+} from '../../src/utils/mergeUi.ts'
 
 const makePreview = (over = {}) => ({
   mergeId: 'a.b',

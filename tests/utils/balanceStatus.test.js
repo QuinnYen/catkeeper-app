@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getBalanceStatus, isBalanceSettled } from '../../src/utils/balanceStatus.js'
+import { getBalanceStatus, isBalanceSettled } from '../../src/utils/balanceStatus.ts'
 
 test('日圓：小於 0.5 的尾差視為已結清', () => {
   assert.equal(getBalanceStatus(0.4, 'JPY'), 'settled')

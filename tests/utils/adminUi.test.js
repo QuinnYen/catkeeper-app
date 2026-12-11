@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../../src/utils/adminUi.js'
+import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../../src/utils/adminUi.ts'
 
 test('dateToExpireMs 與 expireMsToDate：當天 23:59:59，互相轉換不會差一天', () => {
   const ms = dateToExpireMs('2026-12-31')

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EMPTY_FILTERS, isFiltering, dateBounds, applyFilters } from '../../src/utils/searchFilter.js'
+import { EMPTY_FILTERS, isFiltering, dateBounds, applyFilters } from '../../src/utils/searchFilter.ts'
 
 const at = (y, m, d) => ({ toDate: () => new Date(y, m - 1, d, 12) })
 const profiles = { me: { name: '小明' }, u2: { name: '小華' } }

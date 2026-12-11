@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { expenseDeltas, incomeDeltas, toIncrements, mergeDeltas } from '../../src/utils/groupWrites.js'
-import { computeGroupAggregates } from '../../src/utils/expenseHelpers.js'
+import { expenseDeltas, incomeDeltas, toIncrements, mergeDeltas } from '../../src/utils/groupWrites.ts'
+import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
 
 test('expenseDeltas：付款人也在分攤名單內，餘額合併', () => {
   const d = expenseDeltas({ baseAmount: 300, basePayments: { a: 300 }, baseSplits: { a: 100, b: 100, c: 100 }, category: 'food' })

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { entryScriptOf, currentEntryScript, findNewVersion } from '../../src/utils/versionCheck.js'
+import { entryScriptOf, currentEntryScript, findNewVersion } from '../../src/utils/versionCheck.ts'
 
 const html = (hash) => `<html><head><script type="module" crossorigin src="/assets/index-${hash}.js"></script><link rel="stylesheet" href="/assets/index-xyz.css"></head></html>`
 const res = (body, ok = true) => ({ ok, text: async () => body })

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeSettleSuggestions, MAX_GROUPING_MEMBERS } from '../../src/utils/settleSuggestions.js'
-import { computeMemberBalances } from '../../src/utils/expenseHelpers.js'
+import { computeSettleSuggestions, MAX_GROUPING_MEMBERS } from '../../src/utils/settleSuggestions.ts'
+import { computeMemberBalances } from '../../src/utils/expenseHelpers.ts'
 
 // 照建議轉完後，把轉帳當成結清紀錄重算餘額，應該沒有任何需要再轉的建議
 const settleAll = (members, expenses, base) => {

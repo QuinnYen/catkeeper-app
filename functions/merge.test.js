@@ -5,7 +5,7 @@ import {
   defaultResolution, classifyPersonalConflicts, buildResolutions, AUTO_RESOLVED_PATHS,
 } from './merge.js'
 import { MIGRATION_FIELDS, migrationPatch } from './migrate.js'
-import { computeMemberBalances } from '../src/utils/expenseHelpers.js'
+import { computeMemberBalances } from '../src/utils/expenseHelpers.ts'
 
 const KEEP = 'U' + 'a'.repeat(32)
 const DROP = 'u_00000000000000000001'
