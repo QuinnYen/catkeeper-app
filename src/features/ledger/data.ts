@@ -3,6 +3,7 @@
 import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, setDoc, getDocs, query, where, limit } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { invalidateMonthCache } from './monthCache.ts'
+import { commitBatch } from './writeSync.ts'
 import { ledgersPath, ledgerPath, accountsPath, transactionsPath, categoriesPath, recurringPath } from './paths.ts'
 import { planCategoryChange, type CategoryChange } from './categories.ts'
 import { deltasForChange, planBalanceRepair } from './balance.ts'
@@ -53,6 +54,7 @@ export const ensureDefaultLedger = async (uid: Uid, { name, baseCurrency, cashNa
  * 新增或編輯一筆帳目，並在同一個 batch 更新帳戶餘額。
  * id 不給就是新增；編輯要傳 id 與 oldTx（原本的帳目文件，用來算餘額的差額，並保留 createdAt）。
  * data 是 buildTransactionData 的結果（不含 createdAt）。回傳帳目 id。
+ * 離線時不等伺服器確認（見 writeSync.ts），本機先生效、連線後自動送出。
  */
 export const saveTransaction = async (uid: Uid, ledgerId: string, { id, data, oldTx }: { id?: string; data: TxData; oldTx?: Transaction | null }) => {
   const ref = id
@@ -63,7 +65,7 @@ export const saveTransaction = async (uid: Uid, ledgerId: string, { id, data, ol
   for (const [accountId, delta] of Object.entries(deltasForChange(oldTx ?? null, data))) {
     batch.update(doc(db, ...accountsPath(uid, ledgerId), accountId), { balance: increment(delta) })
   }
-  await batch.commit()
+  await commitBatch(batch)
   invalidateMonthCache(uid, ledgerId)
   return ref.id
 }
@@ -75,7 +77,7 @@ export const deleteTransaction = async (uid: Uid, ledgerId: string, tx: Transact
   for (const [accountId, delta] of Object.entries(deltasForChange(tx, null))) {
     batch.update(doc(db, ...accountsPath(uid, ledgerId), accountId), { balance: increment(delta) })
   }
-  await batch.commit()
+  await commitBatch(batch)
   invalidateMonthCache(uid, ledgerId)
 }
 

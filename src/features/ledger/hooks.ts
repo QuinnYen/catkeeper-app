@@ -118,8 +118,9 @@ export const useMonthTransactions = (uid: Uid, ledgerId: string, monthKey: strin
     if (!ledgerId) return
     const { start, end } = monthDateBounds(monthKey, startDay)
     const q = query(collection(db, ...transactionsPath(uid, ledgerId)), where('date', '>=', start), where('date', '<', end))
-    return onSnapshot(q, (snap) => {
-      const list = snap.docs.map(withId<Transaction>).sort((a, b) => (a.date === b.date ? createdMs(b) - createdMs(a) : a.date < b.date ? 1 : -1))
+    // includeMetadataChanges：寫入被伺服器確認時 hasPendingWrites 會變，要讓「尚未同步」標記跟著消失
+    return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+      const list = snap.docs.map((d) => ({ ...withId<Transaction>(d), pending: d.metadata.hasPendingWrites })).sort((a, b) => (a.date === b.date ? createdMs(b) - createdMs(a) : a.date < b.date ? 1 : -1))
       setState({ key, list })
     }, (err) => {
       console.error('Failed to load transactions', err)

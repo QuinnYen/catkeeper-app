@@ -37,6 +37,7 @@ const TxRow = ({ tx, perspective }: { tx: Transaction; perspective?: Pick<Accoun
     !transfer && (tx.title || tx.note) ? category : null,
     trip ? t('ledger.row.tripTag', { name: trip.name }) : null,
     groupTag(tx, t),
+    tx.pending ? t('ledger.row.pending') : null,
     trip && excludedTrips?.has(trip.id) ? t('ledger.row.uncounted') : null,
     !transfer && tx.currency !== base ? `≈ ${fmt.money(tx.baseAmount, base)}` : null,
   ].filter(Boolean).join(' · ')

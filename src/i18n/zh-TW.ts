@@ -26,6 +26,8 @@ const zhTW = {
   'payMethod.other': '其他',
   'common.loading': '載入中...',
   'update.available': '有新版本可以使用',
+  'ledger.row.pending': '尚未同步',
+  'offline.writeFailed': '有變更無法同步，已還原，請重新確認帳目',
   'offline.banner': '目前離線，變更會在連線後同步',
   'update.reload': '立即更新',
   'update.later': '稍後',

@@ -29,6 +29,8 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'payMethod.other': 'Other',
   'common.loading': 'Loading...',
   'update.available': 'A new version is available',
+  'ledger.row.pending': 'Not synced',
+  'offline.writeFailed': 'A change could not be synced and was reverted. Please check your entries',
   'offline.banner': 'You are offline. Changes will sync when you reconnect',
   'update.reload': 'Update now',
   'update.later': 'Later',

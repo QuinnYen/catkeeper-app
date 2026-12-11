@@ -52,10 +52,12 @@ export interface Transaction {
   tripId?: string
   source?: TxSource
   createdAt?: Stamp
+  /** 只在讀取時由 hooks 加上：還在本機、尚未同步到伺服器（不會寫進 Firestore） */
+  pending?: boolean
 }
 
 /** 寫進 Firestore 的帳目欄位（不含 id 與 createdAt；轉帳沒有 baseAmount） */
-export type TxData = Omit<Transaction, 'id' | 'createdAt' | 'baseAmount'> & { baseAmount?: number }
+export type TxData = Omit<Transaction, 'id' | 'createdAt' | 'baseAmount' | 'pending'> & { baseAmount?: number }
 
 export interface Account {
   id: string
