@@ -6,6 +6,17 @@ export const sumSaved = (entries) => {
   return Math.round(total * 100) / 100 || 0 // || 0 避免 -0 顯示成「-0」
 }
 
+const round2 = (n) => Math.round(n * 100) / 100 || 0
+
+// 一筆存提款對已存金額的有號影響：存款 +、提款 −；沒有這筆（新增前、刪除後）是 0
+export const signedAmount = (e) => (e ? (e.type === 'withdraw' ? -e.amount : e.amount) : 0)
+
+// 新增（old 為 null）、編輯、刪除（next 為 null）一筆存提款時，目標文件 savedAmount 要加的差額
+export const savedDelta = (old, next) => round2(signedAmount(next) - signedAmount(old))
+
+// 目標文件上的 savedAmount（P31 彙總欄位）：是數字就回傳（取到小數 2 位），舊資料沒有欄位回 null，呼叫端要自己讀 entries 補算
+export const resolveSaved = (goal) => (typeof goal?.savedAmount === 'number' && Number.isFinite(goal.savedAmount) ? round2(goal.savedAmount) : null)
+
 // 金額須為大於 0、小於 1e12、最多 2 位小數的有限數字（支援的貨幣最多用到小數 2 位）。
 // 用誤差容忍比較小數位數，避免 1.15 * 100 = 114.999… 被誤判
 export const isValidAmount = (n) =>

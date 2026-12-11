@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
-import { collection, onSnapshot } from 'firebase/firestore'
+import { collection, doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
@@ -13,7 +13,7 @@ import UserHeader from '../components/UserHeader'
 import HomeButton from '../components/HomeButton'
 import { getCurrency } from '../config/currencies'
 import useSavingsEntries from '../hooks/useSavingsEntries'
-import { sumSaved, progressRatio } from '../utils/savings'
+import { sumSaved, resolveSaved, progressRatio } from '../utils/savings'
 import { ROUTES } from '../routes'
 
 const rowBox = { display: 'flex', alignItems: 'stretch', background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
@@ -29,8 +29,13 @@ export const ProgressBar = ({ ratio }) => (
 const GoalCard = ({ goal, uid, onEdit }) => {
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
-  const entries = useSavingsEntries(uid, goal.id)
-  const saved = sumSaved(entries ?? [])
+  // P31：有 savedAmount 就不讀紀錄；舊目標沒有欄位，讀一次紀錄並補寫
+  const stored = resolveSaved(goal)
+  const entries = useSavingsEntries(uid, goal.id, stored === null)
+  const saved = stored ?? sumSaved(entries ?? [])
+  useEffect(() => {
+    if (stored === null && entries) updateDoc(doc(db, 'users', uid, 'savingsGoals', goal.id), { savedAmount: saved }).catch(err => console.error('Failed to backfill savedAmount', err))
+  }, [stored, entries, saved, uid, goal.id])
   const symbol = getCurrency(goal.currency).symbol
   return (
     <div style={rowBox}>

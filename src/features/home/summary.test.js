@@ -47,14 +47,15 @@ test('featuredGoal：最新建立的；剛寫入（createdAt 空）排最前；�
   assert.equal(featuredGoal([{ id: 'a', createdAt: ts(1) }, { id: 'b', createdAt: ts(5) }]).id, 'b')
   assert.equal(featuredGoal([{ id: 'a', createdAt: ts(9) }, { id: 'b', createdAt: null }]).id, 'b')
 })
-test('goalProgress：存提款加總、百分比、達成', () => {
-  const goal = { name: '買相機', currency: 'TWD', targetAmount: 30000 }
-  const r = goalProgress(goal, [{ type: 'deposit', amount: 20000 }, { type: 'withdraw', amount: 1400 }])
+test('goalProgress：已存金額、名稱用 title、百分比、達成', () => {
+  const goal = { title: '買相機', currency: 'TWD', targetAmount: 30000 }
+  const r = goalProgress(goal, 18600)
+  assert.equal(r.name, '買相機')
   assert.equal(r.saved, 18600)
   assert.equal(r.percent, 62)
   assert.equal(r.achieved, false)
-  assert.equal(goalProgress(goal, [{ type: 'deposit', amount: 30000 }]).achieved, true)
-  assert.equal(goalProgress(goal, []).percent, 0)
+  assert.equal(goalProgress(goal, 30000).achieved, true)
+  assert.equal(goalProgress(goal, 0).percent, 0)
 })
 
 test('tripRate／lastCalcRate：有匯率、缺匯率、列數不足', () => {

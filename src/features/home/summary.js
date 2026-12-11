@@ -2,7 +2,7 @@
 // 資料由 useHomeSummary.js 讀取後傳進來；這裡不碰 Firestore。
 import { summarizeEntries, isPersonalTx } from '../ledger/summary.js'
 import { getBalanceStatus } from '../../utils/balanceStatus.js'
-import { sumSaved, progressRatio, progressPercent } from '../../utils/savings.js'
+import { progressRatio, progressPercent } from '../../utils/savings.js'
 import { pairRate } from '../fx/fxMath.js'
 
 // 分帳：待收、待付的群組數與群組總數（已封存的不算）。myIdOf(group) 回傳「我」在這個群組的成員 id（訪客是各群組自己的訪客名字 id）。
@@ -39,10 +39,10 @@ export const featuredGoal = (goals) => {
   return [...goals].sort((a, b) => createdMs(b) - createdMs(a))[0]
 }
 
-export const goalProgress = (goal, entries) => {
-  const saved = sumSaved(entries ?? [])
+// saved：已存金額（目標文件的 savedAmount，或舊資料補算的加總）。目標欄位叫 title（不是 name）
+export const goalProgress = (goal, saved) => {
   const target = goal.targetAmount
-  return { name: goal.name, currency: goal.currency, saved, target, ratio: progressRatio(saved, target), percent: progressPercent(saved, target), achieved: target > 0 && saved >= target }
+  return { name: goal.title, currency: goal.currency, saved, target, ratio: progressRatio(saved, target), percent: progressPercent(saved, target), achieved: target > 0 && saved >= target }
 }
 
 // 匯率：目前旅程「旅行地貨幣 → 母國貨幣」的匯率（1 旅行地貨幣 = rate 母國貨幣）；rates 還沒有就 rate 是 null（只顯示旅程名稱）

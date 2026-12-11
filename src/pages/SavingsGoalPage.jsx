@@ -2,7 +2,7 @@
 // 編輯與刪除目標在目標列表卡片最右邊的鉛筆（彈出視窗），這頁沒有編輯鈕。底部列同目標區，中間凸起鈕是「新增紀錄」。
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore'
+import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
@@ -15,7 +15,8 @@ import PageTitle from '../components/PageTitle'
 import GoalsTabBar from '../components/GoalsTabBar'
 import useSavingsEntries from '../hooks/useSavingsEntries'
 import { ProgressBar } from './SavingsListPage'
-import { sumSaved, progressRatio, progressPercent, daysLeft } from '../utils/savings'
+import { sumSaved, resolveSaved, progressRatio, progressPercent, daysLeft } from '../utils/savings'
+import { addSavingsEntry, updateSavingsEntry, deleteSavingsEntry } from '../utils/savingsData'
 import { todayStr } from '../utils/expenseHelpers'
 import { ROUTES } from '../routes'
 
@@ -45,10 +46,14 @@ const SavingsGoalPage = () => {
   const sorted = useMemo(() => (entries ?? []).slice().sort((a, b) =>
     b.date.localeCompare(a.date) || (b.createdAt?.toMillis?.() ?? Infinity) - (a.createdAt?.toMillis?.() ?? Infinity)), [entries])
 
-  const entriesCol = collection(db, 'users', user.uid, 'savingsGoals', goalId, 'entries')
-  const addEntry = (data) => addDoc(entriesCol, { ...data, createdAt: serverTimestamp() })
+  const addEntry = (data) => addSavingsEntry(user.uid, goal, data)
 
   const saved = sumSaved(entries ?? [])
+  // P31：舊目標沒有 savedAmount，這頁已載入全部紀錄，順手補寫（清單與首頁才不用再讀紀錄）
+  useEffect(() => {
+    if (!goal || entries === null || resolveSaved(goal) !== null) return
+    updateDoc(doc(db, 'users', user.uid, 'savingsGoals', goal.id), { savedAmount: saved }).catch(err => console.error('Failed to backfill savedAmount', err))
+  }, [goal, entries, saved, user.uid])
   const ratio = goal ? progressRatio(saved, goal.targetAmount) : 0
   const left = goal ? daysLeft(goal.targetDate, todayStr()) : null
   const symbol = goal ? getCurrency(goal.currency).symbol : ''
@@ -99,8 +104,8 @@ const SavingsGoalPage = () => {
         <SavingsEntryModal
           entry={editing}
           onClose={() => setEditing(null)}
-          onSubmit={(data) => updateDoc(doc(entriesCol, editing.id), data)}
-          onDelete={() => deleteDoc(doc(entriesCol, editing.id))}
+          onSubmit={(data) => updateSavingsEntry(user.uid, goal, editing, data)}
+          onDelete={() => deleteSavingsEntry(user.uid, goal, editing)}
         />
       )}
     </div>

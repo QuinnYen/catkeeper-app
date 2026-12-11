@@ -16,6 +16,8 @@ import { fxSettingsPath } from '../fx/paths.js'
 import { mergeFxSettings, resolveRows } from '../fx/fxSettings.js'
 import { adjustRates } from '../fx/fxMath.js'
 import { useFxRates } from '../fx/hooks.js'
+import { resolveSaved } from '../../utils/savings.js'
+import { backfillSavedAmount } from '../../utils/savingsData.js'
 import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from './summary.js'
 
 const TTL_MS = 60 * 1000
@@ -91,7 +93,8 @@ export const useLedgerSummary = () => {
   })
 }
 
-// 目標：最新建立的目標與進度（只讀那一個目標的存提款紀錄）；全部沒有目標是 empty。訪客 locked。
+// 目標：最新建立的目標與進度；全部沒有目標是 empty。訪客 locked。
+// P31：目標文件有 savedAmount 就直接用（不讀存提款）；舊目標沒有欄位，才讀該目標的存提款加總並補寫回去。
 export const useGoalSummary = () => {
   const { user } = useApp()
   const uid = user?.uid
@@ -100,8 +103,9 @@ export const useGoalSummary = () => {
     const goals = (await getDocs(collection(db, 'users', uid, 'savingsGoals'))).docs.map(withId)
     const goal = featuredGoal(goals)
     if (!goal) return null
-    const entries = (await getDocs(collection(db, 'users', uid, 'savingsGoals', goal.id, 'entries'))).docs.map((d) => d.data())
-    return { ...goalProgress(goal, entries), total: goals.length }
+    const stored = resolveSaved(goal)
+    const saved = stored ?? await backfillSavedAmount(uid, goal.id)
+    return { ...goalProgress(goal, saved), total: goals.length }
   }))
 }
 
