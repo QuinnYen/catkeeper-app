@@ -2,12 +2,13 @@ import { doc, collection, getDocs, runTransaction } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { computeGroupAggregates } from './expenseHelpers'
 import { markGroupChanged } from '../features/ledger/syncInterval'
+import type { Expense, Income, Settlement, Uid } from '../types/group.ts'
 
 /**
  * 讀取群組全部支出、轉帳與收入，重算彙總欄位並寫回群組文件（編輯／刪除支出與收入、刪除轉帳共用）。
  * members 以交易內讀到的群組文件為準，傳入的 members 只當備援。
  */
-export const recomputeGroupAggregates = async (groupId, members) => {
+export const recomputeGroupAggregates = async (groupId: string, members: Uid[]) => {
   // 這台裝置改了群組的帳目：個人帳本的群組同步時間間隔作廢，下次開記帳就同步（見 features/ledger/syncInterval.js）
   markGroupChanged(localStorage, groupId)
   const groupRef = doc(db, 'groups', groupId)
@@ -21,6 +22,6 @@ export const recomputeGroupAggregates = async (groupId, members) => {
       getDocs(collection(db, 'groups', groupId, 'settlements')),
       getDocs(collection(db, 'groups', groupId, 'incomes')),
     ])
-    tx.update(groupRef, computeGroupAggregates(currentMembers, expSnap.docs, setSnap.docs, incSnap.docs))
+    tx.update(groupRef, computeGroupAggregates(currentMembers, expSnap.docs as unknown as { data(): Expense }[], setSnap.docs as unknown as { data(): Settlement }[], incSnap.docs as unknown as { data(): Income }[]))
   })
 }

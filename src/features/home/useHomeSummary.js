@@ -17,7 +17,7 @@ import { mergeFxSettings, resolveRows } from '../fx/fxSettings.js'
 import { adjustRates } from '../fx/fxMath.js'
 import { useFxRates } from '../fx/hooks.js'
 import { resolveSaved } from '../../utils/savings.ts'
-import { backfillSavedAmount } from '../../utils/savingsData.js'
+import { backfillSavedAmount } from '../../utils/savingsData.ts'
 import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from './summary.js'
 
 const TTL_MS = 60 * 1000

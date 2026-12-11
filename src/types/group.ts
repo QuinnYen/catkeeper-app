@@ -87,3 +87,26 @@ export type DocOrData<T> = T | { data(): T }
 
 /** 帳目彙總要用的最小欄位 */
 export type CategoryTotals = Record<string, number>
+
+/** groups/{id} 文件（含彙總欄位）；舊群組可能缺少較新的欄位 */
+export interface Group {
+  id?: string
+  name: string
+  icon?: string
+  iconColor?: string
+  coverUrl?: string
+  createdBy: Uid
+  members: Uid[]
+  memberProfiles?: MemberProfiles
+  baseCurrency?: string
+  homeCurrency?: string
+  budget?: GroupBudget
+  archived?: boolean
+  totalAmount?: number
+  totalExpenses?: number
+  totalIncome?: number
+  incomeCount?: number
+  memberBalances?: AmountMap
+  memberExpenseCounts?: Record<Uid, number>
+  categoryTotals?: CategoryTotals
+}

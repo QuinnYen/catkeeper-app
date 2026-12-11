@@ -3,7 +3,7 @@
 export const EN_READY = true
 
 export type Lang = 'zh-TW' | 'en'
-export type Dict = Record<string, string>
+export type Dict = Record<string, string | undefined>
 export type TranslateParams = Record<string, string | number>
 
 

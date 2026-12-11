@@ -5,10 +5,13 @@ import { collection, doc, getDocs, runTransaction, increment, serverTimestamp, T
 import { planGroupRecurring, buildRecurringEntry } from './groupRecurring.ts'
 import { mergeDeltas, toIncrements } from './groupWrites.ts'
 import { buildHomeRef } from './expenseHelpers.ts'
+import type { Firestore } from 'firebase/firestore'
+import type { Group } from '../types/group.ts'
+import type { GroupRecurringRule } from '../types/recurring.ts'
 
-export const loadGroupRules = async (db, groupId) => {
+export const loadGroupRules = async (db: Firestore, groupId: string): Promise<GroupRecurringRule[]> => {
   const snap = await getDocs(collection(db, 'groups', groupId, 'recurring'))
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as GroupRecurringRule)
 }
 
 /**
@@ -16,14 +19,21 @@ export const loadGroupRules = async (db, groupId) => {
  * 外幣規則在這次補入取一次最新匯率（舊日期也用這個匯率，沒有歷史匯率來源），凍結在帳目上；取不到就整條規則不補，不寫入錯誤金額。
  * 中途失敗（網路、權限）會丟出錯誤，已寫完的區塊不會重做，下次從 generatedThrough 繼續。
  */
-export const runGroupRecurring = async ({ db, groupId, group, rules, today, fetchRate }) => {
+export const runGroupRecurring = async ({ db, groupId, group, rules, today, fetchRate }: {
+  db: Firestore
+  groupId: string
+  group: Pick<Group, 'members' | 'baseCurrency' | 'homeCurrency'>
+  rules: GroupRecurringRule[]
+  today: string
+  fetchRate: (from: string, to: string) => Promise<number>
+}) => {
   const members = group.members || []
   const baseCurrency = group.baseCurrency || 'TWD'
   const rulesById = new Map(rules.map((r) => [r.id, r]))
   const { chunks, capped } = planGroupRecurring({ rules, today })
 
-  const rates = new Map() // currency → { rate, homeRef } | null（取不到）
-  const rateFor = async (currency) => {
+  const rates = new Map<string, { rate: number; homeRef: { homeCurrency?: string; homeRate?: number } } | null>() // currency → { rate, homeRef } | null（取不到）
+  const rateFor = async (currency: string) => {
     if (!rates.has(currency)) {
       try {
         const rate = currency === baseCurrency ? 1 : await fetchRate(currency, baseCurrency)
@@ -38,11 +48,11 @@ export const runGroupRecurring = async ({ db, groupId, group, rules, today, fetc
   }
 
   let added = 0
-  const stopped = new Set() // 已被別處補過，或取不到匯率的規則，後面的區塊不用做了
-  const skippedRules = new Set()
+  const stopped = new Set<string>() // 已被別處補過，或取不到匯率的規則，後面的區塊不用做了
+  const skippedRules = new Set<string>()
   for (const chunk of chunks) {
     if (stopped.has(chunk.ruleId)) continue
-    const rule = rulesById.get(chunk.ruleId)
+    const rule = rulesById.get(chunk.ruleId)!
     const fx = await rateFor(rule.currency)
     if (!fx) { stopped.add(chunk.ruleId); skippedRules.add(chunk.ruleId); continue }
     const entries = chunk.dates.map((scheduled) => buildRecurringEntry({ rule, scheduled, members, baseCurrency, rate: fx.rate, homeRef: fx.homeRef }))

@@ -18,13 +18,15 @@ const app = initializeApp(firebaseConfig);
 // 只有收據辨識（parseReceipt）用得到 token，所以第一次要 token 時才動態載入並初始化：
 // 開機就初始化會下載約 357 KiB 的 reCAPTCHA 腳本、執行近 1 秒，卡住登入頁（PageSpeed 的 TBT 與未使用 JS 主因）
 const appCheckSiteKey = import.meta.env.VITE_APPCHECK_SITE_KEY;
-let appCheckReady = null;
+type AppCheckModule = typeof import('firebase/app-check');
+type AppCheckLoaded = { appCheck: ReturnType<AppCheckModule['initializeAppCheck']>; getToken: AppCheckModule['getToken'] };
+let appCheckReady: Promise<AppCheckLoaded> | null = null;
 const loadAppCheck = () => {
   if (!appCheckReady) {
     appCheckReady = import('firebase/app-check')
       .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider, getToken }) => {
-        if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-        const appCheck = initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+        if (import.meta.env.DEV) (self as typeof self & { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+        const appCheck = initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey as string), isTokenAutoRefreshEnabled: true });
         return { appCheck, getToken };
       })
       .catch((e) => { appCheckReady = null; throw e; }); // 載入失敗（斷線等）下次可以重試
@@ -41,7 +43,8 @@ export const getAppCheckToken = async () => {
     const { appCheck, getToken } = await loadAppCheck();
     return (await getToken(appCheck)).token;
   } catch (e) {
-    console.warn('[AppCheck] getToken failed', e?.code || e?.message || e);
+    const err = e as { code?: string; message?: string } | undefined;
+    console.warn('[AppCheck] getToken failed', err?.code || err?.message || e);
     return null;
   }
 };

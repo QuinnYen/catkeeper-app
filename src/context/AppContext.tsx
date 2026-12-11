@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { signInAnonymously, signInWithCustomToken, signOut, onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore'
 import { auth, db } from '../config/firebase'
@@ -9,8 +10,53 @@ import {
 } from '../utils/authSession'
 import identityApi from '../utils/identityApi'
 import { ROUTES } from '../routes'
+import type { SessionUser } from '../types/session'
+import type { Uid } from '../types/group'
 
-const AppContext = createContext(null)
+type LiffInstance = Awaited<ReturnType<typeof initLiff>>
+
+// 訪客選過的名字
+interface GuestName {
+  groupId: string
+  memberId: string
+  name: string
+}
+
+// 登入來源的使用者資料（雲端函式回傳的 profile）
+type ProfileLike = Parameters<typeof sessionUserFromProfile>[1]
+
+interface OAuthCallbackResult {
+  purpose: 'login' | 'bind'
+  replayed?: boolean
+  result?: unknown
+}
+
+export interface AppContextValue {
+  user: SessionUser | null
+  setUser: (u: SessionUser | null) => void
+  nicknameReady: boolean
+  needsNickname: boolean
+  nicknameLoading: boolean
+  saveNickname: (value: string) => Promise<void>
+  loading: boolean
+  loginWithLine: (redirectPath?: string) => void
+  loginWithGoogle: (credential: string) => Promise<SessionUser>
+  startLineBind: () => void
+  getIdToken: () => Promise<string> | undefined
+  completeMerge: (p: { sessionReplaced?: boolean; firebaseToken?: string; profile?: ProfileLike }) => Promise<void>
+  completeLinkLogin: (p: { firebaseToken: string; profile: ProfileLike }) => Promise<void>
+  loginAsGuest: (groupId: string, memberId: string) => Promise<SessionUser>
+  joinAsGuest: (groupId: string, name: string) => Promise<SessionUser>
+  forgetGuestName: (groupId: string) => void
+  switchGuestGroup: (groupId: string) => Promise<void>
+  guestNames: GuestName[]
+  claimMember: (groupId: string, placeholderId: string) => Promise<void>
+  logout: () => void
+  completeOAuthCallback: (p: { code: string; state: string }) => Promise<SessionUser | OAuthCallbackResult>
+  liffInstance: LiffInstance | null
+}
+
+const AppContext = createContext<AppContextValue | null>(null)
 
 const LINE_CHANNEL_ID = '2010062826'
 const STORAGE_KEY = 'catsplit_user'
@@ -19,23 +65,23 @@ const GUEST_NAMES_KEY = 'catsplit_guest_names'
 export const MAX_GUEST_NAMES = 3
 export const NICKNAME_MAX_LENGTH = 20
 // 全域暱稱（LINE 使用者自訂的顯示名稱）存在 users/{uid}/settings/profile，localStorage 只當快取，讓啟動時不用等網路
-const nicknameCacheKey = (uid) => `catsplit_nickname_${uid}`
-const nicknameRef = (uid) => doc(db, 'users', uid, 'settings', 'profile')
-const readGuestNames = () => {
+const nicknameCacheKey = (uid: Uid) => `catsplit_nickname_${uid}`
+const nicknameRef = (uid: Uid) => doc(db, 'users', uid, 'settings', 'profile')
+const readGuestNames = (): GuestName[] => {
   try {
-    const list = JSON.parse(localStorage.getItem(GUEST_NAMES_KEY))
+    const list = JSON.parse(localStorage.getItem(GUEST_NAMES_KEY) as string)
     return Array.isArray(list) ? list : []
   } catch {
     return []
   }
 }
-const writeGuestNames = (list) => localStorage.setItem(GUEST_NAMES_KEY, JSON.stringify(list))
+const writeGuestNames = (list: GuestName[]) => localStorage.setItem(GUEST_NAMES_KEY, JSON.stringify(list))
 const OAUTH_STATE_KEY = 'catsplit_oauth_state'
 // LINE 授權的用途：'bind' 代表是在設定頁綁定 LINE（回來後呼叫 bindIdentity），沒有就是一般登入
 const OAUTH_PURPOSE_KEY = 'catsplit_oauth_purpose'
 // localStorage 跨 redirect 保留，sessionStorage 在 LINE OAuth 跳轉後可能遺失
 const stateStore = {
-  set: (v) => localStorage.setItem(OAUTH_STATE_KEY, v),
+  set: (v: string) => localStorage.setItem(OAUTH_STATE_KEY, v),
   get: () => localStorage.getItem(OAUTH_STATE_KEY),
   remove: () => localStorage.removeItem(OAUTH_STATE_KEY),
 }
@@ -45,13 +91,13 @@ const CLAIM_MEMBER_URL = TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/claimMember
 const GUEST_LOGIN_URL = TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/guestLogin')
 const AUTH_EXCHANGE_URL = TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/authExchange')
 
-const postJson = (url, idToken, body) => fetch(url, {
+const postJson = (url: string | undefined, idToken: string | null, body: unknown) => fetch(url as string, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', ...(idToken && { Authorization: `Bearer ${idToken}` }) },
   body: JSON.stringify(body),
 })
 
-const requestClaim = async (idToken, groupId, placeholderId, avatar) => {
+const requestClaim = async (idToken: string, groupId: string, placeholderId: string, avatar?: string | null) => {
   const res = await postJson(CLAIM_MEMBER_URL, idToken, { groupId, placeholderId, avatar: avatar ?? null })
   if (!res.ok) throw new Error(`claim_failed: ${await res.text()}`)
 }
@@ -59,7 +105,7 @@ const requestClaim = async (idToken, groupId, placeholderId, avatar) => {
 // 用雲端函式換發的 custom token 登入 Firebase（LINE、之後的 Google 共用）；
 // 若這個瀏覽器選過訪客名字，順便全部認領（綁定身分）。
 // 認領失敗不會遺失資料：訪客名字仍在群組裡，之後可再從群組頁認領
-const signInWithExchangeToken = async (firebaseToken, avatar) => {
+const signInWithExchangeToken = async (firebaseToken: string, avatar?: string | null) => {
   const guestNames = readGuestNames()
   const cred = await signInWithCustomToken(auth, firebaseToken)
   localStorage.removeItem(GUEST_NAMES_KEY)
@@ -76,7 +122,7 @@ const signInWithExchangeToken = async (firebaseToken, avatar) => {
 
 // 取得群組的訪客名字清單（不需登入，持有群組連結即可）
 // eslint-disable-next-line react-refresh/only-export-components
-export const fetchGuestList = async (groupId) => {
+export const fetchGuestList = async (groupId: string) => {
   const res = await postJson(GUEST_LOGIN_URL, null, { groupId })
   if (!res.ok) throw new Error(`guest_list_failed: ${res.status}`)
   return res.json()
@@ -84,7 +130,7 @@ export const fetchGuestList = async (groupId) => {
 
 const buildRedirectUri = () => `${window.location.origin}/auth/callback`
 
-const buildAuthorizeUrl = (state) => {
+const buildAuthorizeUrl = (state: string) => {
   const base = 'https://access.line.me/oauth2/v2.1/authorize'
   const params = [
     `response_type=code`,
@@ -107,22 +153,22 @@ const isInLineApp = () => isLineUserAgent(navigator.userAgent)
 // 邀請連結（群組首頁）；liff.state 已在 main.jsx 換成真正的路徑
 const isInvitePath = () => /^\/group\/[^/]+(?:\/add)?\/?$/.test(window.location.pathname)
 
-const readCachedUser = () => {
+const readCachedUser = (): SessionUser | null => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY))
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) as string)
   } catch {
     return null
   }
 }
 
-export const AppProvider = ({ children }) => {
-  const [baseUser, setUser] = useState(null)
+export const AppProvider = ({ children }: { children: ReactNode }) => {
+  const [baseUser, setUser] = useState<SessionUser | null>(null)
   // 雲端讀到的暱稱 { uid, value }；讀到之前先用 localStorage 快取
-  const [fetchedNickname, setFetchedNickname] = useState(null)
+  const [fetchedNickname, setFetchedNickname] = useState<{ uid: Uid; value: string | null } | null>(null)
   // 讀取暱稱失敗（例如離線）的 uid；Google 使用者等暱稱時用它避免永遠停在載入畫面
-  const [nicknameFailedUid, setNicknameFailedUid] = useState(null)
+  const [nicknameFailedUid, setNicknameFailedUid] = useState<Uid | null>(null)
   const [loading, setLoading] = useState(true)
-  const [liffInstance, setLiffInstance] = useState(null)
+  const [liffInstance, setLiffInstance] = useState<LiffInstance | null>(null)
   const { applyAutoLanguage } = useI18n()
 
   const baseUid = baseUser?.uid
@@ -132,7 +178,7 @@ export const AppProvider = ({ children }) => {
     try { return localStorage.getItem(nicknameCacheKey(baseUid)) || null } catch { return null }
   }, [baseUid, baseIsGuest])
   const fetchedForMe = !!baseUid && !baseIsGuest && fetchedNickname?.uid === baseUid
-  const nickname = !baseUid || baseIsGuest ? null : (fetchedForMe ? fetchedNickname.value : cachedNickname)
+  const nickname = !baseUid || baseIsGuest ? null : (fetchedForMe ? fetchedNickname!.value : cachedNickname)
   // 暱稱已從雲端確認過（成功讀到）才為 true；同步名字到群組前要等它，否則會先用 LINE 名字蓋掉暱稱
   const nicknameReady = fetchedForMe
   // Google 帳號沒有 LINE 名字可當預設：還沒有暱稱時要先到設定暱稱頁；雲端暱稱還沒讀完時先等（不能先進首頁）
@@ -147,7 +193,7 @@ export const AppProvider = ({ children }) => {
     [baseUser, nickname]
   )
 
-  const writeNicknameCache = (uid, value) => {
+  const writeNicknameCache = (uid: Uid, value: string | null) => {
     try { value ? localStorage.setItem(nicknameCacheKey(uid), value) : localStorage.removeItem(nicknameCacheKey(uid)) } catch { /* 存不了就不快取 */ }
   }
 
@@ -163,20 +209,20 @@ export const AppProvider = ({ children }) => {
         setFetchedNickname({ uid: baseUid, value })
       })
       .catch((e) => {
-        console.warn('load nickname failed', e?.code || e)
+        console.warn('load nickname failed', (e as { code?: string } | undefined)?.code || e)
         if (!cancelled) setNicknameFailedUid(baseUid)
       })
     return () => { cancelled = true }
   }, [baseUid, baseIsGuest])
 
   // 空字串代表清除暱稱、回到 LINE 名字；Google 帳號沒有 LINE 名字可退回，暱稱不能留空
-  const saveNickname = async (value) => {
+  const saveNickname = async (value: string) => {
     const trimmed = value.trim().slice(0, NICKNAME_MAX_LENGTH)
     if (!trimmed && baseUser?.provider === 'google') throw new Error('nickname_required')
-    if (trimmed) await setDoc(nicknameRef(baseUid), { nickname: trimmed })
-    else await deleteDoc(nicknameRef(baseUid))
-    writeNicknameCache(baseUid, trimmed || null)
-    setFetchedNickname({ uid: baseUid, value: trimmed || null })
+    if (trimmed) await setDoc(nicknameRef(baseUid!), { nickname: trimmed })
+    else await deleteDoc(nicknameRef(baseUid!))
+    writeNicknameCache(baseUid!, trimmed || null)
+    setFetchedNickname({ uid: baseUid!, value: trimmed || null })
   }
 
   useEffect(() => {
@@ -234,7 +280,7 @@ export const AppProvider = ({ children }) => {
         try {
           const liff = await initLiff()
           setLiffInstance(liff)
-          if (!loginFirst && !restoreFirst) applyAutoLanguage(liff.getAppLanguage?.() ?? liff.getLanguage?.())
+          if (!loginFirst && !restoreFirst) applyAutoLanguage((liff as LiffInstance & { getAppLanguage?: () => string }).getAppLanguage?.() ?? liff.getLanguage?.())
           if (liff.isLoggedIn()) {
             // 快速路徑：Firebase 已恢復同一個使用者的登入，
             // 就不用每次重跑 verifyLiffToken + signInWithCustomToken（約 1 秒以上）。
@@ -247,11 +293,11 @@ export const AppProvider = ({ children }) => {
             if (canReuseCachedSession({
               cached, firebaseUid: auth.currentUser?.uid, lineSub, hasPendingGuestNames: readGuestNames().length > 0,
             })) {
-              setUser(cached)
+              setUser(cached!)
               // 名字或頭像可能改過，背景更新即可
               liff.getProfile().then(p => {
-                if (cached.lineUserId && p.displayName === cached.name && p.pictureUrl === cached.avatar) return
-                const u = buildSessionUser({ uid: cached.uid, lineUserId: p.userId, name: p.displayName, avatar: p.pictureUrl })
+                if (cached!.lineUserId && p.displayName === cached!.name && p.pictureUrl === cached!.avatar) return
+                const u = buildSessionUser({ uid: cached!.uid, lineUserId: p.userId, name: p.displayName, avatar: p.pictureUrl })
                 setUser(u)
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
               }).catch(() => {})
@@ -297,7 +343,7 @@ export const AppProvider = ({ children }) => {
             return
           }
         } catch (e) {
-          console.warn('LIFF init failed, falling back to OAuth flow', e?.message || e)
+          console.warn('LIFF init failed, falling back to OAuth flow', (e as { message?: string } | undefined)?.message || e)
         }
 
         // 2) LIFF 沒拿到使用者（外部瀏覽器或 LIFF init 失敗）→ 從 localStorage 還原 session（回訪者在上面已還原過）
@@ -326,7 +372,7 @@ export const AppProvider = ({ children }) => {
     init()
   }, [applyAutoLanguage])
 
-  const loginWithLine = (redirectPath) => {
+  const loginWithLine = (redirectPath?: string) => {
     if (redirectPath) localStorage.setItem('catsplit_redirect', redirectPath)
     // LINE 內建瀏覽器：用 LIFF SDK login（才能在 LINE app 內正確授權）
     if (isInLineApp() && liffInstance) {
@@ -354,19 +400,19 @@ export const AppProvider = ({ children }) => {
 
   // 合併完成後：若原本的登入帳號被併入而刪除（sessionReplaced），用回傳的 token 重新登入保留帳號並重建本機的使用者資料，
   // 再整頁重新載入，讓所有狀態（暱稱、群組…）都以合併後的帳號為準
-  const completeMerge = async ({ sessionReplaced, firebaseToken, profile }) => {
+  const completeMerge = async ({ sessionReplaced, firebaseToken, profile }: { sessionReplaced?: boolean; firebaseToken?: string; profile?: ProfileLike }) => {
     if (sessionReplaced) {
-      await signInWithCustomToken(auth, firebaseToken)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUserFromProfile(auth.currentUser.uid, profile)))
+      await signInWithCustomToken(auth, firebaseToken as string)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUserFromProfile(auth.currentUser!.uid, profile)))
     }
     window.location.assign('/settings?merged=1')
   }
 
   // 外部瀏覽器兌換 LINE 內產生的一次性連結碼後，用回傳的 token 登入同一個帳號（見 LinkPage）。
   // 不整頁重新載入：直接把使用者放進狀態，交給呼叫端導向設定頁
-  const completeLinkLogin = async ({ firebaseToken, profile }) => {
+  const completeLinkLogin = async ({ firebaseToken, profile }: { firebaseToken: string; profile: ProfileLike }) => {
     await signInWithCustomToken(auth, firebaseToken)
-    const u = sessionUserFromProfile(auth.currentUser.uid, profile)
+    const u = sessionUserFromProfile(auth.currentUser!.uid, profile)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
     setUser(u)
   }
@@ -375,7 +421,7 @@ export const AppProvider = ({ children }) => {
   // 名稱、頭像、provider 由雲端函式決定（LINE 優先，沒有才用 Google，頭像都沒有就是 null，畫面顯示名字首字）：
   // 已綁定 LINE 的帳號用 Google 登入，仍是 LINE 的名字與頭像，也不用重設暱稱；
   // 只有沒有 LINE 名字的 Google 帳號，名字只是預設，首次登入要先設定暱稱（見 needsNickname）
-  const loginWithGoogle = async (credential) => {
+  const loginWithGoogle = async (credential: string) => {
     if (!AUTH_EXCHANGE_URL) throw new Error('token_exchange_url_not_configured')
     const res = await postJson(AUTH_EXCHANGE_URL, null, { provider: 'google', idToken: credential })
     if (!res.ok) throw new Error(`auth_exchange_failed_${res.status}`)
@@ -400,7 +446,7 @@ export const AppProvider = ({ children }) => {
   // body 為 { memberId }（選既有名字）或 { name }（自己輸入新名字）。
   // 最多記住 MAX_GUEST_NAMES 個群組的名字，超過要用 LINE 登入（丟出 guest_limit）；
   // 其他失敗丟出 functions 回傳的錯誤碼（name_taken、group_full、guest_not_found…）
-  const guestSignIn = async (groupId, body) => {
+  const guestSignIn = async (groupId: string, body: { memberId: string } | { name: string }): Promise<SessionUser> => {
     const others = readGuestNames().filter(g => g.groupId !== groupId)
     if (others.length >= MAX_GUEST_NAMES) throw new Error('guest_limit')
     const res = await postJson(GUEST_LOGIN_URL, null, { groupId, ...body })
@@ -413,16 +459,16 @@ export const AppProvider = ({ children }) => {
     const data = await res.json()
     await signInWithCustomToken(auth, data.firebaseToken)
     writeGuestNames([{ groupId, memberId: data.memberId, name: data.name }, ...others])
-    const u = { uid: data.memberId, name: data.name, avatar: null, guest: true, groupId }
+    const u: SessionUser = { uid: data.memberId, name: data.name, avatar: null, guest: true, groupId }
     setUser(u)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
     return u
   }
-  const loginAsGuest = (groupId, memberId) => guestSignIn(groupId, { memberId })
-  const joinAsGuest = (groupId, name) => guestSignIn(groupId, { name: name.trim() })
+  const loginAsGuest = (groupId: string, memberId: string) => guestSignIn(groupId, { memberId })
+  const joinAsGuest = (groupId: string, name: string) => guestSignIn(groupId, { name: name.trim() })
 
   // 訪客選錯名字：只忘掉這個群組的名字並登出，回到邀請畫面重選；其他群組的名字保留
-  const forgetGuestName = (groupId) => {
+  const forgetGuestName = (groupId: string) => {
     writeGuestNames(readGuestNames().filter(g => g.groupId !== groupId))
     localStorage.removeItem(STORAGE_KEY)
     signOut(auth).catch(() => {})
@@ -431,7 +477,7 @@ export const AppProvider = ({ children }) => {
 
   // 訪客進入另一個選過名字的群組時，自動切換成該群組的名字。
   // 失敗時（名字已被認領、移除或網路錯誤）忘掉這筆，讓群組頁顯示名單重新選
-  const switchGuestGroup = async (groupId) => {
+  const switchGuestGroup = async (groupId: string) => {
     const entry = readGuestNames().find(g => g.groupId === groupId)
     if (!entry) return
     try {
@@ -439,15 +485,15 @@ export const AppProvider = ({ children }) => {
     } catch (e) {
       console.error('Failed to switch guest name', e)
       writeGuestNames(readGuestNames().filter(g => g.groupId !== groupId))
-      setUser(prev => ({ ...prev }))
+      setUser(prev => ({ ...prev } as SessionUser))
     }
   }
 
   // LINE 使用者認領訪客名字，成功後自己就成為該群組成員，這個名字之後只有本人能用
-  const claimMember = async (groupId, placeholderId) =>
-    requestClaim(await auth.currentUser.getIdToken(), groupId, placeholderId, user.avatar)
+  const claimMember = async (groupId: string, placeholderId: string) =>
+    requestClaim(await auth.currentUser!.getIdToken(), groupId, placeholderId, user!.avatar)
 
-  const completeOAuthCallback = async ({ code, state }) => {
+  const completeOAuthCallback = async ({ code, state }: { code: string; state: string }): Promise<SessionUser | OAuthCallbackResult> => {
     const savedState = stateStore.get()
     stateStore.remove()
     const purpose = localStorage.getItem(OAUTH_PURPOSE_KEY)

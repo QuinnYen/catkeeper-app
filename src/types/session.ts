@@ -7,4 +7,8 @@ export interface SessionUser {
   /** 只有「沒有 LINE 名字可退回」的 Google 帳號才有 */
   provider?: 'google'
   guest?: boolean
+  /** 有設定暱稱時，原本的 LINE 名字 */
+  lineName?: string
+  /** 訪客所屬群組 */
+  groupId?: string
 }

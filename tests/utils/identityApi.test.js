@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { apiUrl, createIdentityApi, ApiError } from '../../src/utils/identityApi.js'
+import { apiUrl, createIdentityApi, ApiError } from '../../src/utils/identityApi.ts'
 
 const BASE = 'https://asia-east1-catsplit-app.cloudfunctions.net/lineLogin'
 

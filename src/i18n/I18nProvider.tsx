@@ -1,22 +1,34 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import zhTW from './zh-TW'
 import { CAT_LOGO } from '../utils/brand'
 import { EN_READY, normalizeLang, pickLanguage, translate } from './core'
+import type { Dict, Lang } from './core'
 import { makeFormat } from './format'
+import type { TFn } from '../types/i18n'
+
+export interface I18nValue {
+  lang: Lang
+  setLang: (next: Lang) => void
+  t: TFn
+  fmt: ReturnType<typeof makeFormat>
+  enReady: boolean
+  applyAutoLanguage: (lang?: string | null) => void
+}
 
 const STORAGE_KEY = 'catsplit-lang'
 
 const readStored = () => {
   try { return localStorage.getItem(STORAGE_KEY) } catch { return null }
 }
-const writeStored = (lang) => {
+const writeStored = (lang: string) => {
   try { localStorage.setItem(STORAGE_KEY, lang) } catch { /* 無痕模式等情況存不了，這次不記住即可 */ }
 }
 
 // 英文字典（約 66 KB）用到才下載，中文使用者不用付這份成本；zh-TW 一定在主程式裡（也是缺 key 時的退路）。
 // 已知會用英文（存的選擇、網址參數、瀏覽器語言）就在模組載入時先開始下載，和 React 啟動同時進行
-let enPromise = null
-const loadEn = () => {
+let enPromise: Promise<Dict> | null = null
+const loadEn = (): Promise<Dict> => {
   enPromise ??= import('./en').then((m) => m.default).catch((e) => { enPromise = null; throw e })
   return enPromise
 }
@@ -38,17 +50,17 @@ const readInitialChoice = () => {
   return normalizeLang(readStored())
 }
 
-const I18nContext = createContext(null)
+const I18nContext = createContext<I18nValue | null>(null)
 
-export const I18nProvider = ({ children }) => {
+export const I18nProvider = ({ children }: { children: ReactNode }) => {
   const [choice, setChoice] = useState(readInitialChoice)
-  const [liffLang, setLiffLang] = useState(null)
+  const [liffLang, setLiffLang] = useState<string | null | undefined>(null)
 
   const lang = pickLanguage({ urlLang: choice, liffLang, navLang: navigator.language })
 
   // 英文字典載入：lang 是 en 就載入，載入失敗就用中文（translate 缺 key 時本來就退回 zh-TW）。
   // booted：第一次畫面要不要等字典——一開始就是英文才等（等的時候顯示和開機畫面一樣的 logo，不出現中文再換英文）；中文開始的，之後才換英文時直接先用中文，載好再換
-  const [enDict, setEnDict] = useState(null)
+  const [enDict, setEnDict] = useState<Dict | null>(null)
   const [booted, setBooted] = useState(lang !== 'en')
   useEffect(() => {
     if (lang !== 'en' || enDict) return
@@ -60,12 +72,12 @@ export const I18nProvider = ({ children }) => {
   }, [lang, enDict])
   const dicts = useMemo(() => ({ 'zh-TW': zhTW, en: enDict ?? undefined }), [enDict])
 
-  const setLang = useCallback((next) => {
+  const setLang = useCallback((next: Lang) => {
     writeStored(next)
     setChoice(next)
   }, [])
 
-  const t = useCallback(
+  const t = useCallback<TFn>(
     (key, params) => translate(dicts, lang, key, params, import.meta.env.DEV ? (k) => console.warn(`[i18n] missing key: ${k}`) : undefined),
     [dicts, lang],
   )

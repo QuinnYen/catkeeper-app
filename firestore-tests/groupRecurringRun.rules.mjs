@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { doc, setDoc, getDoc, getDocs, collection } from 'firebase/firestore'
-import { runGroupRecurring, loadGroupRules } from '../src/utils/groupRecurringRun.js'
+import { runGroupRecurring, loadGroupRules } from '../src/utils/groupRecurringRun.ts'
 import { computeGroupAggregates } from '../src/utils/expenseHelpers.ts'
 
 let env

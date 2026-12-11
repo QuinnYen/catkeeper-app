@@ -2,7 +2,10 @@
 // 網址由 VITE_TOKEN_EXCHANGE_URL（lineLogin 的網址）把結尾換掉推算，與其他雲端函式一致。
 
 export class ApiError extends Error {
-  constructor(code, status, data) {
+  code: string
+  status: number
+  data: unknown
+  constructor(code: string, status: number, data: unknown) {
     super(code)
     this.code = code
     this.status = status
@@ -10,19 +13,19 @@ export class ApiError extends Error {
   }
 }
 
-export const apiUrl = (name, base) => (base ? base.replace('/lineLogin', `/${name}`) : null)
+export const apiUrl = (name: string, base?: string | null) => (base ? base.replace('/lineLogin', `/${name}`) : null)
 
 // baseUrl、fetchFn 可注入，測試用；預設是環境變數與瀏覽器的 fetch
 // timeoutMs：請求（含讀取回應）超過這個時間就放棄並丟出 timeout，避免畫面永遠停在「處理中」
-export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHANGE_URL, fetchFn = (...a) => fetch(...a), timeoutMs = 20000 } = {}) => {
-  const call = async (name, idToken, body = {}) => {
+export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHANGE_URL, fetchFn = (...a: Parameters<typeof fetch>) => fetch(...a), timeoutMs = 20000 }: { baseUrl?: string; fetchFn?: typeof fetch; timeoutMs?: number } = {}) => {
+  const call = async (name: string, idToken: string | null, body: unknown = {}) => {
     const url = apiUrl(name, baseUrl)
     if (!url) throw new ApiError('not_configured', 0, null)
     const controller = new AbortController()
     let timedOut = false
     const timer = setTimeout(() => { timedOut = true; controller.abort() }, timeoutMs)
     try {
-      let res
+      let res: Response
       try {
         res = await fetchFn(url, {
           method: 'POST',
@@ -42,18 +45,18 @@ export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHAN
     }
   }
   return {
-    listIdentities: (idToken) => call('listIdentities', idToken),
+    listIdentities: (idToken: string) => call('listIdentities', idToken),
     // proof：{ provider: 'google', idToken } | { provider: 'line', code, redirectUri } | { provider: 'line', liffIdToken }
-    bindIdentity: (idToken, proof) => call('bindIdentity', idToken, proof),
-    executeMerge: (idToken, mergeId, resolutions) => call('executeMerge', idToken, { mergeId, resolutions }),
-    unbindIdentity: (idToken, identityId) => call('unbindIdentity', idToken, { identityId }),
+    bindIdentity: (idToken: string, proof: unknown) => call('bindIdentity', idToken, proof),
+    executeMerge: (idToken: string, mergeId: string, resolutions: unknown) => call('executeMerge', idToken, { mergeId, resolutions }),
+    unbindIdentity: (idToken: string, identityId: string) => call('unbindIdentity', idToken, { identityId }),
     // 在 LINE 內產生一次性連結碼（5 分鐘、單次），帶到外部瀏覽器兌換成同一個帳號的登入；兌換不需要登入
-    createLinkCode: (idToken) => call('createLinkCode', idToken),
-    redeemLinkCode: (code) => call('redeemLinkCode', null, { code }),
+    createLinkCode: (idToken: string) => call('createLinkCode', idToken),
+    redeemLinkCode: (code: string) => call('redeemLinkCode', null, { code }),
     // 兌換邀請碼，成功回傳 { role }（權限由 plans/{uid} 即時訂閱更新）
-    redeemInviteCode: (idToken, code) => call('redeemInviteCode', idToken, { code }),
+    redeemInviteCode: (idToken: string, code: string) => call('redeemInviteCode', idToken, { code }),
     // 管理員操作（邀請碼發放與管理、使用者權限），body 的 action 見 functions/adminOps.js
-    adminAction: (idToken, body) => call('adminAction', idToken, body),
+    adminAction: (idToken: string, body: unknown) => call('adminAction', idToken, body),
   }
 }
 
