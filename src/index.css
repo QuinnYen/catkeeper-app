@@ -324,7 +324,7 @@
 .cs-sum-fail { font-size: 12.5px; color: var(--cs-text-mute); }
 .cs-sum-fail b { display: block; font-size: 24px; font-weight: 400; line-height: 1.25; }
 .cs-sk { display: block; height: 12px; border-radius: 4px; margin: 6px 0; width: 55%; background: linear-gradient(90deg, var(--cs-border) 25%, var(--cs-rc-bg) 50%, var(--cs-border) 75%); background-size: 200% 100%; animation: cs-sk 1.3s infinite linear; }
-.cs-sk.lg { height: 22px; width: 70%; }
+.cs-sk.cs-sk-lg { height: 22px; width: 70%; }
 @keyframes cs-sk { to { background-position: -200% 0; } }
 .cs-ticket[data-empty="true"] .cs-ticket-stamp { border-style: dashed; }
 @media (prefers-reduced-motion: reduce) { .cs-sk { animation: none; } }

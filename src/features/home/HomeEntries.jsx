@@ -13,7 +13,7 @@ const ENTRIES = [
 ]
 
 const Skeleton = () => (
-  <span className="cs-sum" aria-hidden="true"><span className="cs-sk lg" /><span className="cs-sk" /></span>
+  <span className="cs-sum" aria-hidden="true"><span className="cs-sk cs-sk-lg" /><span className="cs-sk" /></span>
 )
 
 // 標題旁的小字（狀態是 ready 才有）
