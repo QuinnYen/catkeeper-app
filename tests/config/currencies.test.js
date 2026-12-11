@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { CURRENCIES, getCurrency, currencyName, roundToCurrency, formatRate } from '../../src/config/currencies.js'
+import { CURRENCIES, getCurrency, currencyName, roundToCurrency, formatRate } from '../../src/config/currencies.ts'
 
 test('貨幣清單：代碼不重複、符號與小數位數齊全', () => {
   const codes = CURRENCIES.map(c => c.code)

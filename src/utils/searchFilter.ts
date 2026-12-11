@@ -1,7 +1,7 @@
 // 群組頁搜尋的篩選條件與比對（純函式，方便測試）。
 // 比對對象是群組頁時間軸上的項目：{ ...文件, _type: 'expense' | 'income' | 'settlement' }
 import { matchExpense } from './expenseHelpers.ts'
-import { normalizeCategory } from '../i18n/codes.js'
+import { normalizeCategory } from '../i18n/codes.ts'
 import type { Expense, Income, MemberProfiles, Settlement, Uid } from '../types/group.ts'
 
 export interface SearchFilters {

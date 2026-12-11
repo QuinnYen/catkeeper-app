@@ -1,6 +1,6 @@
 // 把群組快照「覆寫匯入」某個帳戶的計畫（純函式）。
 // 帳目以固定 id 就地更新：accountId 改成目標帳戶、source.detached = true，之後就是一般帳目（不再同步、可編輯、計入餘額）。
-import { roundToCurrency } from '../../config/currencies.js'
+import { roundToCurrency } from '../../config/currencies.ts'
 import { addMoney } from './money.js'
 import { isSnapshotTx } from './source.js'
 

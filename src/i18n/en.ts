@@ -1,5 +1,8 @@
-// English dictionary (flat keys, placeholders use {name}). Must have exactly the same keys as zh-TW.js
-export default {
+// English dictionary (flat keys, placeholders use {name}). Must have exactly the same keys as zh-TW.ts
+import type { TranslationKey } from './zh-TW.ts'
+
+// 單數專用的 `.one` key 只有英文需要（選填），其餘 key 必須與 zh-TW.ts 完全相同
+const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one`, string>> = {
   'app.title': 'CatKeeper',
   'app.name': 'CatKeeper',
   'app.pageDetail': 'Details',
@@ -1667,3 +1670,5 @@ export default {
   'fx.pad.clear': 'Clear',
   'fx.pad.equals': 'Equals',
 }
+
+export default en

@@ -1,4 +1,4 @@
-import { roundToCurrency } from '../config/currencies.js'
+import { roundToCurrency } from '../config/currencies.ts'
 
 // 餘額狀態：依基準幣的小數位數取整後判斷，和結算建議（computeSettleSuggestions）的取整規則一致。
 // 日圓、台幣等沒有小數的幣別，分帳除不盡的尾差（例如 0.4）取整後為 0，視為已結清，

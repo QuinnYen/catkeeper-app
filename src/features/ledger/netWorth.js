@@ -1,6 +1,6 @@
 // 淨資產：把各帳戶餘額依匯率換成帳本統計幣別後加總。快照帳戶（群組同步）不計入。
 // rates：{ [幣別]: 1 該幣別 = ? 統計幣別 }；沒有匯率的外幣帳戶不計入，並回報在 missing，讓畫面標註「估算不完整」。
-import { roundToCurrency } from '../../config/currencies.js'
+import { roundToCurrency } from '../../config/currencies.ts'
 import { addMoney } from './money.js'
 
 export const netWorthCurrencies = (accounts, baseCurrency) => [

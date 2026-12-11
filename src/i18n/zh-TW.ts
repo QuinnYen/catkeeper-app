@@ -1,5 +1,5 @@
 // 繁體中文字典（扁平 key，佔位符用 {name}）。缺 key 時 translate 會退回這份字典
-export default {
+const zhTW = {
   'app.title': '貓掌櫃 CatKeeper',
   'app.name': '貓掌櫃',
   'app.pageDetail': '明細',
@@ -1657,3 +1657,8 @@ export default {
   'fx.pad.clear': '清除',
   'fx.pad.equals': '等於',
 }
+
+// 所有字典 key；en.ts 必須有同樣的 key（少了、多了、拼錯都會在 typecheck 報錯）
+export type TranslationKey = keyof typeof zhTW
+
+export default zhTW

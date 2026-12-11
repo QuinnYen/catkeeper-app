@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import zhTW from '../../src/i18n/zh-TW.js'
-import en from '../../src/i18n/en.js'
-import { translate } from '../../src/i18n/core.js'
+import zhTW from '../../src/i18n/zh-TW.ts'
+import en from '../../src/i18n/en.ts'
+import { translate } from '../../src/i18n/core.ts'
 import {
   CATEGORY_CODES, PAYMENT_METHOD_CODES,
   normalizeCategory, categoryLabel, normalizePaymentMethod, paymentMethodLabel,
-} from '../../src/i18n/codes.js'
+} from '../../src/i18n/codes.ts'
 
 const DICTS = { 'zh-TW': zhTW, en }
 const tz = (key, params) => translate(DICTS, 'zh-TW', key, params)

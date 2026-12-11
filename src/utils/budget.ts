@@ -1,7 +1,7 @@
 // 群組預算：總預算（period.type = 'trip'）加上選填的分類上限 byCategory
 // 預算與彙總都是群組基準幣；總預算用淨額 = 支出 − 收入，分類上限只算該分類的支出（不扣收入）
-import { EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.js'
-import { normalizeCategory } from '../i18n/codes.js'
+import { EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.ts'
+import { normalizeCategory } from '../i18n/codes.ts'
 import { docData } from './docData.ts'
 import type { CategoryTotals, DocOrData, Expense, GroupBudget } from '../types/group.ts'
 

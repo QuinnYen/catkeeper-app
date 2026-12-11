@@ -5,7 +5,7 @@ import { collection, doc, getCountFromServer, onSnapshot, query, where } from 'f
 import { db } from '../../config/firebase'
 import { transactionsPath } from '../ledger/paths.js'
 import { fetchRateTable, peekStoredRates } from '../../config/currencies'
-import { pickRates } from '../../config/rateStore.js'
+import { pickRates } from '../../config/rateStore.ts'
 import { fxSettingsPath } from './paths.js'
 import { mergeFxSettings } from './fxSettings.js'
 import { useLedger } from '../ledger/LedgerContext'

@@ -1,7 +1,7 @@
 // 帳目金額的換算。每筆帳目記「實際花的幣別與金額」與當下匯率：
 //   baseAmount   = 換成帳本統計幣別（統計只加總它，之後不重算）
 //   accountAmount = 對帳戶餘額的影響（帳戶幣別），幣別相同時不需要
-import { roundToCurrency } from '../../config/currencies.js'
+import { roundToCurrency } from '../../config/currencies.ts'
 
 // 去掉二進位浮點的雜訊（0.1 + 0.2）。金額最多到小數第 6 位，足夠任何貨幣
 export const roundMoney = (v) => Math.round(v * 1e6) / 1e6

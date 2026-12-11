@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import zhTW from '../../src/i18n/zh-TW.js'
-import en from '../../src/i18n/en.js'
-import { translate } from '../../src/i18n/core.js'
+import zhTW from '../../src/i18n/zh-TW.ts'
+import en from '../../src/i18n/en.ts'
+import { translate } from '../../src/i18n/core.ts'
 import { buildCsv, csvFileName, escapeCell } from '../../src/utils/csvExport.ts'
 
 const DICTS = { 'zh-TW': zhTW, en }

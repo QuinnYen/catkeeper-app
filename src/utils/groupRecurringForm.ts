@@ -2,7 +2,7 @@
 // 這樣可直接用 PayerSplitFields 這兩張卡片。規則文件欄位見 私有文件（project-notes） 的 2.5.1。
 import { scheduledDates } from './recurrenceDates.ts'
 import { scheduleOf, RUN_CAP } from './groupRecurring.ts'
-import { DEFAULT_INCOME_CATEGORIES, EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.js'
+import { DEFAULT_INCOME_CATEGORIES, EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.ts'
 import type { Uid } from '../types/group.ts'
 import type { GroupRecurringForm, GroupRecurringRule } from '../types/recurring.ts'
 

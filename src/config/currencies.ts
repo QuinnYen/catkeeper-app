@@ -3,9 +3,17 @@
 // decimals：實務上慣用的小數位數（日圓、韓元、越南盾、印尼盾沒有小數），用來決定金額四捨五入到哪一位。
 // country：國旗的國碼（小寫，對應 public/flags/<country>.svg；歐元用 eu），貨幣選單顯示用。
 // 名稱不放字典，用 currencyName() 依語言由瀏覽器產生。順序即「全部貨幣」清單的順序。
-import { loadRateTable, readStoredRates } from './rateStore.js'
+import { loadRateTable, readStoredRates } from './rateStore.ts'
+import type { LoadedRates, StoredRates } from './rateStore.ts'
 
-export const CURRENCIES = [
+export interface Currency {
+  code: string
+  symbol: string
+  decimals: number
+  country: string
+}
+
+export const CURRENCIES: Currency[] = [
   { code: 'TWD', symbol: 'NT$', decimals: 0, country: 'tw' },
   { code: 'JPY', symbol: '¥', decimals: 0, country: 'jp' },
   { code: 'USD', symbol: '$', decimals: 2, country: 'us' },
@@ -41,12 +49,12 @@ export const CURRENCIES = [
 export const PINNED_CURRENCIES = ['TWD', 'JPY', 'USD', 'EUR']
 
 // 找不到的代碼（舊資料、外部帶入）退回第一個，和原本行為一致
-export const getCurrency = (code) =>
-  CURRENCIES.find(c => c.code === code) ?? CURRENCIES[0]
+export const getCurrency = (code: string | null | undefined): Currency =>
+  CURRENCIES.find(c => c.code === code) ?? CURRENCIES[0]!
 
 // 貨幣名稱（中文「日圓」、英文「Japanese Yen」），依語言由瀏覽器產生；不支援時退回代碼
-const nameFormatters = {}
-export const currencyName = (code, lang) => {
+const nameFormatters: Record<string, Intl.DisplayNames> = {}
+export const currencyName = (code: string, lang: string) => {
   const locale = lang === 'en' ? 'en' : 'zh-Hant'
   try {
     nameFormatters[locale] ??= new Intl.DisplayNames([locale], { type: 'currency' })
@@ -57,22 +65,22 @@ export const currencyName = (code, lang) => {
 }
 
 // 金額四捨五入到該貨幣慣用的小數位數
-export const roundToCurrency = (amount, code) => {
+export const roundToCurrency = (amount: number, code: string | null | undefined) => {
   const f = 10 ** getCurrency(code).decimals
   return Math.round(amount * f) / f
 }
 
 // 匯率顯示用：保留 4 位有效數字（0.0012 不會被截成 0.0012 以下、40.61 也不會多餘小數）
-export const formatRate = (rate) => parseFloat(Number(rate).toPrecision(4))
+export const formatRate = (rate: unknown) => parseFloat(Number(rate).toPrecision(4))
 
 // open.er-api.com: 免費、無需 key，一天更新一次
 // 回傳 1 from = X to
 // 同一種來源幣別的整份匯率表有兩層快取：記憶體 1 小時（同一頁面內換列、換幣別不重抓），
 // 加 localStorage 落地（rateStore.js：冷啟動、離線時用上次的表）。失敗不留在記憶體快取，下次會重試
 const RATE_CACHE_MS = 60 * 60 * 1000
-const rateCache = new Map() // from -> { at, promise }
-const rateStorage = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
-const fetchRateJson = (from) => fetch(`https://open.er-api.com/v6/latest/${from}`).then((res) => {
+const rateCache = new Map<string, { at: number; promise: Promise<LoadedRates> }>() // from -> { at, promise }
+const rateStorage = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
+const fetchRateJson = (from: string): Promise<{ rates?: unknown }> => fetch(`https://open.er-api.com/v6/latest/${from}`).then((res) => {
   if (!res.ok) throw new Error('Failed to fetch exchange rate')
   return res.json()
 })
@@ -82,7 +90,7 @@ const STALE_RETRY_MS = 30 * 1000
 
 // 匯率表 { rates: { TWD: 32.1, ... }, fetchedAt, stale }；stale 為真表示這次抓不到、用的是 fetchedAt 那時的舊表（離線）。
 // force：不看記憶體快取，重新走一次（使用者按「重試」）；本機還新鮮的表仍然直接用
-export const fetchRateTable = (from, { force = false } = {}) => {
+export const fetchRateTable = (from: string, { force = false }: { force?: boolean } = {}): Promise<LoadedRates> => {
   const hit = rateCache.get(from)
   if (!force && hit && Date.now() - hit.at < RATE_CACHE_MS) return hit.promise
   const promise = loadRateTable(from, { storage: rateStorage(), fetchJson: fetchRateJson })
@@ -100,12 +108,12 @@ export const fetchRateTable = (from, { force = false } = {}) => {
 }
 
 // 本機上次存的表（同步讀取，不連網）：計算機第一幀就能有數字；沒有回傳 null
-export const peekStoredRates = (from) => { const storage = rateStorage(); return storage ? readStoredRates(storage, from) : null }
+export const peekStoredRates = (from: string): StoredRates | null => { const storage = rateStorage(); return storage ? readStoredRates(storage, from) : null }
 
 // 預先抓 USD 表（計算機用的就是這份），不等畫面；失敗不處理，用到時會再試
 export const prefetchRates = () => { fetchRateTable('USD').catch(() => {}) }
 
-export const fetchExchangeRate = async (from, to) => {
+export const fetchExchangeRate = async (from: string, to: string): Promise<number> => {
   if (from === to) return 1
   const { rates } = await fetchRateTable(from)
   const rate = rates?.[to]

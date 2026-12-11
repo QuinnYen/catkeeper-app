@@ -4,8 +4,8 @@
 //   budget（選填，只有支出類別，每個月預算，統計幣別）、icon（選填，精選圖示的 key，見 iconKeys.js；沒有就用預設圖示）
 // 文件 id = 'e_' 或 'i_' 加 key（支出與收入都有 'other'，id 不能撞）。自訂類別的 key 是 'c_' 加亂數。
 // 沒有任何類別文件的帳本直接用預設清單；第一次編輯時才把預設清單一次寫成文件。
-import { DEFAULT_CATEGORIES } from '../../config/expenseForm.js'
-import { categoryLabel } from '../../i18n/codes.js'
+import { DEFAULT_CATEGORIES } from '../../config/expenseForm.ts'
+import { categoryLabel } from '../../i18n/codes.ts'
 import { isIconKey } from './iconKeys.js'
 
 export const CATEGORY_NAME_MAX = 20

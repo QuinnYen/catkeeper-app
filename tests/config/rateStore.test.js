@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { RATE_FRESH_MS, RATE_STORE_PREFIX, isFresh, loadRateTable, pickRates, readStoredRates, writeStoredRates } from '../../src/config/rateStore.js'
+import { RATE_FRESH_MS, RATE_STORE_PREFIX, isFresh, loadRateTable, pickRates, readStoredRates, writeStoredRates } from '../../src/config/rateStore.ts'
 
 const memStorage = (init = {}) => {
   const data = { ...init }

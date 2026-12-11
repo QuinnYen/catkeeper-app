@@ -4,7 +4,7 @@
 //   mapping.categories[`收支:類別 key`] 既有類別 key ｜ NEW（新建，名稱取自檔案）
 //   mapping.opening[帳戶名稱]  新建帳戶的期初餘額（數字，預設 0）
 // 金額規則：amount＋currency 是實際花的金額與幣別（每筆各自保留）；統計金額依帳本統計幣別重算（見 baseRateFor）。
-import { roundToCurrency } from '../../../config/currencies.js'
+import { roundToCurrency } from '../../../config/currencies.ts'
 import { buildTransactionData } from '../../ledger/entryDraft.js'
 import { buildTripData } from '../trips.js'
 import { CUSTOM_PREFIX, CATEGORY_NAME_MAX, resolveCategories, planCategoryChange } from '../../ledger/categories.js'

@@ -2,7 +2,7 @@
 // 沒有後端排程：開啟帳本時，把規則「已產生到」之後、到今天為止漏掉的項目補上（見 groupSync 之外的 recurringRun.js）。
 // 規則的原定日期（scheduled）決定帳目 id（r_{規則id}_{原定日期}），假日調整只改帳目的 date，所以假日資料變動不會讓 id 漂移。
 // 幣別一律是帳戶幣別；帳戶幣別與統計幣別不同時，統計匯率用規則上固定的 rate。
-import { roundToCurrency } from '../../config/currencies.js'
+import { roundToCurrency } from '../../config/currencies.ts'
 import { balanceDeltas } from './balance.js'
 import { addDays, scheduledDates } from '../../utils/recurrenceDates.ts'
 

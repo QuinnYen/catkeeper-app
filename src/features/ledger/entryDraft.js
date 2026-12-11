@@ -1,5 +1,5 @@
 // 記帳面板的草稿 ↔ 帳目文件。面板只負責收集輸入，這裡負責驗證與換算，結果直接可寫進 transactions。
-import { roundToCurrency } from '../../config/currencies.js'
+import { roundToCurrency } from '../../config/currencies.ts'
 import { computeEntryAmounts } from './money.js'
 import { CATEGORY_MAX, NOTE_MAX } from './constants.js'
 

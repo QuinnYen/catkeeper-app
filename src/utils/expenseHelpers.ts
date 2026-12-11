@@ -1,11 +1,11 @@
-import zhTW from '../i18n/zh-TW.js'
-import { translate } from '../i18n/core.js'
+import zhTW from '../i18n/zh-TW.ts'
+import { translate } from '../i18n/core.ts'
 import { sumByBudgetCategory } from './budget.ts'
 import { docData } from './docData.ts'
 import type { AmountMap, DocOrData, Expense, ExpenseItem, Income, ItemFee, MemberProfiles, Settlement, SplitType, Uid } from '../types/group.ts'
 
-// 翻譯函式：key 加上選填的代入參數
-export type TFn = (key: string, params?: Record<string, string | number>) => string
+import type { TFn } from '../types/i18n.ts'
+export type { TFn }
 
 // 預設用中文，讓不傳 t 的呼叫與測試維持原本輸出
 const zhT: TFn = (key, params) => translate({ 'zh-TW': zhTW }, 'zh-TW', key, params)

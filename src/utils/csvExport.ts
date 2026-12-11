@@ -1,7 +1,7 @@
 // 群組明細匯出成 CSV（個人保存用）：明細區（支出、收入、轉帳依日期由舊到新）＋彙總區（群組總額與「我」的收支）。
 // 金額一律是群組基準幣；付款人／收款人金額也是基準幣（資料本來就以基準幣儲存）。純函式，方便測試。
 import { computeMemberBalances, toLocalDateStr, expenseTimeStr } from './expenseHelpers.ts'
-import { categoryLabel } from '../i18n/codes.js'
+import { categoryLabel } from '../i18n/codes.ts'
 import type { TFn } from './expenseHelpers.ts'
 import type { Expense, Income, MemberProfiles, Settlement, Uid } from '../types/group.ts'
 

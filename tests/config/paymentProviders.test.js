@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getProvider, normalizeValue, validatePayment, getBankName, searchBanks, describeMethod, methodName, sortMethods, PROVIDERS, REGIONS } from '../../src/config/paymentProviders.js'
+import { getProvider, normalizeValue, validatePayment, getBankName, searchBanks, describeMethod, methodName, sortMethods, PROVIDERS, REGIONS } from '../../src/config/paymentProviders.ts'
 
 const jko = getProvider('jkopay')
 const richart = getProvider('richart')

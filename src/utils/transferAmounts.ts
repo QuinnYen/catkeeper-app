@@ -1,4 +1,4 @@
-import { roundToCurrency } from '../config/currencies.js'
+import { roundToCurrency } from '../config/currencies.ts'
 
 const round2 = (n: number) => parseFloat(n.toFixed(2))
 

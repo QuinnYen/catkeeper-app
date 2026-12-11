@@ -5,7 +5,7 @@ import { ICON_KEYS, DEFAULT_ICON, CATEGORY_DEFAULT_ICONS, ACCOUNT_TYPE_DEFAULT_I
 import { ICON_COMPONENTS } from '../../../src/features/ledger/iconComponents.js'
 import { resolveCategories, planCategoryChange, DEFAULT_EXPENSE_KEYS, DEFAULT_INCOME_KEYS } from '../../../src/features/ledger/categories.js'
 import { ACCOUNT_TYPES } from '../../../src/features/ledger/constants.js'
-import zhTW from '../../../src/i18n/zh-TW.js'
+import zhTW from '../../../src/i18n/zh-TW.ts'
 
 test('精選清單：10~20 個、不重複、每個都有 lucide 元件', () => {
   assert.ok(ICON_KEYS.length >= 10 && ICON_KEYS.length <= 20)

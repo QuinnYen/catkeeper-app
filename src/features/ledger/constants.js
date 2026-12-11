@@ -1,5 +1,5 @@
 // 個人帳本（P12）共用常數。
-import { DEFAULT_CATEGORIES } from '../../config/expenseForm.js'
+import { DEFAULT_CATEGORIES } from '../../config/expenseForm.ts'
 
 export const MAX_LEDGERS = 20 // 前端限制，rules 無法計數
 export const MAX_ACCOUNTS = 30 // 前端限制，rules 無法計數

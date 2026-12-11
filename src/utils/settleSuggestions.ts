@@ -1,4 +1,4 @@
-import { roundToCurrency, getCurrency } from '../config/currencies.js'
+import { roundToCurrency, getCurrency } from '../config/currencies.ts'
 import type { AmountMap, Uid } from '../types/group.ts'
 
 export interface SettleEntry {
