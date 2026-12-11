@@ -297,6 +297,13 @@
   .cs-ticket-stamp { width: 60px; height: 60px; }
 }
 
+/* 右上角「功能」鈕（HomeButton）：按得到的底色。留白用負邊距抵掉，版面位置不變；hover 只在真的有滑鼠的裝置，避免觸控後底色殘留 */
+button.cs-homebtn { background: none; border: none; padding: 4px 6px; margin: -4px -6px; border-radius: 8px; transition: background 0.15s; }
+@media (hover: hover) { button.cs-homebtn:hover { background: rgba(255, 255, 255, 0.18); } }
+button.cs-homebtn:active, button.cs-homebtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.28); }
+button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { button.cs-homebtn { transition: none; } }
+
 @keyframes cs-spin { to { transform: rotate(360deg); } }
 .cs-spin { animation: cs-spin 1s linear infinite; }
 

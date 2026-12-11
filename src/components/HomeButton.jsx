@@ -48,7 +48,7 @@ const HomeButton = () => {
         ref={btn}
         className="cs-homebtn"
         onClick={toggle} aria-label={t('tab.switch')} aria-haspopup="menu" aria-expanded={!!pos}
-        style={{ background: 'none', border: 'none', padding: 0, color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}
+        style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}
       >
         <img src="/icon-192.png" alt="" width={32} height={32} style={{ borderRadius: 7, display: 'block' }} />
         <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('tab.switch')}</span>
