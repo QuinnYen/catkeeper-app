@@ -76,7 +76,7 @@ service cloud.firestore {
     }
 
     // 可以設上限的分類（表單的內建支出分類加 other）。src/utils/budget.js 的 BUDGET_CATEGORIES 有同一份，改時兩邊要一起改
-    // （budget.test.js 會檢查）。rules 沒有迴圈，所以分類上限與 categoryTotals 的鍵限定為這份清單，才能逐項驗證
+    // （tests/utils/budget.test.js 會檢查）。rules 沒有迴圈，所以分類上限與 categoryTotals 的鍵限定為這份清單，才能逐項驗證
     function budgetCategories() {
       return ['food', 'transport', 'lodging', 'shopping', 'entertainment', 'daily', 'medical', 'other'];
     }

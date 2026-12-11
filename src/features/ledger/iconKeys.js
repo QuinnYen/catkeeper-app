@@ -1,6 +1,6 @@
 // 類別與帳戶可選的圖示（精選清單）。純資料：只有 key，沒有 lucide 元件（元件對照在 iconComponents.js），方便單元測試。
 // 資料存的是 key（例如 'utensils'）；firestore.rules 的 validIcon() 有同一份白名單，改這份清單時兩邊要一起改
-// （icons.test.js 會檢查規則檔包含每個 key）。lucide 名稱是 kebab-case。
+// （tests/features/ledger/icons.test.js 會檢查規則檔包含每個 key）。lucide 名稱是 kebab-case。
 export const ICON_KEYS = [
   'utensils', 'coffee', 'bus', 'car', 'bed', 'house', 'shopping-bag', 'shopping-basket', 'gamepad-2', 'ticket',
   'heart-pulse', 'paw-print', 'wallet', 'gift', 'trending-up', 'banknote', 'landmark', 'credit-card', 'smartphone', 'tag',
