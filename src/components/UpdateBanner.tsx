@@ -1,5 +1,5 @@
 // 有新版本時的提示：App 回到前景或每隔一段時間檢查一次（見 utils/versionCheck.ts）。
-// 不自動重新載入（可能正在填資料），由使用者按「立即更新」才重新載入；「稍後」只收起這一版的提示。
+// 不自動重新載入（可能正在填資料），由使用者按「立即更新」才重新載入；提示沒有「稍後」，會一直顯示到更新為止。
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
 import { currentEntryScript, findNewVersion } from '../utils/versionCheck'
@@ -11,7 +11,6 @@ const POLL_MS = 30 * 60 * 1000 // 一直在前景時的定期檢查
 const UpdateBanner = () => {
   const { t } = useI18n()
   const [latest, setLatest] = useState<string | null>(null)
-  const [dismissed, setDismissed] = useState<string | null>(null)
   const lastCheck = useRef(0)
   const waiting = useRef<ServiceWorker | null>(null) // 離線外殼版：新版已裝好、等使用者按更新
 
@@ -38,7 +37,7 @@ const UpdateBanner = () => {
     return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(timer) }
   }, [])
 
-  if (!latest || dismissed === latest) return null
+  if (!latest) return null
   return (
     <div
       role="status"
@@ -46,7 +45,6 @@ const UpdateBanner = () => {
     >
       <span style={{ flex: 1, lineHeight: 1.4 }}>{t('update.available')}</span>
       <button onClick={() => applyUpdate(waiting.current)} style={{ background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', border: 'none', borderRadius: 6, padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{t('update.reload')}</button>
-      <button onClick={() => setDismissed(latest)} aria-label={t('update.later')} style={{ background: 'none', border: 'none', color: 'inherit', opacity: 0.75, fontSize: 13, cursor: 'pointer', padding: '6px 4px' }}>{t('update.later')}</button>
     </div>
   )
 }

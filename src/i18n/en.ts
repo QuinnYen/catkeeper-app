@@ -42,7 +42,6 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'offline.mode': 'Offline',
   'offline.syncNote': "All changes will sync when you're back online",
   'update.reload': 'Update now',
-  'update.later': 'Later',
   'common.cancel': 'Cancel',
   'common.edit': 'Edit',
   'common.delete': 'Delete',
