@@ -1,12 +1,14 @@
 // 一級頁面（入口、分帳列表、目標、匯率、記帳）共用的頂部使用者列：頭像（38px）＋招呼語＋姓名＋小箭頭，
 // 點了往下展開帳號選單（設定、官方帳號、登出）。right：右側的按鈕（例如記帳頁的帳本切換與圖表）。
 import { useRef, useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, CloudOff } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import Avatar from './Avatar'
 import { getGreeting } from '../utils/greeting'
 import { useAccountMenu, menuItemStyle } from './useAccountMenu'
+import useOnlineStatus from '../hooks/useOnlineStatus'
+import { useRegisterHeader } from '../hooks/useHeaderPresence'
 
 const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNode }) => {
   const { user } = useApp()
@@ -15,6 +17,8 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const btn = useRef<HTMLButtonElement>(null)
   const items = useAccountMenu(() => setPos(null))
+  const online = useOnlineStatus()
+  useRegisterHeader() // 有頭像列時，離線狀態顯示在這裡（變色、招呼語、名字前綴），OfflineBanner 不再顯示
 
   const toggle = () => {
     if (pos) return setPos(null)
@@ -24,7 +28,7 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
 
   return (
     <>
-    <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '20px 16px 22px', position: 'relative' }}>
+    <div className="cs-header" style={{ background: online ? 'var(--cs-rc-head)' : 'var(--cs-rc-head-offline)', transition: 'background 0.2s', color: 'var(--cs-rc-head-text)', padding: '20px 16px 22px', position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <button
           ref={btn}
@@ -37,10 +41,13 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
           <Avatar src={user?.avatar} name={user?.name} size={38} style={{ background: 'var(--cs-soft-2)', border: '2px solid var(--cs-rc-stamp)' }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ color: 'var(--cs-rc-head-text)', opacity: 0.75, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-              <GreetingIcon size={12} color="var(--cs-rc-stamp)" style={{ flexShrink: 0 }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t(greetingKey)}</span>
+              {online
+                ? <GreetingIcon size={12} color="var(--cs-rc-stamp)" style={{ flexShrink: 0 }} />
+                : <CloudOff size={12} color="var(--cs-rc-head-text)" style={{ flexShrink: 0 }} />}
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{online ? t(greetingKey) : t('offline.syncNote')}</span>
             </div>
             <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+              {!online && <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, marginRight: 4 }}>[{t('offline.mode')}]</span>}
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</span>
               <ChevronDown size={16} color="var(--cs-rc-head-text)" style={{ opacity: 0.8, flexShrink: 0, transform: pos ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
             </div>
