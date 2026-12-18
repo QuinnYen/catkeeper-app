@@ -42,8 +42,8 @@ test('/flags/** 國旗圖檔長期快取（網址帶 ?v=，換圖時更新 FLAG_
   assert.ok(!rules.some((h) => /no-cache|no-store/.test(cacheValue(h) ?? '')))
 })
 
-test('/index.html 與 /sw.js 不快取', () => {
-  for (const p of ['/index.html', '/sw.js']) assert.ok(rulesFor(p).some((h) => /no-store/.test(cacheValue(h) ?? '')), p)
+test('/index.html、/sw.js、/sw-app.js 不快取', () => {
+  for (const p of ['/index.html', '/sw.js', '/sw-app.js']) assert.ok(rulesFor(p).some((h) => /no-store/.test(cacheValue(h) ?? '')), p)
 })
 
 test('全站安全標頭：nosniff、Referrer-Policy、Permissions-Policy，而且不碰快取', () => {
