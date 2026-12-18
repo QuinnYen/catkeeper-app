@@ -1,3 +1,4 @@
+/* global __PRECACHE_URLS__ */
 // 離線外殼 Service Worker（P19 第 2 階段）：只在 App 模式（已安裝的 PWA／TWA）或手動開啟時註冊，見 src/utils/swRegister.ts。
 // __SW_VERSION__ 與 __PRECACHE_URLS__ 由 vite.config.js 的 swPrecache 外掛在建置時換掉（dist/sw-app.js）；
 // 直接用 public/ 這份（開發模式）沒有換，不會被註冊（只有正式環境才註冊）。
