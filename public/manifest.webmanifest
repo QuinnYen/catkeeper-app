@@ -7,7 +7,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "categories": ["finance", "productivity"],
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "play", "id": "org.catkeeper.app" }],
   "background_color": "#e9ecef",
   "theme_color": "#1b2a41",
   "icons": [

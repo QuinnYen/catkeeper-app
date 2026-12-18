@@ -129,4 +129,8 @@ test('manifest：TWA／安裝需要的欄位（id、start_url、scope、standalo
   assert.equal(m.display, 'standalone')
   assert.ok(m.icons.some((i: { purpose: string }) => i.purpose === 'maskable'))
   assert.ok(m.icons.some((i: { sizes: string }) => i.sizes === '512x512'))
+  // PWABuilder 打包 Android 時從這裡帶入套件名稱與方向（與 assetlinks.json 的 package_name 一致）
+  assert.equal(m.related_applications[0].id, 'org.catkeeper.app')
+  assert.equal(m.prefer_related_applications, false)
+  assert.equal(m.orientation, 'any')
 })
