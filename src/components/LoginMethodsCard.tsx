@@ -25,14 +25,18 @@ interface BindResult extends Partial<MergePreview> {
   status: string
 }
 
+// 上一次讀到的登入方式清單（只放記憶體、依 uid）：回到設定頁時直接顯示，背景重新讀取，內容沒變就不重畫，畫面才不會閃「載入中」
+let cachedIdentities: { uid: string; list: Identity[] } | null = null
+const sameList = (a: Identity[] | null, b: Identity[]) => a !== null && JSON.stringify(a) === JSON.stringify(b)
+
 const errorOf = (e: unknown) => e as { code?: string; message?: string } | null
 
 const LoginMethodsCard = () => {
-  const { getIdToken, startLineBind } = useApp()
+  const { user, getIdToken, startLineBind } = useApp()
   const { t, fmt } = useI18n()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [identities, setIdentities] = useState<Identity[] | null>(null)
+  const [identities, setIdentities] = useState<Identity[] | null>(() => (cachedIdentities && cachedIdentities.uid === user?.uid ? cachedIdentities.list : null))
   const [loadFailed, setLoadFailed] = useState(false)
   // LINE 內產生的一次性連結 { url, expiresAtMs }：先顯示出來，由使用者複製貼到手機瀏覽器
   const [link, setLink] = useState<{ url: string; expiresAtMs: number } | null>(null)
@@ -50,12 +54,14 @@ const LoginMethodsCard = () => {
   })
   // context 的函式每次渲染都是新的，放進 ref，避免讀取清單的 effect 跟著重跑
   const tokenRef = useRef(getIdToken)
-  useEffect(() => { tokenRef.current = getIdToken })
+  const uidRef = useRef(user?.uid)
+  useEffect(() => { tokenRef.current = getIdToken; uidRef.current = user?.uid })
 
   const load = useCallback(async () => {
     try {
       const data = await identityApi.listIdentities((await tokenRef.current()) as string)
-      setIdentities(data.identities)
+      setIdentities((prev) => (sameList(prev, data.identities) ? prev : data.identities))
+      if (uidRef.current) cachedIdentities = { uid: uidRef.current, list: data.identities }
       setLoadFailed(false)
     } catch (e) {
       console.warn('load identities failed', errorOf(e)?.code || errorOf(e)?.message || e)
