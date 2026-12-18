@@ -8,7 +8,6 @@ import useCsvGate from '../../../hooks/useCsvGate'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { useLedger } from '../../ledger/LedgerContext'
 import useDeliverFile from '../../ledger/useDeliverFile'
-import useOnlineStatus from '../../../hooks/useOnlineStatus'
 import { loadTripTxs } from '../data'
 import { liveTrips } from '../trips'
 import { buildTripCsv, tripCsvFileName } from './export'
@@ -49,7 +48,6 @@ const TripCsvPanel = () => {
   const { t } = useI18n()
   const ensureCsvAllowed = useCsvGate()
   const deliver = useDeliverFile(ledger.id)
-  const online = useOnlineStatus() // 匯入是大量寫入，離線時排隊後失敗難處理，先灰掉（匯出是本機下載，離線可用）
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [parsed, setParsed] = useState<ParsedCsv | null>(null)
@@ -192,7 +190,7 @@ const TripCsvPanel = () => {
     <>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={openExport} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.export')}</button>
-        <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady || !online} title={online ? undefined : t('offline.needNetwork')} style={outline(busy || !tripsReady || !online)}>{online ? t('tripCsv.import') : t('offline.needNetwork')}</button>
+        <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.import')}</button>
       </div>
       <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={pickFile} aria-label={t('tripCsv.file')} style={{ display: 'none' }} />
 

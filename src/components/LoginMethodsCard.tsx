@@ -10,8 +10,8 @@ import type { MergePreview } from '../types/merge'
 import { isLineUserAgent } from '../utils/authSession'
 import GoogleSignInButton from './GoogleSignInButton'
 import { ROUTES } from '../routes'
+import PaidSection from './PaidSection'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 const smallButton: CSSProperties = { padding: '8px 12px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }
 
@@ -148,9 +148,8 @@ const LoginMethodsCard = () => {
   const canAddLine = !has('line') && !inLine
 
   return (
-    <div style={card}>
-      <div style={labelStyle}>{t('identity.title')}</div>
-      <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginBottom: 10 }}>{t('identity.hint')}</div>
+    <PaidSection title={t('identity.title')} status="free" defaultOpen={!!noticeKey}>
+      <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('identity.hint')}</div>
 
       {loadFailed && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--cs-danger)', marginBottom: 10 }}>
@@ -219,7 +218,7 @@ const LoginMethodsCard = () => {
       {busy && <div style={{ marginTop: 10, fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('identity.working')}</div>}
       {errorKey && <div role="alert" style={{ marginTop: 10, fontSize: 12, color: 'var(--cs-danger)', lineHeight: 1.6 }}>{t(errorKey)}</div>}
       {noticeKey && <div role="status" style={{ marginTop: 10, fontSize: 12, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t(noticeKey)}</div>}
-    </div>
+    </PaidSection>
   )
 }
 

@@ -16,6 +16,7 @@ import Avatar from '../components/Avatar'
 import HomeButton from '../components/HomeButton'
 import usePlan from '../hooks/usePlan'
 import LoginMethodsCard from '../components/LoginMethodsCard'
+import OfflineMask from '../components/OfflineMask'
 import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
@@ -213,11 +214,13 @@ const SettingsPage = () => {
         {canDelete && (
           <div role="tabpanel" style={{ display: activeTab === 'account' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {/* 登入方式：綁定 LINE／Google、解除綁定；訪客沒有帳號可綁，不顯示 */}
-        {canDelete && <LoginMethodsCard />}
-
-        {/* 匯入/匯出 CSV（付費樣式）：只在帳號分頁打開時才載入並訂閱帳本資料 */}
-        {canDelete && activeTab === 'account' && (
-          <Suspense fallback={null}><AccountCsvSection /></Suspense>
+        {/* 離線時這三個（登入方式、雲端備份、匯入/匯出 CSV）整組收起並蓋上「離線中」遮罩（OfflineMask） */}
+        {canDelete && (
+          <OfflineMask>
+            <LoginMethodsCard />
+            {/* 匯入/匯出 CSV（付費樣式）：只在帳號分頁打開時才載入並訂閱帳本資料 */}
+            {activeTab === 'account' && <Suspense fallback={null}><AccountCsvSection /></Suspense>}
+          </OfflineMask>
         )}
 
         {/* 危險區：訪客名字屬於群組，不能自行刪除；由群組建立者移除 */}
@@ -231,7 +234,7 @@ const SettingsPage = () => {
                 disabled={deletingData || groups === null || !online}
                 style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deletingData || groups === null ? 'not-allowed' : 'pointer', opacity: groups === null ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
-                <Trash2 size={16} /> {!online ? t('offline.needNetwork') : deletingData ? t('home.menu.deleting') : t('home.menu.deleteData')}
+                <Trash2 size={16} /> {deletingData ? t('home.menu.deleting') : t('home.menu.deleteData')}
               </button>
             </div>
           </div>

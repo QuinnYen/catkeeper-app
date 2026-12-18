@@ -38,6 +38,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'login.offline': 'You are offline. Sign-in needs an internet connection. Devices you have already signed in on open normally offline.',
   'offline.pageNeedsNetwork': 'This page is not available offline. While offline you can only view group content that is already loaded. Please reconnect to make changes.',
   'offline.groupStale': 'Offline: group data may be out of date',
+  'offline.maskLabel': 'Offline',
   'offline.pendingCount': ' ({n} pending)',
   'offline.mode': 'Offline',
   'offline.syncNote': "All changes will sync when you're back online",

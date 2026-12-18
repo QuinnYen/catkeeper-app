@@ -4,15 +4,18 @@
 //   'free'     免費功能：一般中性底色、沒有標籤，只借用可摺疊的外框（例如雲端備份）
 //   'loading'（預設）：中性底色、沒有標籤。方案是非同步載入的，先用中性樣式，避免橘色閃一下再變掉
 // 只負責外觀與摺疊；裡面的按鈕自己決定免費用戶按了怎麼辦（例如 useCsvGate 會導向贊助頁）。
-// children 收合時仍保持掛載（只是隱藏），裡面的狀態不會因為摺疊而消失。
+// 離線時一律收起。children 收合時仍保持掛載（只是隱藏），裡面的狀態不會因為摺疊而消失。
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import type { ReactNode } from 'react'
 
 const PaidSection = ({ title, status = 'loading', defaultOpen = false, children }: { title: ReactNode; status?: 'loading' | 'locked' | 'unlocked' | 'free'; defaultOpen?: boolean; children: ReactNode }) => {
   const { t } = useI18n()
-  const [open, setOpen] = useState(defaultOpen)
+  const [openState, setOpen] = useState(defaultOpen)
+  const online = useOnlineStatus()
+  const open = openState && online // 離線時強制收起（上面會蓋離線遮罩，見 OfflineMask），連線後回到原本的展開／收合
   const locked = status === 'locked'
   return (
     <div style={{ background: locked ? 'var(--cs-paid-bg)' : 'var(--cs-card)', borderRadius: 6, border: `0.5px solid ${locked ? 'var(--cs-paid-border)' : 'var(--cs-border)'}`, padding: 14 }}>
