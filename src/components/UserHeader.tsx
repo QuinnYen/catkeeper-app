@@ -9,7 +9,6 @@ import { getGreeting } from '../utils/greeting'
 import { useAccountMenu, menuItemStyle } from './useAccountMenu'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import { usePendingCount } from '../hooks/useOutbox'
-import { useRegisterHeader } from '../hooks/useHeaderPresence'
 
 const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNode }) => {
   const { user } = useApp()
@@ -20,7 +19,6 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
   const items = useAccountMenu(() => setPos(null))
   const online = useOnlineStatus()
   const pending = usePendingCount() // 離線期間排隊、還沒送到伺服器的寫入筆數
-  useRegisterHeader() // 有頭像列時，離線狀態顯示在這裡（變色、招呼語、名字前綴），OfflineBanner 不再顯示
 
   const toggle = () => {
     if (pos) return setPos(null)
@@ -30,7 +28,7 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
 
   return (
     <>
-    <div className="cs-header" style={{ background: online ? 'var(--cs-rc-head)' : 'var(--cs-rc-head-offline)', transition: 'background 0.2s', color: 'var(--cs-rc-head-text)', padding: '20px 16px 22px', position: 'relative' }}>
+    <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '20px 16px 22px', position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <button
           ref={btn}

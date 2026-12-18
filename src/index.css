@@ -154,6 +154,12 @@
   --cs-spend-transit: #f0728f; --cs-spend-transit-bg: #463e55;
 }
 
+/* 離線時全站頂部列（.cs-header 與各頁的 var(--cs-rc-head) 底色）一律改成離線色；開關是 <html data-offline>（OfflineBanner 設定） */
+:root[data-offline] {
+  --cs-rc-head: var(--cs-rc-head-offline);
+}
+.cs-header { transition: background-color 0.2s; }
+
 /* 收據撕邊：用 mask 把 .cs-header 底緣直接切成鋸齒（16px 一格、深 8px），
    所以不管 header 底下是墨藍還是封面圖都接得起來。
    注意：mask 會裁掉 header 範圍外的內容，header 裡不要放要「長出去」的元素（彈出選單用 fixed 放在 header 外） */
