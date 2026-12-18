@@ -2,6 +2,7 @@
 // 規則用一次性讀取（最多 20 筆），不長期訂閱。結果由 onDone({ added, capped, skipped }) 回報（頁面用 toast 顯示）。
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { db } from '../config/firebase'
+import useOnlineStatus from './useOnlineStatus'
 import { fetchExchangeRate } from '../config/currencies'
 import { todayStr } from '../utils/expenseHelpers'
 import { loadGroupRules, runGroupRecurring } from '../utils/groupRecurringRun'
@@ -20,7 +21,8 @@ const useGroupRecurringRun = ({ groupId, group, isMember, onDone }: Props) => {
   const latest = useRef({ group, onDone })
   useEffect(() => { latest.current = { group, onDone } })
   const [tick, setTick] = useState(0)
-  const ready = !!groupId && !!group && isMember
+  const online = useOnlineStatus() // 補入用到交易，離線會失敗：離線時不做、也不記成已補，連線後再補
+  const ready = !!groupId && !!group && isMember && online
 
   useEffect(() => {
     if (!ready || done.current.has(groupId!)) return

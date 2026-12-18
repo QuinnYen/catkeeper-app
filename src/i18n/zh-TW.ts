@@ -33,6 +33,8 @@ const zhTW = {
   'form.rateExpired': '匯率是 {time} 的舊資料，可能已過期，請確認或手動修改',
   'form.rateOffline': '離線中且沒有匯率資料，請手動輸入匯率',
   'login.offline': '目前離線，需要網路才能登入。已登入過的裝置離線時可直接開啟。',
+  'offline.pageNeedsNetwork': '這個頁面離線時無法使用。離線時分帳群組只能查看已載入的內容，請連線後再操作。',
+  'offline.pendingCount': '（{n} 筆待同步）',
   'offline.mode': '離線模式',
   'offline.syncNote': '所有變更會在上線後同步',
   'update.reload': '立即更新',

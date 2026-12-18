@@ -4,6 +4,7 @@
 import { useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import { useI18n } from '../i18n/I18nProvider'
 import { canScanReceipt, scanReceipt } from '../utils/receiptApi'
 import { receiptToForm } from '../utils/receiptImport'
@@ -28,6 +29,7 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
   const { t, lang, fmt } = useI18n()
   const { user } = useApp()
   const fileRef = useRef<HTMLInputElement>(null)
+  const online = useOnlineStatus() // 收據辨識要連雲端，離線時灰掉並說明原因
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
   if (!canScanReceipt() || !user || user.guest) return null
@@ -75,17 +77,17 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          disabled={scanning}
+          disabled={scanning || !online}
           style={{
             display: 'flex', alignItems: 'center', gap: 6, padding: '10px 14px', borderRadius: 6, flexShrink: 0,
             border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
-            cursor: scanning ? 'wait' : 'pointer', opacity: scanning ? 0.7 : 1,
+            cursor: scanning ? 'wait' : online ? 'pointer' : 'not-allowed', opacity: scanning || !online ? 0.6 : 1,
           }}
         >
           {scanning ? <Loader2 size={16} className="cs-spin" /> : <Camera size={16} />}
           {scanning ? t('items.scan.loading') : t('items.scan.button')}
         </button>
-        <div style={{ flex: '1 1 150px', minWidth: 0, fontSize: 11, color: 'var(--cs-text-sub)' }}>{t('items.scan.hint')}</div>
+        <div style={{ flex: '1 1 150px', minWidth: 0, fontSize: 11, color: 'var(--cs-text-sub)' }}>{online ? t('items.scan.hint') : t('offline.needNetwork')}</div>
       </div>
       {scanError && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-danger)' }}>{t(`items.scan.err.${scanError}`)}</div>}
     </div>

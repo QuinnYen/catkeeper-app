@@ -65,7 +65,7 @@ export const saveTransaction = async (uid: Uid, ledgerId: string, { id, data, ol
   for (const [accountId, delta] of Object.entries(deltasForChange(oldTx ?? null, data))) {
     batch.update(doc(db, ...accountsPath(uid, ledgerId), accountId), { balance: increment(delta) })
   }
-  await commitBatch(batch)
+  await commitBatch(batch, id ? [] : [{ path: ref.path, op: 'create' }]) // 新增才檢查（編輯是覆寫既有文件，離線被拒絕無法從「存在與否」判斷）
   invalidateMonthCache(uid, ledgerId)
   return ref.id
 }
@@ -73,11 +73,12 @@ export const saveTransaction = async (uid: Uid, ledgerId: string, { id, data, ol
 // 刪除一筆帳目，並把它對帳戶餘額的影響退回去
 export const deleteTransaction = async (uid: Uid, ledgerId: string, tx: Transaction) => {
   const batch = writeBatch(db)
-  batch.delete(doc(db, ...transactionsPath(uid, ledgerId), tx.id))
+  const ref = doc(db, ...transactionsPath(uid, ledgerId), tx.id)
+  batch.delete(ref)
   for (const [accountId, delta] of Object.entries(deltasForChange(tx, null))) {
     batch.update(doc(db, ...accountsPath(uid, ledgerId), accountId), { balance: increment(delta) })
   }
-  await commitBatch(batch)
+  await commitBatch(batch, [{ path: ref.path, op: 'delete' }])
   invalidateMonthCache(uid, ledgerId)
 }
 
@@ -99,7 +100,7 @@ export const createAccount = async (uid: Uid, ledgerId: string, { name, type, cu
     ...(icon && { icon }),
     createdAt: serverTimestamp(),
   })
-  await commitBatch(batch)
+  await commitBatch(batch, [{ path: ref.path, op: 'create' }])
   return ref.id
 }
 
@@ -206,7 +207,7 @@ export const createRecurring = async (uid: Uid, ledgerId: string, data: Omit<Led
   const ref = doc(collection(db, ...recurringPath(uid, ledgerId)))
   const batch = writeBatch(db)
   batch.set(ref, { ...data, enabled: true, createdAt: serverTimestamp() })
-  await commitBatch(batch)
+  await commitBatch(batch, [{ path: ref.path, op: 'create' }])
   return ref.id
 }
 

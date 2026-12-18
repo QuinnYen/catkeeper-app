@@ -499,15 +499,16 @@ const ExpenseForm = ({
           ) : (
             <label style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              gap: 6, padding: '20px 0', borderRadius: 6, cursor: 'pointer',
+              gap: 6, padding: '20px 0', borderRadius: 6, cursor: online ? 'pointer' : 'not-allowed', opacity: online ? 1 : 0.6,
               border: '1.5px dashed var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)',
             }}>
               <Camera size={28} color="var(--cs-text-sub)" />
-              <span style={{ fontSize: 13 }}>{t('form.receiptUpload')}</span>
+              <span style={{ fontSize: 13 }}>{online ? t('form.receiptUpload') : t('offline.needNetwork')}</span>
               <input
                 type="file"
                 accept="image/*"
                 capture="environment"
+                disabled={!online}
                 style={{ display: 'none' }}
                 onChange={e => {
                   const file = e.target.files?.[0]

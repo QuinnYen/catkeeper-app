@@ -11,7 +11,9 @@ import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
 import { pageTitleKey } from './utils/pageTitle'
 import UpdateBanner from './components/UpdateBanner'
 import OfflineBanner from './components/OfflineBanner'
+import RequireOnline from './components/RequireOnline'
 import useRateRefresh from './hooks/useRateRefresh'
+import { useOutboxReconcile } from './hooks/useOutbox'
 
 // 首頁與群組頁是主要落地頁（含邀請連結），直接載入；其餘頁面用到才下載
 import HomePage from './pages/HomePage'
@@ -61,6 +63,7 @@ const OfficialAccountPrompt = () => {
 const ProtectedRoutes = () => {
   const { user, loading, loginWithLine, loginWithGoogle, switchGuestGroup, guestNames, needsNickname, nicknameLoading } = useApp()
   const location = useLocation()
+  useOutboxReconcile(!!user) // 上次離線排隊、重新整理後才被拒絕的寫入偵測
   useRateRefresh(!!user && !user.guest) // 匯率表：啟動、回到前景、離線轉上線時更新（本機 6 小時內不連網）
   // 訪客進入另一個選過名字的群組時，先自動切換成該群組的名字再顯示頁面
   const pathGroupId = location.pathname.match(/^\/group\/([^/]+)/)?.[1]
@@ -94,26 +97,26 @@ const ProtectedRoutes = () => {
           <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
           <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
         </Route>
-        <Route path={ROUTE_PATTERNS.create} element={user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />} />
+        <Route path={ROUTE_PATTERNS.create} element={<RequireOnline>user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
         <Route path={ROUTE_PATTERNS.support} element={user.guest ? <Navigate to={ROUTES.split} /> : <SupportPage />} />
         <Route path={ROUTE_PATTERNS.adminInvites} element={user.guest ? <Navigate to={ROUTES.split} /> : <InviteAdminPage />} />
-        <Route path={ROUTE_PATTERNS.merge} element={user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />} />
+        <Route path={ROUTE_PATTERNS.merge} element={<RequireOnline>user.guest ? <Navigate to={ROUTES.split} /> : <MergePage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
         <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />
         <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
         <Route path={ROUTE_PATTERNS.savingsGoal} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalPage />} />
         <Route path={ROUTE_PATTERNS.group} element={<GroupPage />} />
-        <Route path={ROUTE_PATTERNS.groupAdd} element={<AddExpensePage />} />
-        <Route path={ROUTE_PATTERNS.groupSettle} element={<SettlePage />} />
+        <Route path={ROUTE_PATTERNS.groupAdd} element={<RequireOnline><AddExpensePage /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.groupSettle} element={<RequireOnline><SettlePage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.groupStats} element={<StatsPage />} />
-        <Route path={ROUTE_PATTERNS.groupTransfer} element={<TransferPage />} />
+        <Route path={ROUTE_PATTERNS.groupTransfer} element={<RequireOnline><TransferPage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.expense} element={<ExpenseDetailPage />} />
-        <Route path={ROUTE_PATTERNS.expenseEdit} element={<EditExpensePage />} />
+        <Route path={ROUTE_PATTERNS.expenseEdit} element={<RequireOnline><EditExpensePage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.income} element={<ExpenseDetailPage kind="income" />} />
-        <Route path={ROUTE_PATTERNS.incomeEdit} element={<EditExpensePage kind="income" />} />
-        <Route path={ROUTE_PATTERNS.groupEdit} element={<EditGroupPage />} />
-        <Route path={ROUTE_PATTERNS.groupMembers} element={<MembersPage />} />
+        <Route path={ROUTE_PATTERNS.incomeEdit} element={<RequireOnline><EditExpensePage kind="income" /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.groupEdit} element={<RequireOnline><EditGroupPage /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.groupMembers} element={<RequireOnline><MembersPage /></RequireOnline>} />
       </Route>
       <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
     </Routes>

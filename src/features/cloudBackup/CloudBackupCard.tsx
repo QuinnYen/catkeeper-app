@@ -10,6 +10,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { canUseDriveBackup, driveStatus, connectDrive, driveBackupNow, disconnectDrive } from '../../utils/driveBackupApi'
 import { requestDriveCode, driveErrorKey, type DriveErr } from './googleCode'
 import RestoreDialog from './RestoreDialog'
+import { isOfflineError } from '../../utils/apiFetch'
 
 const hint: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
 // 三個按鈕並排：等寬三欄、字小一點、允許換行（窄手機約 95px 一顆）
@@ -41,7 +42,7 @@ const CloudBackupCard = () => {
   const run = async (name: string, fn: () => Promise<void>) => {
     if (!navigator.onLine) { setError(t('offline.needNetwork')); return } // 雲端備份要連線
     setBusy(name); setError('')
-    try { await fn() } catch (e) { setError(t(driveErrorKey((e as DriveErr).code ?? (e as DriveErr).message))) } finally { setBusy(null) }
+    try { await fn() } catch (e) { setError(isOfflineError(e) ? t('offline.needNetwork') : t(driveErrorKey((e as DriveErr).code ?? (e as DriveErr).message))) } finally { setBusy(null) }
   }
   const onConnect = () => run('connect', async () => {
     const r = await connectDrive(await requestDriveCode())

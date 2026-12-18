@@ -1,4 +1,5 @@
 // 雲端備份的後端呼叫（functions/index.js 的 connectDrive、driveStatus、driveBackupNow、readDriveBackups、disconnectDrive）。
+import { apiFetch } from './apiFetch'
 import { auth } from '../config/firebase'
 
 const base = (name: string) => import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', `/${name}`)
@@ -14,7 +15,7 @@ const call = async (name: string, body: Record<string, unknown> = {}) => {
   const url = base(name)
   if (!url) throw new DriveApiError('not_configured', 0)
   const idToken = await auth.currentUser!.getIdToken()
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify(body) })
+  const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify(body) })
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new DriveApiError(json.error ?? 'internal_error', res.status)
   return json

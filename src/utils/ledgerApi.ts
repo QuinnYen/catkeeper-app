@@ -1,3 +1,4 @@
+import { apiFetch } from './apiFetch'
 import { auth } from '../config/firebase'
 
 const DELETE_LEDGER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/deleteLedger')
@@ -7,7 +8,7 @@ const DELETE_LEDGER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lin
 export const deleteLedger = async (ledgerId: string) => {
   if (!DELETE_LEDGER_URL) throw new Error('delete_ledger_url_not_configured')
   const idToken = await auth.currentUser!.getIdToken()
-  const res = await fetch(DELETE_LEDGER_URL, {
+  const res = await apiFetch(DELETE_LEDGER_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ ledgerId }),
@@ -22,7 +23,7 @@ export const canExportViaFunction = () => !!EXPORT_CSV_URL
 export const uploadLedgerCsv = async (ledgerId: string, csv: string, filename: string): Promise<string> => {
   if (!EXPORT_CSV_URL) throw new Error('export_csv_url_not_configured')
   const idToken = await auth.currentUser!.getIdToken()
-  const res = await fetch(EXPORT_CSV_URL, {
+  const res = await apiFetch(EXPORT_CSV_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ ledgerId, csv, filename }),

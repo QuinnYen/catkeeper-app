@@ -1,3 +1,4 @@
+import { apiFetch } from './apiFetch'
 import { auth } from '../config/firebase'
 
 const DELETE_GROUP_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/deleteGroup')
@@ -7,7 +8,7 @@ const DELETE_GROUP_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/line
 export const deleteGroup = async (groupId: string) => {
   if (!DELETE_GROUP_URL) throw new Error('delete_group_url_not_configured')
   const idToken = await auth.currentUser!.getIdToken()
-  const res = await fetch(DELETE_GROUP_URL, {
+  const res = await apiFetch(DELETE_GROUP_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ groupId }),

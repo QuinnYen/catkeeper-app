@@ -1,3 +1,4 @@
+import { apiFetch } from './apiFetch'
 import { doc, collection, getDocs, writeBatch, deleteDoc } from 'firebase/firestore'
 import { db, auth } from '../config/firebase'
 import { deleteAllSavings } from './savingsData'
@@ -27,7 +28,7 @@ const DETACH_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lin
 // deleteAccount：全部退出後連登入紀錄（Auth）一併刪除
 export const detachFromGroups = async (groupIds: string[], { deleteAccount = false }: { deleteAccount?: boolean } = {}) => {
   const idToken = await auth.currentUser!.getIdToken()
-  const res = await fetch(DETACH_MEMBER_URL, {
+  const res = await apiFetch(DETACH_MEMBER_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ groupIds, deleteAccount }),

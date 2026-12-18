@@ -36,6 +36,8 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'form.rateExpired': 'This rate is old data from {time} and may be out of date. Please check or edit it',
   'form.rateOffline': 'You are offline and no rate is saved. Please enter the rate manually',
   'login.offline': 'You are offline. Sign-in needs an internet connection. Devices you have already signed in on open normally offline.',
+  'offline.pageNeedsNetwork': 'This page is not available offline. While offline you can only view group content that is already loaded. Please reconnect to make changes.',
+  'offline.pendingCount': ' ({n} pending)',
   'offline.mode': 'Offline',
   'offline.syncNote': "All changes will sync when you're back online",
   'update.reload': 'Update now',

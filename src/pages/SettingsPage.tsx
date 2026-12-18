@@ -1,5 +1,6 @@
 // /settings — 設定：上方顯示自己的頭像與名稱，下方分兩個分頁：外觀（顯示名稱、語言、外觀）與帳號（登入方式、危險區）；
 // 條款與隱私權連結固定在最下面。
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import { lazy, Suspense, type CSSProperties } from 'react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -31,6 +32,7 @@ const AccountCsvSection = lazy(() => import('../features/fx/tripCsv/AccountCsvSe
 
 const SettingsPage = () => {
   const { user, logout, saveNickname } = useApp()
+  const online = useOnlineStatus()
   const { t, lang, setLang } = useI18n()
   const { mode, setMode } = useTheme()
   const navigate = useNavigate()
@@ -226,10 +228,10 @@ const SettingsPage = () => {
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginBottom: 12 }}>{t('settings.deleteHint')}</div>
               <button
                 onClick={handleDeleteMyData}
-                disabled={deletingData || groups === null}
+                disabled={deletingData || groups === null || !online}
                 style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deletingData || groups === null ? 'not-allowed' : 'pointer', opacity: groups === null ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
-                <Trash2 size={16} /> {deletingData ? t('home.menu.deleting') : t('home.menu.deleteData')}
+                <Trash2 size={16} /> {!online ? t('offline.needNetwork') : deletingData ? t('home.menu.deleting') : t('home.menu.deleteData')}
               </button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { apiFetch } from './apiFetch'
 import { auth } from '../config/firebase'
 import type { PaymentMethod } from '../types/payment.ts'
 
@@ -11,7 +12,7 @@ const GET_PAYEE_METHODS_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('
 export const fetchPayeeMethods = async (groupId: string, payeeUid: string): Promise<PayeeMethod[]> => {
   if (!GET_PAYEE_METHODS_URL) throw new Error('get_payee_methods_url_not_configured')
   const idToken = await auth.currentUser!.getIdToken()
-  const res = await fetch(GET_PAYEE_METHODS_URL, {
+  const res = await apiFetch(GET_PAYEE_METHODS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ groupId, payeeUid }),
