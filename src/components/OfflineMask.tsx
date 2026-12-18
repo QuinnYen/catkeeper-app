@@ -1,4 +1,4 @@
-// 離線時蓋在一組需要網路的區塊（設定→帳號的登入方式、雲端備份、匯入／匯出 CSV）上的半透明灰色遮罩，寫「離線中」，擋掉所有點擊。
+// 離線時蓋在一組需要網路的內容（設定→帳號整個分頁）上的半透明灰色遮罩，寫「離線中」，擋掉所有點擊。
 // 裡面的內容保持原樣（卡片由 PaidSection 在離線時自動收起）；content 加 inert，連鍵盤與讀屏都不能操作被遮住的東西。
 import type { ReactNode } from 'react'
 import useOnlineStatus from '../hooks/useOnlineStatus'
