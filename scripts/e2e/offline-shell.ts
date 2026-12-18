@@ -67,25 +67,40 @@ try {
   await p3.close(); await p2.close()
   await ctx.setOffline(false)
 
-  // 4) 新版：改版本號，請瀏覽器檢查更新 → 出現等待中的新版（不自動接管）
-  writeFileSync(SW_FILE, original.replace(/const VERSION = '[0-9a-f]+'/, "const VERSION = 'ffffffff'"))
+  // 4) 使用中途（載入 15 秒後）出現新版：只等待，不自動接管，也不重新載入
   const p4 = await ctx.newPage()
   await p4.goto(APP)
   await waitFor(() => p4.evaluate(() => navigator.serviceWorker.controller !== null), '被接管')
+  await p4.waitForTimeout(15500)
+  writeFileSync(SW_FILE, original.replace(/const VERSION = '[0-9a-f]+'/, "const VERSION = 'ffffffff'")) // 載入 15 秒後才出現新版
   await p4.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()))
   await waitFor(() => p4.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state === 'installed')), '新版等待中')
   assert.deepEqual((await cacheNames(p4)).sort(), [cache1, 'catkeeper-shell-ffffffff'].sort(), '新舊快取並存，舊版還能用')
-  console.log('ok: 新版安裝完成但沒有自動接管（等使用者按更新）')
+  await p4.waitForTimeout(1500)
+  assert.equal(await p4.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state)), 'installed', '使用中途不自動接管')
+  console.log('ok: 使用中途出現的新版只等待，不自動接管')
 
-  // 5) 按「立即更新」（SKIP_WAITING）：接手後舊快取被刪，離線仍可重開
-  await p4.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.waiting!.postMessage({ type: 'SKIP_WAITING' })))
-  await waitFor(async () => (await cacheNames(p4)).join() === 'catkeeper-shell-ffffffff', '舊快取被清掉')
+  // 5) 退到背景：新版接手（不重新載入），舊快取被刪；完全關掉頁面後離線重開是新版
+  await p4.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')) })
+  await waitFor(async () => (await cacheNames(p4)).join() === 'catkeeper-shell-ffffffff', '退到背景後新版接手、舊快取被清掉')
   await p4.close()
   await ctx.setOffline(true)
   const p5 = await ctx.newPage()
   await p5.goto(new URL('/split', APP).toString())
   await waitFor(() => hasApp(p5), '更新後離線重開')
-  console.log('ok: 更新接手後舊快取已刪，離線仍可重開')
+  assert.equal(await p5.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !r?.waiting)), true)
+  console.log('ok: 退到背景後新版接手，離線完全關掉重開仍可用')
+  await p5.close()
+  await ctx.setOffline(false)
+
+  // 6) 剛啟動就發現的新版：自動接手並重新載入一次，不用按任何東西
+  writeFileSync(SW_FILE, original.replace(/const VERSION = '[0-9a-f]+'/, "const VERSION = 'eeeeeeee'"))
+  const p6 = await ctx.newPage()
+  await p6.goto(APP)
+  await waitFor(() => p6.evaluate(() => navigator.serviceWorker.controller !== null), '被接管')
+  await p6.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()))
+  await waitFor(async () => (await cacheNames(p6).catch(() => [])).join() === 'catkeeper-shell-eeeeeeee', '剛啟動發現的新版自動接手（頁面會自己重新載入）')
+  console.log('ok: 剛啟動就發現的新版自動接手（舊快取已刪）')
   console.log('PASS')
 } finally {
   writeFileSync(SW_FILE, original)

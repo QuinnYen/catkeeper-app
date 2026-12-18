@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
 import { currentEntryScript, findNewVersion } from '../utils/versionCheck'
-import { onWaitingWorker, checkForWorkerUpdate, applyUpdate } from '../utils/swRegister'
+import { onWaitingWorker, checkForWorkerUpdate, applyUpdate, autoApplyIfEarly, prepareUpdateInBackground } from '../utils/swRegister'
 
 const MIN_GAP_MS = 5 * 60 * 1000 // 回到前景的檢查最少間隔
 const POLL_MS = 30 * 60 * 1000 // 一直在前景時的定期檢查
@@ -16,7 +16,14 @@ const UpdateBanner = () => {
 
   useEffect(() => {
     if (!currentEntryScript()) return undefined // 開發模式
-    return onWaitingWorker((w) => { waiting.current = w; setLatest('worker') })
+    const off = onWaitingWorker((w) => {
+      waiting.current = w
+      if (!autoApplyIfEarly(w)) setLatest('worker') // 剛啟動就發現的新版自動換；使用到一半才出現的才顯示提示
+    })
+    // 退到背景時先讓新版接手（不重新載入）：離線外殼是由「接手中的版本」提供，不接手的話離線重開還是舊版
+    const onHide = () => { if (document.visibilityState === 'hidden') prepareUpdateInBackground(waiting.current) }
+    document.addEventListener('visibilitychange', onHide)
+    return () => { off(); document.removeEventListener('visibilitychange', onHide) }
   }, [])
 
   useEffect(() => {
