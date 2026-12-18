@@ -11,6 +11,7 @@ import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
 import { pageTitleKey } from './utils/pageTitle'
 import UpdateBanner from './components/UpdateBanner'
 import OfflineBanner from './components/OfflineBanner'
+import useRateRefresh from './hooks/useRateRefresh'
 
 // 首頁與群組頁是主要落地頁（含邀請連結），直接載入；其餘頁面用到才下載
 import HomePage from './pages/HomePage'
@@ -60,6 +61,7 @@ const OfficialAccountPrompt = () => {
 const ProtectedRoutes = () => {
   const { user, loading, loginWithLine, loginWithGoogle, switchGuestGroup, guestNames, needsNickname, nicknameLoading } = useApp()
   const location = useLocation()
+  useRateRefresh(!!user && !user.guest) // 匯率表：啟動、回到前景、離線轉上線時更新（本機 6 小時內不連網）
   // 訪客進入另一個選過名字的群組時，先自動切換成該群組的名字再顯示頁面
   const pathGroupId = location.pathname.match(/^\/group\/([^/]+)/)?.[1]
   const needGuestSwitch = !!user?.guest && !!pathGroupId && pathGroupId !== user.groupId

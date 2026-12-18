@@ -70,7 +70,7 @@ const AddExpensePage = () => {
 
   const safeIsInClient = () => { try { return liffInstance?.isInClient() ?? false } catch { return false } }
 
-  const { exchangeRate, setManualRate, rateLoading, rateError, rateManual } = useExchangeRate(currency, baseCurrency)
+  const { exchangeRate, setManualRate, rateLoading, rateError, rateManual, rateStale, rateFetchedAt, rateExpired } = useExchangeRate(currency, baseCurrency)
 
   useEffect(() => {
     const fetchGroup = async () => {
@@ -321,7 +321,7 @@ const AddExpensePage = () => {
           expenseDate={expenseDate} setExpenseDate={setExpenseDate}
           currency={currency} setCurrency={setCurrency}
           exchangeRate={exchangeRate} setExchangeRate={setManualRate}
-          rateLoading={rateLoading} rateError={rateError} rateManual={rateManual}
+          rateLoading={rateLoading} rateError={rateError} rateManual={rateManual} rateStale={rateStale} rateFetchedAt={rateFetchedAt} rateExpired={rateExpired}
           baseCurrency={baseCurrency}
           amount={amount} setAmount={setAmount}
           paidBy={paidBy} setPaidBy={setPaidBy}

@@ -276,6 +276,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           })
         }
 
+        // 離線時（P19）：上面兩種情況都已經不靠 LIFF 決定畫面，不用白等 liff.init 的 5 秒逾時（也不會連不上而印警告）；
+        // 這次沒有 LIFF 實例，頁面對 liffInstance 都是選用的（只在 LINE 內才有用），重新載入後恢復
+        if (!navigator.onLine && (loginFirst || restoreFirst)) return
+
         // 1) 先嘗試 LIFF SDK（一定要等 init 完，避免後續頁面呼叫 liff.isInClient() 等 API 時 SDK 還沒準備好）
         try {
           const liff = await initLiff()

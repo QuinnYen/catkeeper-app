@@ -3,7 +3,7 @@
 // decimals：實務上慣用的小數位數（日圓、韓元、越南盾、印尼盾沒有小數），用來決定金額四捨五入到哪一位。
 // country：國旗的國碼（小寫，對應 public/flags/<country>.svg；歐元用 eu），貨幣選單顯示用。
 // 名稱不放字典，用 currencyName() 依語言由瀏覽器產生。順序即「全部貨幣」清單的順序。
-import { loadRateTable, readStoredRates } from './rateStore.ts'
+import { crossRate, loadRateTable, readStoredRates } from './rateStore.ts'
 import type { LoadedRates, StoredRates } from './rateStore.ts'
 
 export interface Currency {
@@ -113,10 +113,25 @@ export const peekStoredRates = (from: string): StoredRates | null => { const sto
 // 預先抓 USD 表（計算機用的就是這份），不等畫面；失敗不處理，用到時會再試
 export const prefetchRates = () => { fetchRateTable('USD').catch(() => {}) }
 
-export const fetchExchangeRate = async (from: string, to: string): Promise<number> => {
-  if (from === to) return 1
-  const { rates } = await fetchRateTable(from)
-  const rate = rates?.[to]
-  if (!rate) throw new Error(`Exchange rate not found: ${to}`)
-  return rate
+// 「1 from = ? to」連同資料來源：rate、表的抓取時間 fetchedAt、stale（這次抓不到、用的是舊表，例如離線）。
+// 一律用 USD 表算交叉匯率（rateStore.ts 的 crossRate）：只要上線過一次，離線時任兩種幣別都算得出來；
+// USD 表抓不到又沒有舊表時，退回 from 自己的表（舊版存下來的）
+export const fetchExchangeRateInfo = async (from: string, to: string): Promise<{ rate: number; fetchedAt: number; stale: boolean }> => {
+  if (from === to) return { rate: 1, fetchedAt: Date.now(), stale: false }
+  try {
+    const { rates, fetchedAt, stale } = await fetchRateTable('USD')
+    const rate = crossRate(rates, from, to)
+    if (rate) return { rate, fetchedAt, stale }
+    throw new Error(`Exchange rate not found: ${to}`)
+  } catch (err) {
+    const { rates, fetchedAt, stale } = await fetchRateTable(from).catch(() => { throw err })
+    const rate = rates?.[to]
+    if (!rate) throw err
+    return { rate, fetchedAt, stale }
+  }
 }
+
+export const fetchExchangeRate = async (from: string, to: string): Promise<number> => (await fetchExchangeRateInfo(from, to)).rate
+
+// 上線時更新 USD 表：本機的表還在新鮮期（6 小時）就不連網。App 啟動、回到前景、離線轉上線時呼叫（useRateRefresh）
+export const refreshRates = () => { if (typeof navigator === 'undefined' || navigator.onLine) prefetchRates() }

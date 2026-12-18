@@ -14,6 +14,7 @@ import { getCurrency, PINNED_CURRENCIES, CURRENCIES } from '../config/currencies
 import CurrencySelect from './CurrencySelect'
 import { useStorageImage } from '../hooks/useStorageImage'
 import { useI18n } from '../i18n/I18nProvider'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import { categoryLabel, normalizeCategory } from '../i18n/codes'
 import { SPEND_TYPES, spendTypeLabel, normalizeSpendType } from '../utils/spendMethods'
 import { makeItem, computeItemSplits, excludeFromItems, nowStr, type FormItem, type FeeInput } from '../utils/expenseHelpers'
@@ -52,6 +53,9 @@ interface ExpenseFormProps {
   setExchangeRate: (v: number | null) => void
   rateLoading: boolean
   rateError: boolean
+  rateStale?: boolean
+  rateFetchedAt?: number | null
+  rateExpired?: boolean
   rateManual: boolean
   baseCurrency: string
   amount: string
@@ -124,7 +128,7 @@ const ExpenseForm = ({
   expenseDate, setExpenseDate,
   currency, setCurrency,
   exchangeRate, setExchangeRate,
-  rateLoading, rateError, rateManual,
+  rateLoading, rateError, rateManual, rateStale, rateFetchedAt, rateExpired,
   baseCurrency,
   amount, setAmount,
   paidBy, setPaidBy,
@@ -162,6 +166,7 @@ const ExpenseForm = ({
   spendType, setSpendType, spendNote, setSpendNote, spendMethods,
 }: ExpenseFormProps) => {
   const { t, fmt } = useI18n()
+  const online = useOnlineStatus()
   const [showCalc, setShowCalc] = useState(false)
   const [showItems, setShowItems] = useState(false)
   const [scanNotes, setScanNotes] = useState<string[]>([]) // 收據辨識完成後的提示，顯示在品項編輯頁
@@ -365,12 +370,14 @@ const ExpenseForm = ({
               <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{baseCurrency}</span>
             </div>
             {!rateLoading && (
-              <div style={{ marginTop: 6, fontSize: 11, color: rateError ? 'var(--cs-danger)' : 'var(--cs-text-mute)' }}>
+              <div style={{ marginTop: 6, fontSize: 11, color: rateError || rateExpired ? 'var(--cs-danger)' : 'var(--cs-text-mute)' }}>
                 {rateError
-                  ? t('form.rateError')
+                  ? t(online ? 'form.rateError' : 'form.rateOffline')
                   : rateManual
                     ? t('form.rateManual')
-                    : t('form.rateAuto')}
+                    : rateStale && rateFetchedAt
+                      ? t(rateExpired ? 'form.rateExpired' : 'form.rateStale', { time: fmt.dateTime(rateFetchedAt) })
+                      : t('form.rateAuto')}
               </div>
             )}
           </div>

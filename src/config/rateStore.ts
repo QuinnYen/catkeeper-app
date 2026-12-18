@@ -16,8 +16,10 @@ interface RateStorage {
 }
 
 export const RATE_STORE_PREFIX = 'catsplit_rates_v1_'
-// 新鮮期：這段時間內直接用本機的表，不打 API（原本記憶體快取也是 1 小時）
-export const RATE_FRESH_MS = 60 * 60 * 1000
+// 新鮮期：這段時間內直接用本機的表，不打 API。open.er-api.com 一天才更新一次，6 小時重抓一次就夠；離線時用上次的表
+export const RATE_FRESH_MS = 6 * 60 * 60 * 1000
+// 超過這麼久的表視為「可能已過期」，記帳時提醒使用者（不阻擋）
+export const RATE_EXPIRED_MS = 7 * 24 * 60 * 60 * 1000
 
 // 只留正的有限數字，壞資料（手改、版本差異）整筆當沒有
 const cleanRates = (rates: unknown): RateTable | null => {
@@ -79,4 +81,15 @@ export const pickRates = (table: RateTable | null | undefined, codes: (string | 
     else missing = true
   }
   return { rates, missing }
+}
+
+export const isExpired = (fetchedAt: number, now: number) => now - fetchedAt >= RATE_EXPIRED_MS
+
+// 交叉匯率：從以 USD 為 1 的表算出「1 from = ? to」；任一幣別不在表裡回傳 null。
+// 只存一份 USD 表就能算出任兩種幣別，離線時只要有過一次上線，所有幣別組合都算得出來
+export const crossRate = (table: RateTable | null | undefined, from: string, to: string): number | null => {
+  if (from === to) return 1
+  const f = from === 'USD' ? 1 : table?.[from]
+  const t = to === 'USD' ? 1 : table?.[to]
+  return f && t && f > 0 && t > 0 ? t / f : null
 }

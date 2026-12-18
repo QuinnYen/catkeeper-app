@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import type { CSSProperties, ImgHTMLAttributes } from 'react'
 
 const getInitial = (name: string | null | undefined) => {
@@ -17,7 +18,10 @@ interface AvatarProps extends Omit<ImgHTMLAttributes<HTMLElement>, 'src' | 'styl
 
 const Avatar = ({ src, name, size = 38, style, ...rest }: AvatarProps) => {
   const [failed, setFailed] = useState(false)
-  const showFallback = !src || failed
+  const online = useOnlineStatus()
+  // 離線時不載遠端頭像（不快取），一律用預設的姓名縮寫；之後會換成專用的離線頭像圖。連線後恢復並重試載入
+  useEffect(() => { if (online) setFailed(false) }, [online, src])
+  const showFallback = !src || failed || !online
 
   const baseStyle: CSSProperties = {
     width: size,

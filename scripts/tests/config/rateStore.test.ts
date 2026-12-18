@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { RATE_FRESH_MS, RATE_STORE_PREFIX, isFresh, loadRateTable, pickRates, readStoredRates, writeStoredRates } from '../../../src/config/rateStore.ts'
+import { RATE_FRESH_MS, RATE_EXPIRED_MS, RATE_STORE_PREFIX, crossRate, isExpired, isFresh, loadRateTable, pickRates, readStoredRates, writeStoredRates } from '../../../src/config/rateStore.ts'
 
 const memStorage = (init: Record<string, string> = {}) => {
   const data: Record<string, string> = { ...init }
@@ -78,4 +78,21 @@ test('pickRates：只挑需要的幣別、固定含 USD、缺的標記 missing',
   assert.deepEqual(pickRates(table, ['TWD', 'USD', 'TWD']), { rates: { USD: 1, TWD: 32.1 }, missing: false })
   assert.deepEqual(pickRates(table, ['TWD', 'XXX', '']), { rates: { USD: 1, TWD: 32.1 }, missing: true })
   assert.deepEqual(pickRates(null, ['JPY']), { rates: { USD: 1 }, missing: true })
+})
+
+test('crossRate：用 USD 表算任兩種幣別的交叉匯率', () => {
+  const usd = { USD: 1, TWD: 32, JPY: 160, EUR: 0.8 }
+  assert.equal(crossRate(usd, 'USD', 'TWD'), 32)
+  assert.equal(crossRate(usd, 'TWD', 'USD'), 1 / 32)
+  assert.equal(crossRate(usd, 'JPY', 'TWD'), 32 / 160)
+  assert.equal(crossRate(usd, 'EUR', 'EUR'), 1)
+  assert.equal(crossRate(usd, 'JPY', 'XXX'), null)
+  assert.equal(crossRate(usd, 'XXX', 'TWD'), null)
+  assert.equal(crossRate(null, 'JPY', 'TWD'), null)
+})
+
+test('isExpired：超過 7 天才算可能已過期；新鮮期是 6 小時', () => {
+  assert.equal(isExpired(T0, T0 + RATE_EXPIRED_MS - 1), false)
+  assert.equal(isExpired(T0, T0 + RATE_EXPIRED_MS), true)
+  assert.equal(RATE_FRESH_MS, 6 * 60 * 60 * 1000)
 })

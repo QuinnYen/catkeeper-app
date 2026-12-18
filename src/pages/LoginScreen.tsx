@@ -3,6 +3,7 @@ import GoogleSignInButton from '../components/GoogleSignInButton'
 import GuestJoin from '../components/GuestJoin'
 import { isLineUserAgent } from '../utils/authSession'
 import { useI18n } from '../i18n/I18nProvider'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import { CAT_LOGO } from '../utils/brand'
 import { learnUrl } from '../utils/learnUrl'
 import './login.css'
@@ -27,6 +28,7 @@ const googleWidth = () => Math.max(200, Math.min(388, window.innerWidth - 72))
  */
 const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }: { onLogin: () => void; onGoogleLogin: (credential: string) => Promise<unknown>; guestGroupId?: string | null }) => {
   const { t, lang } = useI18n()
+  const online = useOnlineStatus()
   const [googleError, setGoogleError] = useState(false)
   const [gWidth] = useState(googleWidth)
   // LINE 內建瀏覽器常擋 Google 登入，不顯示按鈕（要用 Google 的話，之後可在外部瀏覽器登入）
@@ -65,6 +67,8 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }: { onLogin: () => 
       ),
     },
   ].filter((m): m is { id: string; node: ReactElement } => !!m)
+  // 離線時不支援登入（LINE、Google 都要跳到外部網站換 token）：不顯示登入按鈕，只說明原因
+  const shown = online ? methods : [{ id: 'offline', node: <div role="status" className="lg-error">{t('login.offline')}</div> }]
 
   return (
     <div className={`lg${guestGroupId ? ' invite' : ''}${isEn ? ' en' : ''}`}>
@@ -84,7 +88,7 @@ const LoginScreen = ({ onLogin, onGoogleLogin, guestGroupId }: { onLogin: () => 
           <div className="lg-login-wrap"><div className="lg-login">
             <div className="lg-login-h"><b>{t('login.title')}</b>{!isEn && <span>SIGN IN</span>}</div>
             <div className="lg-methods">
-              {methods.map((m) => <div key={m.id}>{m.node}</div>)}
+              {shown.map((m) => <div key={m.id}>{m.node}</div>)}
             </div>
             {/* 登入即同意條款：連結同底部的條款與隱私權（英文版是另一份靜態頁） */}
             <p className="lg-consent">

@@ -42,6 +42,17 @@ try {
   await p2.goto(new URL('/split', APP).toString())
   await waitFor(() => hasApp(p2), '離線重開後 App 起來')
   console.log('ok: 離線關掉重開（/split）App 起來了')
+  // 沒登入、離線：登入頁不放登入按鈕，只說明需要網路
+  const loginText = await p2.evaluate(() => document.body.innerText)
+  assert.ok(/offline|離線/i.test(loginText) && !/Sign in with LINE|使用 LINE 登入/.test(loginText), '離線登入頁')
+  console.log('ok: 離線的登入頁只顯示需要網路的說明')
+  // 已登入過（有快取的使用者）、離線重開：直接進 App，頭像列顯示離線，沒有最上方橫幅
+  await p2.evaluate(() => localStorage.setItem('catsplit_user', JSON.stringify({ uid: 'u_e2e', name: 'E2E', avatar: null })))
+  await p2.goto(new URL('/home', APP).toString())
+  await waitFor(() => p2.evaluate(() => /\[(Offline|離線模式)\]/.test(document.body.innerText)), '頭像列顯示離線')
+  assert.equal(await p2.evaluate(() => document.querySelectorAll('[role="status"]').length > 0 && [...document.querySelectorAll('[role="status"]')].some((e) => (e as HTMLElement).style.top === '0px')), false, '有頭像列時不該有頂端橫幅')
+  console.log('ok: 已登入過離線重開，頭像列顯示離線、沒有頂端橫幅')
+  await p2.evaluate(() => localStorage.removeItem('catsplit_user'))
   const p3 = await ctx.newPage()
   await p3.goto(new URL('/ledger/accounts', APP).toString())
   await waitFor(() => hasApp(p3), '離線深層路徑')

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Trash2, ChevronDown } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import useExchangeRate from '../../hooks/useExchangeRate'
+import useOnlineStatus from '../../hooks/useOnlineStatus'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, getCurrency, roundToCurrency, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
@@ -63,7 +64,9 @@ const initialDraft = ({ editing, preset, uid, ledgerId, selectable, selectedDate
 // 匯率輸入列：沿用分帳記帳表單的行為（自動帶入、可修改、抓取失敗要手動輸入）
 const RateRow = ({ from, to, state }: { from: string; to: string; state: ReturnType<typeof useExchangeRate> }) => {
   const { t } = useI18n()
-  const { exchangeRate, setManualRate, rateLoading, rateError, rateManual } = state
+  const { exchangeRate, setManualRate, rateLoading, rateError, rateManual, rateStale, rateFetchedAt, rateExpired } = state
+  const { fmt } = useI18n()
+  const online = useOnlineStatus()
   return (
     <div style={{ padding: '8px 10px', borderRadius: 6, background: 'var(--cs-bg)', border: '0.5px solid var(--cs-border)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -80,8 +83,8 @@ const RateRow = ({ from, to, state }: { from: string; to: string; state: ReturnT
         <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{to}</span>
       </div>
       {!rateLoading && (
-        <div style={{ marginTop: 4, fontSize: 11, color: rateError ? 'var(--cs-danger)' : 'var(--cs-text-mute)' }}>
-          {rateError ? t('form.rateError') : rateManual ? t('form.rateManual') : t('form.rateAuto')}
+        <div style={{ marginTop: 4, fontSize: 11, color: rateError || rateExpired ? 'var(--cs-danger)' : 'var(--cs-text-mute)' }}>
+          {rateError ? t(online ? 'form.rateError' : 'form.rateOffline') : rateManual ? t('form.rateManual') : rateStale && rateFetchedAt ? t(rateExpired ? 'form.rateExpired' : 'form.rateStale', { time: fmt.dateTime(rateFetchedAt) }) : t('form.rateAuto')}
         </div>
       )}
     </div>

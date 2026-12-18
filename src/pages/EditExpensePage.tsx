@@ -80,7 +80,7 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   const [savedRate, setSavedRate] = useState<{ currency: string; rate: number } | null>(null)
   const isSponsorship = !!originalExpense?.isSponsorship
 
-  const { exchangeRate, setManualRate, rateLoading, rateError, rateManual } = useExchangeRate(currency, baseCurrency, savedRate)
+  const { exchangeRate, setManualRate, rateLoading, rateError, rateManual, rateStale, rateFetchedAt, rateExpired } = useExchangeRate(currency, baseCurrency, savedRate)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -348,7 +348,7 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
           expenseDate={expenseDate} setExpenseDate={setExpenseDate}
           currency={currency} setCurrency={setCurrency}
           exchangeRate={exchangeRate} setExchangeRate={setManualRate}
-          rateLoading={rateLoading} rateError={rateError} rateManual={rateManual}
+          rateLoading={rateLoading} rateError={rateError} rateManual={rateManual} rateStale={rateStale} rateFetchedAt={rateFetchedAt} rateExpired={rateExpired}
           baseCurrency={baseCurrency}
           amount={amount} setAmount={setAmount}
           paidBy={paidBy} setPaidBy={setPaidBy}
