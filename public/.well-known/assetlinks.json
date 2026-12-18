@@ -1,11 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "org.catkeeper.app",
       "sha256_cert_fingerprints": [
-        "E5:B6:46:B5:25:D1:88:6A:F5:DA:AA:80:50:12:01:DF:B7:FB:35:81:77:2A:94:99:4B:DC:7F:FE:CB:BD:69:C6"
+        "E5:B6:46:B5:25:D1:88:6A:F5:DA:AA:80:50:12:01:DF:B7:FB:35:81:77:2A:94:99:4B:DC:7F:FE:CB:BD:69:C6",
+        "D3:C6:A1:31:24:46:64:E2:64:0F:5F:8A:28:A2:CB:A1:08:CA:A5:E6:70:33:B5:00:FE:79:04:8A:4A:60:CF:40"
       ]
     }
   }
