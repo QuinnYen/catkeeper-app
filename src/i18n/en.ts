@@ -32,7 +32,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'ledger.row.pending': 'Not synced',
   'offline.writeFailed': 'A change could not be synced and was reverted. Please check your entries',
   'offline.needNetwork': 'This needs an internet connection. Please try again when you are online',
-  'offline.mode': 'Offline mode',
+  'offline.mode': 'Offline',
   'offline.syncNote': "All changes will sync when you're back online",
   'update.reload': 'Update now',
   'update.later': 'Later',
