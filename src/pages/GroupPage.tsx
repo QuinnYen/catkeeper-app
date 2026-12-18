@@ -10,6 +10,7 @@ import { db, auth } from '../config/firebase'
 import { OFFICIAL_ACCOUNT_URL } from '../config/liff'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
+import useOnlineStatus from '../hooks/useOnlineStatus'
 import { normalizeCategory, categoryLabel, paymentMethodLabel } from '../i18n/codes'
 import { EMPTY_FILTERS, isFiltering, applyFilters } from '../utils/searchFilter'
 import GuestJoin from '../components/GuestJoin'
@@ -42,7 +43,7 @@ import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 
 type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
-type Stamp = { hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
+type Stamp = { _pending?: boolean; hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
 type IncomeDoc = Income & { id: string; currency?: string; originalAmount?: number; source?: { type?: string } }
 type TimelineDoc =
   | (EntryDoc & Stamp & { _type: 'expense' })
@@ -56,6 +57,7 @@ const GroupPage = () => {
   const { user, claimMember, liffInstance } = useApp()
   const ensureCsvAllowed = useCsvGate()
   const { t, fmt, lang } = useI18n()
+  const online = useOnlineStatus()
   const navigate = useNavigate()
   const goRoot = useGoRoot()
   const [group, setGroup] = useState<(Group & { id: string }) | null>(null)
@@ -113,6 +115,7 @@ const GroupPage = () => {
 
   useEffect(() => {
     // includeMetadataChanges：伺服器確認寫入時資料沒變，預設不會再觸發，isMember 就卡在 false
+    let gotFirstSnapshot = false
     const unsubscribe = onSnapshot(doc(db, 'groups', id), { includeMetadataChanges: true }, (snap) => {
       setGroupMissing(!snap.exists())
       if (!snap.exists()) return
@@ -121,8 +124,11 @@ const GroupPage = () => {
       // 子集合只有成員讀得到；非成員時先不訂閱，否則被拒絕的監聽器不會在加入後自動恢復。
       // 加入時本地快照會先於伺服器確認就出現新成員身分，此時訂閱會被規則拒絕，
       // 所以寫入未確認前沿用先前的判斷，等伺服器確認後才開始訂閱
+      // 例外：這次載入的第一個快照一律採用：離線新增帳目後離開再回來，群組文件上還有未送出的 increment，不能因此一直當成非成員
       const member = !!data.members?.includes(user?.uid)
-      setIsMember(prev => (snap.metadata.hasPendingWrites ? prev : member))
+      const first = !gotFirstSnapshot
+      gotFirstSnapshot = true
+      setIsMember(prev => (snap.metadata.hasPendingWrites && !first ? prev : member))
     }, (error) => {
       console.error('Failed to load group:', error)
       setGroupMissing(true)
@@ -164,9 +170,10 @@ const GroupPage = () => {
       const { start, end } = monthRange(rangeKey)
       return query(base, where('createdAt', '>=', Timestamp.fromDate(start)), where('createdAt', '<', Timestamp.fromDate(end)), orderBy('createdAt', 'desc'))
     }
-    const toList = <T,>(snapshot: QuerySnapshot) => snapshot.docs.map(d => ({ id: d.id, ...(d.data() as object) }) as T)
+    // _pending：這筆是本機離線寫入、還沒送到伺服器（includeMetadataChanges 讓伺服器確認時也會更新）
+    const toList = <T,>(snapshot: QuerySnapshot) => snapshot.docs.map(d => ({ id: d.id, ...(d.data() as object), _pending: d.metadata.hasPendingWrites }) as T)
     const unsubs = [
-      onSnapshot(rangeQuery('expenses'), (snapshot) => {
+      onSnapshot(rangeQuery('expenses'), { includeMetadataChanges: true }, (snapshot) => {
         setExpenses(toList<EntryDoc>(snapshot))
         setLoading(false)
       }, (error) => {
@@ -176,7 +183,7 @@ const GroupPage = () => {
       onSnapshot(rangeQuery('settlements'), (snapshot) => setSettlements(toList<SettlementDoc>(snapshot)), (error) => {
         console.error('Failed to load settlements:', error)
       }),
-      onSnapshot(rangeQuery('incomes'), (snapshot) => setIncomes(toList<IncomeDoc>(snapshot)), (error) => {
+      onSnapshot(rangeQuery('incomes'), { includeMetadataChanges: true }, (snapshot) => setIncomes(toList<IncomeDoc>(snapshot)), (error) => {
         console.error('Failed to load incomes:', error)
       }),
     ]
@@ -713,6 +720,10 @@ const GroupPage = () => {
           </div>
         )}
 
+        {!online && (
+          <div role="status" style={{ fontSize: 12, color: 'var(--cs-text-sub)', padding: '6px 0 0' }}>{t('offline.groupStale')}</div>
+        )}
+
         {!loading && (() => {
           // Merge expenses and settlements into unified timeline: by date (createdAt) desc,
           // then within the same day by time desc: 有 hasTime 的支出用消費時間（createdAt），
@@ -870,6 +881,7 @@ const GroupPage = () => {
                               <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-info)' }}>
                                 {fmt.money(item.originalAmount ?? item.amount, item.currency || group.baseCurrency)}
                               </div>
+                              {item._pending && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 1 }}>{t('ledger.row.pending')}</div>}
                               {item.currency && item.currency !== (group.baseCurrency || 'TWD') && (
                                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 1 }}>
                                   ≈ {fmt.money(item.amount, group.baseCurrency)}
@@ -919,6 +931,7 @@ const GroupPage = () => {
                               <div style={{ fontFamily: 'var(--cs-rc-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 15, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>
                                 {fmt.money(item.originalAmount ?? item.amount, item.currency || group.baseCurrency)}
                               </div>
+                              {item._pending && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 1 }}>{t('ledger.row.pending')}</div>}
                               {item.currency && item.currency !== (group.baseCurrency || 'TWD') && (
                                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 1 }}>
                                   ≈ {fmt.money(item.amount, group.baseCurrency)}

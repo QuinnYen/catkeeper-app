@@ -107,7 +107,7 @@ const ProtectedRoutes = () => {
         <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
         <Route path={ROUTE_PATTERNS.savingsGoal} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsGoalPage />} />
         <Route path={ROUTE_PATTERNS.group} element={<GroupPage />} />
-        <Route path={ROUTE_PATTERNS.groupAdd} element={<RequireOnline><AddExpensePage /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.groupAdd} element={<AddExpensePage />} />
         <Route path={ROUTE_PATTERNS.groupSettle} element={<RequireOnline><SettlePage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.groupStats} element={<StatsPage />} />
         <Route path={ROUTE_PATTERNS.groupTransfer} element={<RequireOnline><TransferPage /></RequireOnline>} />

@@ -1,6 +1,7 @@
 // /group/:id/add — 新增支出：填寫標題、時間、金額、付款人與分攤方式，可附收據，存檔後更新群組餘額與統計。
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { commitBatch } from '../features/ledger/writeSync'
 import { collection, writeBatch, Timestamp, serverTimestamp, doc, getDoc, updateDoc, increment } from 'firebase/firestore'
 import { ref, uploadBytes } from 'firebase/storage'
 import { db, storage } from '../config/firebase'
@@ -181,7 +182,8 @@ const AddExpensePage = () => {
 
       if (kind !== 'expense') {
         const incomeBatch = writeBatch(db)
-        incomeBatch.set(doc(collection(db, 'groups', id, 'incomes')), {
+        const incomeRef = doc(collection(db, 'groups', id, 'incomes'))
+        incomeBatch.set(incomeRef, {
           title: title.trim(),
           category,
           currency,
@@ -201,7 +203,7 @@ const AddExpensePage = () => {
           addedAt: serverTimestamp(),
         })
         incomeBatch.update(doc(db, 'groups', id), toIncrements(incomeDeltas({ baseAmount, received: basePayments, splits: baseSplits, sponsorship: kind === 'sponsorship' }), increment))
-        await incomeBatch.commit()
+        await commitBatch(incomeBatch, [{ path: incomeRef.path, op: 'create' }]) // 離線時不等伺服器確認（見 writeSync.ts）
         navigate(ROUTES.group(id))
         return
       }
@@ -231,7 +233,7 @@ const AddExpensePage = () => {
       })
 
       batch.update(doc(db, 'groups', id), toIncrements(expenseDeltas({ baseAmount, basePayments, baseSplits, category }), increment))
-      await batch.commit()
+      await commitBatch(batch, [{ path: docRef.path, op: 'create' }])
       markGroupChanged(localStorage, id) // 個人帳本的群組同步時間間隔作廢，下次開記帳就同步
 
       try {
@@ -242,7 +244,7 @@ const AddExpensePage = () => {
         alert(t('add.receiptFailed', { reason: (uploadErr as { code?: string; message?: string })?.code || (uploadErr as { message?: string })?.message || t('add.unknownError') }))
       }
 
-      if (shareToLine && safeIsInClient()) {
+      if (shareToLine && safeIsInClient() && navigator.onLine) {
         const payerName = payerLabel(basePayments, group!.memberProfiles, t, t('common.someone'))
         const currencyObj = getCurrency(currency)
         const splitCount = effectiveUids.length
