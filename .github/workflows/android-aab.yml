@@ -73,6 +73,6 @@ jobs:
         with:
           name: catkeeper-aab
           path: |
-            android/app-release-bundle.aab
-            android/app-release-signed.apk
+            android/org-catkeeper-app.aab
+            android/org-catkeeper-app.apk
           retention-days: 2
