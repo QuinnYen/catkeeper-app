@@ -41,3 +41,6 @@ skills-lock.json
 
 # Cloud Functions 編譯輸出
 functions/lib
+android/signing.keystore
+android/*.apk
+android/*.aab
