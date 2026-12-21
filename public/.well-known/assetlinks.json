@@ -8,7 +8,9 @@
       "package_name": "org.catkeeper.app",
       "sha256_cert_fingerprints": [
         "E5:B6:46:B5:25:D1:88:6A:F5:DA:AA:80:50:12:01:DF:B7:FB:35:81:77:2A:94:99:4B:DC:7F:FE:CB:BD:69:C6",
-        "D3:C6:A1:31:24:46:64:E2:64:0F:5F:8A:28:A2:CB:A1:08:CA:A5:E6:70:33:B5:00:FE:79:04:8A:4A:60:CF:40"
+        "D3:C6:A1:31:24:46:64:E2:64:0F:5F:8A:28:A2:CB:A1:08:CA:A5:E6:70:33:B5:00:FE:79:04:8A:4A:60:CF:40",
+        "18:CC:6C:FD:56:2D:5C:4E:83:DD:DB:0B:41:F4:56:D6:DE:A2:BA:D0:A8:A2:2D:8E:FC:FA:E2:23:3F:E1:1D:B5",
+        "01:E2:C4:81:CF:0C:B4:A2:8F:06:51:D7:D9:28:16:4A:F5:42:31:E4:46:6E:7E:41:3D:58:6D:AC:D0:40:CD:5E"
       ]
     }
   }
