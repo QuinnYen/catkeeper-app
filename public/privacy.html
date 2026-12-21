@@ -59,7 +59,7 @@
   <li>你的個人帳本（帳戶與收支紀錄）只有你自己看得到，不會顯示給群組成員。</li>
   <li><strong>營運者存取：</strong>本服務的資料以一般方式儲存在 Google Firebase，沒有做端對端加密，因此我（營運者）在技術上具備讀取所有資料的權限。我只會在維運、除錯、處理你的刪除或查閱請求時存取，不會為其他目的查看或使用你的資料。</li>
   <li>收據與封面圖片使用含存取權杖的網址儲存，知道完整網址的人可以開啟圖片，請勿公開分享。</li>
-  <li><strong>裝置上的暫存資料：</strong>為了讓你在沒有網路時也能查看與記帳，你已登入的裝置會把你的帳本與群組資料暫存在瀏覽器的本機儲存空間（IndexedDB），離線期間新增的變更也會先存在那裡，連線後自動同步。登出時我們會清除這份暫存；在共用或公用裝置上使用後，請務必登出。瀏覽器可能因儲存空間不足或長時間未使用而清除暫存，尚未同步的變更在這種情況下可能遺失。</li>
+  <li><strong>裝置上的暫存資料：</strong>為了讓你在沒有網路時也能查看與記帳，你已登入的裝置會把你的帳本與群組資料暫存在瀏覽器的本機儲存空間（IndexedDB），離線期間新增的變更也會先存在那裡，連線後自動同步。此外，瀏覽器（LINE 內建瀏覽器除外）也會暫存本服務的程式檔案與圖示（約 2.4 MB，不含你的個人資料），讓你在沒有網路時也能開啟 App；清除瀏覽器的網站資料即可移除。登出時我們會清除帳本與群組的暫存；在共用或公用裝置上使用後，請務必登出。瀏覽器可能因儲存空間不足或長時間未使用而清除暫存，尚未同步的變更在這種情況下可能遺失。</li>
 </ul>
 
 <h2>4. 第三方服務</h2>
@@ -138,7 +138,7 @@
   <li>Your personal ledgers (accounts and entries) can be seen only by you and are not shown to group members.</li>
   <li><strong>Operator access:</strong> the Service's data is stored in Google Firebase in the ordinary way, without end-to-end encryption, so I (the operator) technically have permission to read all of it. I access it only for maintenance, debugging, and handling your deletion or access requests, and I do not look at or use your data for any other purpose.</li>
   <li>Receipt and cover images are stored behind URLs that contain an access token. Anyone who knows the full URL can open the image, so please do not share it publicly.</li>
-  <li><strong>Data cached on your device:</strong> so that you can view and record entries without a connection, a signed-in device keeps a copy of your ledger and group data in the browser's local storage (IndexedDB), and changes made while offline are held there until you reconnect and they sync automatically. We clear this cache when you sign out; on a shared or public device, please always sign out. The browser may clear the cache when storage runs low or after long disuse, and changes that have not yet synced could be lost in that case.</li>
+  <li><strong>Data cached on your device:</strong> so that you can view and record entries without a connection, a signed-in device keeps a copy of your ledger and group data in the browser's local storage (IndexedDB), and changes made while offline are held there until you reconnect and they sync automatically. In addition, browsers (other than LINE's in-app browser) keep a copy of the Service's program files and icons (about 2.4 MB, containing none of your personal data) so the app can open without a connection; clearing the browser's site data removes it. We clear the ledger and group cache when you sign out; on a shared or public device, please always sign out. The browser may clear the cache when storage runs low or after long disuse, and changes that have not yet synced could be lost in that case.</li>
 </ul>
 
 <h2>4. Third-party services</h2>

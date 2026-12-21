@@ -19,8 +19,6 @@ const waitFor = async (fn: () => Promise<boolean>, what: string, ms = 20000) => 
 
 const browser = await chromium.launch()
 const ctx = await browser.newContext({ serviceWorkers: 'allow' })
-// 手動開啟離線外殼（一般瀏覽器預設不啟用，見 src/utils/swRegister.ts）
-await ctx.addInitScript(() => { try { localStorage.setItem('cs_offline_shell', '1') } catch { /* */ } })
 const cacheNames = (p: import('playwright').Page) => p.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('catkeeper-shell-')))
 const hasApp = (p: import('playwright').Page) => p.evaluate(() => (document.getElementById('root')?.children.length ?? 0) > 0 && document.body.innerText.length > 0)
 
@@ -29,10 +27,10 @@ try {
   await page.goto(APP)
   // 1) 註冊並安裝：預快取完成、接管頁面
   await waitFor(async () => (await cacheNames(page)).length === 1, '預快取建立')
+  await waitFor(() => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.active?.state === 'activated')), 'activated')
   const [cache1] = await cacheNames(page)
   const cached = await page.evaluate(async (n) => (await (await caches.open(n)).keys()).length, cache1)
   assert.ok(cached > 100, `預快取檔數 ${cached}`)
-  await waitFor(() => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.active?.state === 'activated')), 'activated')
   console.log('ok: 安裝完成，預快取', cached, '個檔案', cache1)
 
   // 2) 離線關掉重開：新分頁直接開深層網址

@@ -25,7 +25,7 @@ if (window.location.pathname === '/' && liffState?.startsWith('/') && !liffState
 const launchPath = launchRedirect(window.location)
 if (launchPath) window.history.replaceState(null, '', launchPath)
 
-// 註冊 Service Worker（只在正式環境，失敗不影響使用）：App 模式用離線外殼版，其餘用最小版（只為了可安裝），見 utils/swRegister.ts
+// 註冊 Service Worker（只在正式環境，失敗不影響使用）：LINE 內建瀏覽器用最小版（只為了可安裝），其餘用離線外殼版，見 utils/swRegister.ts
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => { void registerServiceWorker() })
 }

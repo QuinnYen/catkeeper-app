@@ -1,64 +1,16 @@
 // Service Worker 的註冊與更新（P19 第 2 階段）。
 // 兩支 Service Worker：/sw.js 是最小版（只為了可安裝，不快取、不攔截）；/sw-app.js 是離線外殼版。
-// 只有「App 模式」（已安裝的 PWA、Android TWA）或手動開啟（localStorage cs_offline_shell=1，測試與先行使用者用）才註冊離線外殼版；
-// LINE 內建瀏覽器永遠不啟用。同一個網域在同一個瀏覽器只有一個註冊：離線外殼版註冊過後，一般分頁也沿用它，不會被最小版蓋回去。
-export const OFFLINE_SHELL_FLAG = 'cs_offline_shell'
-const TWA_KEY = 'cs_twa'
+// 除了 LINE 內建瀏覽器（LIFF 的 WebView 對 Service Worker 支援不穩，且離線不可能進入），所有瀏覽器與 App 模式都註冊離線外殼版。
 const APP_SW = '/sw-app.js'
 const BASIC_SW = '/sw.js'
 
-interface Env {
-  matchMedia?: (q: string) => { matches: boolean }
-  navigatorStandalone?: boolean
-  referrer?: string
-  userAgent?: string
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null
-  session?: Pick<Storage, 'getItem' | 'setItem'> | null
-}
-
-const browserEnv = (): Env => {
-  const safe = <T,>(f: () => T): T | null => { try { return f() } catch { return null } }
-  return {
-    matchMedia: (q) => window.matchMedia(q),
-    navigatorStandalone: (navigator as Navigator & { standalone?: boolean }).standalone,
-    referrer: document.referrer,
-    userAgent: navigator.userAgent,
-    storage: safe(() => localStorage),
-    session: safe(() => sessionStorage),
-  }
-}
-
 export const isLineBrowser = (ua = '') => /\bLine\//i.test(ua)
 
-/** App 模式：已安裝的 PWA（display-mode）、iOS 主畫面、Android TWA（第一次載入的 referrer 是 android-app://，記進 sessionStorage 供之後的頁面用） */
-export const isAppMode = (env: Env = browserEnv()): boolean => {
-  const mm = env.matchMedia
-  if (mm && ['standalone', 'fullscreen', 'minimal-ui'].some((m) => mm(`(display-mode: ${m})`).matches)) return true
-  if (env.navigatorStandalone === true) return true
-  if (env.referrer?.startsWith('android-app://')) {
-    try { env.session?.setItem(TWA_KEY, '1') } catch { /* 存不了就只算這一次 */ }
-    return true
-  }
-  try { return env.session?.getItem(TWA_KEY) === '1' } catch { return false }
-}
-
-/** 要不要啟用離線外殼版 */
-export const wantsOfflineShell = (env: Env = browserEnv()): boolean => {
-  if (isLineBrowser(env.userAgent)) return false
-  if (isAppMode(env)) return true
-  try { return env.storage?.getItem(OFFLINE_SHELL_FLAG) === '1' } catch { return false }
-}
-
-const scriptOf = (reg: ServiceWorkerRegistration | undefined) => (reg?.active ?? reg?.waiting ?? reg?.installing)?.scriptURL ?? ''
-
-/** 註冊（失敗不影響使用）。要用哪一支：App 模式或手動開啟用離線外殼版；已經註冊過離線外殼版就繼續用它（LINE 內建瀏覽器除外）；否則最小版 */
+/** 註冊（失敗不影響使用）：LINE 內建瀏覽器用最小版，其餘用離線外殼版 */
 export const registerServiceWorker = async () => {
   if (!('serviceWorker' in navigator)) return
   try {
-    const existing = await navigator.serviceWorker.getRegistration()
-    const line = isLineBrowser(navigator.userAgent)
-    const app = !line && (wantsOfflineShell() || scriptOf(existing).endsWith(APP_SW))
-    await navigator.serviceWorker.register(app ? APP_SW : BASIC_SW)
+    await navigator.serviceWorker.register(isLineBrowser(navigator.userAgent) ? BASIC_SW : APP_SW)
   } catch (e) {
     console.warn('service worker register failed', e)
   }
