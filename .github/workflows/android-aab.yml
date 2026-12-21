@@ -32,15 +32,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: 安裝 Android build-tools 與平台
+      - name: 安裝 Android SDK 元件
+        # Bubblewrap 要求 SDK 根目錄下有 tools 或 bin 資料夾，所以不用 runner 內建的 SDK，另建一份。
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0" "platforms;android-36"
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK/cmdline-tools" "$SDK/tools"
+          cp -r "$ANDROID_HOME/cmdline-tools/latest" "$SDK/cmdline-tools/latest"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;36.1.0" "platforms;android-36"
+          echo "ANDROID_SDK_DIR=$SDK" >> "$GITHUB_ENV"
       - name: 設定 Bubblewrap
         run: |
           npm install -g @bubblewrap/cli@1.28.1
           mkdir -p ~/.bubblewrap
-          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_SDK_DIR\"}" > ~/.bubblewrap/config.json
       - name: 帶入版本號
         env:
           VERSION_CODE: ${{ inputs.version_code }}
