@@ -92,5 +92,64 @@ const g = await (await fetch(`${FS}/v1/projects/demo-catsplit/databases/(default
 assert.equal(Number(g.fields.totalAmount.integerValue ?? g.fields.totalAmount.doubleValue), 120, '群組彙總 totalAmount')
 console.log('ok: 連線後同步，標記消失，群組彙總 = 120')
 
+// ---- 2h-2：離線編輯、刪除「還沒同步」的帳目；已同步的帳目離線不能編輯 ----
+const nav = (path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')) }, path)
+const bodyText = () => page.evaluate(() => document.body.innerText)
+const syncedId = (await serverDocs('groups/g1/expenses')).documents![0].name.split('/').pop()!
+// 先上線進一次編輯頁（dev 的分頁是延遲載入）
+await nav(`/group/g1/expense/${syncedId}/edit`)
+await waitFor(async () => (await page.locator('input[type=number]').count()) > 0, '編輯頁（上線）')
+await nav('/group/g1')
+await page.waitForTimeout(1500)
+await ctx.setOffline(true)
+
+// 已同步的帳目：離線進編輯頁顯示需要網路
+await nav(`/group/g1/expense/${syncedId}/edit`)
+await waitFor(async () => /internet connection|not available offline/i.test(await bodyText()), '已同步帳目離線不能編輯')
+console.log('ok: 已同步的帳目離線編輯 → 顯示需要網路')
+
+const addOffline = async (title: string, amount: string) => {
+  await nav('/group/g1/add')
+  await waitFor(async () => (await page.locator('input[type=number]').count()) > 0, '新增頁')
+  await page.locator('input[type=text]').first().fill(title)
+  await page.locator('input[type=number]').first().fill(amount)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await waitFor(async () => new RegExp(title).test(await bodyText()), `群組頁顯示 ${title}`)
+}
+const openEditOf = async (title: string) => {
+  await page.getByText(title, { exact: true }).first().click()
+  await waitFor(async () => /\/group\/g1\/expense\/[^/]+$/.test(new URL(page.url()).pathname), '進入明細')
+  await nav(new URL(page.url()).pathname + '/edit')
+  await waitFor(async () => (await page.locator('input[type=number]').count()) > 0, '編輯頁（離線，未同步帳目可進入）')
+}
+page.on('dialog', (d) => { void d.accept() })
+
+// 離線新增 → 編輯金額 50 → 80
+await addOffline('tmp edit', '50')
+await openEditOf('tmp edit')
+await page.locator('input[type=number]').first().fill('80')
+await page.getByRole('button', { name: 'Save changes' }).click()
+await waitFor(async () => /\/group\/g1$/.test(new URL(page.url()).pathname), '儲存後回群組頁')
+console.log('ok: 離線編輯未同步帳目 50 → 80，不卡住')
+
+// 離線新增 → 在編輯頁刪除
+await addOffline('tmp gone', '70')
+await openEditOf('tmp gone')
+await page.getByRole('button', { name: 'Delete' }).click()
+await waitFor(async () => /\/group\/g1$/.test(new URL(page.url()).pathname), '刪除後回群組頁')
+await waitFor(async () => !/tmp gone/.test(await bodyText()), '群組頁不再有 tmp gone')
+console.log('ok: 離線刪除未同步帳目')
+
+// 連線：伺服器有 lunch 與 tmp edit(80)，沒有 tmp gone；彙總 = 200、筆數 2
+await ctx.setOffline(false)
+await waitFor(async () => ((await serverDocs('groups/g1/expenses')).documents?.length ?? 0) === 2, '伺服器剩 2 筆', 30000)
+const titles = (await serverDocs('groups/g1/expenses')).documents!.map((d) => d.fields.title.stringValue).sort()
+assert.deepEqual(titles, ['offline lunch', 'tmp edit'])
+await waitFor(async () => {
+  const g2 = await (await fetch(`${FS}/v1/projects/demo-catsplit/databases/(default)/documents/groups/g1`, { headers: { Authorization: 'Bearer owner' } })).json() as { fields: Record<string, Record<string, string>> }
+  return Number(g2.fields.totalAmount.integerValue ?? g2.fields.totalAmount.doubleValue) === 200 && Number(g2.fields.totalExpenses.integerValue) === 2
+}, '連線後彙總 totalAmount=200、totalExpenses=2', 30000)
+console.log('ok: 連線後伺服器彙總 = 200、2 筆（編輯與刪除的差額都正確）')
+
 await browser.close()
 console.log('PASS')

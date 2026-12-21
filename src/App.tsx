@@ -112,9 +112,9 @@ const ProtectedRoutes = () => {
         <Route path={ROUTE_PATTERNS.groupStats} element={<StatsPage />} />
         <Route path={ROUTE_PATTERNS.groupTransfer} element={<RequireOnline><TransferPage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.expense} element={<ExpenseDetailPage />} />
-        <Route path={ROUTE_PATTERNS.expenseEdit} element={<RequireOnline><EditExpensePage /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.expenseEdit} element={<EditExpensePage />} />
         <Route path={ROUTE_PATTERNS.income} element={<ExpenseDetailPage kind="income" />} />
-        <Route path={ROUTE_PATTERNS.incomeEdit} element={<RequireOnline><EditExpensePage kind="income" /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.incomeEdit} element={<EditExpensePage kind="income" />} />
         <Route path={ROUTE_PATTERNS.groupEdit} element={<RequireOnline><EditGroupPage /></RequireOnline>} />
         <Route path={ROUTE_PATTERNS.groupMembers} element={<RequireOnline><MembersPage /></RequireOnline>} />
       </Route>

@@ -31,6 +31,7 @@ import { buildCsv, csvFileName } from '../utils/csvExport'
 import useCsvGate from '../hooks/useCsvGate'
 import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
+import { commitPendingEntryChange } from '../utils/groupEntryWrites'
 import { computeBudgetStatus } from '../utils/budget'
 import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
 import { ROUTES } from '../routes'
@@ -218,9 +219,14 @@ const GroupPage = () => {
     if (!window.confirm(t('group.confirmDeleteExpense'))) return
     setOpenMenuId(null)
     try {
-      const { receiptPath } = expenses.find(e => e.id === expenseId) ?? {}
+      const entry = expenses.find(e => e.id === expenseId)
+      if (entry && (entry as EntryDoc & Stamp)._pending) {
+        // 還沒同步的帳目：刪帳目與彙總差額放同一個 batch，離線也能送出（見 groupEntryWrites.ts）
+        await commitPendingEntryChange(id, 'expense', expenseId, entry, 'delete')
+        return
+      }
       await deleteDoc(doc(db, 'groups', id, 'expenses', expenseId))
-      await deleteFileByPath(receiptPath)
+      await deleteFileByPath(entry?.receiptPath)
       await recomputeGroupAggregates(id, group!.members)
     } catch (error) {
       console.error('Failed to delete expense', error)
@@ -964,15 +970,19 @@ const GroupPage = () => {
                               />
                               <div style={{ position: 'absolute', ...(menuUp ? { bottom: 'calc(100% + 4px)' } : { top: 'calc(100% + 4px)' }), right: 0, zIndex: 11, background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(0,0,0,0.1)', overflow: 'hidden', minWidth: 120 }}>
                                 <button
+                                  disabled={!online && !item._pending}
+                                  title={!online && !item._pending ? t('offline.needNetwork') : undefined}
                                   onClick={e => { e.stopPropagation(); setOpenMenuId(null); openDetail(ROUTES.groupEntryEdit(id, 'expense', item.id)) }}
-                                  style={{ width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
+                                  style={{ width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, opacity: !online && !item._pending ? 0.4 : 1 }}
                                 >
                                   <Pencil size={14} /> {t('common.edit')}
                                 </button>
                                 <div style={{ height: '0.5px', background: 'var(--cs-border)' }} />
                                 <button
+                                  disabled={!online && !item._pending}
+                                  title={!online && !item._pending ? t('offline.needNetwork') : undefined}
                                   onClick={e => { e.stopPropagation(); handleDeleteExpense(item.id) }}
-                                  style={{ width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 14, color: 'var(--cs-danger)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}
+                                  style={{ width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 14, color: 'var(--cs-danger)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, opacity: !online && !item._pending ? 0.4 : 1 }}
                                 >
                                   <Trash2 size={14} /> {t('common.delete')}
                                 </button>
@@ -1065,8 +1075,10 @@ const GroupPage = () => {
             </div>
 
             <button
+              disabled={!online}
+              title={!online ? t('offline.needNetwork') : undefined}
               onClick={() => handleDeleteSettlement(detailSettlement.id, group)}
-              style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              style={{ opacity: online ? 1 : 0.4, width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
               <Trash2 size={14} /> {t('group.deleteSettlement')}
             </button>

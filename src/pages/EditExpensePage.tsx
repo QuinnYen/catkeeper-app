@@ -17,6 +17,8 @@ import { toLocalDateTimeStr, scrollFocusedIntoView, computeSplits, computeItemSp
 import { fetchExchangeRate } from '../config/currencies'
 import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
+import { commitPendingEntryChange } from '../utils/groupEntryWrites'
+import { NeedNetwork } from '../components/RequireOnline'
 import { useI18n } from '../i18n/I18nProvider'
 import { normalizeCategory } from '../i18n/codes'
 import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
@@ -73,6 +75,9 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   const [existingReceiptPath, setExistingReceiptPath] = useState<string | null>(null)
   const [removeExistingReceipt, setRemoveExistingReceipt] = useState(false)
   const [loading, setLoading] = useState(false)
+  // 這筆是本機離線新增、還沒同步的帳目：編輯、刪除改用差額寫入；離線又不是這種帳目就不能編輯（需要網路）
+  const [unsynced, setUnsynced] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const [spendType, setSpendType] = useState(CASH)
   const [spendNote, setSpendNote] = useState('')
   const spendMethods = useSpendMethods(user?.guest ? null : user?.uid)
@@ -84,11 +89,21 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
 
   useEffect(() => {
     const fetchData = async () => {
-      const [groupSnap, expenseSnap] = await Promise.all([
-        getDoc(doc(db, 'groups', id)),
-        getDoc(doc(db, 'groups', id, col, expenseId)),
-      ])
+      let groupSnap, expenseSnap
+      try {
+        [groupSnap, expenseSnap] = await Promise.all([
+          getDoc(doc(db, 'groups', id)),
+          getDoc(doc(db, 'groups', id, col, expenseId)),
+        ])
+      } catch (error) {
+        // 離線且這筆沒有本機快取：讀不到，顯示需要網路
+        if (!navigator.onLine) { setBlocked(true); return }
+        throw error
+      }
       if (!groupSnap.exists() || !expenseSnap.exists()) return
+      const pending = expenseSnap.metadata.hasPendingWrites
+      if (!navigator.onLine && !pending) { setBlocked(true); return }
+      setUnsynced(pending)
 
       const groupData = { id: groupSnap.id, ...(groupSnap.data() as Group) }
       const expense = { id: expenseSnap.id, ...(expenseSnap.data() as Expense) } as EntryDoc
@@ -183,6 +198,8 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   }, [id, expenseId, col, payField, categoryList])
 
   const members = Object.entries(group?.memberProfiles || {}) as MemberEntry[]
+  const kindName = isIncome ? 'income' : 'expense'
+  const originalParts = { amount: originalExpense?.amount ?? 0, payments: originalExpense?.payments, received: originalExpense?.received, splits: originalExpense?.splits, category: originalExpense?.category, isSponsorship: originalExpense?.isSponsorship }
 
   const sharesTotal = Object.values(shares).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const percentageTotal = Object.values(percentages).reduce((s, v) => s + (parseFloat(v) || 0), 0)
@@ -261,7 +278,7 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
       const homeRef = savedHomeRate(originalExpense, group?.homeCurrency) ? {} : await buildHomeRef({ homeCurrency: group?.homeCurrency, baseCurrency, currency, fetchRate: fetchExchangeRate })
 
       const receiptUpdate = await handleReceiptUpdate()
-      await updateDoc(doc(db, 'groups', id, col, expenseId), {
+      const patch = {
         title: title.trim(),
         category,
         currency,
@@ -283,9 +300,17 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
         createdAt: Timestamp.fromDate(new Date(expenseDate)),
         hasTime: true,
         ...receiptUpdate,
-      })
-
-      await recomputeGroupAggregates(id, group!.members)
+      }
+      if (unsynced) {
+        // 還沒同步的帳目：改帳目與彙總差額放同一個 batch，離線也能送出
+        await commitPendingEntryChange(id, kindName, expenseId, originalParts, {
+          patch,
+          next: { amount: baseAmount, payments: basePayments, received: basePayments, splits: baseSplits, category, isSponsorship: isSponsorship },
+        })
+      } else {
+        await updateDoc(doc(db, 'groups', id, col, expenseId), patch)
+        await recomputeGroupAggregates(id, group!.members)
+      }
       navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {
       console.error('Failed to save', error)
@@ -297,15 +322,21 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
     if (!window.confirm(isSponsorship ? t('edit.confirmDeleteSponsorship') : isIncome ? t('edit.confirmDeleteIncome') : t('group.confirmDeleteExpense'))) return
     setLoading(true)
     try {
-      await deleteDoc(doc(db, 'groups', id, col, expenseId))
-      await deleteFileByPath(existingReceiptPath)
-      await recomputeGroupAggregates(id, group!.members)
+      if (unsynced) {
+        await commitPendingEntryChange(id, kindName, expenseId, originalParts, 'delete')
+      } else {
+        await deleteDoc(doc(db, 'groups', id, col, expenseId))
+        await deleteFileByPath(existingReceiptPath)
+        await recomputeGroupAggregates(id, group!.members)
+      }
       navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {
       console.error('Failed to delete', error)
       setLoading(false)
     }
   }
+
+  if (blocked) return <NeedNetwork />
 
   if (!group || !originalExpense) {
     return (

@@ -42,3 +42,20 @@ export const mergeDeltas = (list: Deltas[]): Deltas => {
   list.forEach((d) => Object.entries(d).forEach(([k, v]) => { out[k] = (out[k] || 0) + v }))
   return out
 }
+
+// 一筆已存在的帳目（支出或收入）對群組彙總的增量；參數是帳目文件上存的欄位（金額已換成群組幣別）
+export type EntryParts = { amount: number; payments?: AmountMap; received?: AmountMap; splits?: AmountMap; category?: string; isSponsorship?: boolean }
+export const entryDeltas = (kind: 'expense' | 'income', e: EntryParts): Deltas =>
+  kind === 'income'
+    ? incomeDeltas({ baseAmount: e.amount, received: e.received, splits: e.splits, sponsorship: !!e.isSponsorship })
+    : expenseDeltas({ baseAmount: e.amount, basePayments: e.payments, baseSplits: e.splits, category: e.category })
+
+// 帳目從 old 改成 next 的彙總增量（next 為 null 就是刪除）：新增量減舊增量，淨值為 0 的鍵略過。
+// 只給「還沒同步的帳目」離線編輯、刪除用：已同步的帳目要用 recomputeGroupAggregates 重算（見 groupAggregates.ts）
+export const changeDeltas = (kind: 'expense' | 'income', old: EntryParts, next: EntryParts | null): Deltas => {
+  const out: Deltas = {}
+  const add = (d: Deltas, sign: 1 | -1) => Object.entries(d).forEach(([k, v]) => { out[k] = (out[k] ?? 0) + sign * v })
+  add(entryDeltas(kind, old), -1)
+  if (next) add(entryDeltas(kind, next), 1)
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => Math.abs(v) > 1e-9))
+}

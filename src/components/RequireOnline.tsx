@@ -1,16 +1,15 @@
 // 需要網路的頁面（P19）：進入時就離線，不顯示表單，改顯示說明與返回按鈕；進入時在線上、填到一半才離線不會被換掉（避免丟掉使用者正在填的內容）。
-// 分帳群組離線唯讀（2f 之前）：新增／編輯／結算／成員管理等寫入頁都包這個。
+// 結算／成員管理等離線不能做的寫入頁包這個（編輯支出／收入頁自己判斷：離線只開放「還沒同步」的帳目）。
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CloudOff } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { ROUTES } from '../routes'
 
-const RequireOnline = ({ children }: { children: ReactNode }) => {
+/** 「需要網路」說明頁（離線進入需要網路的頁面時顯示） */
+export const NeedNetwork = () => {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const [onlineAtEntry] = useState(() => navigator.onLine)
-  if (onlineAtEntry) return <>{children}</>
   return (
     <div role="status" style={{ maxWidth: 420, margin: '0 auto', padding: '80px 24px', textAlign: 'center', color: 'var(--cs-text)' }}>
       <CloudOff size={40} color="var(--cs-text-sub)" />
@@ -24,6 +23,11 @@ const RequireOnline = ({ children }: { children: ReactNode }) => {
       </button>
     </div>
   )
+}
+
+const RequireOnline = ({ children }: { children: ReactNode }) => {
+  const [onlineAtEntry] = useState(() => navigator.onLine)
+  return onlineAtEntry ? <>{children}</> : <NeedNetwork />
 }
 
 export default RequireOnline
