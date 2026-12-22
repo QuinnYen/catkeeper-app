@@ -8,11 +8,11 @@ on:
       version_code:
         description: 'Version code（每次上傳 Play 都要比上一次大）'
         required: true
-        default: '2'
+        default: '3'
       version_name:
         description: 'Version name'
         required: true
-        default: '1.0.1.0'
+        default: '1.0.2.0'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -66,6 +66,7 @@ jobs:
           aapt dump xmltree app-release-signed.apk AndroidManifest.xml > manifest.txt
           grep -q "ManageDataLauncherActivity" manifest.txt
           grep -q "DelegationService" manifest.txt
+          grep -q "PaymentActivity" manifest.txt
           aapt dump badging app-release-signed.apk | grep -E "^package:"
       - name: 顯示簽章指紋
         run: keytool -list -v -keystore signing.keystore -alias catkeeper -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep "SHA256"
@@ -73,6 +74,6 @@ jobs:
         with:
           name: catkeeper-aab
           path: |
-            android/org-catkeeper-app.aab
-            android/org-catkeeper-app.apk
+            android/app-release-bundle.aab
+            android/app-release-signed.apk
           retention-days: 2
