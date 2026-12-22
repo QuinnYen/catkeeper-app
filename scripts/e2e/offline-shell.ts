@@ -91,14 +91,18 @@ try {
   await p5.close()
   await ctx.setOffline(false)
 
-  // 6) 剛啟動就發現的新版：自動接手並重新載入一次，不用按任何東西
+  // 6) 剛啟動就發現的新版：同樣只等待，不自動接管也不重新載入（避免開啟後畫面閃爍），只顯示更新提示
   writeFileSync(SW_FILE, original.replace(/const VERSION = '[0-9a-f]+'/, "const VERSION = 'eeeeeeee'"))
   const p6 = await ctx.newPage()
   await p6.goto(APP)
   await waitFor(() => p6.evaluate(() => navigator.serviceWorker.controller !== null), '被接管')
+  await p6.evaluate(() => { (window as unknown as { __noReload: boolean }).__noReload = true })
   await p6.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()))
-  await waitFor(async () => (await cacheNames(p6).catch(() => [])).join() === 'catkeeper-shell-eeeeeeee', '剛啟動發現的新版自動接手（頁面會自己重新載入）')
-  console.log('ok: 剛啟動就發現的新版自動接手（舊快取已刪）')
+  await waitFor(() => p6.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state === 'installed')), '新版等待中')
+  await p6.waitForTimeout(4000) // 超過原本 3 秒的保底 reload
+  assert.equal(await p6.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload), true, '剛啟動發現的新版不應重新載入頁面')
+  assert.equal(await p6.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state)), 'installed', '剛啟動發現的新版不自動接管')
+  console.log('ok: 剛啟動就發現的新版只等待，不重新載入')
   console.log('PASS')
 } finally {
   writeFileSync(SW_FILE, original)

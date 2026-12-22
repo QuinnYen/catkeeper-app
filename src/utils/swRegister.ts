@@ -54,22 +54,6 @@ export const applyUpdate = (waiting: ServiceWorker | null) => {
   setTimeout(() => window.location.reload(), 3000)
 }
 
-const EARLY_MS = 15000 // 載入後這段時間內發現的新版視為「剛啟動」，自動換版（還沒輸入東西）
-const AUTO_GUARD_KEY = 'cs_sw_auto_applied'
-const AUTO_GUARD_MS = 60000 // 自動換版後一分鐘內不再自動換，避免重新載入迴圈
-
-/** 剛啟動時自動換新版：現在發現的新版若在載入後 EARLY_MS 內，直接接手並重新載入；回傳 true 表示已處理（不用再顯示提示） */
-export const autoApplyIfEarly = (waiting: ServiceWorker): boolean => {
-  if (performance.now() > EARLY_MS) return false
-  try {
-    const last = Number(sessionStorage.getItem(AUTO_GUARD_KEY) ?? 0)
-    if (Date.now() - last < AUTO_GUARD_MS) return false
-    sessionStorage.setItem(AUTO_GUARD_KEY, String(Date.now()))
-  } catch { return false }
-  applyUpdate(waiting)
-  return true
-}
-
 /** App 退到背景時，讓等待中的新版先接手（不重新載入），下次開啟（含離線）就是新版外殼 */
 export const prepareUpdateInBackground = (waiting: ServiceWorker | null) => {
   waiting?.postMessage({ type: 'SKIP_WAITING' })
