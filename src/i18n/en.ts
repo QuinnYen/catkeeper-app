@@ -1375,6 +1375,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'support.csvGuest': 'Exporting CSV is for paid users. Please sign in with an account first.',
   'support.play.loading': 'Loading',
   'support.play.unavailable': 'In-app purchase is not available right now. Make sure Chrome is installed and up to date, then try again later.',
+  'support.play.reason': 'Reason code: {reason} (please include it when reporting a problem)',
   'support.play.button': 'Support for {price}',
   'support.play.buying': 'Processing…',
   'support.play.note': 'One-time payment, permanent, billed by Google Play',

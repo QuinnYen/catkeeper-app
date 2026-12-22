@@ -17,19 +17,19 @@ const PlayPurchaseCard = () => {
   const { getIdToken } = useApp()
   const { t, lang } = useI18n()
   const { toast, showToast } = useToast()
-  const [state, setState] = useState<{ status: 'loading' | 'unavailable' | 'ready'; service?: DigitalGoodsService; product?: DigitalGoodsItem }>({ status: 'loading' })
+  const [state, setState] = useState<{ status: 'loading' | 'unavailable' | 'ready'; service?: DigitalGoodsService; product?: DigitalGoodsItem; reason?: string }>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let alive = true
     ;(async () => {
-      if (!isPlayBillingAvailable()) return setState({ status: 'unavailable' })
+      if (!isPlayBillingAvailable()) return setState({ status: 'unavailable', reason: 'no_api' })
       try {
         const service = await getDigitalGoods()
         const product = await loadProduct(service)
-        if (alive) setState(product ? { status: 'ready', service, product } : { status: 'unavailable' })
-      } catch {
-        if (alive) setState({ status: 'unavailable' })
+        if (alive) setState(product ? { status: 'ready', service, product } : { status: 'unavailable', reason: 'no_product' })
+      } catch (e) {
+        if (alive) setState({ status: 'unavailable', reason: `${(e as Error)?.name}: ${(e as Error)?.message}`.slice(0, 120) })
       }
     })()
     return () => { alive = false }
@@ -56,7 +56,12 @@ const PlayPurchaseCard = () => {
   return (
     <section style={card}>
       {state.status === 'loading' && <Loader2 size={20} className="cs-spin" aria-label={t('support.play.loading')} />}
-      {state.status === 'unavailable' && <div style={note}>{t('support.play.unavailable')}</div>}
+      {state.status === 'unavailable' && (
+        <div style={note}>
+          {t('support.play.unavailable')}
+          <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t('support.play.reason', { reason: state.reason ?? '' })}</div>
+        </div>
+      )}
       {state.status === 'ready' && (
         <>
           <button
