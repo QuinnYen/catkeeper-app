@@ -28,7 +28,7 @@ import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, 
 import { getRole, hasUnlimitedScan, hasCsvExport } from './plan.ts'
 import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } from './kofiWebhook.ts'
 import { redeemInviteCode as redeemInvite } from './inviteCode.ts'
-import { redeemPlayPurchase as redeemPlay, PLAY_SCOPE } from './playBilling.ts'
+import { redeemPlayPurchase as redeemPlay, sweepVoidedPurchases, PLAY_SCOPE } from './playBilling.ts'
 import { runAdminAction } from './adminOps.ts'
 import { summarizeCspReport } from './cspReport.ts'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
@@ -1309,6 +1309,15 @@ export const readDriveBackups = onRequest(
       return { files: await readSettingsFiles({ accessToken }) }
     } catch (e) { return driveErrorStatus(e) }
   })
+)
+
+// 每天 05:00（台北）讀 Google Play 的已撤銷購買（退款、拒付），把對應帳號從 paid 降回 free（見 playBilling.ts）
+export const playVoidedSweepDaily = onSchedule(
+  { schedule: 'every day 05:00', timeZone: 'Asia/Taipei', region: 'asia-east1', timeoutSeconds: 300 },
+  async () => {
+    const stats = await sweepVoidedPurchases(getFirestore(), { getAccessToken: playAccessToken })
+    console.log('playVoidedSweepDaily', JSON.stringify(stats))
+  }
 )
 
 // 每天 03:00（台北）備份所有已連結的使用者；單一使用者失敗不影響其他人

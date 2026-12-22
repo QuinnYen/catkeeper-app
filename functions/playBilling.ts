@@ -85,3 +85,58 @@ export const redeemPlayPurchase = async (
   if (purchase.acknowledgementState === 0) await acknowledgePurchase({ productId, purchaseToken, accessToken, fetchFn })
   return { role }
 }
+
+// ---- 退款降級 ----
+// Google 沒有即時通知就退款的辦法（要另外設 Pub/Sub），所以每天排程讀「已撤銷購買」清單（退款、拒付都會出現），
+// 把對應帳號的權限從 paid 降回 free。只處理權限仍是這次購買給的（updatedBy 為 play）：之後被管理員或邀請碼升過的人不動。
+const VOID_WINDOW_MS = 7 * 24 * 3600 * 1000
+const MAX_PAGES = 20
+
+export interface VoidedPurchase { purchaseToken?: string; voidedTimeMillis?: string }
+
+/** 查最近一段時間內被撤銷的購買（自動翻頁）。失敗丟 play_unavailable，整批下次再來 */
+export const fetchVoidedPurchases = async ({ accessToken, sinceMs, fetchFn = fetch }: { accessToken: string; sinceMs: number; fetchFn?: Fetch }) => {
+  const out: VoidedPurchase[] = []
+  let pageToken = ''
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const url = `${API}/${PLAY_PACKAGE}/purchases/voidedpurchases?startTime=${sinceMs}&maxResults=100${pageToken ? `&token=${encodeURIComponent(pageToken)}` : ''}`
+    const res = await fetchFn(url, { headers: { Authorization: `Bearer ${accessToken}` } })
+    if (!res.ok) throw new MergeError('play_unavailable', 502)
+    const body = (await res.json()) as { voidedPurchases?: VoidedPurchase[]; tokenPagination?: { nextPageToken?: string } }
+    out.push(...(body.voidedPurchases ?? []))
+    pageToken = body.tokenPagination?.nextPageToken ?? ''
+    if (!pageToken) break
+  }
+  return out
+}
+
+/**
+ * 每日清掃：把已撤銷的購買標記並降級。回傳 { voided, downgraded }。
+ * 冪等：記錄上已有 voidedAtMs 的略過；找不到記錄的（不是透過這個系統兌換的）也略過。
+ */
+export const sweepVoidedPurchases = async (db: Firestore, { getAccessToken, fetchFn = fetch, nowMs = Date.now() }: { getAccessToken: () => Promise<string>; fetchFn?: Fetch; nowMs?: number }) => {
+  const voided = await fetchVoidedPurchases({ accessToken: await getAccessToken(), sinceMs: nowMs - VOID_WINDOW_MS, fetchFn })
+  let marked = 0
+  let downgraded = 0
+  for (const v of voided) {
+    if (!v.purchaseToken) continue
+    const recordRef = db.doc(`playPurchases/${purchaseDocId(v.purchaseToken)}`)
+    const result = await db.runTransaction(async (tx) => {
+      const recordSnap = await tx.get(recordRef)
+      if (!recordSnap.exists || recordSnap.data()?.voidedAtMs) return 'skip'
+      const uid = recordSnap.data()!.uid as string
+      const planRef = db.doc(`plans/${uid}`)
+      const planSnap = await tx.get(planRef)
+      tx.update(recordRef, { voidedAtMs: Number(v.voidedTimeMillis) || nowMs })
+      const plan = planSnap.data()
+      if (planSnap.exists && normalizeRole(plan?.role) === 'paid' && plan?.updatedBy === 'play') {
+        tx.set(planRef, { role: 'free', updatedAt: new Date(nowMs), updatedBy: 'play-void' })
+        return 'downgraded'
+      }
+      return 'marked'
+    })
+    if (result !== 'skip') marked++
+    if (result === 'downgraded') downgraded++
+  }
+  return { voided: marked, downgraded }
+}

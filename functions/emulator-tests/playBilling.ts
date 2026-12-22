@@ -4,7 +4,7 @@ import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { redeemPlayPurchase, purchaseDocId } from '../playBilling.ts'
+import { redeemPlayPurchase, sweepVoidedPurchases, purchaseDocId } from '../playBilling.ts'
 import type { Firestore } from 'firebase-admin/firestore'
 
 let db: Firestore
@@ -83,4 +83,47 @@ test('確認購買失敗：權限已升級，回 play_unavailable，重送會補
   const g = google(bought)
   assert.deepEqual(await run('u7', 'tok7', g), { role: 'paid' })
   assert.equal(g.acks.length, 1)
+})
+
+// ---- 退款降級 ----
+const voidedFetch = (voided: Record<string, unknown>[], pages = 1) => {
+  const urls: string[] = []
+  const fetchFn = (async (url: string) => {
+    urls.push(url)
+    const page = urls.length
+    return new Response(JSON.stringify({ voidedPurchases: page === 1 ? voided : [], ...(page < pages ? { tokenPagination: { nextPageToken: 'next' } } : {}) }), { status: 200 })
+  }) as unknown as typeof fetch
+  return { fetchFn, urls }
+}
+const sweep = (f: ReturnType<typeof voidedFetch>) => sweepVoidedPurchases(db, { getAccessToken: async () => 'AT', fetchFn: f.fetchFn, nowMs: NOW })
+
+test('退款：購買被撤銷 → 標記並降回 free；再掃一次不重複處理', async () => {
+  await run('v1', 'vtok1', google(bought))
+  assert.equal(await roleOf('v1'), 'paid')
+  const f = voidedFetch([{ purchaseToken: 'vtok1', voidedTimeMillis: '1799999999500' }])
+  assert.deepEqual(await sweep(f), { voided: 1, downgraded: 1 })
+  assert.equal(await roleOf('v1'), 'free')
+  assert.equal((await db.doc('plans/v1').get()).data()!.updatedBy, 'play-void')
+  assert.equal((await db.doc(`playPurchases/${purchaseDocId('vtok1')}`).get()).data()!.voidedAtMs, 1799999999500)
+  assert.deepEqual(await sweep(voidedFetch([{ purchaseToken: 'vtok1' }])), { voided: 0, downgraded: 0 })
+})
+
+test('退款：權限已被別的管道改過（vip／邀請碼）不降級，但仍標記', async () => {
+  await run('v2', 'vtok2', google(bought))
+  await db.doc('plans/v2').set({ role: 'vip', updatedBy: 'admin' })
+  assert.deepEqual(await sweep(voidedFetch([{ purchaseToken: 'vtok2' }])), { voided: 1, downgraded: 0 })
+  assert.equal(await roleOf('v2'), 'vip')
+})
+
+test('退款：不認得的代碼與沒有代碼的項目略過；會翻頁', async () => {
+  const f = voidedFetch([{ purchaseToken: 'unknown' }, {}], 2)
+  assert.deepEqual(await sweep(f), { voided: 0, downgraded: 0 })
+  assert.equal(f.urls.length, 2)
+  assert.ok(f.urls[1].includes('token=next'))
+  assert.ok(f.urls[0].includes(`startTime=${NOW - 7 * 24 * 3600 * 1000}`))
+})
+
+test('退款：Google 查詢失敗 → play_unavailable，不動任何資料', async () => {
+  const e = await errorOf(sweepVoidedPurchases(db, { getAccessToken: async () => 'AT', fetchFn: (async () => new Response('', { status: 500 })) as unknown as typeof fetch, nowMs: NOW }))
+  assert.equal(e?.code, 'play_unavailable')
 })
