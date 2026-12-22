@@ -41,6 +41,10 @@ service cloud.firestore {
     match /kofiPayments/{id} {
       allow read, write: if false;
     }
+    // Google Play 內購記錄（redeemPlayPurchase 寫入：購買代碼雜湊 → uid、商品、訂單，見 functions/playBilling.ts）：客戶端不能讀寫，否則能搶先綁走別人的購買
+    match /playPurchases/{id} {
+      allow read, write: if false;
+    }
     // 使用者權限（admin、vip、paid、free，見 functions/plan.js）：本人能讀自己的（設定頁顯示、前端依權限調整），任何人都不能從客戶端寫——能改就等於能自己升級
     match /plans/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;

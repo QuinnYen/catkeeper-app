@@ -17,7 +17,7 @@ import {
   listIdentitiesOf, purgeExpired, deleteMergeDataOf,
 } from './mergeFlow.ts'
 import { createLinkCode as createLinkCodeFlow, redeemLinkCode as redeemLinkCodeFlow, deleteLinkCodesOf } from './linkFlow.ts'
-import { OAuth2Client } from 'google-auth-library'
+import { OAuth2Client, GoogleAuth } from 'google-auth-library'
 import { identityKey, resolveLineUid, resolveGoogleUid, makeUid, exchangeGoogleLogin, googleProfileFromPayload } from './identity.ts'
 import { previewText, escapeHtml, injectPreview } from './sharePreview.ts'
 import { nextProfile } from './profile.ts'
@@ -28,6 +28,7 @@ import { validateImageInput, callGemini, consumeQuota, refundQuota, QuotaError, 
 import { getRole, hasUnlimitedScan, hasCsvExport } from './plan.ts'
 import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } from './kofiWebhook.ts'
 import { redeemInviteCode as redeemInvite } from './inviteCode.ts'
+import { redeemPlayPurchase as redeemPlay, PLAY_SCOPE } from './playBilling.ts'
 import { runAdminAction } from './adminOps.ts'
 import { summarizeCspReport } from './cspReport.ts'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
@@ -800,6 +801,31 @@ export const redeemInviteCode = onRequest(
     }
     const { role } = await redeemInvite(getFirestore(), { uid: caller.uid, code: req.body?.code })
     console.log('redeemInviteCode', JSON.stringify({ uid: caller.uid, role }))
+    return { role }
+  })
+)
+
+// 呼叫 Google Play Developer API 用的憑證：雲端函式的預設服務帳戶（要在 Play Console「使用者與權限」邀請它並授予財務與訂單權限）
+const playAuth = new GoogleAuth({ scopes: [PLAY_SCOPE] })
+const playAccessToken = async () => {
+  const token = await playAuth.getAccessToken()
+  if (!token) throw new MergeError('play_unavailable', 502)
+  return token
+}
+
+/**
+ * 兌換 Google Play 內購（見 playBilling.ts）：TWA 版用 Digital Goods API 買到商品後，把購買代碼送來驗證並升級權限。
+ * 需登入且不是訪客。body { productId, purchaseToken }。成功回傳 { role }，前端的權限由 plans/{uid} 即時訂閱更新。
+ * 錯誤代碼：product_invalid、purchase_invalid、purchase_pending、purchase_already_used、play_unavailable、rate_limited。
+ * log 只留 uid 與商品，不記購買代碼。
+ */
+export const redeemPlayPurchase = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 3 },
+  authedPost(async ({ req, caller }) => {
+    const check = await rateCheck(limitKey('playUser', caller.uid), REDEEM_LIMITS.perUser)
+    if (!check.allowed) throw new MergeError('rate_limited', 429, { retryAfterSec: Math.max(1, Math.ceil(check.retryAfterMs / 1000)) })
+    const { role } = await redeemPlay(getFirestore(), { uid: caller.uid, body: req.body, getAccessToken: playAccessToken })
+    console.log('redeemPlayPurchase', JSON.stringify({ uid: caller.uid, productId: req.body?.productId, role }))
     return { role }
   })
 )
