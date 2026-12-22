@@ -27,7 +27,7 @@
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "fallbackType": "customtabs",
-  "features": {},
+  "features": { "playBilling": { "enabled": true } },
   "alphaDependencies": { "enabled": false },
   "isChromeOSOnly": false,
   "isMetaQuest": false,

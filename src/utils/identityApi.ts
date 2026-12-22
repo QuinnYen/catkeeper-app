@@ -55,6 +55,8 @@ export const createIdentityApi = ({ baseUrl = import.meta.env?.VITE_TOKEN_EXCHAN
     redeemLinkCode: (code: string) => call('redeemLinkCode', null, { code }),
     // 兌換邀請碼，成功回傳 { role }（權限由 plans/{uid} 即時訂閱更新）
     redeemInviteCode: (idToken: string, code: string) => call('redeemInviteCode', idToken, { code }),
+    // 兌換 Google Play 內購（TWA 版），成功回傳 { role }；見 utils/playBilling.ts
+    redeemPlayPurchase: (idToken: string, productId: string, purchaseToken: string) => call('redeemPlayPurchase', idToken, { productId, purchaseToken }),
     // 管理員操作（邀請碼發放與管理、使用者權限），body 的 action 見 functions/adminOps.js
     adminAction: (idToken: string, body: unknown) => call('adminAction', idToken, body),
   }

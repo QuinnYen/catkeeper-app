@@ -1,5 +1,5 @@
-// /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Ko-fi 連結；Google Play 版：原生付款，尚未開放）、
-// 以及邀請碼兌換。入口在頭像選單（components/useAccountMenu.ts）。權限與額度見 私有文件（project-notes）。
+// /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Ko-fi 連結；Google Play 版：Play 內購，見 utils/playBilling.ts）、
+// 以及邀請碼兌換（Play 版不顯示）。入口在頭像選單（components/useAccountMenu.ts）。權限與額度見 私有文件（project-notes）。
 import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, Minus } from 'lucide-react'
@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import usePlan from '../hooks/usePlan'
 import InviteCodeCard from '../components/InviteCodeCard'
+import PlayPurchaseCard from '../components/PlayPurchaseCard'
 import { SUPPORT_URL } from '../config/support'
 import { isTwa } from '../utils/twa'
 import { ROUTES } from '../routes'
@@ -99,37 +100,41 @@ const SupportPage = () => {
           <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 12, lineHeight: 1.6 }}>{t('support.coreFree')} {t('support.benefit.more')}</div>
         </section>
 
-        {/* 贊助入口與流程 */}
-        <section style={{ ...card, textAlign: 'center' }}>
-          {twa || !SUPPORT_URL ? (
-            <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', padding: '6px 0' }}>{t(twa ? 'support.twa' : 'support.soon')}</div>
-          ) : (
-            <>
-              <a
-                href={SUPPORT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                translate="no"
-                aria-label={`${t('support.web.button')} (Ko-fi)`}
-                className="cs-row-btn"
-                style={{ display: 'inline-block', borderRadius: 14, lineHeight: 0 }}
-              >
-                <img src={kofiButton} alt="Support me on Ko-fi" width="244" height="49" style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
-              </a>
-              <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', margin: '8px 0 14px' }}>{t('support.web.note')}</div>
-              <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
-                {STEPS.map((key, i) => (
-                  <li key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.6 }}>
-                    <span aria-hidden="true" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }}>{i + 1}</span>
-                    <span>{t(key)}</span>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-        </section>
+        {/* 贊助入口與流程。Google Play 版（TWA）只能用 Play 內購，不能出現 Ko-fi 與邀請碼（Play 付款政策，見 私有文件（project-notes））；已是贊助用戶就不再顯示購買 */}
+        {twa ? (
+          !supporter && <PlayPurchaseCard />
+        ) : (
+          <section style={{ ...card, textAlign: 'center' }}>
+            {!SUPPORT_URL ? (
+              <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', padding: '6px 0' }}>{t('support.soon')}</div>
+            ) : (
+              <>
+                <a
+                  href={SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  translate="no"
+                  aria-label={`${t('support.web.button')} (Ko-fi)`}
+                  className="cs-row-btn"
+                  style={{ display: 'inline-block', borderRadius: 14, lineHeight: 0 }}
+                >
+                  <img src={kofiButton} alt="Support me on Ko-fi" width="244" height="49" style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
+                </a>
+                <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', margin: '8px 0 14px' }}>{t('support.web.note')}</div>
+                <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
+                  {STEPS.map((key, i) => (
+                    <li key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.6 }}>
+                      <span aria-hidden="true" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }}>{i + 1}</span>
+                      <span>{t(key)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </section>
+        )}
 
-        <InviteCodeCard />
+        {!twa && <InviteCodeCard />}
 
         {/* 管理員入口：只有 admin 看得到（真正的權限檢查在雲端函式） */}
         {role === 'admin' && (
