@@ -11,7 +11,7 @@ import type { Role } from './plan.ts'
 
 export const PLAY_PACKAGE = 'org.catkeeper.app'
 // Play Console 的商品 ID → 買到的權限。商品是一次性、永久有效的非消耗型商品
-export const PLAY_PRODUCTS: Record<string, Role> = { paid_lifetime: 'paid' }
+export const PLAY_PRODUCTS: Record<string, Role> = { pro_unlock_100: 'paid' }
 export const PLAY_SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications'
 // 購買代碼約 150～200 字元；上限放寬一些，擋掉明顯不對的輸入

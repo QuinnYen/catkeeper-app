@@ -4,7 +4,7 @@
 // 與瀏覽器 API 有關的部分都由呼叫端注入，方便單元測試。
 import { isTwa } from './twa.ts'
 
-export const PLAY_PRODUCT_ID = 'paid_lifetime'
+export const PLAY_PRODUCT_ID = 'pro_unlock_100'
 export const PLAY_BILLING_URL = 'https://play.google.com/billing'
 
 export interface DigitalGoodsItem { itemId: string; title?: string; price: { currency: string; value: string } }

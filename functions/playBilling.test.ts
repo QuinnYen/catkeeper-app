@@ -6,12 +6,12 @@ const errorOf = (fn: () => unknown) => { try { fn() } catch (e) { return e as { 
 const asyncErrorOf = async (p: Promise<unknown>) => { try { await p } catch (e) { return e as { code?: string; status?: number } } assert.fail('expected an error') }
 
 test('parsePurchaseRequest：商品要在對照表內、代碼要是長度合理的字串', () => {
-  assert.deepEqual(parsePurchaseRequest({ productId: 'paid_lifetime', purchaseToken: 'tok' }), { productId: 'paid_lifetime', purchaseToken: 'tok' })
+  assert.deepEqual(parsePurchaseRequest({ productId: 'pro_unlock_100', purchaseToken: 'tok' }), { productId: 'pro_unlock_100', purchaseToken: 'tok' })
   for (const bad of [null, undefined, {}, { productId: 'other', purchaseToken: 'tok' }, { productId: '__proto__', purchaseToken: 'tok' }, { productId: 123, purchaseToken: 'tok' }]) {
     assert.equal(errorOf(() => parsePurchaseRequest(bad as never))?.code, 'product_invalid')
   }
   for (const bad of ['', 'x'.repeat(1001), 5, null]) {
-    assert.equal(errorOf(() => parsePurchaseRequest({ productId: 'paid_lifetime', purchaseToken: bad as never }))?.code, 'purchase_invalid')
+    assert.equal(errorOf(() => parsePurchaseRequest({ productId: 'pro_unlock_100', purchaseToken: bad as never }))?.code, 'purchase_invalid')
   }
 })
 
@@ -36,27 +36,27 @@ const fakeFetch = (status: number, body: unknown = {}) => {
 
 test('fetchPurchase：用 Bearer 憑證查 Google，網址帶套件、商品與編碼後的代碼', async () => {
   const f = fakeFetch(200, { purchaseState: 0 })
-  assert.deepEqual(await fetchPurchase({ productId: 'paid_lifetime', purchaseToken: 'a/b', accessToken: 'AT', fetchFn: f.fn }), { purchaseState: 0 })
-  assert.equal(f.calls[0].url, `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PLAY_PACKAGE}/purchases/products/paid_lifetime/tokens/a%2Fb`)
+  assert.deepEqual(await fetchPurchase({ productId: 'pro_unlock_100', purchaseToken: 'a/b', accessToken: 'AT', fetchFn: f.fn }), { purchaseState: 0 })
+  assert.equal(f.calls[0].url, `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PLAY_PACKAGE}/purchases/products/pro_unlock_100/tokens/a%2Fb`)
   assert.equal((f.calls[0].init!.headers as Record<string, string>).Authorization, 'Bearer AT')
 })
 
 test('fetchPurchase：Google 說找不到＝purchase_invalid；其他失敗＝play_unavailable（可重試）', async () => {
   for (const status of [400, 404, 410]) {
-    const e = await asyncErrorOf(fetchPurchase({ productId: 'paid_lifetime', purchaseToken: 't', accessToken: 'AT', fetchFn: fakeFetch(status).fn }))
+    const e = await asyncErrorOf(fetchPurchase({ productId: 'pro_unlock_100', purchaseToken: 't', accessToken: 'AT', fetchFn: fakeFetch(status).fn }))
     assert.deepEqual([e?.code, e?.status], ['purchase_invalid', 400])
   }
   for (const status of [401, 403, 500, 503]) {
-    const e = await asyncErrorOf(fetchPurchase({ productId: 'paid_lifetime', purchaseToken: 't', accessToken: 'AT', fetchFn: fakeFetch(status).fn }))
+    const e = await asyncErrorOf(fetchPurchase({ productId: 'pro_unlock_100', purchaseToken: 't', accessToken: 'AT', fetchFn: fakeFetch(status).fn }))
     assert.deepEqual([e?.code, e?.status], ['play_unavailable', 502])
   }
 })
 
 test('acknowledgePurchase：POST 到 :acknowledge；失敗＝play_unavailable', async () => {
   const f = fakeFetch(204)
-  await acknowledgePurchase({ productId: 'paid_lifetime', purchaseToken: 't', accessToken: 'AT', fetchFn: f.fn })
+  await acknowledgePurchase({ productId: 'pro_unlock_100', purchaseToken: 't', accessToken: 'AT', fetchFn: f.fn })
   assert.ok(f.calls[0].url.endsWith('/tokens/t:acknowledge'))
   assert.equal(f.calls[0].init!.method, 'POST')
-  const e = await asyncErrorOf(acknowledgePurchase({ productId: 'paid_lifetime', purchaseToken: 't', accessToken: 'AT', fetchFn: fakeFetch(500).fn }))
+  const e = await asyncErrorOf(acknowledgePurchase({ productId: 'pro_unlock_100', purchaseToken: 't', accessToken: 'AT', fetchFn: fakeFetch(500).fn }))
   assert.equal(e?.code, 'play_unavailable')
 })

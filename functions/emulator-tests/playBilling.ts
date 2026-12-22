@@ -27,7 +27,7 @@ const google = (purchase: Record<string, unknown>) => {
   }) as unknown as typeof fetch
   return { fetchFn, acks }
 }
-const run = (uid: string, token: string, g: ReturnType<typeof google>, productId = 'paid_lifetime') =>
+const run = (uid: string, token: string, g: ReturnType<typeof google>, productId = 'pro_unlock_100') =>
   redeemPlayPurchase(db, { uid, body: { productId, purchaseToken: token }, getAccessToken: async () => 'AT', fetchFn: g.fetchFn, nowMs: NOW })
 const bought = { purchaseState: 0, acknowledgementState: 0, orderId: 'GPA.1', purchaseTimeMillis: '1799999999000' }
 
@@ -37,7 +37,7 @@ test('兌換：升到 paid、記錄購買、確認購買', async () => {
   assert.equal(await roleOf('u1'), 'paid')
   assert.equal((await db.doc('plans/u1').get()).data()!.updatedBy, 'play')
   const rec = (await db.doc(`playPurchases/${purchaseDocId('tok1')}`).get()).data()!
-  assert.deepEqual([rec.uid, rec.productId, rec.orderId, rec.purchaseTimeMs], ['u1', 'paid_lifetime', 'GPA.1', 1799999999000])
+  assert.deepEqual([rec.uid, rec.productId, rec.orderId, rec.purchaseTimeMs], ['u1', 'pro_unlock_100', 'GPA.1', 1799999999000])
   assert.equal(g.acks.length, 1)
 })
 
@@ -77,7 +77,7 @@ test('處理中、已取消、假商品：不升級、不記錄', async () => {
 
 test('確認購買失敗：權限已升級，回 play_unavailable，重送會補確認', async () => {
   const failing = (async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? new Response('', { status: 500 }) : new Response(JSON.stringify(bought), { status: 200 }))) as unknown as typeof fetch
-  const e = await errorOf(redeemPlayPurchase(db, { uid: 'u7', body: { productId: 'paid_lifetime', purchaseToken: 'tok7' }, getAccessToken: async () => 'AT', fetchFn: failing, nowMs: NOW }))
+  const e = await errorOf(redeemPlayPurchase(db, { uid: 'u7', body: { productId: 'pro_unlock_100', purchaseToken: 'tok7' }, getAccessToken: async () => 'AT', fetchFn: failing, nowMs: NOW }))
   assert.equal(e?.code, 'play_unavailable')
   assert.equal(await roleOf('u7'), 'paid')
   const g = google(bought)
