@@ -1364,7 +1364,7 @@ const zhTW = {
   'support.csvOnly': '匯出 CSV 是付費用戶的功能。要前往贊助頁了解嗎？',
   'support.csvGuest': '匯出 CSV 是付費用戶的功能，需要先用帳號登入。',
   'support.play.loading': '載入中',
-  'support.play.unavailable': '目前無法使用應用程式內購買。請確認已安裝並更新 Chrome，稍後再試。',
+  'support.play.unavailable': '請確認已安裝並更新 Chrome',
   'support.play.reason': '原因代碼：{reason}（回報問題時請附上）',
   'support.play.button': '以 {price} 贊助',
   'support.play.buying': '處理中…',

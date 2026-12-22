@@ -1374,7 +1374,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'support.csvOnly': 'Exporting CSV is for paid users. Open the support page to learn more?',
   'support.csvGuest': 'Exporting CSV is for paid users. Please sign in with an account first.',
   'support.play.loading': 'Loading',
-  'support.play.unavailable': 'In-app purchase is not available right now. Make sure Chrome is installed and up to date, then try again later.',
+  'support.play.unavailable': 'Please make sure Chrome is installed and up to date',
   'support.play.reason': 'Reason code: {reason} (please include it when reporting a problem)',
   'support.play.button': 'Support for {price}',
   'support.play.buying': 'Processing…',
