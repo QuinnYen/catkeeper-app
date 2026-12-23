@@ -9,7 +9,7 @@ import { getAppCheck } from 'firebase-admin/app-check'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import { randomBytes } from 'node:crypto'
-import { migrateMember as migrateMemberOp } from './memberOps.ts'
+import { migrateMember as migrateMemberOp, removeUnusedMember } from './memberOps.ts'
 import { deleteLedgerTree, deleteAllLedgers, isValidLedgerId, ledgerExportPrefix, exportFileSpec } from './ledgerOps.ts'
 import { MergeError, parseBindRequest, isFreshProof } from './bind.ts'
 import {
@@ -970,7 +970,8 @@ const convertToGuestName = async (groupId: string, group: GroupData, uid: string
 
 /**
  * 建立者移除成員：和退出一樣把對方轉成保留名字的訪客，舊帳目不會變成「未知」。需登入。body { groupId, uid }。
- * 只有建立者能呼叫；不能移除建立者自己，也不能移除已經是訪客名字的成員（沒有東西可轉）。對方已不在群組視為成功（重試安全）。
+ * 只有建立者能呼叫；不能移除建立者自己。已經是訪客名字的成員沒有東西可轉：完全沒有帳目就直接刪掉，有帳目回 400 has_records。
+ * 對方已不在群組視為成功（重試安全）。
  */
 export const removeMember = onRequest(
   { cors: false, region: 'asia-east1', maxInstances: 5, timeoutSeconds: 300 },
@@ -981,7 +982,10 @@ export const removeMember = onRequest(
     if (!group) throw new MergeError('not_found', 404)
     if (group.createdBy !== caller.uid || uid === group.createdBy) throw new MergeError('forbidden', 403)
     if (!group.members.includes(uid)) return { ok: true, alreadyGone: true }
-    if (group.memberProfiles?.[uid]?.placeholder) throw new MergeError('already_guest', 400)
+    if (group.memberProfiles?.[uid]?.placeholder) {
+      if (await removeUnusedMember(getFirestore(), groupId as string, uid) === 'has_records') throw new MergeError('has_records', 400)
+      return { ok: true }
+    }
     await convertToGuestName(groupId as string, group, uid)
     return { ok: true }
   })

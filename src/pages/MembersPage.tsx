@@ -90,8 +90,16 @@ const MembersPage = () => {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({ groupId: id, uid }),
       })
-      if (!res.ok) throw new Error(`removeMember ${res.status}`)
-      // 對方已轉成訪客名字（新的 id），重新讀取群組
+      if (!res.ok) {
+        const { error }: { error?: string } = await res.json().catch(() => ({}))
+        if (error === 'has_records') {
+          alert(t('eg.removeHasRecords'))
+          setRemovingUid(null)
+          return
+        }
+        throw new Error(`removeMember ${res.status}`)
+      }
+      // 有帳目的成員已轉成訪客名字（新的 id），重新讀取群組
       const snap = await getDoc(doc(db, 'groups', id))
       if (snap.exists()) setGroup({ id: snap.id, ...snap.data() } as Group & { id: string })
     } catch (error) {
@@ -178,7 +186,7 @@ const MembersPage = () => {
                         {isRenaming ? t('common.cancel') : t('eg.rename')}
                       </button>
                     )}
-                    {isCreator && !isCreatorMember && !profile?.placeholder && (
+                    {isCreator && !isCreatorMember && (
                       <button
                         onClick={() => handleRemoveMember(uid)}
                         disabled={removingUid === uid}

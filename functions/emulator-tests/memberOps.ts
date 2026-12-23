@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore, Timestamp } from 'firebase-admin/firestore'
 import {
-  migrateMember, migrateAllGroups, findGroupsOf, listPersonalConflicts, movePersonalData, buildMergePreview,
+  migrateMember, removeUnusedMember, migrateAllGroups, findGroupsOf, listPersonalConflicts, movePersonalData, buildMergePreview,
 } from '../memberOps.ts'
 import { buildResolutions } from '../merge.ts'
 import { computeGroupAggregates } from '../../src/utils/expenseHelpers.ts'
@@ -205,6 +205,22 @@ test('斷點續跑：帳目已改完、群組文件還沒更新時重跑，結�
   // 兩邊都在群組，筆數以文件重算：只有一筆支出（KEEP 參與分攤），不是 1 + 2
   assert.deepEqual(g5.memberExpenseCounts, { [KEEP]: 1 })
   assert.deepEqual((await readCol('g5', 'expenses')).e1.payments, { [KEEP]: 10 })
+})
+
+test('removeUnusedMember：沒有任何帳目的成員直接刪除，有帳目的不動', async () => {
+  const GUEST = 'p_' + '1'.repeat(20)
+  const USED = 'p_' + '2'.repeat(20)
+  await seedGroup('g6', {
+    members: [KEEP, GUEST, USED], createdBy: KEEP,
+    expenses: [{ amount: 10, payments: { [KEEP]: 10 }, splits: { [KEEP]: 5, [USED]: 5 }, createdBy: KEEP }],
+  })
+  assert.equal(await removeUnusedMember(db, 'g6', USED), 'has_records')
+  assert.equal(await removeUnusedMember(db, 'g6', GUEST), 'removed')
+  const g6 = (await db.doc('groups/g6').get()).data()!
+  assert.deepEqual(g6.members, [KEEP, USED])
+  assert.ok(!(GUEST in g6.memberProfiles) && !(GUEST in (g6.memberBalances ?? {})) && !(GUEST in (g6.memberExpenseCounts ?? {})))
+  assert.ok(USED in g6.memberProfiles)
+  assert.equal(await removeUnusedMember(db, 'g6', GUEST), 'skipped') // 重試安全
 })
 
 // ---------- 個人資料 ----------

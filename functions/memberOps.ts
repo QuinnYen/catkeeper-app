@@ -1,5 +1,6 @@
 // 成員搬移與帳號合併的 Firestore 操作。Firestore 實例（Admin SDK）由呼叫端傳入，所以這個檔案不 import firebase-admin，
 // 可以在模擬器測試裡直接載入（見 functions/emulator-tests/）。純判斷邏輯在 merge.ts 與 migrate.ts。
+import { FieldValue } from 'firebase-admin/firestore'
 import type { Firestore, DocumentReference } from 'firebase-admin/firestore'
 import { moveKey, swapId, MIGRATION_FIELDS, migrationPatch } from './migrate.ts'
 import {
@@ -96,6 +97,29 @@ export const migrateMember = async (db: Firestore, groupId: string, fromId: stri
   if (group.createdBy === fromId) groupPatch.createdBy = toUid
   await groupRef.update(groupPatch)
   return true
+}
+
+/**
+ * 刪掉一個完全沒有帳目的成員（誤建的訪客名字）：支出、轉帳、收入、固定項目都沒有牽涉到它才會刪。
+ * 回傳 'removed' | 'has_records' | 'skipped'（群組不存在或已不在成員裡，視為完成）。可重複執行。
+ */
+export const removeUnusedMember = async (db: Firestore, groupId: string, uid: string): Promise<'removed' | 'has_records' | 'skipped'> => {
+  const groupRef = db.doc(`groups/${groupId}`)
+  const groupSnap = await groupRef.get()
+  if (!groupSnap.exists) return 'skipped'
+  const group = groupSnap.data() as GroupDoc
+  if (!group.members?.includes(uid)) return 'skipped'
+  for (const [col, fields] of Object.entries(MIGRATION_FIELDS)) {
+    const docs = (await groupRef.collection(col).get()).docs
+    if (docs.some((d) => migrationPatch(d.data(), fields, uid, '') !== null)) return 'has_records'
+  }
+  await groupRef.update({
+    members: group.members.filter((m) => m !== uid),
+    [`memberProfiles.${uid}`]: FieldValue.delete(),
+    [`memberBalances.${uid}`]: FieldValue.delete(),
+    [`memberExpenseCounts.${uid}`]: FieldValue.delete(),
+  })
+  return 'removed'
 }
 
 // ---------- 以 uid 反查所屬群組、整批搬移 ----------
