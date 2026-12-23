@@ -7,6 +7,8 @@ import App from './App.tsx'
 import './index.css'
 import { launchRedirect } from './utils/startPage'
 import { registerServiceWorker } from './utils/swRegister'
+import { installGlobalErrorReport } from './utils/errorReport'
+import ErrorBoundary from './components/ErrorBoundary'
 
 // 從 liff.line.me/{liffId}/group/xxx 開啟時會先落在 /?liff.state=%2Fgroup%2Fxxx；
 // LIFF 在外部瀏覽器未登入時不會自動轉過去，這裡先換成真正的路徑，讓路由與邀請畫面判斷正確
@@ -30,13 +32,17 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => { void registerServiceWorker() })
 }
 
+installGlobalErrorReport()
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <I18nProvider>
-        <AppProvider>
-          <App />
-        </AppProvider>
+        <ErrorBoundary>
+          <AppProvider>
+            <App />
+          </AppProvider>
+        </ErrorBoundary>
       </I18nProvider>
     </ThemeProvider>
   </StrictMode>,

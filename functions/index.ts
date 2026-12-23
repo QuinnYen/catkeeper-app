@@ -31,6 +31,7 @@ import { redeemInviteCode as redeemInvite } from './inviteCode.ts'
 import { redeemPlayPurchase as redeemPlay, sweepVoidedPurchases, PLAY_SCOPE } from './playBilling.ts'
 import { runAdminAction } from './adminOps.ts'
 import { summarizeCspReport } from './cspReport.ts'
+import { summarizeClientError } from './clientError.ts'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { exchangeCode, refreshAccessToken, readSettingsFiles, runUserBackup, runAllBackups, runAllTxBackups, listTxBackups, readTxBackup, deleteDriveBackupOf, DriveError } from './driveBackup.ts'
 
@@ -893,6 +894,23 @@ export const cspReport = onRequest(
       const check = await rateCheck(limitKey('cspReport', ipHash), { limit: 60, windowMs: 10 * 60 * 1000 })
       const summary = check.allowed ? summarizeCspReport(req.rawBody ? req.rawBody.toString('utf8') : undefined) : null
       if (summary) console.warn('csp-violation', JSON.stringify(summary))
+    }
+    res.status(204).send('')
+  }
+)
+
+/**
+ * 前端錯誤回報（src/utils/errorReport.ts 用 sendBeacon 送來的 JSON）。不用登入，所以限制大小與次數（每個 IP 30 次／10 分鐘，檢查失敗放行），
+ * 整理成小物件後寫進 Cloud Logging，在 Logs Explorer 搜尋 client-error。永遠回 204，不洩漏處理結果。
+ */
+export const clientErrorReport = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 2 },
+  async (req, res) => {
+    if (req.method === 'POST') {
+      const ipHash = hashIp(clientIpFrom({ forwardedFor: req.headers['x-forwarded-for'], ip: req.ip }))
+      const check = await rateCheck(limitKey('clientError', ipHash), { limit: 30, windowMs: 10 * 60 * 1000 })
+      const summary = check.allowed ? summarizeClientError(req.rawBody ? req.rawBody.toString('utf8') : undefined) : null
+      if (summary) console.error('client-error', JSON.stringify(summary))
     }
     res.status(204).send('')
   }
