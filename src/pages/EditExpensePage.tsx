@@ -20,9 +20,11 @@ import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { commitPendingEntryChange } from '../utils/groupEntryWrites'
 import { NeedNetwork } from '../components/RequireOnline'
 import { useI18n } from '../i18n/I18nProvider'
-import { normalizeCategory } from '../i18n/codes'
+import { normalizeCategory, categoryLabel } from '../i18n/codes'
 import { computeBudgetStatus, categoryBudgetPreview, isMonthlyBudget, currentBudgetMonth } from '../utils/budget'
 import { toMonthKey } from '../utils/monthRange'
+import { budgetCrossingNotice } from '../utils/budgetNotice'
+import { emitAppToast } from '../utils/appToast'
 import { useBudgetTotals } from '../hooks/useBudgetTotals'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH, normalizeSpendType } from '../utils/spendMethods'
@@ -35,7 +37,7 @@ import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 const receiptStamp = () => Date.now()
 
 const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) => {
-  const { t } = useI18n()
+  const { t, fmt } = useI18n()
   const { user } = useApp()
   const { id, expenseId } = useParams() as { id: string; expenseId: string }
   const navigate = useNavigate()
@@ -318,6 +320,15 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
       } else {
         await updateDoc(doc(db, 'groups', id, col, expenseId), patch)
         await recomputeGroupAggregates(id, group!.members)
+      }
+      // 這筆讓預算跨過 80%／100% 時，換頁後用 AppShell 的 toast 提醒
+      if (!isIncome) {
+        const notice = budgetCrossingNotice({
+          total: { before: computeBudgetStatus(group?.budget, budgetTotals), after: budgetPreview },
+          category: categoryBudget && { before: categoryBudgetPreview(group && { ...group, categoryTotals: budgetTotals?.categoryTotals }, category, { delta: 0 }), after: categoryBudget, name: categoryLabel(categoryBudget.category, t) },
+          t, money: (n) => fmt.money(n, baseCurrency),
+        })
+        if (notice) emitAppToast(notice, 6000)
       }
       navigate(ROUTES.group(id), { state: { restoreList: true } })
     } catch (error) {

@@ -163,3 +163,7 @@ export const categoryBudgetPreview = (group: { categoryTotals?: CategoryTotals; 
 const LEVEL_RANK: Record<BudgetLevel, number> = { ok: 0, warn: 1, over: 2 }
 /** 兩個預算等級取較嚴重的（一句話同時提示總預算與分類預算時，顏色用較嚴重的） */
 export const worseBudgetLevel = (a: BudgetLevel, b: BudgetLevel): BudgetLevel => (LEVEL_RANK[b] > LEVEL_RANK[a] ? b : a)
+
+/** 這筆記帳讓預算等級升高（ok→warn、ok／warn→over）時回傳新的等級，沒有升高或沒有預算回傳 null（只在跨線的那一筆提醒，不用記狀態） */
+export const budgetCrossing = (before: BudgetStatus | null | undefined, after: BudgetStatus | null | undefined): Exclude<BudgetLevel, 'ok'> | null =>
+  before && after && LEVEL_RANK[after.level] > LEVEL_RANK[before.level] ? after.level as Exclude<BudgetLevel, 'ok'> : null

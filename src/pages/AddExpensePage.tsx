@@ -16,6 +16,9 @@ import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORI
 import { useI18n } from '../i18n/I18nProvider'
 import { computeBudgetStatus, categoryBudgetPreview, isMonthlyBudget, currentBudgetMonth } from '../utils/budget'
 import { toMonthKey } from '../utils/monthRange'
+import { categoryLabel } from '../i18n/codes'
+import { budgetCrossingNotice } from '../utils/budgetNotice'
+import { emitAppToast } from '../utils/appToast'
 import { useBudgetTotals } from '../hooks/useBudgetTotals'
 import { expenseDeltas, incomeDeltas, toIncrements } from '../utils/groupWrites'
 import useSpendMethods from '../hooks/useSpendMethods'
@@ -273,6 +276,15 @@ const AddExpensePage = () => {
         }
       }
 
+      // 這筆讓預算跨過 80%／100% 時，換頁後用 AppShell 的 toast 提醒（收入不會讓預算升高）
+      if (kind === 'expense') {
+        const notice = budgetCrossingNotice({
+          total: { before: computeBudgetStatus(group?.budget, budgetTotals), after: budgetPreview },
+          category: categoryBudget && { before: categoryBudgetPreview(group && { ...group, categoryTotals: budgetTotals?.categoryTotals }, category, { delta: 0 }), after: categoryBudget, name: categoryLabel(categoryBudget.category, t) },
+          t, money: (n) => fmt.money(n, baseCurrency),
+        })
+        if (notice) emitAppToast(notice, 6000)
+      }
       navigate(ROUTES.group(id))
     } catch (error) {
       console.error('Failed to add', error)

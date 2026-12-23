@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel, isMonthlyBudget, monthTotalsOf, currentBudgetMonth } from '../../../src/utils/budget.ts'
+import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel, isMonthlyBudget, monthTotalsOf, currentBudgetMonth, budgetCrossing } from '../../../src/utils/budget.ts'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
 
@@ -247,4 +247,20 @@ test('monthTotalsOf 的結果可直接算每月預算狀況（淨額 = 支出 �
   assert.equal(s.spent, 800)
   assert.equal(s.level, 'warn')
   assert.equal(s.periodType, 'monthly')
+})
+
+// ── 跨線提示 ──
+
+const st = (spent: number) => computeBudgetStatus({ amount: 1000, period: { type: 'trip' } }, { totalAmount: spent })
+
+test('budgetCrossing：只有等級升高才回傳新等級', () => {
+  assert.equal(budgetCrossing(st(700), st(800)), 'warn')
+  assert.equal(budgetCrossing(st(700), st(1000)), 'over')
+  assert.equal(budgetCrossing(st(850), st(1100)), 'over')
+  assert.equal(budgetCrossing(st(500), st(700)), null) // 沒跨線
+  assert.equal(budgetCrossing(st(850), st(900)), null) // 已經在 warn
+  assert.equal(budgetCrossing(st(1200), st(1300)), null) // 已經超支
+  assert.equal(budgetCrossing(st(900), st(700)), null) // 往下不提醒
+  assert.equal(budgetCrossing(null, st(900)), null)
+  assert.equal(budgetCrossing(st(900), null), null)
 })

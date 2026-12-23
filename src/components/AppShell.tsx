@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import useToast from '../hooks/useToast'
 import { navSectionOf } from '../utils/navSection'
+import { onAppToast } from '../utils/appToast'
 import AppNav from './AppNav'
 import Toast from './Toast'
 import LoadingScreen from './LoadingScreen'
@@ -18,6 +19,7 @@ const AppShell = () => {
   const goRoot = useGoRoot()
   const { pathname } = useLocation()
   const { toast, showToast } = useToast()
+  useEffect(() => onAppToast(showToast), [showToast])
   useEffect(() => {
     document.documentElement.classList.add('cs-has-sidenav')
     return () => document.documentElement.classList.remove('cs-has-sidenav')

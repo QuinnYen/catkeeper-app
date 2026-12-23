@@ -4,13 +4,14 @@
 // 建立群組頁傳 createAction：中間改成綠色勾勾的「建立」，{ onClick, disabled }，不能送出時變灰。
 // 切換規則：回「分帳」與去「匯率」用 goRoot（記錄只剩一筆）；從分帳根頁進收款或付款是一般跳頁，收款與付款互換用 replace，返回鍵才會回到分帳。
 // 訪客不能建立群組，也沒有收款與付款方式：這三格變灰，點了提示。
-import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Users, QrCode, Plus, Check, CreditCard, ArrowLeftRight, type LucideIcon } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import TabBarFab from './TabBarFab'
+import Toast from './Toast'
+import useToast from '../hooks/useToast'
 import { ROUTES } from '../routes'
 import type { CSSProperties } from 'react'
 
@@ -30,24 +31,14 @@ const SplitTabBar = ({ active: current = 'split', createLabel = 'tab.createGroup
   const { pathname } = useLocation()
   const { user } = useApp()
   const { t } = useI18n()
-  const [notice, setNotice] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  const showNotice = () => {
-    setNotice(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setNotice(false), 2500)
-  }
+  const { toast, showToast } = useToast()
+  const showNotice = () => showToast(t('tab.guestLocked'))
 
   const cell: CSSProperties = { background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '2px 0', WebkitTapHighlightColor: 'transparent' }
 
   return (
     <>
-      {notice && (
-        <div role="status" style={{ position: 'fixed', left: 'calc(var(--sidenav-w, 0px) + 16px)', right: 16, bottom: 'calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px))', zIndex: 11, margin: '0 auto', maxWidth: 360, background: 'var(--cs-rc-ink)', color: 'var(--cs-rc-bg)', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.25)' }}>
-          {t('tab.guestLocked')}
-        </div>
-      )}
+      <Toast message={toast} />
       <nav
         className="cs-tabbar"
         style={{

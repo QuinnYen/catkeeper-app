@@ -1,7 +1,7 @@
 // /home — 入口頁：頂部使用者列（右上角是和其他頁相同的「菜單」鈕 HomeButton，桌機有側欄時隱藏）加四張功能票券（記帳、分帳、目標、匯率），票券裡放摘要（features/home，P29），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
 // 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；（Google 品牌驗證看的是未登入的介紹頁 LoginScreen，不是這一頁。）
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
@@ -9,6 +9,8 @@ import HomeButton from '../components/HomeButton'
 import HomeEntries, { type Summ } from '../features/home/HomeEntries'
 import { useSplitSummary, useLedgerSummary, useGoalSummary, useFxSummary } from '../features/home/useHomeSummary'
 import { useGoRoot } from '../hooks/useGoRoot'
+import useToast from '../hooks/useToast'
+import Toast from '../components/Toast'
 import { preloadFeatures } from '../utils/preloadFeatures'
 
 const PortalPage = () => {
@@ -20,15 +22,9 @@ const PortalPage = () => {
   const retryAll = () => Object.values(sums).forEach((x) => x.retry?.())
   // 新使用者：能讀的都是空（訪客用不到的不算）
   const allEmpty = Object.values(sums).every((x) => x.status === 'empty' || x.status === 'locked') && Object.values(sums).some((x) => x.status === 'empty')
-  const [notice, setNotice] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => clearTimeout(timer.current as ReturnType<typeof setTimeout>), [])
+  const { toast, showToast } = useToast()
   useEffect(() => preloadFeatures(), []) // 閒置時預載各功能頁的程式碼，點票券不用等下載
-  const showNotice = () => {
-    setNotice(true)
-    clearTimeout(timer.current as ReturnType<typeof setTimeout>)
-    timer.current = setTimeout(() => setNotice(false), 2500)
-  }
+  const showNotice = () => showToast(t('tab.guestLocked'))
 
   return (
     <div className="cs-home-page" style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
@@ -53,11 +49,7 @@ const PortalPage = () => {
         <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
       </footer>
 
-      {notice && (
-        <div role="status" style={{ position: 'fixed', left: 'calc(var(--sidenav-w, 0px) + 16px)', right: 16, bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))', zIndex: 11, margin: '0 auto', maxWidth: 360, background: 'var(--cs-rc-ink)', color: 'var(--cs-rc-bg)', borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.5, textAlign: 'center', boxShadow: '0 4px 16px rgba(0,0,0,0.25)' }}>
-          {t('tab.guestLocked')}
-        </div>
-      )}
+      <Toast message={toast} bottom="calc(24px + env(safe-area-inset-bottom, 0px))" />
     </div>
   )
 }
