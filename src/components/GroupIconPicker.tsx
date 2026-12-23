@@ -11,11 +11,6 @@ const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(-
 const labelInBtn: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
 const Dialog = ({ label, columns, onClose, children }: { label: string; columns: number; onClose: () => void; children: ReactNode }) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
   return (
     <>
       <BackClose onClose={onClose} />

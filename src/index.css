@@ -255,6 +255,13 @@
   bottom: 10px;
   border-left: 2px dotted var(--cs-border);
 }
+/* 鍵盤操作與滑鼠 hover（全站通用，各元件的行內樣式蓋不掉）
+   1. 輸入框、下拉選單、多行文字框的行內樣式多半寫了 outline: none，鍵盤聚焦時看不出焦點在哪，所以用 !important 補一圈。
+   2. 滑鼠 hover：只在真的有滑鼠的裝置（觸控不會殘留）給按鈕一個很輕的變暗；已經有自己 hover 樣式的（菜單鈕、側欄項目）排除，避免疊兩次。 */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cs-rc-stamp) !important; outline-offset: 1px; }
+@media (hover: hover) {
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
+}
 .cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
 .cs-row-btn-light:focus-visible { outline-color: #fff; }
 .cs-ticket:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: 2px; }

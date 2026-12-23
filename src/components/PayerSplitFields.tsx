@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { SPLIT_TYPES } from '../config/expenseForm'
 import { inputStyle, cardStyle, labelStyle, chipActiveStyle, chipIdleStyle } from './formStyles'
 import type { MemberProfile, SplitType, Uid } from '../types/group'
+import { useEscClose } from '../hooks/useEscClose'
 
 // 與 kind 有關的字串 key（用 t(L.xxx) 取字）
 const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' | 'payerPlaceholder' | 'multiPayer' | 'multiPayerHint' | 'excludeLabel' | 'subsetHint', string>> = {
@@ -33,6 +34,7 @@ const Checkbox = ({ checked }: { checked: boolean }) => (
 
 const PayerSelect = ({ members, value, onChange, placeholder }: { members: MemberEntry[]; value: Uid; onChange: (uid: Uid) => void; placeholder: string }) => {
   const [open, setOpen] = useState(false)
+  useEscClose(() => setOpen(false), open)
   const current = members.find(([uid]) => uid === value)?.[1]
   return (
     <div style={{ position: 'relative' }}>

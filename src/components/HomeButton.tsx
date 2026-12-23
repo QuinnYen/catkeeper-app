@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
+import { useEscClose } from '../hooks/useEscClose'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
@@ -24,12 +25,7 @@ const HomeButton = () => {
   const current = navSectionOf(pathname)
 
   const close = () => { setPos(null); setHint(false) }
-  useEffect(() => {
-    if (!pos) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [pos])
+  useEscClose(close, !!pos)
 
   const toggle = () => {
     if (pos) return close()

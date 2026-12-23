@@ -9,6 +9,7 @@ import { getGreeting } from '../utils/greeting'
 import { useAccountMenu, menuItemStyle } from './useAccountMenu'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import { usePendingCount } from '../hooks/useOutbox'
+import { useEscClose } from '../hooks/useEscClose'
 
 const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNode }) => {
   const { user } = useApp()
@@ -17,6 +18,7 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const btn = useRef<HTMLButtonElement>(null)
   const items = useAccountMenu(() => setPos(null))
+  useEscClose(() => setPos(null), !!pos)
   const online = useOnlineStatus()
   const pending = usePendingCount() // 離線期間排隊、還沒送到伺服器的寫入筆數
 

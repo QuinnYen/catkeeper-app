@@ -2,6 +2,7 @@
 // 彈出頁打開時多推一筆瀏覽記錄；使用者按返回就退掉這一筆，我們趁機把彈出頁關掉，背景頁面不動。
 // 彈出頁是用按鈕（X、儲存）關的，就把多推的那一筆拿掉，不然返回要多按一次。
 // 多層彈出頁（記帳面板裡再開幣別選單）各自推一筆，返回時由內往外一層一層關。
+// 電腦鍵盤的 Esc 等同按返回：只有最上面那一層（瀏覽記錄最上面那筆是自己的）會回應，所以多層時也是由內往外關。
 // 彈出頁關閉的同時如果馬上換頁（navigate），當下最上面那一筆已不是我們的，就不處理（換頁時請用 replace 蓋掉它）。
 import { useEffect, useRef } from 'react'
 
@@ -25,10 +26,15 @@ export const useBackClose = (onClose: () => void) => {
       popped.current = true
       closeRef.current()
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && window.history.state?.backSheet === marker.current) window.history.back()
+    }
     window.addEventListener('popstate', onPop)
+    window.addEventListener('keydown', onKey)
     return () => {
       alive.current = false
       window.removeEventListener('popstate', onPop)
+      window.removeEventListener('keydown', onKey)
       // 晚一個 tick 再判斷：StrictMode 的假卸載會馬上重新掛載
       setTimeout(() => {
         if (alive.current || popped.current) return

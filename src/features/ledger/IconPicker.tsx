@@ -13,11 +13,6 @@ const TRIGGER: Record<'badge' | 'field', CSSProperties> = {
 
 const IconDialog = ({ value, onPick, onClose }: { value: string; onPick: (key: string) => void; onClose: () => void }) => {
   const { t } = useI18n()
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
   return (
     <>
       <BackClose onClose={onClose} />

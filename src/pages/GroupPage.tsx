@@ -44,6 +44,7 @@ import RowsSkeleton from '../components/RowsSkeleton'
 import Toast from '../components/Toast'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
+import { useEscClose } from '../hooks/useEscClose'
 
 type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
 type Stamp = { _pending?: boolean; hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
@@ -92,6 +93,7 @@ const GroupPage = () => {
   const [menuUp, setMenuUp] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [settingsPos, setSettingsPos] = useState<{ top: number; right: number } | null>(null)
+  useEscClose(() => setSettingsPos(null), !!settingsPos)
   const [detailSettlementId, setDetailSettlementId] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
