@@ -261,6 +261,10 @@
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cs-rc-stamp) !important; outline-offset: 1px; }
 @media (hover: hover) {
   button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
+  /* 其他可點的東西：選單列（a 當按鈕用）與單選／勾選選項變暗、文字連結加底線、下拉選單邊框變品牌色（行內有寫 border 所以要 !important） */
+  a[role="menuitem"]:hover, label:has(input[type="radio"], input[type="checkbox"]):hover { filter: brightness(0.95); }
+  a[href]:where(:not([role="menuitem"], .lg-btn)):hover { text-decoration: underline; }
+  select:where(:not(:disabled)):hover { border-color: var(--cs-rc-stamp) !important; }
 }
 .cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
 .cs-row-btn-light:focus-visible { outline-color: #fff; }
