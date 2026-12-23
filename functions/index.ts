@@ -957,11 +957,35 @@ const detachFromGroup = async (groupId: string, uid: string) => {
     }
     await getFirestore().doc(`groups/${groupId}`).update({ createdBy: successor })
   }
+  await convertToGuestName(groupId, group, uid)
+  return 'detached'
+}
+
+// 把成員轉成訪客名字：沿用原名字、清掉頭像，帳目與餘額跟著搬到新的訪客 id
+const convertToGuestName = async (groupId: string, group: GroupData, uid: string) => {
   const guestId = `p_${randomBytes(10).toString('hex')}`
   const name = group.memberProfiles?.[uid]?.name || '前成員'
   await migrateMember(groupId, uid, guestId, { name, avatar: null, placeholder: true })
-  return 'detached'
 }
+
+/**
+ * 建立者移除成員：和退出一樣把對方轉成保留名字的訪客，舊帳目不會變成「未知」。需登入。body { groupId, uid }。
+ * 只有建立者能呼叫；不能移除建立者自己，也不能移除已經是訪客名字的成員（沒有東西可轉）。對方已不在群組視為成功（重試安全）。
+ */
+export const removeMember = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 5, timeoutSeconds: 300 },
+  authedPost(async ({ req, caller }) => {
+    const { groupId, uid } = req.body || {}
+    if (typeof uid !== 'string' || uid.length === 0) throw new MergeError('invalid_request', 400)
+    const group = await readGroup(groupId)
+    if (!group) throw new MergeError('not_found', 404)
+    if (group.createdBy !== caller.uid || uid === group.createdBy) throw new MergeError('forbidden', 403)
+    if (!group.members.includes(uid)) return { ok: true, alreadyGone: true }
+    if (group.memberProfiles?.[uid]?.placeholder) throw new MergeError('already_guest', 400)
+    await convertToGuestName(groupId as string, group, uid)
+    return { ok: true }
+  })
+)
 
 /**
  * 刪除整個群組（子集合、群組文件、Storage 檔案）。只有建立者能刪。body { groupId }。

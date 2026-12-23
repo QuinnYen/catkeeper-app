@@ -1,13 +1,16 @@
 // /group/:id/members — 成員管理：查看成員、新增與改訪客名字、建立者移除成員。
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { doc, getDoc, updateDoc, arrayRemove, arrayUnion } from 'firebase/firestore'
-import { db } from '../config/firebase'
+import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore'
+import { db, auth } from '../config/firebase'
+import { apiFetch } from '../utils/apiFetch'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
 import type { Group } from '../types/group'
+
+const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
 const MembersPage = () => {
   const { id } = useParams() as { id: string }
@@ -80,17 +83,21 @@ const MembersPage = () => {
     if (uid === group!.createdBy) return
     if (!confirm(t('eg.confirmRemove', { name: group!.memberProfiles?.[uid]?.name as string }))) return
     setRemovingUid(uid)
-    const updatedProfiles = { ...group!.memberProfiles }
-    delete updatedProfiles[uid]
-    await updateDoc(doc(db, 'groups', id), {
-      members: arrayRemove(uid),
-      memberProfiles: updatedProfiles,
-    })
-    setGroup(prev => ({
-      ...prev!,
-      members: prev!.members.filter(m => m !== uid),
-      memberProfiles: updatedProfiles,
-    }))
+    try {
+      const idToken = await auth.currentUser!.getIdToken()
+      const res = await apiFetch(REMOVE_MEMBER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ groupId: id, uid }),
+      })
+      if (!res.ok) throw new Error(`removeMember ${res.status}`)
+      // 對方已轉成訪客名字（新的 id），重新讀取群組
+      const snap = await getDoc(doc(db, 'groups', id))
+      if (snap.exists()) setGroup({ id: snap.id, ...snap.data() } as Group & { id: string })
+    } catch (error) {
+      console.error('Failed to remove member', error)
+      alert(t('eg.removeFailed'))
+    }
     setRemovingUid(null)
   }
 
@@ -171,7 +178,7 @@ const MembersPage = () => {
                         {isRenaming ? t('common.cancel') : t('eg.rename')}
                       </button>
                     )}
-                    {isCreator && !isCreatorMember && (
+                    {isCreator && !isCreatorMember && !profile?.placeholder && (
                       <button
                         onClick={() => handleRemoveMember(uid)}
                         disabled={removingUid === uid}
