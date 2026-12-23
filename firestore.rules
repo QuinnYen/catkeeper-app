@@ -90,7 +90,7 @@ service cloud.firestore {
       return !(k in m) || (m[k] is number && m[k] > 0 && m[k] < 1000000000000);
     }
 
-    // 群組預算：沒有 budget，或 { amount: 正數, period: { type: 字串 }, byCategory?: { 分類代碼: 正數 } }
+    // 群組預算：沒有 budget，或 { amount: 正數, period: { type: 'trip'（整趟）或 'monthly'（每月，日曆月） }, byCategory?: { 分類代碼: 正數 } }
     function validBudget() {
       let d = request.resource.data;
       return !('budget' in d)
@@ -100,7 +100,8 @@ service cloud.firestore {
             && d.budget.amount > 0
             && d.budget.amount < 1000000000000
             && d.budget.period is map
-            && d.budget.period.type is string
+            && d.budget.period.keys().hasOnly(['type'])
+            && d.budget.period.type in ['trip', 'monthly']
             && (!('byCategory' in d.budget)
                 || (d.budget.byCategory is map
                     && d.budget.byCategory.keys().hasOnly(budgetCategories())

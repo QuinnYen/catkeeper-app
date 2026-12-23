@@ -1,8 +1,9 @@
-// 群組預算：總預算（period.type = 'trip'）加上選填的分類上限 byCategory
+// 群組預算：總預算加上選填的分類上限 byCategory。period.type = 'trip' 是整趟累計（用群組彙總），'monthly' 是每月重新開始（日曆月，用該月帳目算）
 // 預算與彙總都是群組基準幣；總預算用淨額 = 支出 − 收入，分類上限只算該分類的支出（不扣收入）
 import { EDIT_EXPENSE_CATEGORIES } from '../config/expenseForm.ts'
 import { normalizeCategory } from '../i18n/codes.ts'
 import { docData } from './docData.ts'
+import { monthRange, toMonthKey } from './monthRange.ts'
 import type { CategoryTotals, DocOrData, Expense, GroupBudget } from '../types/group.ts'
 
 export const WARN_RATIO = 0.8
@@ -12,7 +13,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
  * 算出預算使用狀況；沒有預算時回傳 null
- * 期間缺漏當 trip；之後 monthly 由呼叫端傳入該期間的 totals，函式本身不讀帳目
+ * 期間缺漏當 trip；monthly 由呼叫端傳入該月的 totals（見 monthTotalsOf），函式本身不讀帳目
  * totals: { totalAmount, totalIncome }（缺漏當 0）
  * delta：預覽新增的淨額（支出為正、收入為負）；replace：編輯時要扣掉的原帳目淨額
  * spent 先四捨五入到兩位再比較門檻，避免浮點累加誤差
@@ -50,6 +51,37 @@ export const computeBudgetStatus = (budget: GroupBudget | null | undefined, tota
     ratio,
     level: ratio >= OVER_RATIO ? 'over' : ratio >= WARN_RATIO ? 'warn' : 'ok',
     periodType: budget?.period?.type ?? 'trip',
+  }
+}
+
+// ── 每月預算 ──
+
+export const isMonthlyBudget = (budget: GroupBudget | null | undefined) => budget?.period?.type === 'monthly'
+
+/** 現在所屬的預算月份 key（'YYYY-MM'，本機時間） */
+export const currentBudgetMonth = (now: Date = new Date()) => toMonthKey(now)
+
+interface DatedDoc { createdAt?: { toMillis?: () => number } | null }
+
+/**
+ * 某個月的帳目合計（每月預算的「已用」）：只算 createdAt 落在該月 [1 日 0 點, 下月 1 日 0 點) 的帳目
+ * 回傳 totalAmount／totalIncome（給 computeBudgetStatus）與 categoryTotals（給分類上限）；沒有 createdAt 的帳目不計
+ */
+export const monthTotalsOf = (
+  expenseDocs: DocOrData<Pick<Expense, 'category' | 'amount'> & DatedDoc>[],
+  incomeDocs: DocOrData<{ amount?: number } & DatedDoc>[],
+  monthKey: string,
+) => {
+  const { start, end } = monthRange(monthKey)
+  const from = start.getTime()
+  const to = end.getTime()
+  const inMonth = (d: DatedDoc) => { const ms = d.createdAt?.toMillis?.(); return ms != null && ms >= from && ms < to }
+  const expenses = expenseDocs.map(docData).filter(inMonth)
+  const incomes = incomeDocs.map(docData).filter(inMonth)
+  return {
+    totalAmount: round2(expenses.reduce((sum, e) => sum + (e.amount ?? 0), 0)),
+    totalIncome: round2(incomes.reduce((sum, i) => sum + (i.amount ?? 0), 0)),
+    categoryTotals: sumByBudgetCategory(expenses),
   }
 }
 

@@ -124,6 +124,18 @@ test('建立者寫 period 非 map 被拒', async () => {
   await assertFails(updateDoc(groupAs('owner'), { budget: { amount: 1000, period: 'trip' } }))
 })
 
+test('建立者可設每月預算（period.type = monthly）', async () => {
+  await assertSucceeds(updateDoc(groupAs('owner'), { budget: { amount: 1000, period: { type: 'monthly' } } }))
+})
+
+test('建立者寫不認得的 period.type 被拒', async () => {
+  await assertFails(updateDoc(groupAs('owner'), { budget: { amount: 1000, period: { type: 'weekly' } } }))
+})
+
+test('建立者在 period 多寫欄位被拒', async () => {
+  await assertFails(updateDoc(groupAs('owner'), { budget: { amount: 1000, period: { type: 'monthly', startDay: 5 } } }))
+})
+
 test('建立者寫缺少 period.type 被拒', async () => {
   await assertFails(updateDoc(groupAs('owner'), { budget: { amount: 1000, period: {} } }))
 })

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel } from '../../../src/utils/budget.ts'
+import { computeBudgetStatus, BUDGET_CATEGORIES, sumByBudgetCategory, categoryBudgetStatus, categoryBudgetList, budgetCategoryOf, categoryLimitsFromInputs, sameCategoryLimits, categoryBudgetPreview, worseBudgetLevel, isMonthlyBudget, monthTotalsOf, currentBudgetMonth } from '../../../src/utils/budget.ts'
 
 const budget = { amount: 1000, period: { type: 'trip' } }
 
@@ -200,4 +200,51 @@ test('worseBudgetLevel：取較嚴重的', () => {
   assert.equal(worseBudgetLevel('ok', 'warn'), 'warn')
   assert.equal(worseBudgetLevel('over', 'ok'), 'over')
   assert.equal(worseBudgetLevel('warn', 'warn'), 'warn')
+})
+
+// ── 每月預算 ──
+
+const at = (y: number, m: number, d: number, h = 12) => ({ toMillis: () => new Date(y, m - 1, d, h).getTime() })
+
+test('isMonthlyBudget：只有 period.type 為 monthly 才是', () => {
+  assert.equal(isMonthlyBudget({ amount: 1, period: { type: 'monthly' } }), true)
+  assert.equal(isMonthlyBudget({ amount: 1, period: { type: 'trip' } }), false)
+  assert.equal(isMonthlyBudget({ amount: 1 }), false)
+  assert.equal(isMonthlyBudget(undefined), false)
+})
+
+test('currentBudgetMonth 用本機時間的年月', () => {
+  assert.equal(currentBudgetMonth(new Date(2026, 11, 31, 23, 59)), '2026-12')
+  assert.equal(currentBudgetMonth(new Date(2027, 0, 1, 0, 0)), '2027-01')
+})
+
+test('monthTotalsOf：只算該月，邊界含 1 日 0 點、不含下月 1 日 0 點', () => {
+  const expenses = [
+    { amount: 100, category: 'food', createdAt: at(2026, 12, 1, 0) },
+    { amount: 50.5, category: 'food', createdAt: at(2026, 12, 31, 23) },
+    { amount: 300, category: 'transport', createdAt: at(2027, 1, 1, 0) }, // 下月
+    { amount: 999, category: 'food', createdAt: at(2026, 11, 30, 23) }, // 上月
+    { amount: 20, category: '自訂分類', createdAt: at(2026, 12, 15) },
+    { amount: 77, category: 'food' }, // 沒有 createdAt 不計
+  ]
+  const incomes = [{ amount: 40, createdAt: at(2026, 12, 10) }, { amount: 500, createdAt: at(2026, 11, 10) }]
+  const t = monthTotalsOf(expenses, incomes, '2026-12')
+  assert.equal(t.totalAmount, 170.5)
+  assert.equal(t.totalIncome, 40)
+  assert.deepEqual(t.categoryTotals, { food: 150.5 })
+})
+
+test('monthTotalsOf 接 Firestore 文件（有 data()），空資料全是 0', () => {
+  const doc = (data: object) => ({ data: () => data }) as never
+  const t = monthTotalsOf([doc({ amount: 10, category: 'food', createdAt: at(2026, 12, 2) })], [], '2026-12')
+  assert.equal(t.totalAmount, 10)
+  assert.deepEqual(monthTotalsOf([], [], '2026-12'), { totalAmount: 0, totalIncome: 0, categoryTotals: {} })
+})
+
+test('monthTotalsOf 的結果可直接算每月預算狀況（淨額 = 支出 − 收入）', () => {
+  const t = monthTotalsOf([{ amount: 900, category: 'food', createdAt: at(2026, 12, 2) }], [{ amount: 100, createdAt: at(2026, 12, 3) }], '2026-12')
+  const s = computeBudgetStatus({ amount: 1000, period: { type: 'monthly' } }, t)!
+  assert.equal(s.spent, 800)
+  assert.equal(s.level, 'warn')
+  assert.equal(s.periodType, 'monthly')
 })

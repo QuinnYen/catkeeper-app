@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import GroupIconPicker from '../components/GroupIconPicker'
 import { deleteGroup } from '../utils/deleteGroup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
-import { BUDGET_CATEGORIES, categoryLimitsFromInputs, sameCategoryLimits } from '../utils/budget'
+import { BUDGET_CATEGORIES, categoryLimitsFromInputs, sameCategoryLimits, isMonthlyBudget } from '../utils/budget'
 import { categoryLabel } from '../i18n/codes'
 import { detachFromGroups } from '../utils/deleteMyData'
 import GroupRecurringSettings from '../components/group/GroupRecurringSettings'
@@ -47,6 +47,7 @@ const EditGroupPage = () => {
   const [archiving, setArchiving] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [budgetInput, setBudgetInput] = useState('')
+  const [periodType, setPeriodType] = useState<'trip' | 'monthly'>('trip')
   const [budgetSaving, setBudgetSaving] = useState(false)
   const [savedRecently, setSavedRecently] = useState(false) // 剛自動儲存成功：短暫顯示「已儲存」
   const [catInputs, setCatInputs] = useState<Record<string, string>>({}) // 各分類上限的輸入框：{ 分類代碼: 字串 }
@@ -54,8 +55,8 @@ const EditGroupPage = () => {
   const [tab, setTab] = useState<string>(['budget', 'advanced'].includes(searchParams.get('tab') as string) ? searchParams.get('tab') as string : 'basic') // 'basic' | 'budget' | 'advanced'（統計頁的「前往設定預算」用 ?tab=budget 直接開預算分頁）
   const [advancedSeen, setAdvancedSeen] = useState(tab === 'advanced') // 進階分頁第一次開啟才載入規則（訂閱子集合）
   // 預算輸入框離開時自動儲存：用 ref 讀最新的輸入與已儲存的預算，連續離開兩個輸入框時不會漏存
-  const latestInputs = useRef<{ budgetInput: string; catInputs: Record<string, string> }>({ budgetInput: '', catInputs: {} })
-  useLayoutEffect(() => { latestInputs.current = { budgetInput, catInputs } })
+  const latestInputs = useRef<{ budgetInput: string; catInputs: Record<string, string>; periodType: 'trip' | 'monthly' }>({ budgetInput: '', catInputs: {}, periodType: 'trip' })
+  useLayoutEffect(() => { latestInputs.current = { budgetInput, catInputs, periodType } })
   const savedBudget = useRef<GroupBudget | undefined>(undefined)
   const budgetSaveRunning = useRef(false)
   const budgetSaveAgain = useRef(false)
@@ -69,6 +70,7 @@ const EditGroupPage = () => {
         setGroup(data)
         setName(data.name)
         setBudgetInput(data.budget?.amount ? String(data.budget.amount) : '')
+        setPeriodType(isMonthlyBudget(data.budget) ? 'monthly' : 'trip')
         setCatInputs(limitsToInputs(data.budget?.byCategory))
         savedBudget.current = data.budget
         totalsEnsured.current = !!data.categoryTotals
@@ -101,7 +103,7 @@ const EditGroupPage = () => {
     try {
       do {
         budgetSaveAgain.current = false
-        const { budgetInput: totalText, catInputs: catTexts } = latestInputs.current
+        const { budgetInput: totalText, catInputs: catTexts, periodType: period } = latestInputs.current
         const stored = savedBudget.current
         const amount = parseFloat(totalText)
         if (!(amount > 0)) {
@@ -109,9 +111,9 @@ const EditGroupPage = () => {
           continue
         }
         const byCategory = categoryLimitsFromInputs(catTexts)
-        if (amount === stored?.amount && sameCategoryLimits(byCategory, stored?.byCategory)) continue
+        if (amount === stored?.amount && sameCategoryLimits(byCategory, stored?.byCategory) && period === (isMonthlyBudget(stored) ? 'monthly' : 'trip')) continue
         const hasCategories = Object.keys(byCategory).length > 0
-        const budget = { amount, period: { type: 'trip' }, ...(hasCategories && { byCategory }) }
+        const budget = { amount, period: { type: period }, ...(hasCategories && { byCategory }) }
         await updateDoc(doc(db, 'groups', id), { budget })
         savedBudget.current = budget
         setGroup(prev => ({ ...prev!, budget }))
@@ -426,7 +428,25 @@ const EditGroupPage = () => {
           return (
             <div role="tabpanel" id="eg-panel-budget" style={{ display: tab === 'budget' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
               <div style={card}>
-                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('eg.budget')}<RequiredMark /></div>
+                <div role="radiogroup" aria-label={t('eg.budgetPeriod')} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                  {(['trip', 'monthly'] as const).map((type) => (
+                    <button
+                      key={type}
+                      role="radio"
+                      aria-checked={periodType === type}
+                      onClick={() => { if (periodType === type) return; latestInputs.current.periodType = type; setPeriodType(type); saveBudget() }}
+                      style={{
+                        flex: 1, padding: '8px 0', borderRadius: 6, fontSize: 13, cursor: 'pointer',
+                        border: periodType === type ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)',
+                        background: periodType === type ? 'var(--cs-soft)' : 'var(--cs-card)',
+                        color: periodType === type ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)',
+                      }}
+                    >
+                      {t(type === 'trip' ? 'eg.periodTrip' : 'eg.periodMonthly')}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetMonthly' : 'eg.budget')}<RequiredMark /></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 12px', background: 'var(--cs-bg)' }}>
                   <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
                   <input
@@ -442,7 +462,7 @@ const EditGroupPage = () => {
                     style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                   />
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.budgetHint')}</div>
+                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetHintMonthly' : 'eg.budgetHint')}</div>
               </div>
 
               <div style={card}>
