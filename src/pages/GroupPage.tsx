@@ -53,6 +53,9 @@ type TimelineDoc =
 
 const EXPORT_CSV_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/exportCsv')
 
+// 「全部」模式每次載入的筆數（每個集合各自）
+const ALL_PAGE = 100
+
 const GroupPage = () => {
   const { id } = useParams() as { id: string }
   const { user, claimMember, liffInstance } = useApp()
@@ -77,6 +80,8 @@ const GroupPage = () => {
   const [monthKey, setMonthKey] = useState<string | null>(restore?.monthKey ?? null) // 'YYYY-MM'；null 表示還在找最近有帳的月份
   const [monthSpan, setMonthSpan] = useState<{ first: string; last: string } | null>(null) // { first, last }：有帳的最早與最晚月份；查詢失敗時維持 null（不限制）
   const [allMode, setAllMode] = useState(!!restore?.allMode)
+  // 「全部」模式每個集合先載最新 ALL_PAGE 筆，按「載入更多」再多載一頁
+  const [allLimit, setAllLimit] = useState(ALL_PAGE)
   const [monthPickerOpen, setMonthPickerOpen] = useState(false)
   const [groupHasItems, setGroupHasItems] = useState(true)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -167,7 +172,7 @@ const GroupPage = () => {
     if (!isMember || !rangeKey) return
     const rangeQuery = (col: string) => {
       const base = collection(db, 'groups', id, col)
-      if (rangeKey === 'all') return query(base, orderBy('createdAt', 'desc'))
+      if (rangeKey === 'all') return query(base, orderBy('createdAt', 'desc'), limit(allLimit))
       const { start, end } = monthRange(rangeKey)
       return query(base, where('createdAt', '>=', Timestamp.fromDate(start)), where('createdAt', '<', Timestamp.fromDate(end)), orderBy('createdAt', 'desc'))
     }
@@ -189,7 +194,9 @@ const GroupPage = () => {
       }),
     ]
     return () => unsubs.forEach(unsub => unsub())
-  }, [id, isMember, rangeKey])
+  }, [id, isMember, rangeKey, allLimit])
+
+  useEffect(() => { if (rangeKey !== 'all') setAllLimit(ALL_PAGE) }, [rangeKey])
 
   const selectMonth = (key: string) => {
     if (!allMode && key === monthKey) return
@@ -744,11 +751,17 @@ const GroupPage = () => {
             : item.addedAt === null
               ? Infinity
               : (item.addedAt?.toMillis?.() ?? item.createdAt?.toMillis?.() ?? 0)
+          // 「全部」模式下被上限截斷的集合：最舊一筆之前的帳目其他集合可能還沒載到，統一從最晚的截斷點開始顯示，避免清單中間缺帳
+          const cutoffMs = rangeKey === 'all'
+            ? Math.max(0, ...[expenses, settlements, incomes].filter(l => l.length >= allLimit).map(l => (l[l.length - 1]?.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0))
+            : 0
+          const hasMore = rangeKey === 'all' && [expenses, settlements, incomes].some(l => l.length >= allLimit)
           const allItems: TimelineDoc[] = [
             ...expenses.map(e => ({ ...e, _type: 'expense' as const })),
             ...settlements.map(s => ({ ...s, _type: 'settlement' as const })),
             ...incomes.map(i => ({ ...i, _type: 'income' as const })),
-          ].sort((a, b) => dayKey(b) - dayKey(a) || sortTime(b) - sortTime(a))
+          ].filter((item: TimelineDoc) => !cutoffMs || (item.createdAt?.toMillis?.() ?? Infinity) >= cutoffMs)
+            .sort((a, b) => dayKey(b) - dayKey(a) || sortTime(b) - sortTime(a))
 
           if (allItems.length === 0) return groupHasItems ? (
             <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('month.empty')}</div>
@@ -770,6 +783,17 @@ const GroupPage = () => {
               </button>
             </div>
           )
+          const loadMoreFooter = hasMore && (
+            <div style={{ textAlign: 'center', padding: '16px 0 8px', fontSize: 12, color: 'var(--cs-text-sub)' }}>
+              <div>{t(filtering ? 'group.loadedSearchOnly' : 'group.loadedCount', { n: allItems.length })}</div>
+              <button
+                onClick={() => setAllLimit(n => n + ALL_PAGE)}
+                style={{ marginTop: 4, padding: '6px 12px', fontSize: 13, color: 'var(--cs-text-sub)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                {t('group.loadMore')}
+              </button>
+            </div>
+          )
           if (filtering && shownItems.length === 0) return (
             <>
               {filterBanner}
@@ -777,6 +801,7 @@ const GroupPage = () => {
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Search size={40} color="var(--cs-line-soft)" /></div>
                 <div style={{ color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('group.noMatch')}</div>
               </div>
+              {loadMoreFooter}
             </>
           )
 
@@ -995,6 +1020,7 @@ const GroupPage = () => {
                   </div>
                 </div>
               ))}
+              {loadMoreFooter}
             </div>
           )
         })()}
