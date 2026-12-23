@@ -46,12 +46,40 @@ export const checkForWorkerUpdate = () => {
   navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {})
 }
 
-/** 「立即更新」：有等待中的新版就叫它接手，接手後重新載入；沒有（或 3 秒內沒換）就直接重新載入 */
-export const applyUpdate = (waiting: ServiceWorker | null) => {
-  if (!waiting || !('serviceWorker' in navigator)) { window.location.reload(); return }
-  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
-  waiting.postMessage({ type: 'SKIP_WAITING' })
-  setTimeout(() => window.location.reload(), 3000)
+const APPLY_TIMEOUT_MS = 8000
+
+// 沒有等待中的新版（提示是「入口 JS 檔名不同」觸發的）時，請瀏覽器現在就檢查並裝好新版 Service Worker；
+// 沒有註冊、沒有新版或裝失敗回傳 null
+const installNewWorker = async (): Promise<ServiceWorker | null> => {
+  const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined)
+  if (!reg) return null
+  await reg.update().catch(() => {})
+  if (reg.waiting) return reg.waiting
+  const installing = reg.installing
+  if (!installing) return null
+  return new Promise((resolve) => {
+    installing.addEventListener('statechange', () => {
+      if (installing.state === 'installed') resolve(reg.waiting ?? installing)
+      else if (installing.state === 'redundant') resolve(null)
+    })
+  })
+}
+
+/**
+ * 「立即更新」：先讓新版 Service Worker 接手，接手後才重新載入。
+ * 沒有等待中的新版時（提示是版本檢查觸發的、新版 worker 還沒裝好），先請瀏覽器檢查並裝好再接手；
+ * 只重新載入的話，頁面程式碼是新的、外殼卻還是舊 worker，新 worker 稍後裝好又會再跳一次提示。
+ * 沒有新 worker 可接手就直接重新載入；最多等 8 秒，超過一律重新載入（網路差時不卡住）
+ */
+export const applyUpdate = async (waiting: ServiceWorker | null) => {
+  if (!('serviceWorker' in navigator)) { window.location.reload(); return }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const reload = () => { clearTimeout(timer); window.location.reload() }
+  timer = setTimeout(reload, APPLY_TIMEOUT_MS)
+  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
+  const worker = waiting ?? await installNewWorker()
+  if (!worker) { reload(); return }
+  worker.postMessage({ type: 'SKIP_WAITING' })
 }
 
 /** App 退到背景時，讓等待中的新版先接手（不重新載入），下次開啟（含離線）就是新版外殼 */

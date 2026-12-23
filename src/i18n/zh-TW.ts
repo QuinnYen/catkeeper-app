@@ -40,6 +40,7 @@ const zhTW = {
   'offline.mode': '離線模式',
   'offline.syncNote': '所有變更會在上線後同步',
   'update.reload': '立即更新',
+  'update.updating': '更新中…',
   'common.cancel': '取消',
   'common.edit': '編輯',
   'common.delete': '刪除',
