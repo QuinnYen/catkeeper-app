@@ -6,6 +6,7 @@ import LedgerTabBar from './LedgerTabBar'
 import LedgerBookPage from './LedgerBookPage'
 import LedgerAccountsPage from './LedgerAccountsPage'
 import LedgerAccountDetailPage from './LedgerAccountDetailPage'
+import LedgerSearchPage from './LedgerSearchPage'
 import { LedgerFabContext, type LedgerFab } from './LedgerFabContext'
 import { loadStats, loadSettings, loadSettingsSub } from './pageLoaders'
 import { ROUTES } from '../../routes'
@@ -38,6 +39,7 @@ const LedgerRoutes = () => {
         <Route path="accounts" element={<LedgerAccountsPage />} />
         <Route path="accounts/:accountId" element={<LedgerAccountDetailPage />} />
         <Route path="stats" element={<LedgerStatsPage />} />
+        <Route path="search" element={<LedgerSearchPage />} />
         <Route path="settings" element={<LedgerSettingsPage />} />
         <Route path="settings/:section" element={<LedgerSettingsSubPage />} />
         <Route path="*" element={<Navigate to={ROUTES.ledger} replace />} />

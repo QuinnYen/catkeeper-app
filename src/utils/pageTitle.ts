@@ -5,6 +5,7 @@ const ROUTES: [RegExp, string][] = [
   [/^\/ledger$/, 'tab.ledger'],
   [/^\/ledger\/accounts$/, 'ledger.tab.accounts'],
   [/^\/ledger\/stats$/, 'ledger.chart'],
+  [/^\/ledger\/search$/, 'ledger.search.title'],
   [/^\/ledger\/settings$/, 'ledger.tab.settings'],
   [/^\/ledger\/settings\/recurring$/, 'ledger.set.recurring'],
   [/^\/ledger\/settings\/budget$/, 'ledger.set.budget'],

@@ -1,6 +1,8 @@
 // /ledger — 帳本主頁：header（首頁鈕、月份、支出收入結餘）、月曆（有帳目的日期標點）、選取日期的明細。
 import RowsSkeleton from '../../components/RowsSkeleton'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import UserHeader from '../../components/UserHeader'
@@ -14,12 +16,14 @@ import { entryHeadline } from './entryDraft'
 import { groupTag } from './source'
 import TxBadge from './TxBadge'
 import type { Transaction } from '../../types/ledger'
+import { ROUTES } from '../../routes'
 import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
 
 const LedgerBookPage = () => {
   const { uid, ledger, accounts, trips, hiddenTrips, excludedTrips, selectedDate, setSelectedDate, openEntry, catName } = useLedger()
   const { t, fmt } = useI18n()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const navigate = useNavigate()
 
   const { monthStartDay, weekStartDay } = periodSettings(ledger)
   const monthKey = monthKeyOf(selectedDate, monthStartDay)
@@ -98,7 +102,15 @@ const LedgerBookPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-bg)' }}>
-      <UserHeader right={<HomeButton />}>
+      <UserHeader right={(
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          <button onClick={() => navigate(ROUTES.ledgerSearch)} aria-label={t('ledger.search.open')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
+            <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
+            <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>
+          </button>
+          <HomeButton />
+        </div>
+      )}>
         <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}{ledger.name} · {t('ledger.baseCaption', { currency: base })}</div>
         {monthBudget && (
           <div data-budget-level={monthBudget.level} style={{ marginTop: 10 }}>

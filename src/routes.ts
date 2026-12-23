@@ -13,6 +13,7 @@ export const ROUTES = {
 
   // 記帳
   ledgerStats: '/ledger/stats',
+  ledgerSearch: '/ledger/search',
   ledgerAccounts: '/ledger/accounts',
   ledgerAccount: (accountId: string) => `/ledger/accounts/${accountId}`,
   ledgerSettings: '/ledger/settings',

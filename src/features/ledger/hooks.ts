@@ -131,6 +131,26 @@ export const useMonthTransactions = (uid: Uid, ledgerId: string, monthKey: strin
   return useMemo(() => (list && hiddenTrips ? list.filter((tx) => isPersonalTx(tx, hiddenTrips)) : null), [list, hiddenTrips])
 }
 
+// 搜尋頁用：日期範圍（含頭尾）內的帳目，訂閱（編輯後結果跟著更新，離線寫入也看得到）。只在範圍改變時重新讀取，輸入關鍵字不會重讀。
+// 範圍就是讀取成本（「全部」會讀整個帳本），所以搜尋頁預設今年。回傳前濾掉「不顯示」的旅程帳目；旅程還沒載入（hiddenTrips 為 null）時回傳 null
+export const useRangeTransactions = (uid: Uid, ledgerId: string, from: string, to: string, hiddenTrips: Set<string> | null = null) => {
+  const key = `${uid}/${ledgerId}/${from}/${to}`
+  const [state, setState] = useState<{ key: string | null; list: Transaction[] | null }>({ key: null, list: null })
+  useEffect(() => {
+    if (!ledgerId) return
+    const q = query(collection(db, ...transactionsPath(uid, ledgerId)), where('date', '>=', from), where('date', '<=', to))
+    return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+      const list = snap.docs.map((d) => ({ ...withId<Transaction>(d), pending: d.metadata.hasPendingWrites })).sort((a, b) => (a.date === b.date ? createdMs(b) - createdMs(a) : a.date < b.date ? 1 : -1))
+      setState({ key, list })
+    }, (err) => {
+      console.error('Failed to load range transactions', err)
+      setState({ key, list: [] })
+    })
+  }, [uid, ledgerId, from, to, key])
+  const list = state.key === key ? state.list : null
+  return useMemo(() => (list && hiddenTrips ? list.filter((tx) => isPersonalTx(tx, hiddenTrips)) : null), [list, hiddenTrips])
+}
+
 // 年檢視用：整個年期間的帳目，一次性讀取（getDocs，不訂閱；切換年度才重讀）。yearKey 是 null 時不讀；載入前回傳 null
 export const useYearTransactions = (uid: Uid, ledgerId: string, yearKey: string | null, startDay = 1, yearStartMonth = 1, hiddenTrips: Set<string> | null = null) => {
   const key = yearKey ? `${uid}/${ledgerId}/${yearKey}/${startDay}/${yearStartMonth}` : null

@@ -13,7 +13,7 @@ export const backTarget = (pathname: string): BackTarget | null => {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (ROOTS.has(p)) return { type: 'exit' }
   if (p === ROUTES.fxTrips || p === ROUTES.fxSettings || p === ROUTES.fxCurrencies) return { type: 'to', path: ROUTES.fx }
-  if (p === ROUTES.ledgerStats || p === ROUTES.ledgerAccounts || p === ROUTES.ledgerSettings) return { type: 'to', path: ROUTES.ledger }
+  if (p === ROUTES.ledgerStats || p === ROUTES.ledgerSearch || p === ROUTES.ledgerAccounts || p === ROUTES.ledgerSettings) return { type: 'to', path: ROUTES.ledger }
   if (/^\/ledger\/accounts\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.ledgerAccounts }
   if (/^\/ledger\/settings\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.ledgerSettings }
   if (/^\/savings\/[^/]+$/.test(p)) return { type: 'to', path: ROUTES.savings }
