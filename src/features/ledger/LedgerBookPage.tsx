@@ -1,4 +1,5 @@
 // /ledger — 帳本主頁：header（首頁鈕、月份、支出收入結餘）、月曆（有帳目的日期標點）、選取日期的明細。
+import RowsSkeleton from '../../components/RowsSkeleton'
 import { useMemo, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
@@ -157,7 +158,7 @@ const LedgerBookPage = () => {
             </span>
           </div>
           {txs === null
-            ? <div style={{ textAlign: 'center', padding: '28px 0', color: 'var(--cs-text-mute)', fontSize: 13 }}>{t('common.loading')}</div>
+            ? <div style={{ padding: '10px 16px' }}><RowsSkeleton rows={3} height={48} gap={10} /></div>
             : day.items.length === 0
               ? <div style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--cs-text-mute)', fontSize: 13 }}>{t('ledger.day.empty')}</div>
               : day.items.map(renderRow)}

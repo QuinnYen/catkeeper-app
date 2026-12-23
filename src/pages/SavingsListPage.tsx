@@ -1,5 +1,6 @@
 // /savings — 目標根頁（儲蓄目標列表）：每張卡片顯示標題、已存／目標金額與進度條，點卡片進該目標的儲蓄頁，卡片最右邊的鉛筆開「編輯目標」彈出視窗；
 // 底部中間的「新增目標」開同一個彈出視窗（建立）。頂部是使用者列（頭像＋招呼語），右上角是首頁圓鈕。
+import RowsSkeleton from '../components/RowsSkeleton'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
@@ -76,7 +77,7 @@ const SavingsListPage = () => {
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('savings.title')}</div>
-        {goals === null && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
+        {goals === null && <RowsSkeleton rows={3} height={96} gap={12} />}
         {goals?.length === 0 && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('savings.empty')}</div>}
         {goals?.map(g => <GoalCard key={g.id} goal={g} uid={user!.uid} onEdit={() => setModal({ goal: g })} />)}
       </div>

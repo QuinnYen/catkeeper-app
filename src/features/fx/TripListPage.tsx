@@ -1,5 +1,6 @@
 // /fx/trips — 管理旅程。點旅程列＝設成目前旅程並回計算機，列右側的箭頭進旅程明細。
 // 底部列：匯率（回計算機）／新增旅程（中間凸起）／垃圾桶（右下角）；首頁在右上角。
+import RowsSkeleton from '../../components/RowsSkeleton'
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, ChevronLeft, Trash2, ArrowLeftRight } from 'lucide-react'
@@ -74,7 +75,7 @@ const TripListPage = () => {
           <button onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
           <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div>
         </div>
-        {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
+        {!tripsReady && <RowsSkeleton rows={4} height={ROW_H} gap={ROW_GAP} />}
         {tripsReady && (
           <div style={{ ...rowBox(noneOn), borderStyle: 'dashed' }}>
             <button onClick={() => pick(null)} aria-pressed={noneOn} style={card}>

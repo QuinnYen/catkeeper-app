@@ -39,6 +39,7 @@ import type { QuerySnapshot } from 'firebase/firestore'
 import type { EntryDoc, Group, Income, MemberProfile, Settlement } from '../types/group'
 import useGroupRecurringRun from '../hooks/useGroupRecurringRun'
 import useToast from '../hooks/useToast'
+import RowsSkeleton from '../components/RowsSkeleton'
 import Toast from '../components/Toast'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
@@ -722,7 +723,7 @@ const GroupPage = () => {
       {/* 支出列表 */}
       <div className="cs-body" style={{ padding: '0 16px 80px', flex: 1 }}>
         {loading && (
-          <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>
+          <div style={{ paddingTop: 12 }}><RowsSkeleton rows={6} height={62} /></div>
         )}
 
         {!loading && !groupHasItems && (
