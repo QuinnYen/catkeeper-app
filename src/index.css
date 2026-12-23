@@ -260,16 +260,16 @@
    2. 滑鼠 hover：只在真的有滑鼠的裝置（觸控不會殘留）給按鈕一個很輕的變暗；已經有自己 hover 樣式的（菜單鈕、側欄項目）排除，避免疊兩次。 */
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cs-rc-stamp) !important; outline-offset: 1px; }
 @media (hover: hover) {
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
   /* 其他可點的東西：選單列（a 當按鈕用）與單選／勾選選項變暗、文字連結加底線、下拉選單邊框變品牌色（行內有寫 border 所以要 !important） */
   a[role="menuitem"]:hover, label:has(input[type="radio"], input[type="checkbox"]):hover { filter: brightness(0.95); }
   a[href]:where(:not([role="menuitem"], .lg-btn)):hover { text-decoration: underline; }
   select:where(:not(:disabled)):hover { border-color: var(--cs-rc-stamp) !important; }
   /* 透明底的按鈕與選單列（行內寫 background: none／transparent）：filter 只會讓文字變暗、幾乎看不出來，改成鋪一層半透明灰底（淺色深色都看得到），並關掉變暗避免疊兩次。
      用行內樣式字串比對挑出透明底的元素；之後新增的透明底按鈕只要行內寫 background: none／transparent 就自動有 hover */
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item))[style*="background: none"]:hover,
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item))[style*="background: transparent"]:hover,
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item))[style*="background-color: transparent"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab))[style*="background: none"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab))[style*="background: transparent"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab))[style*="background-color: transparent"]:hover,
   a[role="menuitem"][style*="background: none"]:hover { background-color: rgba(128, 128, 128, 0.14) !important; filter: none; }
 }
 .cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
@@ -323,6 +323,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .cs-ticket-text { flex: none; width: 100%; }
   .cs-ticket-stamp { width: 60px; height: 60px; }
 }
+
+/* 底部列中間凸起的圓鈕（TabBarFab）：hover 時圓鈕微微浮起放大、陰影加深，按下時縮一點；不套全站的按鈕 hover（那會在整顆按鈕含文字後面鋪灰底）。
+   只有真的有滑鼠才有 hover；「減少動態」設定下不動。陰影與動畫都在這裡，元件行內不要再寫 box-shadow、transition，否則蓋掉 hover。 */
+.cs-fab > span:first-child { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s; }
+@media (hover: hover) {
+  .cs-fab:not(:disabled):not([aria-disabled="true"]):hover > span:first-child { transform: translateY(-3px) scale(1.08); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32); }
+}
+.cs-fab:not(:disabled):not([aria-disabled="true"]):active > span:first-child { transform: scale(0.94); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.cs-fab:focus-visible > span:first-child { outline: 2px solid var(--cs-rc-stamp); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .cs-fab > span:first-child { transition: none; } .cs-fab:hover > span:first-child, .cs-fab:active > span:first-child { transform: none; } }
 
 /* 右上角「功能」鈕（HomeButton）：按得到的底色。留白用負邊距抵掉，版面位置不變；hover 只在真的有滑鼠的裝置，避免觸控後底色殘留 */
 button.cs-homebtn { background: none; border: none; padding: 4px 6px; margin: -4px -6px; border-radius: 8px; transition: background 0.15s; }

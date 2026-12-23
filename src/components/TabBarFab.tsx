@@ -15,13 +15,14 @@ const TabBarFab = ({ Icon, label, onClick, tone = 'stamp', disabled = false, bus
   return (
     <button
       type="button"
+      className="cs-fab"
       onClick={disabled ? undefined : onClick}
       disabled={busy}
       aria-label={label}
       aria-disabled={disabled || undefined}
       style={{ background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, marginTop: -22, padding: '2px 0', cursor: off ? 'not-allowed' : 'pointer', opacity: disabled ? 0.55 : 1, transition: 'opacity 0.15s', WebkitTapHighlightColor: 'transparent', ...style }}
     >
-      <span style={{ width: 48, height: 48, borderRadius: '50%', background: disabled ? 'var(--cs-text-mute)' : c.bg, display: 'grid', placeItems: 'center', boxShadow: '0 3px 10px rgba(0,0,0,0.25)', transition: 'background 0.15s' }}>
+      <span style={{ width: 48, height: 48, borderRadius: '50%', background: disabled ? 'var(--cs-text-mute)' : c.bg, display: 'grid', placeItems: 'center' }}>
         {busy ? <Loader2 size={24} color={c.fg} className="cs-spin" /> : <Icon size={26} color={c.fg} strokeWidth={strokeWidth} />}
       </span>
       <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 600, color: disabled ? 'var(--cs-text-mute)' : c.text }}>{label}</span>
