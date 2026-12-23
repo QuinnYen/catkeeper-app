@@ -227,10 +227,10 @@ test('monthTotalsOf：只算該月，邊界含 1 日 0 點、不含下月 1 日 
     { amount: 20, category: '自訂分類', createdAt: at(2026, 12, 15) },
     { amount: 77, category: 'food' }, // 沒有 createdAt 不計
   ]
-  const incomes = [{ amount: 40, createdAt: at(2026, 12, 10) }, { amount: 500, createdAt: at(2026, 11, 10) }]
+  const incomes = [{ amount: 40, createdAt: at(2026, 12, 10) }, { amount: 500, createdAt: at(2026, 11, 10) }, { amount: 1000, isSponsorship: true, createdAt: at(2026, 12, 11) }]
   const t = monthTotalsOf(expenses, incomes, '2026-12')
   assert.equal(t.totalAmount, 170.5)
-  assert.equal(t.totalIncome, 40)
+  assert.equal(t.totalIncome, 40) // 贊助不算收入
   assert.deepEqual(t.categoryTotals, { food: 150.5 })
 })
 

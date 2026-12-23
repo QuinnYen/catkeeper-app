@@ -10,7 +10,7 @@ import UserHeader from '../components/UserHeader'
 import HomeButton from '../components/HomeButton'
 import GroupIcon from '../components/GroupIcon'
 import SplitTabBar from '../components/SplitTabBar'
-import { computeBudgetStatus } from '../utils/budget'
+import GroupNameRow from '../components/GroupNameRow'
 import { getBalanceStatus } from '../utils/balanceStatus'
 import { ROUTES } from '../routes'
 import type { Group, MemberProfile, MemberProfiles } from '../types/group'
@@ -86,8 +86,6 @@ const HomePage = () => {
             const balStatus = bal !== null ? getBalanceStatus(bal, group.baseCurrency) : null
             const isSettled = balStatus === 'settled'
             const isPositive = balStatus === 'receive'
-            // 只顯示超支徽章（用群組彙總欄位，不讀帳目）；沒有超支時名稱列與原本相同
-            const isOverBudget = computeBudgetStatus(group.budget, group)?.level === 'over'
             // 有封面時卡片高度不變，封面當背景（lazy 載入）加暗色漸層，文字改淺色
             const hasCover = !!group.coverUrl
             const subColor = hasCover ? 'rgba(255,255,255,0.85)' : 'var(--cs-rc-sub)'
@@ -113,18 +111,7 @@ const HomePage = () => {
                 )}
                 <GroupIcon icon={group.icon} color={group.iconColor} size={48} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  {isOverBudget ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                      <div style={{ ...nameStyle, marginBottom: 0, minWidth: 0 }}>{group.name}</div>
-                      <span style={{ flexShrink: 0, fontSize: 10, fontWeight: 500, color: 'var(--cs-danger)', background: 'var(--cs-danger-bg)', borderRadius: 6, padding: '1px 6px' }}>
-                        {t('home.overBudget')}
-                      </span>
-                    </div>
-                  ) : (
-                    <div style={nameStyle}>
-                      {group.name}
-                    </div>
-                  )}
+                  <GroupNameRow group={group} nameStyle={nameStyle} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: subColor }}>
                     <div style={{ display: 'flex' }}>
                       {profiles.map((member, i) => (

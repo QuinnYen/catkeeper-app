@@ -14,7 +14,9 @@ import { nowStr, scrollFocusedIntoView, computeSplits, computeItemSplits, valida
 import { getCurrency, fetchExchangeRate } from '../config/currencies'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES } from '../config/expenseForm'
 import { useI18n } from '../i18n/I18nProvider'
-import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
+import { computeBudgetStatus, categoryBudgetPreview, isMonthlyBudget, currentBudgetMonth } from '../utils/budget'
+import { toMonthKey } from '../utils/monthRange'
+import { useBudgetTotals } from '../hooks/useBudgetTotals'
 import { expenseDeltas, incomeDeltas, toIncrements } from '../utils/groupWrites'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH } from '../utils/spendMethods'
@@ -114,14 +116,16 @@ const AddExpensePage = () => {
   const itemsCalc = computeItemSplits({ items: effectiveItems, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
   const amount = isItems ? (itemsCalc.total > 0 ? String(itemsCalc.total) : '') : typedAmount
 
-  // 預算提示：用群組彙總欄位（頁面讀一次）；外幣在匯率就緒前不顯示；收入讓淨額減少
+  // 預算提示：整趟預算用群組彙總欄位（頁面讀一次）；每月預算用本月帳目合計（useBudgetTotals），記的日期不在本月就不提示；外幣在匯率就緒前不顯示；收入讓淨額減少
+  const budgetTotals = useBudgetTotals(id, group)
+  const inBudgetPeriod = !isMonthlyBudget(group?.budget) || toMonthKey(new Date(expenseDate)) === currentBudgetMonth()
   const amountNum = parseFloat(amount) || 0
   const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate! > 0 ? amountNum * exchangeRate! : 0)
-  const budgetPreview = baseAmountNum > 0
-    ? kind === 'sponsorship' ? undefined : computeBudgetStatus(group?.budget, { totalAmount: group?.totalAmount, totalIncome: group?.totalIncome }, { delta: kind === 'income' ? -baseAmountNum : baseAmountNum }) ?? undefined
+  const budgetPreview = baseAmountNum > 0 && budgetTotals && inBudgetPeriod
+    ? kind === 'sponsorship' ? undefined : computeBudgetStatus(group?.budget, budgetTotals, { delta: kind === 'income' ? -baseAmountNum : baseAmountNum }) ?? undefined
     : undefined
   // 分類預算（只算支出）：選到有上限的分類時，提示一句話同時帶出總預算與該分類
-  const categoryBudget = budgetPreview && kind === 'expense' ? categoryBudgetPreview(group, category, { delta: baseAmountNum }) : undefined
+  const categoryBudget = budgetPreview && kind === 'expense' ? categoryBudgetPreview(group && { ...group, categoryTotals: budgetTotals?.categoryTotals }, category, { delta: baseAmountNum }) : undefined
 
   const effectiveUids = (() => {
     let uids = members.map(([uid]) => uid)

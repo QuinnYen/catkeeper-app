@@ -21,7 +21,9 @@ import { commitPendingEntryChange } from '../utils/groupEntryWrites'
 import { NeedNetwork } from '../components/RequireOnline'
 import { useI18n } from '../i18n/I18nProvider'
 import { normalizeCategory } from '../i18n/codes'
-import { computeBudgetStatus, categoryBudgetPreview } from '../utils/budget'
+import { computeBudgetStatus, categoryBudgetPreview, isMonthlyBudget, currentBudgetMonth } from '../utils/budget'
+import { toMonthKey } from '../utils/monthRange'
+import { useBudgetTotals } from '../hooks/useBudgetTotals'
 import useSpendMethods from '../hooks/useSpendMethods'
 import { CASH, normalizeSpendType } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
@@ -212,15 +214,21 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   const itemsCalc = computeItemSplits({ items: effectiveItems, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
   const amount = isItems ? (itemsCalc.total > 0 ? String(itemsCalc.total) : '') : typedAmount
 
-  // 預算提示：用群組彙總欄位（頁面讀一次），以新金額替換原帳目；外幣在匯率就緒前不顯示；收入讓淨額減少
+  // 預算提示：整趟預算用群組彙總欄位（頁面讀一次）、每月預算用本月帳目合計（useBudgetTotals），以新金額替換原帳目；
+  // 每月預算只計日期落在本月的部分：新日期不在本月就不加新金額、原帳目不在本月就不扣原金額，兩邊都不在本月就不提示；外幣在匯率就緒前不顯示；收入讓淨額減少
+  const budgetTotals = useBudgetTotals(id, group)
+  const monthlyBudget = isMonthlyBudget(group?.budget)
+  const newInPeriod = !monthlyBudget || (!!expenseDate && toMonthKey(new Date(expenseDate)) === currentBudgetMonth())
+  const originalMs = (originalExpense?.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.()
+  const originalInPeriod = !monthlyBudget || (originalMs != null && toMonthKey(new Date(originalMs)) === currentBudgetMonth())
   const sign = isIncome ? -1 : 1
   const amountNum = parseFloat(amount) || 0
   const baseAmountNum = currency === baseCurrency ? amountNum : (!rateLoading && exchangeRate! > 0 ? amountNum * exchangeRate! : 0)
-  const budgetPreview = baseAmountNum > 0 && !isSponsorship
-    ? computeBudgetStatus(group?.budget, { totalAmount: group?.totalAmount, totalIncome: group?.totalIncome }, { delta: sign * baseAmountNum, replace: sign * (originalExpense?.amount ?? 0) }) ?? undefined
+  const budgetPreview = baseAmountNum > 0 && !isSponsorship && budgetTotals && (newInPeriod || originalInPeriod)
+    ? computeBudgetStatus(group?.budget, budgetTotals, { delta: newInPeriod ? sign * baseAmountNum : 0, replace: originalInPeriod ? sign * (originalExpense?.amount ?? 0) : 0 }) ?? undefined
     : undefined
   // 分類預算（只算支出）：原帳目同分類才扣掉原金額
-  const categoryBudget = budgetPreview && !isIncome ? categoryBudgetPreview(group, category, { delta: baseAmountNum, original: originalExpense ?? undefined }) : undefined
+  const categoryBudget = budgetPreview && !isIncome ? categoryBudgetPreview(group && { ...group, categoryTotals: budgetTotals?.categoryTotals }, category, { delta: newInPeriod ? baseAmountNum : 0, original: originalInPeriod ? originalExpense ?? undefined : undefined }) : undefined
 
   const effectiveUids = (() => {
     let uids = members.map(([uid]) => uid)

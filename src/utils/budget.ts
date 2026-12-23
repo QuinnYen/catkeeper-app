@@ -65,11 +65,11 @@ interface DatedDoc { createdAt?: { toMillis?: () => number } | null }
 
 /**
  * 某個月的帳目合計（每月預算的「已用」）：只算 createdAt 落在該月 [1 日 0 點, 下月 1 日 0 點) 的帳目
- * 回傳 totalAmount／totalIncome（給 computeBudgetStatus）與 categoryTotals（給分類上限）；沒有 createdAt 的帳目不計
+ * 回傳 totalAmount／totalIncome（給 computeBudgetStatus）與 categoryTotals（給分類上限）；沒有 createdAt 的帳目不計；贊助不算收入（和群組彙總一致）
  */
 export const monthTotalsOf = (
   expenseDocs: DocOrData<Pick<Expense, 'category' | 'amount'> & DatedDoc>[],
-  incomeDocs: DocOrData<{ amount?: number } & DatedDoc>[],
+  incomeDocs: DocOrData<{ amount?: number; isSponsorship?: boolean } & DatedDoc>[],
   monthKey: string,
 ) => {
   const { start, end } = monthRange(monthKey)
@@ -77,7 +77,7 @@ export const monthTotalsOf = (
   const to = end.getTime()
   const inMonth = (d: DatedDoc) => { const ms = d.createdAt?.toMillis?.(); return ms != null && ms >= from && ms < to }
   const expenses = expenseDocs.map(docData).filter(inMonth)
-  const incomes = incomeDocs.map(docData).filter(inMonth)
+  const incomes = incomeDocs.map(docData).filter(i => !i.isSponsorship).filter(inMonth)
   return {
     totalAmount: round2(expenses.reduce((sum, e) => sum + (e.amount ?? 0), 0)),
     totalIncome: round2(incomes.reduce((sum, i) => sum + (i.amount ?? 0), 0)),

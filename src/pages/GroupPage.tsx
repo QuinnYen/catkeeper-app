@@ -32,7 +32,8 @@ import useCsvGate from '../hooks/useCsvGate'
 import { deleteFileByPath } from '../utils/storageCleanup'
 import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { commitPendingEntryChange } from '../utils/groupEntryWrites'
-import { computeBudgetStatus } from '../utils/budget'
+import { computeBudgetStatus, currentBudgetMonth, isMonthlyBudget, monthTotalsOf } from '../utils/budget'
+import { useBudgetTotals } from '../hooks/useBudgetTotals'
 import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
 import { ROUTES } from '../routes'
 import type { QuerySnapshot } from 'firebase/firestore'
@@ -251,10 +252,17 @@ const GroupPage = () => {
     }
   }
 
-  // 總額卡與預算讀群組彙總（不受月份影響；贊助不進總收入與預算）
+  // 總額卡讀群組彙總（不受月份影響；贊助不進總收入與預算）
   const total = group?.totalAmount ?? 0
   const incomeTotal = group?.totalIncome ?? 0
-  const budget = computeBudgetStatus(group?.budget, { totalAmount: total, totalIncome: incomeTotal })
+  // 預算：整趟預算讀群組彙總；每月預算算本月帳目。畫面正好載入本月時直接用已載入的資料，否則才另外查一次（useBudgetTotals）
+  const budgetMonth = currentBudgetMonth()
+  const showingBudgetMonth = !loadAll && monthKey === budgetMonth && !loading
+  const fetchedBudgetTotals = useBudgetTotals(id, group, { skip: showingBudgetMonth })
+  const budgetTotals = isMonthlyBudget(group?.budget) && showingBudgetMonth
+    ? monthTotalsOf(expenses as unknown as Parameters<typeof monthTotalsOf>[0], incomes as unknown as Parameters<typeof monthTotalsOf>[1], budgetMonth)
+    : fetchedBudgetTotals
+  const budget = budgetTotals ? computeBudgetStatus(group?.budget, budgetTotals) : null
 
   const handleExportCSV = async () => {
     if (exporting || !ensureCsvAllowed()) return
@@ -641,7 +649,7 @@ const GroupPage = () => {
                 <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, marginTop: 4, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   {/* 幣別符號與金額之間用不換行空白，避免金額被拆到下一行 */}
                   <span>
-                  {t('group.budgetUsed', { spent: `${getCurrency(group.baseCurrency).symbol}\u00a0${fmt.amount(budget.spent, group.baseCurrency)}`, budget: `${getCurrency(group.baseCurrency).symbol}\u00a0${fmt.amount(budget.amount, group.baseCurrency)}` })}
+                  {t(budget.periodType === 'monthly' ? 'group.budgetUsedMonthly' : 'group.budgetUsed', { spent: `${getCurrency(group.baseCurrency).symbol}\u00a0${fmt.amount(budget.spent, group.baseCurrency)}`, budget: `${getCurrency(group.baseCurrency).symbol}\u00a0${fmt.amount(budget.amount, group.baseCurrency)}` })}
                   </span>
                   <span style={{ whiteSpace: 'nowrap' }}>
                   {budget.remaining >= 0

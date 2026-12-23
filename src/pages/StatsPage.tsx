@@ -12,7 +12,8 @@ import DonutChart from '../components/DonutChart'
 import { CATEGORY_COLORS } from '../config/chartColors'
 import { sumBySpendMethod, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
-import { computeBudgetStatus, categoryBudgetList, sumByBudgetCategory } from '../utils/budget'
+import { computeBudgetStatus, categoryBudgetList, sumByBudgetCategory, isMonthlyBudget, currentBudgetMonth, monthTotalsOf } from '../utils/budget'
+import { shiftMonth, toMonthKey } from '../utils/monthRange'
 import BudgetRow from '../features/ledger/BudgetRow'
 import type { Expense, Group, Income } from '../types/group'
 
@@ -36,6 +37,7 @@ const StatsPage = () => {
   const [expenses, setExpenses] = useState<Expense[] | null>(null)
   const [incomes, setIncomes] = useState<Income[]>([])
   const [tab, setTab] = useState('charts')
+  const [budgetMonth, setBudgetMonth] = useState(currentBudgetMonth) // 每月預算正在看的月份（預設本月）
 
   useEffect(() => {
     const fetchData = async () => {
@@ -135,9 +137,18 @@ const StatsPage = () => {
       <div style={{ color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('stats.empty')}</div>
     </div>
   )
-  // 預算分頁：總預算讀群組彙總（與群組頁、首頁一致）；各分類用已載入的支出即時算，不依賴 categoryTotals
-  const budgetTotal = computeBudgetStatus(group.budget, { totalAmount: group.totalAmount, totalIncome: group.totalIncome })
-  const budgetCategories = budgetTotal ? categoryBudgetList(group.budget, sumByBudgetCategory(expenses!)) : []
+  // 預算分頁：整趟預算的總預算讀群組彙總（與群組頁、首頁一致）、各分類用已載入的支出即時算，不依賴 categoryTotals；
+  // 每月預算用已載入的帳目算所選月份（不多讀），可切換看過去的月份
+  const monthlyBudget = isMonthlyBudget(group.budget)
+  const monthTotals = monthlyBudget ? monthTotalsOf(expenses as unknown as Parameters<typeof monthTotalsOf>[0], incomes as unknown as Parameters<typeof monthTotalsOf>[1], budgetMonth) : null
+  const budgetTotal = computeBudgetStatus(group.budget, monthTotals ?? { totalAmount: group.totalAmount, totalIncome: group.totalIncome })
+  const budgetCategories = budgetTotal ? categoryBudgetList(group.budget, monthTotals ? monthTotals.categoryTotals : sumByBudgetCategory(expenses!)) : []
+  const earliestBudgetMonth = (() => {
+    const times = (expenses ?? []).map(e => (e.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.()).filter((ms): ms is number => ms != null)
+    return times.length > 0 ? toMonthKey(new Date(Math.min(...times))) : currentBudgetMonth()
+  })()
+  const canPrevBudgetMonth = budgetMonth > earliestBudgetMonth
+  const canNextBudgetMonth = budgetMonth < currentBudgetMonth()
   const maxMonth = Math.max(...stats.months.map(m => m.amount), 1)
   const maxPayer = stats.payers[0]?.amount || 1
 
@@ -288,10 +299,27 @@ const StatsPage = () => {
             </div>
           ) : (
             <>
+              {monthlyBudget && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  <button
+                    onClick={() => setBudgetMonth(m => shiftMonth(m, -1))}
+                    disabled={!canPrevBudgetMonth}
+                    aria-label={t('month.prev')}
+                    style={{ background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '2px 12px', cursor: canPrevBudgetMonth ? 'pointer' : 'default', color: 'var(--cs-text-sub)', opacity: canPrevBudgetMonth ? 1 : 0.3 }}
+                  >‹</button>
+                  <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', fontVariantNumeric: 'tabular-nums' }}>{budgetMonth.replace('-', ' / ')}</span>
+                  <button
+                    onClick={() => setBudgetMonth(m => shiftMonth(m, 1))}
+                    disabled={!canNextBudgetMonth}
+                    aria-label={t('month.next')}
+                    style={{ background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '2px 12px', cursor: canNextBudgetMonth ? 'pointer' : 'default', color: 'var(--cs-text-sub)', opacity: canNextBudgetMonth ? 1 : 0.3 }}
+                  >›</button>
+                </div>
+              )}
               <div style={cardStyle}>
                 <div style={titleStyle}>{t('stats.budgetTotal')}</div>
                 <BudgetRow name={t('stats.budgetTotalName')} status={budgetTotal} currency={baseCode} strong />
-                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('stats.budgetTotalHint')}</div>
+                <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t(monthlyBudget ? 'stats.budgetTotalHintMonthly' : 'stats.budgetTotalHint')}</div>
               </div>
               <div style={cardStyle}>
                 <div style={titleStyle}>{t('stats.budgetByCategory')}</div>
