@@ -265,6 +265,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   a[role="menuitem"]:hover, label:has(input[type="radio"], input[type="checkbox"]):hover { filter: brightness(0.95); }
   a[href]:where(:not([role="menuitem"], .lg-btn)):hover { text-decoration: underline; }
   select:where(:not(:disabled)):hover { border-color: var(--cs-rc-stamp) !important; }
+  /* 透明底的按鈕與選單列（行內寫 background: none／transparent）：filter 只會讓文字變暗、幾乎看不出來，改成鋪一層半透明灰底（淺色深色都看得到），並關掉變暗避免疊兩次。
+     用行內樣式字串比對挑出透明底的元素；之後新增的透明底按鈕只要行內寫 background: none／transparent 就自動有 hover */
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item))[style*="background: none"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item))[style*="background: transparent"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item))[style*="background-color: transparent"]:hover,
+  a[role="menuitem"][style*="background: none"]:hover { background-color: rgba(128, 128, 128, 0.14) !important; filter: none; }
 }
 .cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
 .cs-row-btn-light:focus-visible { outline-color: #fff; }
