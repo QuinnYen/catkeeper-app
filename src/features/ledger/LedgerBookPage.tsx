@@ -1,4 +1,4 @@
-// /ledger — 帳本主頁：header（首頁鈕、月份、支出收入結餘）、月曆（有帳目的日期標點）、選取日期的明細。
+// /ledger — 帳本主頁：header（首頁鈕、月份、支出收入結餘）、月曆（單排／整月，有帳目的日期標點）、選取日期的明細。
 import RowsSkeleton from '../../components/RowsSkeleton'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -15,9 +15,10 @@ import { useHolidays } from './useHolidays'
 import { entryHeadline } from './entryDraft'
 import { groupTag } from './source'
 import TxBadge from './TxBadge'
+import LedgerCalendar from './LedgerCalendar'
 import type { Transaction } from '../../types/ledger'
 import { ROUTES } from '../../routes'
-import { todayStr, monthKeyOf, weekdayOf, shiftMonthDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
+import { todayStr, monthKeyOf, weekdayOf, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
 
 const LedgerBookPage = () => {
   const { uid, ledger, accounts, trips, hiddenTrips, excludedTrips, selectedDate, setSelectedDate, openEntry, catName } = useLedger()
@@ -130,38 +131,16 @@ const LedgerBookPage = () => {
       </UserHeader>
 
       <div className="cs-body" style={{ padding: '8px 10px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 0 8px' }}>
-          <button onClick={() => setSelectedDate(shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t('month.prev')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 22, lineHeight: 1, padding: '0 14px', cursor: 'pointer' }}>‹</button>
-          <button onClick={() => setPickerOpen(true)} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 16, fontWeight: 600, padding: '4px 6px', cursor: 'pointer' }}>
-            {t('ledger.month.label', { year, month })} ▾
-          </button>
-          <button onClick={() => setSelectedDate(shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t('month.next')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 22, lineHeight: 1, padding: '0 14px', cursor: 'pointer' }}>›</button>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} style={{ textAlign: 'center', fontSize: 11, color: 'var(--cs-text-mute)', padding: '2px 0 4px' }}>{t(`date.weekday.${(weekStartDay + i) % 7}`)}</span>)}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
-          {Array.from({ length: grid.leading }, (_, i) => <span key={`b${i}`} />)}
-          {grid.dates.map((date) => {
-            const selected = date === selectedDate
-            return (
-              <button
-                key={date} onClick={() => setSelectedDate(date)} aria-pressed={selected}
-                style={{ border: 'none', background: 'none', padding: '3px 0 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minHeight: 40, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
-              >
-                <span style={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 13, fontVariantNumeric: 'tabular-nums', background: selected ? 'var(--cs-rc-stamp)' : 'transparent', color: selected ? 'var(--cs-rc-stamp-text)' : isHoliday(date) ? 'var(--cs-danger)' : 'var(--cs-text)', fontWeight: selected ? 700 : 400, boxShadow: date === today && !selected ? 'inset 0 0 0 1.5px var(--cs-rc-stamp)' : 'none' }}>
-                  {date.endsWith('-01') && date !== grid.dates[0] ? shortDate(date) : Number(date.slice(8))}
-                </span>
-                <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', marginTop: 1, background: marked.has(date) ? 'var(--cs-rc-stamp)' : 'transparent' }} />
-              </button>
-            )
-          })}
-        </div>
+        <LedgerCalendar
+          selectedDate={selectedDate} today={today} year={year} month={month}
+          monthStartDay={monthStartDay} weekStartDay={weekStartDay} grid={grid}
+          marked={marked} isHoliday={isHoliday} onSelect={setSelectedDate} onOpenPicker={() => setPickerOpen(true)}
+        />
       </div>
 
       <div className="cs-body" style={{ marginTop: 8, flex: 1, display: 'flex', flexDirection: 'column' }}>
         {/* 當日明細卡片撐到畫面最底下；底部留出導覽列的高度，內容多時最後一筆不會被蓋住 */}
-        <div style={{ background: 'var(--cs-rc-card)', borderTop: '1px solid var(--cs-rc-rule)', flex: 1, minHeight: 200, paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
+        <div style={{ background: 'var(--cs-rc-card)', borderTop: '1px solid var(--cs-rc-rule)', flex: 1, paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '10px 16px 8px', borderBottom: '1.5px dashed var(--cs-rc-rule)' }}>
             <b style={{ fontSize: 14, color: isHoliday(selectedDate) ? 'var(--cs-danger)' : 'var(--cs-text)' }}>{t('ledger.day.header', { date: shortDate(selectedDate), weekday: t(`date.weekday.${weekdayOf(selectedDate)}`) })}{holidayName(selectedDate) && ` · ${holidayName(selectedDate)}`}</b>
             <span style={{ display: 'flex', gap: 10, fontSize: 12, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>

@@ -38,6 +38,11 @@ export const periodLastDay = (monthKey: string, startDay = 1) => {
   return toDateStr(new Date(y, m - 1, d - 1))
 }
 
+export const addDays = (dateStr: string, n: number) => {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return toDateStr(new Date(y, m - 1, d + n))
+}
+
 export const weekdayOf = (dateStr: string) => {
   const [y, m, d] = dateStr.split('-').map(Number)
   return new Date(y, m - 1, d).getDay()

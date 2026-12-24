@@ -1,0 +1,97 @@
+// 記帳頁日曆：預設單排（選取日期所在的那一週），右上箭頭展開整月；左邊「今天」鈕在選取日期不是今天時出現。
+// 滑動：單排換週（選取日期 ±7 天，跨月時月份自動跟著換），展開時換月。
+import { useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useI18n } from '../../i18n/I18nProvider'
+import { addDays, shiftMonthDate, shortDate } from './dates'
+
+type Props = {
+  selectedDate: string
+  today: string
+  year: number
+  month: number
+  monthStartDay: number
+  weekStartDay: number
+  grid: { leading: number; dates: string[] }
+  marked: Set<string>
+  isHoliday: (date: string) => boolean
+  onSelect: (date: string) => void
+  onOpenPicker: () => void
+}
+
+const SWIPE_MIN = 50
+const navBtn = { background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 22, lineHeight: 1, padding: '0 14px', cursor: 'pointer' } as const
+
+const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekStartDay, grid, marked, isHoliday, onSelect, onOpenPicker }: Props) => {
+  const { t } = useI18n()
+  const [expanded, setExpanded] = useState(false)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+
+  // 單排：選取日期所在那週在整月格裡的範圍，超出期間的位置留空
+  const pos = grid.leading + Math.max(0, grid.dates.indexOf(selectedDate))
+  const weekFrom = Math.floor(pos / 7) * 7
+  const cells: (string | null)[] = expanded
+    ? [...Array(grid.leading).fill(null), ...grid.dates]
+    : Array.from({ length: 7 }, (_, i) => grid.dates[weekFrom - grid.leading + i] ?? null)
+
+  const step = (dir: 1 | -1) => onSelect(expanded ? shiftMonthDate(selectedDate, dir, today, monthStartDay) : addDays(selectedDate, 7 * dir))
+
+  const onTouchStart = (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = touch.current
+    touch.current = null
+    if (!s) return
+    const dx = e.changedTouches[0].clientX - s.x
+    const dy = e.changedTouches[0].clientY - s.y
+    if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1)
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', padding: '4px 0 8px' }}>
+        <div>
+          {selectedDate !== today && (
+            <button onClick={() => onSelect(today)} style={{ border: '1.5px solid var(--cs-rc-stamp)', background: 'none', color: 'var(--cs-text)', borderRadius: 8, fontSize: 12.5, fontWeight: 600, padding: '3px 10px', cursor: 'pointer' }}>{t('ledger.cal.today')}</button>
+          )}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <button onClick={() => step(-1)} aria-label={t(expanded ? 'month.prev' : 'ledger.cal.prevWeek')} style={navBtn}>‹</button>
+          <button onClick={onOpenPicker} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 16, fontWeight: 600, padding: '4px 6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            {t('ledger.month.label', { year, month })} ▾
+          </button>
+          <button onClick={() => step(1)} aria-label={t(expanded ? 'month.next' : 'ledger.cal.nextWeek')} style={navBtn}>›</button>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} aria-label={t(expanded ? 'ledger.cal.collapse' : 'ledger.cal.expand')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', padding: '4px 6px', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+            <ChevronDown size={22} style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+          </button>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} style={{ textAlign: 'center', fontSize: 11, color: 'var(--cs-text-mute)', padding: '2px 0 4px' }}>{t(`date.weekday.${(weekStartDay + i) % 7}`)}</span>)}
+      </div>
+      <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', touchAction: 'pan-y' }}>
+        {cells.map((date, i) => {
+          if (!date) return <span key={`b${i}`} />
+          const selected = date === selectedDate
+          const isToday = date === today
+          // 單排時今天的數字放大一點
+          const big = !expanded && isToday
+          return (
+            <button
+              key={date} onClick={() => onSelect(date)} aria-pressed={selected}
+              style={{ border: 'none', background: 'none', padding: '3px 0 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minHeight: 40, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+            >
+              <span style={{ width: big ? 30 : 26, height: big ? 30 : 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: big ? 16 : 13, fontVariantNumeric: 'tabular-nums', background: selected ? 'var(--cs-rc-stamp)' : 'transparent', color: selected ? 'var(--cs-rc-stamp-text)' : isHoliday(date) ? 'var(--cs-danger)' : 'var(--cs-text)', fontWeight: selected || big ? 700 : 400, boxShadow: isToday && !selected ? 'inset 0 0 0 1.5px var(--cs-rc-stamp)' : 'none' }}>
+                {date.endsWith('-01') && date !== grid.dates[0] ? shortDate(date) : Number(date.slice(8))}
+              </span>
+              <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', marginTop: 1, background: marked.has(date) ? 'var(--cs-rc-stamp)' : 'transparent' }} />
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+export default LedgerCalendar
