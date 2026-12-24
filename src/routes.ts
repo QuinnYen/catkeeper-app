@@ -16,6 +16,8 @@ export const ROUTES = {
   ledgerSearch: '/ledger/search',
   ledgerAccounts: '/ledger/accounts',
   ledgerAccount: (accountId: string) => `/ledger/accounts/${accountId}`,
+  ledgerTrips: '/ledger/accounts?tab=trips',
+  ledgerTrip: (tripId: string) => `/ledger/accounts/trips/${tripId}`,
   ledgerSettings: '/ledger/settings',
   ledgerSettingsItem: (item: string) => `/ledger/settings/${item}`,
 
