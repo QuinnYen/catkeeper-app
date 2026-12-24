@@ -130,6 +130,12 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
                     ? t('cloudBackup.willAdd', { a: preview.plan.accounts.length, c: preview.plan.categories.length, tr: preview.plan.trips.length, r: preview.plan.recurring.length })
                     : t('cloudBackup.nothingToAdd')}
                 </div>
+                {(preview.plan.fx || preview.plan.spendMethods.length > 0 || preview.plan.savingsGoals.length > 0) && (
+                  <div style={{ fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.7 }}>
+                    {t('cloudBackup.willAddUser', { fx: preview.plan.fx ? 1 : 0, m: preview.plan.spendMethods.length, g: preview.plan.savingsGoals.filter((x) => !x.existingId).length, e: preview.plan.savingsGoals.reduce((n, x) => n + x.entries.length, 0) })}
+                  </div>
+                )}
+                {chosen?.settings.user?.entriesOmitted && <div style={hint}>{t('cloudBackup.entriesOmitted')}</div>}
                 <div style={hint}>{t('cloudBackup.noOverwrite')}</div>
               </>
             )}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deleteDriveBackupOf, exchangeCode, refreshAccessToken, putAppDataFile, buildSettingsFile, runAllBackups, DRIVE_SCOPE, DriveError } from './driveBackup.ts'
+import { deleteDriveBackupOf, exchangeCode, refreshAccessToken, putAppDataFile, buildSettingsFile, collectSettingsFiles, runAllBackups, DRIVE_SCOPE, DriveError } from './driveBackup.ts'
 import { buildTransactionsCsv, TX_HEADERS, runUserTxBackup, runAllTxBackups, txFileName, listTxBackups, readTxBackup } from './driveBackup.ts'
 import { EXPORT_HEADERS } from '../src/features/fx/tripCsv/export.ts'
 import { parseImportCsv } from '../src/features/fx/tripCsv/parse.ts'
@@ -60,11 +60,27 @@ test('functions 的設定檔格式與前端 buildSettingsBackup 一致', () => {
   assert.deepEqual(a, JSON.parse(JSON.stringify(b)))
 })
 
+test('functions 的帳號層級資料格式與前端一致，超過 2MB 時略過存提款紀錄', () => {
+  const ts = (n: number) => ({ toMillis: () => n })
+  const ledger = { id: 'L', name: 'x', baseCurrency: 'TWD', createdAt: ts(1) }
+  const user = {
+    fx: { decimals: 2, rowsByBase: { TWD: ['JPY'] }, rows: ['TWD'], junk: 1 },
+    spendMethods: [{ id: 'm', name: '玉山卡', type: 'credit', createdAt: ts(2) }],
+    savingsGoals: [{ id: 'g', title: '旅費', targetAmount: 100, currency: 'TWD', createdAt: ts(3), savedAmount: 5, entries: [{ id: 'e', type: 'save', amount: 5, title: '', date: '2026-01-01', createdAt: ts(4) }] }],
+  }
+  const base = { ledger, accounts: [], categories: [], recurring: [], trips: [], now: 10 }
+  const a = buildSettingsFile({ ...base, user })
+  const b = buildSettingsBackup({ ...base, user } as never)
+  assert.deepEqual(a, JSON.parse(JSON.stringify(b)))
+  assert.deepEqual(a.user?.fx, { decimals: 2, rowsByBase: { TWD: ['JPY'] } })
+  assert.equal(a.version, 2)
+})
+
 test('runAllBackups：一人撤銷不影響其他人，並標記狀態', async () => {
   const updates: Record<string, Doc> = {}
   const docs = [['u1', 'good'], ['u2', 'bad']].map(([id, rt]) => ({ id, data: () => ({ refreshToken: rt }), ref: { update: async (v: Doc) => { updates[id] = v } } }))
   const colls: Record<string, string[]> = { 'users/u1/ledgers': [], 'users/u2/ledgers': [] }
-  const db = asDb({ collection: (p: string) => (p === 'driveBackups' ? { where: () => ({ get: async () => ({ docs }) }) } : { get: async () => ({ docs: colls[p].map((x) => ({ id: x, data: () => ({}) })) }) }) })
+  const db = asDb({ doc: () => ({ get: async () => ({ exists: false }) }), collection: (p: string) => (p === 'driveBackups' ? { where: () => ({ get: async () => ({ docs }) }) } : { get: async () => ({ docs: (colls[p] ?? []).map((x) => ({ id: x, data: () => ({}) })) }) }) })
   const fetchFn = asFetch(async (_url, init) => (String(init.body).includes('bad') ? json({ error: 'invalid_grant' }, 400) : json({ access_token: 'at' })))
   const stats = await runAllBackups({ db, clientId: 'i', clientSecret: 's', fetchFn, now: 5, log: {} })
   assert.deepEqual(stats, { ok: 1, failed: 0, revoked: 1 })
@@ -155,4 +171,18 @@ test('listTxBackups / readTxBackup：只認帳目備份檔名，不接受任意�
   assert.deepEqual((await listTxBackups({ accessToken: 't', fetchFn })).map((f) => f.name), ['transactions-L1-20260101.csv'])
   assert.deepEqual(await readTxBackup({ accessToken: 't', name: 'transactions-L1-20260101.csv', fetchFn }), { name: 'transactions-L1-20260101.csv', csv: 'csv' })
   await assert.rejects(readTxBackup({ accessToken: 't', name: '../x', fetchFn }), { code: 'invalid_name' })
+})
+
+test('collectSettingsFiles：設定檔超過 2MB 時，存提款紀錄略過並標記，目標保留', async () => {
+  const big = Array.from({ length: 6000 }, (_, i) => ({ id: `e${i}`, data: () => ({ type: 'save', amount: 1, title: 'x'.repeat(300), date: '2026-01-01' }) }))
+  const colls: Record<string, { id: string; data: () => Doc }[]> = {
+    'users/u/ledgers': [{ id: 'L', data: () => ({ name: 'x', baseCurrency: 'TWD' }) }],
+    'users/u/savingsGoals': [{ id: 'g', data: () => ({ title: '旅費', targetAmount: 10, currency: 'TWD' }) }],
+    'users/u/savingsGoals/g/entries': big,
+  }
+  const db = asDb({ doc: () => ({ get: async () => ({ exists: false }) }), collection: (p: string) => ({ get: async () => ({ docs: colls[p] ?? [] }) }) })
+  const [{ file }] = await collectSettingsFiles(db, 'u', 1)
+  assert.equal(file.user?.entriesOmitted, true)
+  assert.equal(file.user?.savingsGoals.length, 1)
+  assert.deepEqual(file.user?.savingsGoals[0].entries, [])
 })

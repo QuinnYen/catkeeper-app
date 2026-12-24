@@ -1616,6 +1616,8 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'cloudBackup.pickTarget': 'Add into which ledger',
   'cloudBackup.preview': 'Preview what will be added',
   'cloudBackup.willAdd': 'Will add: {a} accounts, {c} categories, {tr} trips, {r} recurring items',
+  'cloudBackup.willAddUser': 'Also adding: {fx} exchange-rate settings, {m} payment methods, {g} savings goals, {e} deposit/withdrawal records',
+  'cloudBackup.entriesOmitted': 'This backup was too large, so deposit/withdrawal records were left out. Only the goals themselves are restored.',
   'cloudBackup.nothingToAdd': 'This ledger already has everything in the backup.',
   'cloudBackup.noOverwrite': 'Only missing items are added (matched by id, then by name). Nothing existing is changed or deleted. Account balances start from the opening balance; import transactions from a CSV.',
   'cloudBackup.apply': 'Add to ledger',

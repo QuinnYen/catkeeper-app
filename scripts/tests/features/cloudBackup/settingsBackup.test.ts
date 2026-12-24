@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildSettingsBackup, parseSettingsBackup, planSettingsMerge, hasAnythingToAdd, SETTINGS_FORMAT } from '../../../../src/features/cloudBackup/settingsBackup.ts'
+import { buildSettingsBackup, parseSettingsBackup, planSettingsMerge, hasAnythingToAdd, goalSavedAmount, SETTINGS_FORMAT } from '../../../../src/features/cloudBackup/settingsBackup.ts'
+import type { BackupUser, CurrentSettings } from '../../../../src/features/cloudBackup/settingsBackup.ts'
 import { loose } from '../../helpers/loose.ts'
 
 const ledger = { id: 'L1', name: '日常', baseCurrency: 'TWD', monthStartDay: 1, createdAt: 1 }
@@ -14,7 +15,7 @@ const sample = () => buildSettingsBackup({
   trips: [{ id: 't1', name: '日本', currency: 'JPY', homeCurrency: 'TWD' }],
   now: 5,
 })
-const empty = { accounts: [], categories: [], trips: [], recurring: [] }
+const empty: CurrentSettings = { accounts: [], categories: [], trips: [], recurring: [], fx: null, spendMethods: [], savingsGoals: [] }
 
 test('設定檔不含帳目、餘額與群組快照帳戶', () => {
   const s = sample()
@@ -45,6 +46,7 @@ test('合併到空帳本：全部新增，餘額等於期初', () => {
 
 test('合併：同 id 或同名稱不重複新增，也不覆蓋', () => {
   const cur = {
+    ...empty,
     accounts: [acc('a1', '現金'), acc('zz', ' 銀行 ')],
     categories: [cat('expense', 'food', 0), cat('expense', 'x', 1, '咖啡')],
     trips: [{ id: 'other', name: '日本', currency: 'JPY' }],
@@ -82,6 +84,48 @@ test('合併：新類別排在現有類別之後；已有固定項目不重複�
 
 test('已完整存在時沒有東西可加', () => {
   const s = sample()
-  const cur = { accounts: s.accounts, categories: s.categories, trips: s.trips, recurring: s.recurring }
+  const cur = { ...empty, accounts: s.accounts, categories: s.categories, trips: s.trips, recurring: s.recurring }
   assert.equal(hasAnythingToAdd(planSettingsMerge(s, cur as never)), false)
+})
+
+const userPart = (): BackupUser => ({
+  fx: { decimals: 2, rowsByBase: { TWD: ['JPY', 'USD'] } },
+  spendMethods: [{ name: '玉山卡', type: 'credit', createdAt: 5 }],
+  savingsGoals: [{ id: 'g1', title: '日本旅費', targetAmount: 50000, currency: 'TWD', createdAt: 6, entries: [
+    { type: 'save', amount: 3000, title: '', date: '2026-01-05', createdAt: 7 },
+    { type: 'withdraw', amount: 500, title: '買票', date: '2026-01-09', createdAt: 8 },
+  ] }],
+})
+
+test('帳號層級資料：空帳號全部補進，新目標的已存金額是存款減提款', () => {
+  const p = planSettingsMerge({ ...sample(), user: userPart() }, empty)
+  assert.deepEqual(p.fx, userPart().fx)
+  assert.equal(p.spendMethods.length, 1)
+  assert.equal(p.savingsGoals.length, 1)
+  assert.equal(p.savingsGoals[0].existingId, null)
+  assert.equal(goalSavedAmount(p.savingsGoals[0].entries), 2500)
+  assert.equal(hasAnythingToAdd(p), true)
+})
+
+test('帳號層級資料：已有匯率設定整份不動；付款方式與目標用名稱去重；既有目標只補缺的紀錄', () => {
+  const cur: CurrentSettings = {
+    ...empty,
+    fx: { decimals: 0 },
+    spendMethods: [{ id: 'm', name: ' 玉山卡 ', type: 'credit' }],
+    savingsGoals: [{ id: 'other', title: '日本旅費', targetAmount: 50000, currency: 'TWD', entries: [{ type: 'save', amount: 3000, title: '', date: '2026-01-05' }] }],
+  }
+  const p = planSettingsMerge({ ...sample(), user: userPart() }, cur)
+  assert.equal(p.fx, null)
+  assert.equal(p.spendMethods.length, 0)
+  assert.equal(p.savingsGoals.length, 1)
+  assert.equal(p.savingsGoals[0].existingId, 'other')
+  assert.deepEqual(p.savingsGoals[0].entries.map((e) => e.amount), [500])
+})
+
+test('version 1 的舊備份沒有 user 區塊也能還原；user 形狀不對會被擋', () => {
+  const old = { ...sample(), version: 1 }
+  assert.equal(parseSettingsBackup(old).ok, true)
+  assert.equal(hasAnythingToAdd(planSettingsMerge(old, empty)), true)
+  const bad = userPart(); bad.savingsGoals[0].targetAmount = -1
+  assert.equal(loose(parseSettingsBackup({ ...sample(), user: bad })).reason, 'user')
 })

@@ -1603,6 +1603,8 @@ const zhTW = {
   'cloudBackup.pickTarget': '補進哪個帳本',
   'cloudBackup.preview': '預覽會補進什麼',
   'cloudBackup.willAdd': '將補進：帳戶 {a}、類別 {c}、旅程 {tr}、固定收支 {r}',
+  'cloudBackup.willAddUser': '另外補進：匯率設定 {fx}、付款方式 {m}、儲蓄目標 {g}、存提款紀錄 {e}',
+  'cloudBackup.entriesOmitted': '這份備份太大，存提款紀錄沒有放進來，只還原目標本身。',
   'cloudBackup.nothingToAdd': '目前帳本已經有備份裡的全部設定，沒有東西需要補。',
   'cloudBackup.noOverwrite': '只會新增缺少的項目（先比對 id，再比對名稱），不會修改或刪除現有資料；帳戶餘額從期初餘額開始，帳目請用 CSV 匯入。',
   'cloudBackup.apply': '確認補進',

@@ -37,7 +37,8 @@ interface Log { error?: (...args: unknown[]) => void }
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const SETTINGS_FORMAT = 'catsplit-settings-backup'
-export const SETTINGS_VERSION = 1
+export const SETTINGS_VERSION = 2
+const SETTINGS_MAX_BYTES = 2 * 1024 * 1024 // 與 src 的 SETTINGS_LIMITS.bytes 一致：還原端超過會拒絕
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
 const FILES_URL = 'https://www.googleapis.com/drive/v3/files'
@@ -82,14 +83,29 @@ export const revokeToken = async (token: string, fetchFn: Fetch = fetch) => {
 const ms = (v: unknown): number | null => (typeof (v as { toMillis?: unknown } | null)?.toMillis === 'function' ? (v as { toMillis: () => number }).toMillis() : typeof v === 'number' ? v : null)
 const pick = (obj: Doc, fields: string[]) => Object.fromEntries(fields.filter((k) => obj[k] !== undefined && obj[k] !== null).map((k) => [k, obj[k]]))
 const LEDGER_FIELDS = ['name', 'baseCurrency', 'icon', 'color', 'monthStartDay', 'weekStartDay', 'yearStartMonth', 'monthBudget', 'yearBudget', 'holidayAdjust']
-const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived']
+const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived', 'icon']
 const TRIP_FIELDS = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId']
-const CATEGORY_FIELDS = ['kind', 'key', 'name', 'order', 'budget']
-const RULE_FIELDS = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'rate', 'enabled', 'generatedThrough']
+const CATEGORY_FIELDS = ['kind', 'key', 'name', 'order', 'budget', 'icon']
+const RULE_FIELDS = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'endCount', 'rate', 'enabled', 'generatedThrough']
+const FX_FIELDS = ['decimals', 'defaultAmount', 'showSymbol', 'showCurrencyName', 'keepAmountOnSwitch', 'taxFreePercent', 'cardFeePercent', 'serviceFeePercent', 'addTaxPercent', 'tipPercent', 'showShortcuts', 'customShortcuts', 'customRates', 'rowsByBase']
+const GOAL_FIELDS = ['title', 'targetAmount', 'currency', 'targetDate']
+const ENTRY_FIELDS = ['type', 'amount', 'title', 'date']
 const withMeta = (d: Doc, fields: string[]) => ({ id: d.id, ...pick(d, fields), createdAt: ms(d.createdAt) })
 
+export interface UserSource { fx?: Record<string, unknown> | null; spendMethods: Doc[]; savingsGoals: (Doc & { entries: Doc[] })[] }
+
+type Rec = Record<string, unknown>
+interface UserFile { fx?: Rec; spendMethods: Rec[]; savingsGoals: (Rec & { id: string; entries: Rec[] })[]; entriesOmitted?: boolean }
+
+// 與 src 的 buildUserBackup 同格式
+export const buildUserBackup = ({ fx, spendMethods, savingsGoals }: UserSource): UserFile => ({
+  ...(fx && Object.keys(pick(fx as Doc, FX_FIELDS)).length > 0 && { fx: pick(fx as Doc, FX_FIELDS) }),
+  spendMethods: spendMethods.map((m) => ({ ...pick(m, ['name', 'type']), createdAt: ms(m.createdAt) })),
+  savingsGoals: savingsGoals.map((g) => ({ id: g.id, ...pick(g, GOAL_FIELDS), createdAt: ms(g.createdAt), entries: g.entries.map((e) => ({ ...pick(e, ENTRY_FIELDS), createdAt: ms(e.createdAt) })) })),
+})
+
 // 與 src 的 buildSettingsBackup 同格式。輸入是 [{ id, ...data }]
-export const buildSettingsFile = ({ ledger, accounts, categories, recurring, trips, now }: { ledger: Doc; accounts: Doc[]; categories: Doc[]; recurring: Doc[]; trips: Doc[]; now: number }) => ({
+export const buildSettingsFile = ({ ledger, accounts, categories, recurring, trips, user, now }: { ledger: Doc; accounts: Doc[]; categories: Doc[]; recurring: Doc[]; trips: Doc[]; user?: UserSource; now: number }) => ({
   format: SETTINGS_FORMAT,
   version: SETTINGS_VERSION,
   sourceVersion: 1,
@@ -99,7 +115,14 @@ export const buildSettingsFile = ({ ledger, accounts, categories, recurring, tri
   categories: categories.map((c) => ({ id: c.id, ...pick(c, CATEGORY_FIELDS) })),
   recurring: recurring.map((r) => withMeta(r, RULE_FIELDS)),
   trips: trips.map((t) => ({ ...withMeta(t, TRIP_FIELDS), ...(ms(t.deletedAt) != null && { deletedAt: ms(t.deletedAt) }) })),
+  ...(user && { user: buildUserBackup(user) }),
 })
+
+// 整個檔案超過 2MB 時，存提款紀錄先不放（目標本身保留，並標記 entriesOmitted），讓設定仍能備份、也能還原
+const fitSize = (file: ReturnType<typeof buildSettingsFile>) => {
+  if (!file.user || Buffer.byteLength(JSON.stringify(file)) <= SETTINGS_MAX_BYTES) return file
+  return { ...file, user: { ...file.user, entriesOmitted: true, savingsGoals: file.user.savingsGoals.map((g) => ({ ...g, entries: [] })) } }
+}
 
 const readAll = async (db: Firestore, path: string): Promise<Doc[]> => (await db.collection(path).get()).docs.map((d) => ({ id: d.id, ...d.data() }))
 
@@ -107,10 +130,18 @@ const readAll = async (db: Firestore, path: string): Promise<Doc[]> => (await db
 export const collectSettingsFiles = async (db: Firestore, uid: string, now: number) => {
   const ledgers = await readAll(db, `users/${uid}/ledgers`)
   const out: { ledgerId: string; file: ReturnType<typeof buildSettingsFile> }[] = []
+  // 帳號層級資料只讀一次，每個帳本檔各放一份
+  const fxSnap = await db.doc(`users/${uid}/settings/fx`).get()
+  const goals = await readAll(db, `users/${uid}/savingsGoals`)
+  const user: UserSource = {
+    fx: fxSnap.exists ? (fxSnap.data() as Doc) : null,
+    spendMethods: await readAll(db, `users/${uid}/spendMethods`),
+    savingsGoals: await Promise.all(goals.map(async (g) => ({ ...g, entries: await readAll(db, `users/${uid}/savingsGoals/${g.id}/entries`) }))),
+  }
   for (const ledger of ledgers) {
     const base = `users/${uid}/ledgers/${ledger.id}`
     const [accounts, categories, recurring, trips] = await Promise.all(['accounts', 'categories', 'recurring', 'trips'].map((c) => readAll(db, `${base}/${c}`)))
-    out.push({ ledgerId: ledger.id, file: buildSettingsFile({ ledger, accounts, categories, recurring, trips, now }) })
+    out.push({ ledgerId: ledger.id, file: fitSize(buildSettingsFile({ ledger, accounts, categories, recurring, trips, user, now })) })
   }
   return out
 }
