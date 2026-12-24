@@ -342,6 +342,7 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 @media (prefers-reduced-motion: reduce) { button.cs-homebtn { transition: none; } }
 
 @keyframes cs-spin { to { transform: rotate(360deg); } }
+@keyframes cs-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .cs-spin { animation: cs-spin 1s linear infinite; }
 
 /* 入口頁票券裡的摘要（P29）：摘要區固定最小高度，載入前後不跳動；入口本身不依賴摘要 */
