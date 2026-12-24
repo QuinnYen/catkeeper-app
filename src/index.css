@@ -239,7 +239,7 @@
   gap: 12px;
   width: 100%;
   max-width: 560px;
-  min-height: 120px;
+  min-height: 100px;
   padding: 0 14px 0 28px;
   text-align: left;
   font: inherit;
@@ -371,7 +371,7 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 .cs-sum-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--cs-rc-stamp); }
 .cs-sum-bar.done > i { background: var(--cs-rc-get); }
 .cs-sum-fx { font-size: clamp(16px, 5.2vw, 19px); font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.cs-sum-empty { font-size: 13.5px; color: var(--cs-text-sub); border: 1.5px dashed var(--cs-border); border-radius: 6px; padding: 6px 10px; line-height: 1.45; }
+.cs-sum-empty { font-size: 13.5px; color: var(--cs-text-sub); border: 1.5px dashed var(--cs-border); border-radius: 6px; padding: 4px 10px; line-height: 1.45; }
 .cs-sum-fail { font-size: 12.5px; color: var(--cs-text-mute); }
 .cs-sum-fail b { display: block; font-size: 24px; font-weight: 400; line-height: 1.25; }
 .cs-sk { display: block; height: 12px; border-radius: 4px; margin: 6px 0; width: 55%; background: linear-gradient(90deg, var(--cs-border) 25%, var(--cs-rc-bg) 50%, var(--cs-border) 75%); background-size: 200% 100%; animation: cs-sk 1.3s infinite linear; }
