@@ -99,17 +99,17 @@ const TripDetailPage = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
       <UserHeader right={<HomeButton />}>
-        {/* 旅程名稱與細節放在 header 裡（高度與計算機頁一樣 117px，兩頁互切不跳動） */}
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 8, marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
+        {/* 旅程名稱放在 header 裡（高度與計算機頁一樣 117px，兩頁互切不跳動）；幣別與筆數在下方內容區 */}
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'baseline', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
           <button onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36, background: 'none', border: 'none', color: 'var(--cs-rc-head-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
           <span style={{ minWidth: 0, fontSize: 16, fontWeight: 600, color: 'var(--cs-rc-head-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
-          <span style={{ flexShrink: 0, fontSize: 11, opacity: 0.75, color: 'var(--cs-rc-head-text)', whiteSpace: 'nowrap' }}>
-            {trip.currency} → {home}{totals ? ` · ${t('fx.trip.count', { n: totals.count })}` : ''}
-          </span>
         </div>
       </UserHeader>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '0 2px -4px' }}>
+          {trip.currency} → {home}{totals ? ` · ${t('fx.trip.count', { n: totals.count })}` : ''}
+        </div>
         <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }}>
             <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.trip.total')}</span>

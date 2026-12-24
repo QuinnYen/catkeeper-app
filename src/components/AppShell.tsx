@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import useToast from '../hooks/useToast'
+import { useHeaderCollapse } from '../hooks/useHeaderCollapse'
 import { navSectionOf } from '../utils/navSection'
 import { onAppToast } from '../utils/appToast'
 import AppNav from './AppNav'
@@ -20,6 +21,7 @@ const AppShell = () => {
   const { pathname } = useLocation()
   const { toast, showToast } = useToast()
   useEffect(() => onAppToast(showToast), [showToast])
+  useHeaderCollapse()
   useEffect(() => {
     document.documentElement.classList.add('cs-has-sidenav')
     return () => document.documentElement.classList.remove('cs-has-sidenav')
