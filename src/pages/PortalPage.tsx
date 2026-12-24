@@ -2,6 +2,7 @@
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
 // 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；（Google 品牌驗證看的是未登入的介紹頁 LoginScreen，不是這一頁。）
 import { useEffect } from 'react'
+import LegalLinks from '../components/LegalLinks'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
@@ -15,7 +16,7 @@ import { preloadFeatures } from '../utils/preloadFeatures'
 
 const PortalPage = () => {
   const { user } = useApp()
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const goRoot = useGoRoot()
   const sums: Record<string, Summ> = { ledger: useLedgerSummary(), split: useSplitSummary(), goals: useGoalSummary(), fx: useFxSummary() }
   const anyError = Object.values(sums).some((x) => x.status === 'error')
@@ -43,11 +44,8 @@ const PortalPage = () => {
         <HomeEntries sums={sums} guest={!!user?.guest} onOpen={goRoot} onLocked={showNotice} />
       </div>
 
-      {/* 條款與隱私權放在頁面最底下（英文版文字直接寫在條款與隱私權頁面下半部） */}
-      <footer className="cs-home-legal" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12, padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
-        <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
-        <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
-      </footer>
+      {/* 條款、隱私權與版本號放在頁面最底下 */}
+      <LegalLinks className="cs-home-legal" />
 
       <Toast message={toast} bottom="calc(24px + env(safe-area-inset-bottom, 0px))" />
     </div>

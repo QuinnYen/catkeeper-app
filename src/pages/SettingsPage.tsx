@@ -1,7 +1,7 @@
 // /settings — 設定：上方顯示自己的頭像與名稱，下方分兩個分頁：外觀（顯示名稱、語言、外觀）與帳號（登入方式、危險區）；
 // 條款與隱私權連結固定在最下面。
 import { lazy, Suspense, type CSSProperties } from 'react'
-import { BUILD_COMMIT } from '../utils/buildInfo'
+import LegalLinks from '../components/LegalLinks'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore'
@@ -110,7 +110,7 @@ const SettingsPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 24 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
@@ -119,7 +119,7 @@ const SettingsPage = () => {
         </div>
       </div>
 
-      <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1, width: '100%', boxSizing: 'border-box' }}>
         {/* 頭像與名稱 */}
         <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: 14 }}>
           <Avatar src={user?.avatar} name={user?.name} size={56} style={{ background: 'var(--cs-soft-2)', border: '2px solid var(--cs-border)', flexShrink: 0 }} />
@@ -239,15 +239,9 @@ const SettingsPage = () => {
         </OfflineMask>
           </div>
         )}
-
-        {/* 條款與隱私權：英文版是另一份靜態頁；中文版維持原網址 */}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 16, fontSize: 12 }}>
-          <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
-          <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
-        </div>
-        {BUILD_COMMIT && <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--cs-text-mute)', fontVariantNumeric: 'tabular-nums' }}>{t('settings.version', { commit: BUILD_COMMIT })}</div>}
       </div>
 
+      <LegalLinks />
     </div>
   )
 }
