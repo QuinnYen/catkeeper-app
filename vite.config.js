@@ -4,7 +4,19 @@ import tailwindcss from '@tailwindcss/vite'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { execSync } from 'node:child_process'
 import { selectPrecache, precacheVersion, renderSw } from './scripts/build/swPrecache.ts'
+
+// 這次建置的提交代碼（7 碼）：CI 用 GITHUB_SHA，本機用 git；都拿不到就是空字串。
+// 一份編進程式（__BUILD_COMMIT__，「目前跑的版本」），一份寫進 index.html 的 <meta name="build">（線上最新版，UpdateBanner 比對用）
+const buildCommit = (() => {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try { return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return '' }
+})()
+const buildMeta = () => ({
+  name: 'build-meta',
+  transformIndexHtml: (html) => html.replace('</head>', `<meta name="build" content="${buildCommit}">\n</head>`),
+})
 
 // index.html 引用的 /boot.js、/boot.css（public/ 裡，繪製前要同步載入）網址換成帶內容雜湊的版本（?v=…）：
 // 內容改了網址就變，firebase.json 才能放心設長期快取，不用手動改版本號
@@ -37,10 +49,12 @@ const swPrecache = () => {
 }
 
 export default defineConfig({
+  define: { __BUILD_COMMIT__: JSON.stringify(buildCommit) },
   plugins: [
     react(),
     tailwindcss(),
     bootAssets(),
+    buildMeta(),
     swPrecache(),
   ],
   build: {

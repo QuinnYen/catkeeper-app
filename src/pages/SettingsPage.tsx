@@ -1,6 +1,7 @@
 // /settings — 設定：上方顯示自己的頭像與名稱，下方分兩個分頁：外觀（顯示名稱、語言、外觀）與帳號（登入方式、危險區）；
 // 條款與隱私權連結固定在最下面。
 import { lazy, Suspense, type CSSProperties } from 'react'
+import { BUILD_COMMIT } from '../utils/buildInfo'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore'
@@ -244,6 +245,7 @@ const SettingsPage = () => {
           <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.terms')}</a>
           <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'} style={{ color: 'var(--cs-text-sub)' }}>{t('home.menu.privacy')}</a>
         </div>
+        {BUILD_COMMIT && <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--cs-text-mute)', fontVariantNumeric: 'tabular-nums' }}>{t('settings.version', { commit: BUILD_COMMIT })}</div>}
       </div>
 
     </div>

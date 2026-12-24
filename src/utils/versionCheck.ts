@@ -9,15 +9,25 @@ export const entryScriptOf = (html: string | null | undefined) => html?.match(EN
 export const currentEntryScript = (doc: { scripts?: Iterable<{ src?: string }> } | undefined = globalThis.document) =>
   [...(doc?.scripts ?? [])].map((s) => s.src?.match(ENTRY_RE)?.[0]).find(Boolean) ?? null
 
-// 有新版回傳新的入口路徑，沒有新版、拿不到資料或失敗都回傳 null（失敗不打擾使用者）
-export const findNewVersion = async (current: string | null, fetchFn: typeof fetch = globalThis.fetch) => {
-  if (!current) return null
+// index.html 的 <meta name="build"> 裡的提交代碼；沒有回傳 null
+export const buildCommitOf = (html: string | null | undefined) => html?.match(/<meta name="build" content="([0-9a-f]*)"/)?.[1] || null
+
+// 線上最新版的入口路徑與提交代碼；拿不到資料、失敗或找不到入口都回傳 null（失敗不打擾使用者）
+export const fetchLatestBuild = async (fetchFn: typeof fetch = globalThis.fetch) => {
   try {
     const res = await fetchFn('/', { cache: 'no-store' })
     if (!res.ok) return null
-    const latest = entryScriptOf(await res.text())
-    return latest && latest !== current ? latest : null
+    const html = await res.text()
+    const entry = entryScriptOf(html)
+    return entry ? { entry, commit: buildCommitOf(html) } : null
   } catch {
     return null
   }
+}
+
+// 有新版回傳 { 新的入口路徑, 提交代碼 }，沒有新版、拿不到資料或失敗都回傳 null
+export const findNewVersion = async (current: string | null, fetchFn: typeof fetch = globalThis.fetch) => {
+  if (!current) return null
+  const latest = await fetchLatestBuild(fetchFn)
+  return latest && latest.entry !== current ? latest : null
 }

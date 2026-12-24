@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { entryScriptOf, currentEntryScript, findNewVersion } from '../../../src/utils/versionCheck.ts'
+import { entryScriptOf, currentEntryScript, findNewVersion, buildCommitOf } from '../../../src/utils/versionCheck.ts'
 
-const html = (hash: string) => `<html><head><script type="module" crossorigin src="/assets/index-${hash}.js"></script><link rel="stylesheet" href="/assets/index-xyz.css"></head></html>`
+const html = (hash: string, commit = 'abc1234') => `<html><head><meta name="build" content="${commit}"><script type="module" crossorigin src="/assets/index-${hash}.js"></script><link rel="stylesheet" href="/assets/index-xyz.css"></head></html>`
 const res = (body: string, ok = true) => ({ ok, text: async () => body })
 
 test('entryScriptOf：從 HTML 找入口 JS；找不到回 null', () => {
@@ -21,7 +21,7 @@ test('currentEntryScript：讀目前載入的入口 JS；開發模式（沒有�
 
 test('findNewVersion：不同回新路徑；相同、失敗、非 200、沒有入口、沒有目前版本都回 null', async () => {
   const cur = '/assets/index-OLD.js'
-  assert.equal(await findNewVersion(cur, (async () => res(html('NEW')) as never)), '/assets/index-NEW.js')
+  assert.deepEqual(await findNewVersion(cur, (async () => res(html('NEW', 'def5678')) as never)), { entry: '/assets/index-NEW.js', commit: 'def5678' })
   assert.equal(await findNewVersion(cur, (async () => res(html('OLD')) as never)), null)
   assert.equal(await findNewVersion(cur, async () => { throw new Error('offline') }), null)
   assert.equal(await findNewVersion(cur, (async () => res('', false) as never)), null)
@@ -30,4 +30,11 @@ test('findNewVersion：不同回新路徑；相同、失敗、非 200、沒有�
   let url, opts
   await findNewVersion(cur, ((async (u: string, o: RequestInit) => { url = u; opts = o; return res(html('OLD')) }) as never))
   assert.equal(url, '/'); assert.equal(opts!.cache, 'no-store')
+})
+
+test('buildCommitOf：讀 meta 裡的提交代碼；沒有或是空的回 null', () => {
+  assert.equal(buildCommitOf(html('X', 'abc1234')), 'abc1234')
+  assert.equal(buildCommitOf(html('X', '')), null)
+  assert.equal(buildCommitOf('<html></html>'), null)
+  assert.equal(buildCommitOf(undefined), null)
 })
