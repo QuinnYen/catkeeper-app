@@ -45,7 +45,7 @@ const HomePage = () => {
       <UserHeader right={<HomeButton />} />
 
       {/* 內容 */}
-      <div className="cs-body" style={{ padding: '16px', flex: 1, paddingBottom: 'calc(var(--tabbar-h) + 24px)', display: 'flex', flexDirection: 'column' }}>
+      <div className="cs-body" style={{ padding: '16px', flex: 1, paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-rc-ink)' }}>{t('home.myGroups')}</div>
         </div>

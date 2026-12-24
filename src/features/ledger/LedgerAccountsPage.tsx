@@ -14,7 +14,7 @@ const LedgerAccountsPage = () => {
   const pickTab = (id: string) => setParams(id === 'trips' ? { tab: 'trips' } : {}, { replace: true })
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500 }}>{t('ledger.tab.accounts')}</div>

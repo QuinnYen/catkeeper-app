@@ -55,7 +55,7 @@ const TripDetailPage = () => {
 
   if (!tripsReady || !trip) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
         <UserHeader right={<HomeButton />}>
           <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
             <button onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36, background: 'none', border: 'none', color: 'var(--cs-rc-head-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
@@ -97,7 +97,7 @@ const TripDetailPage = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <UserHeader right={<HomeButton />}>
         {/* 旅程名稱放在 header 裡（高度與計算機頁一樣 117px，兩頁互切不跳動）；幣別與筆數在下方內容區 */}
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'baseline', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
