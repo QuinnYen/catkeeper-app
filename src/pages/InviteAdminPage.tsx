@@ -59,8 +59,8 @@ const InviteAdminPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px', position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
+        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('admin.title')}</div>
         </div>

@@ -15,8 +15,8 @@ const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, bor
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
 const Header = ({ onBack, title, backLabel }: { onBack: () => void; title: string; backLabel: string }) => (
-  <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 20px' }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+  <div className="cs-header" style={{ background: 'var(--cs-rc-head)', }}>
+    <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <button onClick={onBack} aria-label={backLabel} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
       <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{title}</div>
     </div>

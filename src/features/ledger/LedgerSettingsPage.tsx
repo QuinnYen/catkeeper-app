@@ -2,11 +2,12 @@
 // 「分帳」（連結群組、同步、匯入）、「資料」（匯出 CSV、備份與還原、重新計算餘額）。分頁狀態在網址 ?tab=。
 // 「基本」最上面是帳本卡片（LedgerSwitchCard）：下拉切換帳本、編輯（改名、刪除）、新增帳本。
 import type { CSSProperties } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
 import LedgerSwitchCard from './LedgerSwitchCard'
 import LedgerSettingsMenu from './LedgerSettingsMenu'
 import HomeButton from '../../components/HomeButton'
+import { ROUTES } from '../../routes'
 import LedgerAdvancedSettings from './LedgerAdvancedSettings'
 import LedgerGroupLinks from './LedgerGroupLinks'
 import LedgerDataSettings from './LedgerDataSettings'
@@ -25,14 +26,16 @@ const tabButton = (active: boolean): CSSProperties => ({
 
 const LedgerSettingsPage = () => {
   const { t } = useI18n()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const tab = TABS.find((x) => x.key === params.get('tab')) ?? TABS[0]
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '20px 16px 22px', position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500 }}>{t('ledger.settings.title')}</div>
+      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
+        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.ledger))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-head-text)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('ledger.settings.title')}</div>
           <HomeButton />
         </div>
       </div>

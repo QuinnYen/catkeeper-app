@@ -30,8 +30,8 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
 
   return (
     <>
-    <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', padding: '20px 16px 22px', position: 'relative' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+    <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)', position: 'relative' }}>
+      <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <button
           ref={btn}
           onClick={toggle}
