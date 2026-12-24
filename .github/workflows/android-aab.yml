@@ -1,14 +1,11 @@
 # 手動觸發：用 Bubblewrap 產生簽好章的 Android App Bundle（.aab），給 Google Play 上傳。
+# Version code 自動產生：台北日期 YYMMDD × 1000 ＋ 這個 workflow 的執行序號（run_number）％1000，每次都比上一次大，不用手動填。
 # 設定檔在 android/twa-manifest.json；簽章金鑰與密碼放 GitHub Secrets，不進 repo。
 # 說明：project-notes 的 catkeeper-app/guides/play-packaging.md
 name: Build Android AAB
 on:
   workflow_dispatch:
     inputs:
-      version_code:
-        description: 'Version code（每次上傳 Play 都要比上一次大）'
-        required: true
-        default: '3'
       version_name:
         description: 'Version name'
         required: true
@@ -48,9 +45,11 @@ jobs:
           echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_SDK_DIR\"}" > ~/.bubblewrap/config.json
       - name: 帶入版本號
         env:
-          VERSION_CODE: ${{ inputs.version_code }}
+          RUN_NUMBER: ${{ github.run_number }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
+          VERSION_CODE=$(( $(TZ=Asia/Taipei date +%y%m%d) * 1000 + RUN_NUMBER % 1000 ))
+          echo "Version code: $VERSION_CODE／Version name: $VERSION_NAME" | tee -a "$GITHUB_STEP_SUMMARY"
           jq --argjson c "$VERSION_CODE" --arg n "$VERSION_NAME" \
             '.appVersionCode = $c | .appVersion = $n' twa-manifest.json > tmp.json
           mv tmp.json twa-manifest.json

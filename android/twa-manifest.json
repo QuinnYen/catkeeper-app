@@ -11,11 +11,11 @@
   "navigationColorDark": "#1b2a41",
   "navigationDividerColor": "#1b2a41",
   "navigationDividerColorDark": "#1b2a41",
-  "backgroundColor": "#e9ecef",
+  "backgroundColor": "#1b2a41",
   "enableNotifications": true,
   "enableSiteSettingsShortcut": true,
   "startUrl": "/",
-  "iconUrl": "https://catkeeper.org/icon-512.png",
+  "iconUrl": "https://catkeeper.org/icons/icon-splash-512.png",
   "maskableIconUrl": "https://catkeeper.org/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
