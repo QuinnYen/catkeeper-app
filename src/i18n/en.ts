@@ -1444,6 +1444,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',
   // ---- FX: trips ----
+  'fx.trips.none': 'No trip',
   'fx.trips.title': 'Manage trips',
   'fx.trips.empty': 'No trips yet. Create a trip to log travel spending here, kept apart from your regular calendar and stats.',
   'fx.tab.addTrip': 'New trip',
@@ -1481,7 +1482,6 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'fx.trip.notFound': 'Trip not found',
   'fx.trip.back': 'Back to trips',
   'fx.calc.pickTrip': 'Choose a trip',
-  'fx.calc.noTripOption': 'No trip (convert only)',
   'fx.calc.detail': 'Trip details',
   'fx.calc.card': 'Card +{pct}%',
   'fx.calc.taxFree': 'Tax-free −{pct}%',
@@ -1490,7 +1490,6 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'fx.calc.rateError': 'Couldn\'t load exchange rates, so some results are missing.',
   'fx.calc.rateStale': 'Offline: using rates from {time}',
   'fx.calc.retry': 'Retry',
-  'fx.calc.rateNote': 'Reference rates, not your bank\'s or card\'s actual rate',
   'fx.calc.needTrip': 'Pick or create a trip first to record an entry',
   'fx.calc.needAmount': 'Enter an amount first',
   'fx.calc.guestNoRecord': 'Guests have no personal ledger, so entries can\'t be recorded',

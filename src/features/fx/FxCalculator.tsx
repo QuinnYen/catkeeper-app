@@ -233,7 +233,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
           ? <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', padding: '8px 0' }}>{t('fx.calc.rateError')} <button onClick={retry} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-stamp)', fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>{t('fx.calc.retry')}</button></div>
           : stale && !hint
             ? <div role="status" style={{ fontSize: 11, color: 'var(--cs-text-sub)', padding: '2px 0' }}>{t('fx.calc.rateStale', { time: fmt.dateTime(fetchedAt as number) })} <button onClick={retry} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-stamp)', fontWeight: 600, cursor: 'pointer', fontSize: 11, padding: 0 }}>{t('fx.calc.retry')}</button></div>
-            : <div style={{ fontSize: 11, color: hint ? 'var(--cs-rc-stamp)' : 'var(--cs-text-mute)', fontWeight: hint ? 600 : 400, padding: '2px 0' }}>{hint || t('fx.calc.rateNote')}</div>}
+            : hint && <div style={{ fontSize: 11, color: 'var(--cs-rc-stamp)', fontWeight: 600, padding: '2px 0' }}>{hint}</div>}
       </div>
 
       {/* 鍵盤面板：和匯率區分開，貼齊底部導覽列 */}

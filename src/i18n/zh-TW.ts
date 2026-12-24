@@ -1434,6 +1434,7 @@ const zhTW = {
   'settings.theme.light': '淺色',
   'settings.theme.dark': '深色',
   // ---- 匯率頁：旅程 ----
+  'fx.trips.none': '無旅程',
   'fx.trips.title': '管理旅程',
   'fx.trips.empty': '還沒有旅程。建立一趟旅程，旅遊花費就能記在這裡，不會混進平常的月曆與統計。',
   'fx.tab.addTrip': '新增旅程',
@@ -1470,7 +1471,6 @@ const zhTW = {
   'fx.trip.notFound': '找不到這趟旅程',
   'fx.trip.back': '返回旅程列表',
   'fx.calc.pickTrip': '選擇旅程',
-  'fx.calc.noTripOption': '不選旅程（只換算）',
   'fx.calc.detail': '旅程明細',
   'fx.calc.card': '刷卡 +{pct}%',
   'fx.calc.taxFree': '免稅 −{pct}%',
@@ -1479,7 +1479,6 @@ const zhTW = {
   'fx.calc.rateError': '匯率抓取失敗，部分換算沒有結果。',
   'fx.calc.rateStale': '目前離線，使用 {time} 的匯率',
   'fx.calc.retry': '重試',
-  'fx.calc.rateNote': '參考匯率，不是銀行或信用卡實際的結匯價',
   'fx.calc.needTrip': '請先選擇或建立一趟旅程，才能記帳',
   'fx.calc.needAmount': '請先輸入金額',
   'fx.calc.guestNoRecord': '訪客沒有個人記帳，無法記帳',

@@ -59,7 +59,7 @@ const TripListPage = () => {
   const shownPage = clampPage(page ?? pageOfId(list, currentId), list.length)
   const pickSort = (v: string) => { setSort(v); setPage(0); writeTripSort(localStorage, uid, v) }
   const detail = (id: string) => navigate(ROUTES.fxTrip(id))
-  // 設成目前旅程（null＝不選旅程，只換算）後回計算機
+  // 設成目前旅程（null＝無旅程，只換算）後回計算機
   // replace：從新增旅程面板來的時候，用「取代」換頁，蓋掉面板為了手機返回鍵多推的那一筆記錄（見 hooks/useBackClose.ts）
   const pick = (id: string | null, replace = false) => {
     writeCurrentTripId(localStorage, uid, ledger.id, id)
@@ -73,17 +73,14 @@ const TripListPage = () => {
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
-          <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div>
+          <div style={{ flex: 1, fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div>
+          {tripsReady && (
+            <button onClick={() => pick(null)} aria-pressed={noneOn} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: '1.5px solid var(--cs-rc-stamp)', background: noneOn ? 'var(--cs-rc-stamp)' : 'transparent', color: noneOn ? 'var(--cs-rc-stamp-text)' : 'var(--cs-text)' }}>
+              {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
+            </button>
+          )}
         </div>
         {!tripsReady && <RowsSkeleton rows={4} height={ROW_H} gap={ROW_GAP} />}
-        {tripsReady && (
-          <div style={{ ...rowBox(noneOn), borderStyle: 'dashed' }}>
-            <button onClick={() => pick(null)} aria-pressed={noneOn} style={card}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.calc.noTripOption')}</span>
-              {noneOn && <Check size={18} color="var(--cs-rc-stamp)" aria-label={t('fx.trips.current')} style={{ flexShrink: 0 }} />}
-            </button>
-          </div>
-        )}
         {tripsReady && list.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trips.empty')}</div>
         )}
