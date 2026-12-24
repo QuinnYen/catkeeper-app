@@ -97,11 +97,11 @@ const ProtectedRoutes = () => {
           <Route path={ROUTE_PATTERNS.ledger} element={user.guest ? <Navigate to={ROUTES.split} /> : <LedgerShell />} />
           <Route path={ROUTE_PATTERNS.fx} element={<FxShell />} />
         </Route>
-        <Route path={ROUTE_PATTERNS.create} element={<RequireOnline>user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.create} element={<RequireOnline>{user.guest ? <Navigate to={ROUTES.split} /> : <CreateGroupPage />}</RequireOnline>} />
         <Route path={ROUTE_PATTERNS.settings} element={<SettingsPage />} />
         <Route path={ROUTE_PATTERNS.support} element={user.guest ? <Navigate to={ROUTES.split} /> : <SupportPage />} />
         <Route path={ROUTE_PATTERNS.adminInvites} element={user.guest ? <Navigate to={ROUTES.split} /> : <InviteAdminPage />} />
-        <Route path={ROUTE_PATTERNS.merge} element={<RequireOnline>user.guest ? <Navigate to={ROUTES.split} /> : <MergePage /></RequireOnline>} />
+        <Route path={ROUTE_PATTERNS.merge} element={<RequireOnline>{user.guest ? <Navigate to={ROUTES.split} /> : <MergePage />}</RequireOnline>} />
         <Route path={ROUTE_PATTERNS.paymentMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <PaymentMethodsPage />} />
         <Route path={ROUTE_PATTERNS.spendMethods} element={user.guest ? <Navigate to={ROUTES.split} /> : <SpendMethodsPage />} />
         <Route path={ROUTE_PATTERNS.savings} element={user.guest ? <Navigate to={ROUTES.split} /> : <SavingsListPage />} />
