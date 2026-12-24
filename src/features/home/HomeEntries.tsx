@@ -32,7 +32,7 @@ const subtitle = (id: string, s: Summ, t: TFn) => {
   if (id === 'ledger') return t('portal.ledger.today')
   if (id === 'split') return t('portal.split.groupsTotal', { n: (s.data as SplitData).total })
   if (id === 'goals') return t('portal.goals.total', { n: (s.data as GoalData).total })
-  if (id === 'fx') return (s.data as FxData).name ?? t('portal.fx.calc')
+  if (id === 'fx') return (s.data as FxData).name // 沒有旅程就不顯示副標
   return null
 }
 
@@ -43,8 +43,10 @@ const Ready = ({ id, data, t, fmt }: { id: string; data: unknown; t: TFn; fmt: F
     const d = data as LedgerData
     return (
       <span className="cs-sum">
-        <span className="cs-sum-big">{fmt.money(d.expense, d.currency)}</span>
-        <span className="cs-sum-sub">{t('portal.ledger.income')} <span className="cs-sum-get">{fmt.money(d.income, d.currency)}</span></span>
+        <span className="cs-sum-pair cs-sum-money">
+          <span className="cs-sum-owe"><span>{t('kind.expense')}</span><b>{fmt.money(d.expense, d.currency)}</b></span>
+          <span className="cs-sum-get"><span>{t('kind.income')}</span><b>{fmt.money(d.income, d.currency)}</b></span>
+        </span>
       </span>
     )
   }
@@ -72,13 +74,12 @@ const Ready = ({ id, data, t, fmt }: { id: string; data: unknown; t: TFn; fmt: F
     )
   }
   const d = data as FxData
-  // fx：有匯率顯示「1 JPY ≈ 0.2134 TWD」，匯率還沒到只顯示幣別對
+  // fx：只有一行。有匯率顯示「1 JPY ≈ 0.2134 TWD」，匯率還沒到只顯示幣別對
   return (
     <span className="cs-sum">
       {d.rate != null
         ? <span className="cs-sum-fx">1 {d.from} ≈ {rateText(d.rate)} {d.to}</span>
         : <span className="cs-sum-fx">{d.from} → {d.to}</span>}
-      <span className="cs-sum-sub">{d.name ? t('portal.fx.trip') : t('portal.fx.calc')}</span>
     </span>
   )
 }
