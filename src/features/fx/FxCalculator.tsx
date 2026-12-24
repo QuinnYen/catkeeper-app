@@ -177,7 +177,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 6 }}>
             <button
               onClick={onManageTrips} aria-label={t('fx.calc.pickTrip')}
-              style={{ display: 'flex', alignItems: 'center', gap: 2, maxWidth: '100%', background: 'none', border: 'none', padding: '4px 2px', color: 'var(--cs-rc-head-text)', fontSize: 11, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 2, maxWidth: '100%', background: 'none', border: 'none', padding: '0 2px', color: 'var(--cs-rc-head-text)', fontSize: 11, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
             >
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTrip?.name ?? t('fx.calc.pickTrip')}</span>
               <ChevronRight size="1em" style={{ flexShrink: 0 }} />
