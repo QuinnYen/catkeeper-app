@@ -1,25 +1,22 @@
-// /ledger/accounts/trips/:tripId — 某趟旅程的帳目明細：依日期分組，點一筆開記帳面板編輯；可切換顯示狀態、編輯旅程。
+// /ledger/accounts/trips/:tripId — 某趟旅程的帳目明細：依日期分組，點一筆開記帳面板編輯；可編輯旅程（顯示狀態在列表頁切換）。
 // 版面照帳戶明細頁（LedgerAccountDetailPage）。帳目與個人記帳是同一套資料，只是歸在 tripId 底下。
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
-import { tripMode, TRIP_MODES } from './summary'
 import { tripHome } from '../fx/trips'
 import { useTripTransactions } from '../fx/hooks'
-import { setTripMode } from '../fx/data'
 import { tripTotals, groupByDate } from '../fx/tripSummary'
 import TripSheet from '../fx/TripSheet'
 import TxRow from './TxRow'
 import { weekdayOf, shortDate } from './dates'
 import { ROUTES } from '../../routes'
-import type { TripStatsMode } from '../../types/ledger'
 
 const LedgerTripDetailPage = () => {
   const { tripId } = useParams()
   const navigate = useNavigate()
-  const { uid, ledger, trips, showToast } = useLedger()
+  const { uid, ledger, trips } = useLedger()
   const { t, fmt } = useI18n()
   const [sheet, setSheet] = useState(false)
   const trip = trips.find((x) => x.id === tripId && !x.deletedAt)
@@ -36,14 +33,6 @@ const LedgerTripDetailPage = () => {
     )
   }
 
-  const changeMode = async (mode: TripStatsMode) => {
-    try {
-      await setTripMode(uid, ledger.id, trip.id, mode)
-    } catch (e) {
-      console.error('Failed to change trip mode', e)
-      showToast(t('fx.trip.failed'))
-    }
-  }
   const totals = txs ? tripTotals(txs, trip) : null
 
   return (
@@ -55,17 +44,8 @@ const LedgerTripDetailPage = () => {
           <button onClick={() => setSheet(true)} aria-label={t('ledger.accounts.trips.editTrip')} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 6, display: 'flex' }}><Pencil size={18} /></button>
         </div>
         <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <div style={{ fontSize: 12, opacity: 0.8 }}>{trip.currency} → {tripHome(trip, ledger.baseCurrency)}{totals ? ` · ${t('ledger.accounts.trips.entries', { n: totals.count })}` : ''}</div>
+          <div style={{ fontSize: 12, opacity: 0.8 }}>{t('ledger.trips.total')} · {trip.currency} → {tripHome(trip, ledger.baseCurrency)}{totals ? ` · ${t('ledger.accounts.trips.entries', { n: totals.count })}` : ''}</div>
           <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{totals ? fmt.money(totals.base, ledger.baseCurrency) : '—'}</div>
-          <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2 }}>{t('ledger.trips.total')}</div>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
-          <select
-            value={tripMode(trip)} onChange={(e) => changeMode(e.target.value as TripStatsMode)} aria-label={t('ledger.accounts.trips.mode')}
-            style={{ maxWidth: 200, border: '1px solid currentColor', borderRadius: 6, padding: '6px 8px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }}
-          >
-            {TRIP_MODES.slice().reverse().map((m) => <option key={m} value={m}>{t(`trip.mode.${m}`)}</option>)}
-          </select>
         </div>
       </div>
 
