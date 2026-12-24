@@ -154,7 +154,7 @@ const SettlePage = () => {
   const totalFontSize = `clamp(11px, calc(100cqw / ${totalText.length * 0.52}), 22px)`
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column', paddingBottom: 80 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
 
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
