@@ -31,3 +31,7 @@ export const findNewVersion = async (current: string | null, fetchFn: typeof fet
   const latest = await fetchLatestBuild(fetchFn)
   return latest && latest.entry !== current ? latest : null
 }
+
+// 目前跑的版本和線上最新版是同一個提交（兩邊代碼都拿得到且相同）：程式一樣，不用提示更新。
+// 拿不到代碼（本機建置、讀取失敗）時一律回 false，維持原本「有新版就提示」的行為
+export const isSameBuild = (current: string | null | undefined, latest: string | null | undefined) => !!current && !!latest && current === latest

@@ -2,7 +2,7 @@
 // 不自動重新載入（可能正在填資料），由使用者按「立即更新」才重新載入；提示沒有「稍後」，會一直顯示到更新為止。
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
-import { currentEntryScript, findNewVersion, fetchLatestBuild } from '../utils/versionCheck'
+import { currentEntryScript, findNewVersion, fetchLatestBuild, isSameBuild } from '../utils/versionCheck'
 import { BUILD_COMMIT } from '../utils/buildInfo'
 import { onWaitingWorker, checkForWorkerUpdate, applyUpdate, prepareUpdateInBackground } from '../utils/swRegister'
 
@@ -21,9 +21,12 @@ const UpdateBanner = () => {
     if (!currentEntryScript()) return undefined // 開發模式
     const off = onWaitingWorker((w) => {
       waiting.current = w
-      setLatest('worker')
-      fetchLatestBuild().then((b) => { if (b?.commit) setLatestCommit(b.commit) }) // 順便讀線上最新版的提交代碼，顯示在提示上
-      // 一律只顯示提示，由使用者按「立即更新」才 reload（不自動重新載入，避免開啟後畫面閃爍）
+      // 先讀線上最新版的提交代碼：和目前跑的是同一個提交就不提示（避免「目前 a → 最新 a」還跳更新）；讀不到就照常提示
+      fetchLatestBuild().then((b) => {
+        if (isSameBuild(BUILD_COMMIT, b?.commit)) return
+        setLatest('worker') // 一律只顯示提示，由使用者按「立即更新」才 reload（不自動重新載入，避免開啟後畫面閃爍）
+        if (b?.commit) setLatestCommit(b.commit)
+      })
     })
     // 退到背景時先讓新版接手（不重新載入）：離線外殼是由「接手中的版本」提供，不接手的話離線重開還是舊版
     const onHide = () => { if (document.visibilityState === 'hidden') prepareUpdateInBackground(waiting.current) }
@@ -39,7 +42,7 @@ const UpdateBanner = () => {
       lastCheck.current = Date.now()
       checkForWorkerUpdate() // 離線外殼版：請瀏覽器檢查新版 sw-app.js（沒有註冊就什麼都不做）
       const found = await findNewVersion(current)
-      if (found) { setLatest(found.entry); if (found.commit) setLatestCommit(found.commit) }
+      if (found && !isSameBuild(BUILD_COMMIT, found.commit)) { setLatest(found.entry); if (found.commit) setLatestCommit(found.commit) }
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastCheck.current >= MIN_GAP_MS) check()
