@@ -95,6 +95,7 @@ const zhTW = {
   'month.prevYear': '上一年',
   'month.nextYear': '下一年',
   'month.all': '全部',
+  'month.thisMonth': '今月',
   'month.empty': '這個月沒有帳',
   'group.searchPlaceholder': '搜尋標題、備註、類別、付款人、金額',
   'group.filterAll': '全部',

@@ -100,6 +100,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'month.prevYear': 'Previous year',
   'month.nextYear': 'Next year',
   'month.all': 'All',
+  'month.thisMonth': 'This month',
   'month.empty': 'Nothing recorded this month',
   'group.searchPlaceholder': 'Search title, note, category, payer, amount',
   'group.filterAll': 'All',

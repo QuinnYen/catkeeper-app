@@ -705,6 +705,13 @@ const GroupPage = () => {
           return (
             <div style={{ marginBottom: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  onClick={() => selectMonth(toMonthKey(new Date()))}
+                  disabled={!allMode && monthKey === toMonthKey(new Date())}
+                  style={{ padding: '10px 14px', borderRadius: 6, fontSize: 13, cursor: !allMode && monthKey === toMonthKey(new Date()) ? 'default' : 'pointer', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', opacity: !allMode && monthKey === toMonthKey(new Date()) ? 0.4 : 1 }}
+                >
+                  {t('month.thisMonth')}
+                </button>
                 <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
                   <button onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')} style={arrow(canPrev)}>‹</button>
                   <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '6px 4px' }}>
