@@ -18,7 +18,7 @@ import TxBadge from './TxBadge'
 import LedgerCalendar from './LedgerCalendar'
 import type { Transaction } from '../../types/ledger'
 import { ROUTES } from '../../routes'
-import { todayStr, monthKeyOf, weekdayOf, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
+import { todayStr, monthKeyOf, weekdayOf, addDays, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay } from './dates'
 
 const LedgerBookPage = () => {
   const { uid, ledger, accounts, trips, hiddenTrips, excludedTrips, selectedDate, setSelectedDate, openEntry, catName } = useLedger()
@@ -44,7 +44,7 @@ const LedgerBookPage = () => {
   const monthBudget = budgetStatus(ledger.monthBudget, totals.expense)
   const marked = useMemo(() => datesWithEntries(list), [list])
   const grid = useMemo(() => monthGrid(monthKey, monthStartDay, weekStartDay), [monthKey, monthStartDay, weekStartDay])
-  const { isHoliday, holidayName } = useHolidays([grid.dates[0].slice(0, 4), grid.dates.at(-1)!.slice(0, 4)])
+  const { isHoliday, holidayName } = useHolidays([addDays(grid.dates[0], -7).slice(0, 4), addDays(grid.dates.at(-1)!, 7).slice(0, 4)])
   const day = useMemo(() => {
     const d = entriesOfDate(list, selectedDate)
     return { ...d, ...summarizeEntries(d.items.filter((tx) => !excludedTrips || isPersonalTx(tx, excludedTrips))) }

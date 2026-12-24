@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
-import { addDays, shiftMonthDate, shortDate } from './dates'
+import { addDays, shiftMonthDate, shortDate, weekdayOf } from './dates'
 
 type Props = {
   selectedDate: string
@@ -27,12 +27,12 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
   const [expanded, setExpanded] = useState(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
 
-  // 單排：選取日期所在那週在整月格裡的範圍，超出期間的位置留空
-  const pos = grid.leading + Math.max(0, grid.dates.indexOf(selectedDate))
-  const weekFrom = Math.floor(pos / 7) * 7
+  // 單排：選取日期所在的那一週；跨到相鄰期間的日子照常顯示（淡色、不標點，點了月份就跟著換）
+  const weekStart = addDays(selectedDate, -((weekdayOf(selectedDate) - weekStartDay + 7) % 7))
+  const inPeriod = new Set(grid.dates)
   const cells: (string | null)[] = expanded
     ? [...Array(grid.leading).fill(null), ...grid.dates]
-    : Array.from({ length: 7 }, (_, i) => grid.dates[weekFrom - grid.leading + i] ?? null)
+    : Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
 
   const step = (dir: 1 | -1) => onSelect(expanded ? shiftMonthDate(selectedDate, dir, today, monthStartDay) : addDays(selectedDate, 7 * dir))
 
@@ -82,10 +82,10 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
               key={date} onClick={() => onSelect(date)} aria-pressed={selected}
               style={{ border: 'none', background: 'none', padding: '3px 0 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minHeight: 40, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
             >
-              <span style={{ width: big ? 30 : 26, height: big ? 30 : 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: big ? 16 : 13, fontVariantNumeric: 'tabular-nums', background: selected ? 'var(--cs-rc-stamp)' : 'transparent', color: selected ? 'var(--cs-rc-stamp-text)' : isHoliday(date) ? 'var(--cs-danger)' : 'var(--cs-text)', fontWeight: selected || big ? 700 : 400, boxShadow: isToday && !selected ? 'inset 0 0 0 1.5px var(--cs-rc-stamp)' : 'none' }}>
+              <span style={{ width: big ? 30 : 26, height: big ? 30 : 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: big ? 16 : 13, fontVariantNumeric: 'tabular-nums', background: selected ? 'var(--cs-rc-stamp)' : 'transparent', color: selected ? 'var(--cs-rc-stamp-text)' : isHoliday(date) ? 'var(--cs-danger)' : 'var(--cs-text)', fontWeight: selected || big ? 700 : 400, opacity: inPeriod.has(date) ? 1 : 0.45, boxShadow: isToday && !selected ? 'inset 0 0 0 1.5px var(--cs-rc-stamp)' : 'none' }}>
                 {date.endsWith('-01') && date !== grid.dates[0] ? shortDate(date) : Number(date.slice(8))}
               </span>
-              <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', marginTop: 1, background: marked.has(date) ? 'var(--cs-rc-stamp)' : 'transparent' }} />
+              <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', marginTop: 1, background: inPeriod.has(date) && marked.has(date) ? 'var(--cs-rc-stamp)' : 'transparent' }} />
             </button>
           )
         })}
