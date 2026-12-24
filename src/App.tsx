@@ -4,7 +4,7 @@ import { useApp } from './context/AppContext'
 import NicknameSetupPage from './pages/NicknameSetupPage'
 import LoginScreen from './pages/LoginScreen'
 import { useI18n } from './i18n/I18nProvider'
-import LoadingScreen from './components/LoadingScreen'
+import { StartupFallback, StartMarker } from './components/BootScreen'
 import useMyGroups from './hooks/useMyGroups'
 import useSyncMemberProfile from './hooks/useSyncMemberProfile'
 import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
@@ -73,13 +73,13 @@ const ProtectedRoutes = () => {
     if (needGuestSwitch) switchGuestGroup(pathGroupId)
   }, [needGuestSwitch, pathGroupId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading || needGuestSwitch) return <LoadingScreen />
+  if (loading || needGuestSwitch) return <StartupFallback />
   // 登入後要回到原本開啟的頁面（例如邀請連結的群組頁）
   // 只有邀請連結（群組頁）提供訪客名字；訪客不能建立群組
   const inviteGroupId = location.pathname.match(/^\/group\/([^/]+)(?:\/add)?\/?$/)?.[1]
   if (!user) return <LoginScreen onLogin={() => loginWithLine(location.pathname + location.search)} onGoogleLogin={loginWithGoogle} guestGroupId={inviteGroupId} />
   // Google 帳號：先等雲端暱稱讀完；還沒有暱稱就先設定（LINE 使用者與訪客不經過這裡）
-  if (nicknameLoading) return <LoadingScreen />
+  if (nicknameLoading) return <StartupFallback />
   if (needsNickname) return <NicknameSetupPage />
 
   return (
@@ -161,7 +161,8 @@ const App = () => (
     <PageTitle />
     <UpdateBanner />
     <OfflineBanner />
-    <Suspense fallback={<LoadingScreen />}>
+    <Suspense fallback={<StartupFallback />}>
+      <StartMarker />
       <AppRoutes />
     </Suspense>
   </BrowserRouter>

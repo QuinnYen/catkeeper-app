@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import zhTW from './zh-TW'
-import { CAT_LOGO } from '../utils/brand'
+import { BootView } from '../components/BootView'
 import { EN_READY, normalizeLang, pickLanguage, translate } from './core'
 import type { Dict, Lang } from './core'
 import { makeFormat } from './format'
@@ -91,14 +91,8 @@ export const I18nProvider = ({ children }: { children: ReactNode }) => {
     () => ({ lang, setLang, t, fmt, enReady: EN_READY, applyAutoLanguage: setLiffLang }),
     [lang, setLang, t, fmt],
   )
-  // 一開始就是英文、字典還沒到：顯示同開機畫面的 logo（index.html 的 .boot），字典到了再顯示 App
-  if (!booted && lang === 'en' && !enDict) {
-    return (
-      <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <img src={CAT_LOGO} alt="" width="64" height="64" />
-      </div>
-    )
-  }
+  // 一開始就是英文、字典還沒到：顯示同開機畫面的英文版（index.html 的 .boot；字典還沒到，文字直接寫在這裡），字典到了再顯示 App
+  if (!booted && lang === 'en' && !enDict) return <BootView name="CatKeeper" tagline="Trips are fun. Splitting shouldn't be a mess." />
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 

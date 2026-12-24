@@ -29,3 +29,13 @@
   var d = m === 'dark' || (m !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = d ? 'dark' : 'light'
 })()
+
+// 3) 開機畫面的文字語言：順序同 src/i18n/I18nProvider.tsx 的 likelyEnglish（網址 ?lang、儲存的選擇、瀏覽器語言；zh 開頭是中文，其餘英文）。
+//    這支腳本在 <head> 執行，#root 還沒解析出來，所以只在 <html> 標記語言，由 boot.css 決定顯示哪一種文字（HTML 裡中英文都寫了，中文給不執行 JavaScript 的爬蟲看）。
+//    LIFF 語言要等 App 啟動才知道，這裡不考慮。修改時兩處要同步
+;(function () {
+  var tag = null
+  try { tag = new URLSearchParams(location.search).get('lang') || localStorage.getItem('catsplit-lang') } catch { /* 讀不到就看瀏覽器語言 */ }
+  if (!tag) tag = navigator.language
+  if (tag && !/^zh/i.test(tag)) document.documentElement.dataset.bootLang = 'en'
+})()
