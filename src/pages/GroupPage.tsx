@@ -738,7 +738,7 @@ const GroupPage = () => {
       </div>
 
       {/* 支出列表 */}
-      <div className="cs-body" style={{ padding: '0 16px 80px', flex: 1 }}>
+      <div className="cs-body" style={{ padding: '0 16px', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))', flex: 1 }}>
         {loading && (
           <div style={{ paddingTop: 12 }}><RowsSkeleton rows={6} height={62} /></div>
         )}
