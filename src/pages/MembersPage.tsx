@@ -123,7 +123,7 @@ const MembersPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
 
       {/* Header */}
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
+      <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             onClick={() => navigate(ROUTES.group(id))}

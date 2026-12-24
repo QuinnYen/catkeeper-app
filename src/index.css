@@ -166,7 +166,11 @@
    所以不管 header 底下是墨藍還是封面圖都接得起來。
    注意：mask 會裁掉 header 範圍外的內容，header 裡不要放要「長出去」的元素（彈出選單用 fixed 放在 header 外） */
 .cs-header {
-  position: relative;
+  /* 往下捲時 header 固定在最上方（z-index 低於彈窗與選單）；群組各頁加 .cs-header-static 不固定。
+     header 的行內樣式不要再寫 position，會蓋掉這裡的 sticky */
+  position: sticky;
+  top: 0;
+  z-index: 30;
   /* 全站 header 的內距只在這裡寫一份（各頁不要再寫行內 padding）；最上面那一列加 .cs-header-row，固定最小高度＝右上「菜單」鈕的高度，沒有右上鈕的頁面也不會變矮 */
   padding: 20px 16px 22px;
   -webkit-mask-image: linear-gradient(#000, #000), conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0);
@@ -180,6 +184,7 @@
 }
 
 /* header 最上面那一列（返回箭頭或頭像、標題、右上鈕）：各頁高度與標題位置一致 */
+.cs-header.cs-header-static { position: relative; z-index: auto; }
 .cs-header-row { min-height: 52px; box-sizing: border-box; }
 
 /* 只有深色才動 body 底色（過度捲動時露出的區域）；淺色維持原狀 */

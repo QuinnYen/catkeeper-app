@@ -157,7 +157,7 @@ const SettlePage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column', paddingBottom: 80 }}>
 
       {/* Header */}
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
+      <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             onClick={() => navigate(ROUTES.group(id))}

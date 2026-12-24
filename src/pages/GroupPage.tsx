@@ -384,7 +384,7 @@ const GroupPage = () => {
     const choosingIdentity = !user!.guest && placeholders.length > 0 && !joinAsNew
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
-        <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 32px', position: 'relative' }}>
+        <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px 32px', position: 'relative' }}>
           <div style={{ textAlign: 'center', paddingTop: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
               <GroupIcon icon={group.icon} color={group.iconColor} size={72} onDark />
@@ -529,7 +529,7 @@ const GroupPage = () => {
       )}
 
       {/* Header */}
-      <div className="cs-header" style={{
+      <div className="cs-header cs-header-static" style={{
         background: 'var(--cs-rc-head)',
         padding: '16px 16px 24px', position: 'relative', fontWeight: 700, isolation: 'isolate',
       }}>

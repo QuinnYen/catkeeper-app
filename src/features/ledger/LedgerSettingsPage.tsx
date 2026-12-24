@@ -32,7 +32,7 @@ const LedgerSettingsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 24px)' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
+      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.ledger))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-head-text)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
           <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('ledger.settings.title')}</div>
