@@ -301,20 +301,20 @@
 }
 /* 鍵盤操作與滑鼠 hover（全站通用，各元件的行內樣式蓋不掉）
    1. 輸入框、下拉選單、多行文字框的行內樣式多半寫了 outline: none，鍵盤聚焦時看不出焦點在哪，所以用 !important 補一圈。
-   2. 滑鼠 hover：只在真的有滑鼠的裝置（觸控不會殘留）給按鈕一個很輕的變暗；已經有自己 hover 樣式的（菜單鈕）排除，避免疊兩次。 */
+   2. 滑鼠 hover：只在真的有滑鼠的裝置（觸控不會殘留）給按鈕一個很輕的變暗；已經有自己 hover 樣式的（菜單鈕、shadcn 的 Button 與其衍生元件）排除，避免疊兩次。 */
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cs-rc-stamp) !important; outline-offset: 1px; }
 @media (hover: hover) {
-  button:where(:not(:disabled, .cs-homebtn, .cs-fab)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab, [data-slot="button"])):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
   /* 其他可點的東西：選單列（a 當按鈕用）與單選／勾選選項變暗、文字連結加底線、下拉選單邊框變品牌色（行內有寫 border 所以要 !important） */
   a[role="menuitem"]:hover, label:has(input[type="radio"], input[type="checkbox"]):hover { filter: brightness(0.95); }
   a[href]:where(:not([role="menuitem"], .lg-btn)):hover { text-decoration: underline; }
   select:where(:not(:disabled)):hover { border-color: var(--cs-rc-stamp) !important; }
   /* 透明底的按鈕與選單列（行內寫 background: none／transparent）：filter 只會讓文字變暗、幾乎看不出來，改成鋪一層半透明灰底（淺色深色都看得到），並關掉變暗避免疊兩次。
      用行內樣式字串比對挑出透明底的元素；之後新增的透明底按鈕只要行內寫 background: none／transparent 就自動有 hover */
-  button:where(:not(:disabled, .cs-homebtn, .cs-fab))[style*="background: none"]:hover,
-  button:where(:not(:disabled, .cs-homebtn, .cs-fab))[style*="background: transparent"]:hover,
-  button:where(:not(:disabled, .cs-homebtn, .cs-fab))[style*="background-color: transparent"]:hover,
-  a[role="menuitem"][style*="background: none"]:hover { background-color: rgba(128, 128, 128, 0.14) !important; filter: none; }
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab, [data-slot="button"]))[style*="background: none"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab, [data-slot="button"]))[style*="background: transparent"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab, [data-slot="button"]))[style*="background-color: transparent"]:hover,
+  a[role="menuitem"][style*="background: none"]:hover { background-color: rgba(128, 128, 128, 0.08) !important; filter: none; transition: background-color 0.15s; }
 }
 .cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
 .cs-row-btn-light:focus-visible { outline-color: #fff; }
