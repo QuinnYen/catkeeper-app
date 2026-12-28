@@ -123,7 +123,7 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
           <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,0.35)', touchAction: 'none' }} />
           <div style={{
             position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 71, maxHeight: '80vh', display: 'flex', flexDirection: 'column',
-            background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 720, margin: '0 auto',
+            background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 480, margin: '0 auto',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 8px' }}>
               <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cur.title')}</div>

@@ -38,7 +38,7 @@ const TripRow = ({ trip, base, current, onPick, onDetail, onToggleEnded }: { tri
         </span>
         {current && <Check size={18} color="var(--cs-rc-stamp)" aria-label={t('fx.trips.current')} style={{ flexShrink: 0 }} />}
       </button>
-      <button onClick={onToggleEnded} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 10px', color: 'var(--cs-text-sub)', cursor: 'pointer', fontSize: 13, whiteSpace: 'nowrap' }}>
+      <button onClick={onToggleEnded} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 10px', color: trip.ended ? 'var(--cs-success)' : 'var(--cs-warn)', cursor: 'pointer', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
         {t(trip.ended ? 'fx.trips.reopen' : 'fx.trips.end')}
       </button>
       <button onClick={onDetail} aria-label={t('fx.calc.detail')} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 10px 0 12px', color: 'var(--cs-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13 }}>
