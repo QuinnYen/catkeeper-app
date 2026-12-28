@@ -204,7 +204,7 @@ const FxSettingsPage = () => {
               <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.decimals')}</span>
-                  <NativeSelect style={{ textAlign: 'right' }} value={settings.decimals} onChange={(e) => save({ decimals: Number(e.target.value) })} aria-label={t('fx.settings.decimals')}>
+                  <NativeSelect wrapperClassName="w-[84px] shrink-0" style={{ textAlign: 'right' }} value={settings.decimals} onChange={(e) => save({ decimals: Number(e.target.value) })} aria-label={t('fx.settings.decimals')}>
                     {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{t('fx.settings.decimalsN', { n })}</option>)}
                   </NativeSelect>
                 </label>
