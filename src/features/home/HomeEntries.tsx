@@ -68,7 +68,6 @@ const Ready = ({ id, data, t, fmt }: { id: string; data: unknown; t: TFn; fmt: F
     return (
       <span className="cs-sum">
         <span className="cs-sum-goal"><span>{d.name}</span><span>{d.achieved ? t('savings.achieved') : `${d.percent}%`}</span></span>
-        <span className={`cs-sum-bar${d.achieved ? ' done' : ''}`}><i style={{ width: `${Math.round(d.ratio * 100)}%` }} /></span>
         <span className="cs-sum-sub">{symbol} {fmt.num(d.saved)} / {fmt.num(d.target)}</span>
       </span>
     )
