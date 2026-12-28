@@ -32,6 +32,9 @@ import { ROUTES } from '../routes'
 import type { AmountMap, EntryDoc, Expense, Group, SplitType } from '../types/group'
 import type { MemberEntry } from '../components/PayerSplitFields'
 import type { FormItem, FeeInput } from '../utils/expenseHelpers'
+import { confirmDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { BackButton } from '@/components/ui/icon-button'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -338,7 +341,7 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   }
 
   const handleDelete = async () => {
-    if (!window.confirm(isSponsorship ? t('edit.confirmDeleteSponsorship') : isIncome ? t('edit.confirmDeleteIncome') : t('group.confirmDeleteExpense'))) return
+    if (!await confirmDialog(isSponsorship ? t('edit.confirmDeleteSponsorship') : isIncome ? t('edit.confirmDeleteIncome') : t('group.confirmDeleteExpense'), { danger: true })) return
     setLoading(true)
     try {
       if (unsynced) {
@@ -369,10 +372,9 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(detailPath)}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
-          >‹</button>
+          <BackButton
+            onClick={() => navigate(detailPath)} tone="onBrand"
+          >‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{isSponsorship ? t('edit.sponsorship') : isIncome ? t('edit.income') : t('edit.expense')}</div>
         </div>
         {!isIncome && <SplitModeToggle value={splitType === 'items' ? 'items' : 'normal'} onChange={(mode) => setSplitType(mode === 'items' ? 'items' : lastNormalSplit)} />}
@@ -431,21 +433,13 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
           spendMethods={user?.guest || isIncome ? undefined : spendMethods ?? []}
         />
 
-        <button
-          onClick={handleDelete}
-          disabled={loading}
-          style={{
-            width: '100%', padding: '15px 0', borderRadius: 6, border: '0.5px solid var(--cs-danger-border)', fontSize: 15, fontWeight: 500,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            background: 'var(--cs-card)', color: 'var(--cs-danger)',
-          }}
-        >
+        <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={handleDelete} disabled={loading}>
           {loading ? t('common.processing') : (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Trash2 size={16} /> {isSponsorship ? t('edit.deleteSponsorship') : isIncome ? t('edit.deleteIncome') : t('edit.deleteExpense')}
             </span>
           )}
-        </button>
+        </Button>
       </div>
 
       <GroupTabBar

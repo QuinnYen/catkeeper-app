@@ -122,7 +122,8 @@ const openEditOf = async (title: string) => {
   await nav(new URL(page.url()).pathname + '/edit')
   await waitFor(async () => (await page.locator('input[type=number]').count()) > 0, '編輯頁（離線，未同步帳目可進入）')
 }
-page.on('dialog', (d) => { void d.accept() })
+// 確認框是頁面內的 shadcn Dialog（utils/dialogs.ts），不是原生 dialog；按「OK」確認
+const acceptConfirm = async () => { await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'OK', exact: true }).last().click() }
 
 // 離線新增 → 編輯金額 50 → 80
 await addOffline('tmp edit', '50')
@@ -136,6 +137,7 @@ console.log('ok: 離線編輯未同步帳目 50 → 80，不卡住')
 await addOffline('tmp gone', '70')
 await openEditOf('tmp gone')
 await page.getByRole('button', { name: 'Delete' }).click()
+await acceptConfirm()
 await waitFor(async () => /\/group\/g1$/.test(new URL(page.url()).pathname), '刪除後回群組頁')
 await waitFor(async () => !/tmp gone/.test(await bodyText()), '群組頁不再有 tmp gone')
 console.log('ok: 離線刪除未同步帳目')

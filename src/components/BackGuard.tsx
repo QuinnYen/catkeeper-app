@@ -16,6 +16,7 @@ import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { backTarget } from '../utils/backRules'
 import { isBackGuardSuppressed } from '../utils/backGuardSuppress'
+import { Button } from '@/components/ui/button'
 
 const HINT_MS = 2000
 
@@ -99,8 +100,8 @@ const BackGuard = () => {
       <div role="alertdialog" aria-modal="true" aria-labelledby="back-guard-title" style={{ width: '100%', maxWidth: 320, background: 'var(--cs-card)', borderRadius: 10, padding: '20px 18px 14px', boxShadow: '0 8px 32px rgba(0,0,0,0.3)' }}>
         <div id="back-guard-title" style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)', textAlign: 'center', padding: '4px 0 18px' }}>{t('backGuard.title')}</div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={() => setAsking(false)} autoFocus style={{ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}>{t('backGuard.stay')}</button>
-          <button onClick={leave} style={{ flex: 1, padding: '10px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{t('backGuard.leave')}</button>
+          <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setAsking(false)} autoFocus>{t('backGuard.stay')}</Button>
+          <Button size="lg" style={{ flex: 1 }} onClick={leave}>{t('backGuard.leave')}</Button>
         </div>
       </div>
     </div>

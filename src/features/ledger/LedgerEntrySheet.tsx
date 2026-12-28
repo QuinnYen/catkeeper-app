@@ -18,12 +18,19 @@ import { saveTransaction, deleteTransaction } from './data'
 import { readLastUsed, writeLastUsed, pickEntryDefaults } from './prefs'
 import { NOTE_MAX } from './constants'
 import { todayStr, weekdayOf } from './dates'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import { selectableTrips } from '../fx/trips'
 import { tripMode } from './summary'
 import type { Account, Transaction, TxSource } from '../../types/ledger'
 import type { EntryPreset } from './entryDraft'
+import { confirmDialog } from '../../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Button } from '@/components/ui/button'
+import { SegmentButton } from '@/components/ui/toggle-chip'
+import { IconButton } from '@/components/ui/icon-button'
 
+const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
 const accountLabel = (a: Account) => `${a.name} (${a.currency})`
 
 const fieldBox: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', borderRadius: 10, padding: '0 12px', minHeight: 44, minWidth: 0 }
@@ -31,8 +38,6 @@ const fieldLabel: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-sub)',
 // 兩欄等寬的一行（類別／帳戶、旅程／預留）：用兩個相同的 minmax(0, 1fr) 欄，長度一定一致，不受選項文字長短影響
 const halfRow: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, flexShrink: 0 }
 const iconInField = { flexShrink: 0, color: 'var(--cs-text-sub)' }
-const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
-const smallInput: CSSProperties = { border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', borderRadius: 6, padding: '6px 8px', fontSize: 14, outline: 'none', textAlign: 'right' }
 
 // preset（新增時預填，匯率頁用）：{ tripId?, currency?, date?, sourceType?, expr?, baseRate?（1 currency = ? 統計幣別）, onSaved?（儲存成功後呼叫）}
 interface Draft {
@@ -74,10 +79,9 @@ const RateRow = ({ from, to, state }: { from: string; to: string; state: ReturnT
         {rateLoading ? (
           <span style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('form.rateLoading')}</span>
         ) : (
-          <input
+          <Input style={{ borderColor: (rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'), textAlign: 'left', width: 100 }}
             type="number" step="any" min="0" value={exchangeRate ?? ''} onChange={(e) => setManualRate(parseFloat(e.target.value) || null)}
             placeholder={t('form.rateEnter')} aria-label={t('form.rate', { currency: from })}
-            style={{ ...smallInput, width: 100, textAlign: 'left', border: `0.5px solid ${rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'}` }}
           />
         )}
         <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{to}</span>
@@ -209,7 +213,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   }
 
   const remove = async () => {
-    if (!editing || busy || !window.confirm(t('ledger.entry.confirmDelete'))) return
+    if (!editing || busy || !await confirmDialog(t('ledger.entry.confirmDelete'), { danger: true })) return
     setBusy(true)
     try {
       await deleteTransaction(uid, ledger.id, editing)
@@ -262,33 +266,25 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   })
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        ref={sheetRef} role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}
-      >
+    <Modal onClose={onClose} contentRef={sheetRef} label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}>
         {/* 種類切換與關閉 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 8px', flexShrink: 0 }}>
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
             {[['expense', t('kind.expense')], ['income', t('kind.income')], ['transfer', t('ledger.kind.transfer')]].map(([k, label]) => (
-              <button
+              <SegmentButton active={d.kind === k}
                 key={k} type="button" onClick={() => switchKind(k)} disabled={k === 'transfer' && selectable.length < 2}
-                style={{ border: 'none', padding: '7px 0', borderRadius: 6, fontSize: 13, cursor: k === 'transfer' && selectable.length < 2 ? 'not-allowed' : 'pointer', opacity: k === 'transfer' && selectable.length < 2 ? 0.4 : 1, background: d.kind === k ? 'var(--cs-card)' : 'transparent', color: d.kind === k ? 'var(--cs-text)' : 'var(--cs-text-sub)', fontWeight: d.kind === k ? 700 : 400 }}
-              >{label}</button>
+              >{label}</SegmentButton>
             ))}
           </div>
-          <button type="button" onClick={onClose} aria-label={t('ledger.entry.close')} style={{ width: 32, height: 32, borderRadius: '50%', border: 'none', background: 'var(--cs-soft)', color: 'var(--cs-text-sub)', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}>✕</button>
+          <IconButton className="rounded-full bg-secondary" type="button" onClick={onClose} aria-label={t('ledger.entry.close')} style={{ width: 32, height: 32, flexShrink: 0 }}>✕</IconButton>
         </div>
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
           <label style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0 }}>
             <span style={fieldLabel}>{t('ledger.entry.date')}</span>
-            <input
+            <input style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 18, fontWeight: 600, outline: 'none', padding: 0 }}
               type="date" value={d.date} onChange={(e) => set({ date: e.target.value })}
-              style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 18, fontWeight: 600, outline: 'none', padding: 0 }}
             />
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>
               {d.date === todayStr() ? t('ledger.entry.today') : weekday}
@@ -300,15 +296,15 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.from')}</span>
                 {accountIcon(d.accountId)}
-                <select value={d.accountId} onChange={(e) => pickAccount(e.target.value)} style={selectStyle}>
+                <select style={selectStyle} value={d.accountId} onChange={(e) => pickAccount(e.target.value)}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </label>
-              <button type="button" onClick={swapAccounts} aria-label={t('ledger.entry.swap')} style={{ alignSelf: 'center', width: 34, height: 34, borderRadius: '50%', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', cursor: 'pointer' }}>⇄</button>
+              <Button variant="outline" size="icon-sm" className="self-center rounded-full" type="button" onClick={swapAccounts} aria-label={t('ledger.entry.swap')} style={{ alignSelf: 'center', width: 34, height: 34 }}>⇄</Button>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.to')}</span>
                 {accountIcon(d.toAccountId)}
-                <select value={d.toAccountId} onChange={(e) => pickToAccount(e.target.value)} style={selectStyle}>
+                <select style={selectStyle} value={d.toAccountId} onChange={(e) => pickToAccount(e.target.value)}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </label>
@@ -318,14 +314,14 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.category')}</span>
                 <LedgerIcon name={categoryIconKey(ledgerCategories, d.kind, d.category)} size={16} style={iconInField} />
-                <select value={d.category} onChange={(e) => set({ category: e.target.value })} style={selectStyle}>
+                <select style={selectStyle} value={d.category} onChange={(e) => set({ category: e.target.value })}>
                   {categoryOptions.map((c) => <option key={c} value={c}>{catName(d.kind, c)}</option>)}
                 </select>
               </label>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.account')}</span>
                 {accountIcon(d.accountId)}
-                <select value={d.accountId} onChange={(e) => pickAccount(e.target.value)} style={selectStyle}>
+                <select style={selectStyle} value={d.accountId} onChange={(e) => pickAccount(e.target.value)}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </label>
@@ -338,7 +334,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               <div style={halfRow}>
                 <label style={fieldBox}>
                   <span style={fieldLabel}>{t('ledger.entry.trip')}</span>
-                  <select value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)} style={selectStyle}>
+                  <select style={selectStyle} value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)}>
                     <option value="">{t('ledger.entry.tripNone')}</option>
                     {tripChoices.missingCurrent && <option value={d.tripId}>{t('ledger.entry.tripGone')}</option>}
                     {tripChoices.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -350,9 +346,8 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
             </>
           )}
 
-          <textarea
+          <Textarea style={{ flex: 1, minHeight: 56, resize: 'none', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', borderRadius: 10, padding: '10px 12px', fontSize: 14, outline: 'none' }}
             value={d.note} onChange={(e) => set({ note: e.target.value })} maxLength={NOTE_MAX} placeholder={t('ledger.entry.note')} aria-label={t('ledger.entry.note')}
-            style={{ flex: 1, minHeight: 56, width: '100%', resize: 'none', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', borderRadius: 10, padding: '10px 12px', fontSize: 14, outline: 'none' }}
           />
         </div>
 
@@ -394,7 +389,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
                   <>
                     <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 12.5, color: 'var(--cs-text-sub)' }}>
                       <span>{t('ledger.entry.accountAmount', { currency: account.currency })}</span>
-                      <input type="number" inputMode="decimal" step="any" min="0" value={d.accountAmount} onChange={(e) => set({ accountAmount: e.target.value })} placeholder={accountEstimate === '' ? '' : String(accountEstimate)} style={{ ...smallInput, width: 120 }} />
+                      <Input style={{ textAlign: 'right', width: 120 }} type="number" inputMode="decimal" step="any" min="0" value={d.accountAmount} onChange={(e) => set({ accountAmount: e.target.value })} placeholder={accountEstimate === '' ? '' : String(accountEstimate)} />
                     </label>
                     <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--cs-text-mute)' }}>{t('ledger.entry.accountHint')}</div>
                   </>
@@ -403,7 +398,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
                   <>
                     <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 12.5, color: 'var(--cs-text-sub)' }}>
                       <span>{t('ledger.entry.toAmount', { currency: toAccount.currency })}</span>
-                      <input type="number" inputMode="decimal" step="any" min="0" value={d.toAmount} onChange={(e) => set({ toAmount: e.target.value })} placeholder={toEstimate === '' ? '' : String(toEstimate)} style={{ ...smallInput, width: 120 }} />
+                      <Input style={{ textAlign: 'right', width: 120 }} type="number" inputMode="decimal" step="any" min="0" value={d.toAmount} onChange={(e) => set({ toAmount: e.target.value })} placeholder={toEstimate === '' ? '' : String(toEstimate)} />
                     </label>
                     <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--cs-text-mute)' }}>{t('ledger.entry.toAmountHint')}</div>
                   </>
@@ -423,23 +418,21 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
 
         <div style={{ display: 'flex', gap: 8, padding: '8px 14px calc(8px + env(safe-area-inset-bottom, 0px))', background: 'var(--cs-card)', flexShrink: 0 }}>
           {editing ? (
-            <button type="button" onClick={remove} disabled={busy} aria-label={t('ledger.entry.delete')} style={{ flex: '0 0 38%', padding: 13, borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: busy ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Button variant="outline" size="lg" style={{ flex: '0 0 38%' }} type="button" onClick={remove} disabled={busy} aria-label={t('ledger.entry.delete')}>
               <Trash2 size={16} />{t('ledger.entry.delete')}
-            </button>
+            </Button>
           ) : (
-            <button type="button" onClick={() => submit(true)} disabled={!canSave || op} style={{ flex: '0 0 38%', padding: 13, borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, fontWeight: 500, cursor: canSave && !op ? 'pointer' : 'not-allowed', opacity: canSave && !op ? 1 : 0.45 }}>
+            <Button variant="outline" size="lg" style={{ flex: '0 0 38%' }} type="button" onClick={() => submit(true)} disabled={!canSave || op}>
               {t('ledger.entry.saveNext')}
-            </button>
+            </Button>
           )}
-          <button
-            type="button" onClick={() => submit(false)} disabled={op ? false : !canSave}
-            style={{ flex: 1, padding: 13, borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 600, cursor: op || canSave ? 'pointer' : 'not-allowed', background: op || canSave ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)' }}
+          <Button size="lg"
+            type="button" onClick={() => submit(false)} disabled={op ? false : !canSave} style={{ flex: 1 }}
           >
             {op ? t('ledger.entry.equals') : busy ? t('common.saving') : t('ledger.entry.save')}
-          </button>
+          </Button>
         </div>
-      </div>
-    </>
+      </Modal>
   )
 }
 

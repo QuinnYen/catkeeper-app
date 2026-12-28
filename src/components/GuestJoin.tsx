@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { useApp, fetchGuestList, MAX_GUEST_NAMES } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import type { TFn } from '../types/i18n.ts'
+import { confirmDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Button } from '@/components/ui/button'
 
 const errorText = (t: TFn): Record<string, string> => ({
   guest_limit: t('guest.limit', { max: MAX_GUEST_NAMES }),
@@ -49,7 +54,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
   const submitName = () => name.trim() && run('new', () => joinAsGuest(groupId, name))
 
   return (
-    <div style={{ width: '100%', maxWidth: 320, background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, boxSizing: 'border-box' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ width: '100%', maxWidth: 320, padding: 14, boxSizing: 'border-box' }}>
       <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('guest.title')}</div>
 
       {guests.length > 0 && (
@@ -57,36 +62,33 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
           <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginBottom: 8 }}>{t('guest.usedBefore')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             {guests.map((g: GuestEntry) => (
-              <button
+              <ToggleChip solid active={busy === g.id}
                 key={g.id}
-                onClick={() => window.confirm(t('guest.confirmContinue', { name: g.name })) && run(g.id, () => loginAsGuest(groupId, g.id))}
+                onClick={async () => { if (await confirmDialog(t('guest.confirmContinue', { name: g.name }))) run(g.id, () => loginAsGuest(groupId, g.id)) }}
                 disabled={!!busy}
-                style={{ padding: '7px 14px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: busy === g.id ? 'var(--cs-rc-stamp)' : 'var(--cs-soft)', color: busy === g.id ? '#fff' : 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}
               >
                 {g.name}
-              </button>
+              </ToggleChip>
             ))}
           </div>
         </>
       )}
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <input
+        <Input style={{ flex: 1, minWidth: 0 }}
           value={name}
           onChange={e => setName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && submitName()}
           maxLength={20}
           aria-required="true"
           placeholder={guests.length > 0 ? t('guest.newPlaceholder') : t('guest.namePlaceholder')}
-          style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
         />
-        <button
+        <Button size="lg"
           onClick={submitName}
-          disabled={!!busy || !name.trim()}
-          style={{ padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, flexShrink: 0, color: 'var(--cs-rc-stamp-text)', background: busy || !name.trim() ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', cursor: busy || !name.trim() ? 'not-allowed' : 'pointer' }}
+          disabled={!!busy || !name.trim()} style={{ flexShrink: 0 }}
         >
           {busy === 'new' ? t('guest.joining') : t('guest.join')}
-        </button>
+        </Button>
       </div>
 
       {error && <div style={{ fontSize: 13, color: 'var(--cs-danger)', marginTop: 8 }}>{error}</div>}
@@ -94,7 +96,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
         {t('guest.note1')}<br />
         {t('guest.note2', { max: MAX_GUEST_NAMES })}
       </div>
-    </div>
+    </Card>
   )
 }
 

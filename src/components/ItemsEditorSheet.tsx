@@ -11,13 +11,12 @@ import { ITEMS_MAX, ITEM_NAME_MAX, makeItem, computeItemSplits, validateItems, e
 import type { MemberEntry } from './PayerSplitFields'
 import type { FeeInput } from '../utils/expenseHelpers'
 import type { Uid } from '../types/group'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 
-const inputStyle: CSSProperties = {
-  width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6,
-  padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)',
-}
 const fieldLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
-const cardStyle: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
 type FeeMode = NonNullable<FeeInput['mode']>
@@ -75,27 +74,27 @@ const ItemsEditorSheet = ({
         {/* 標題列與底部列撐滿視窗，內容限寬 720 置中，與其他頁一致 */}
         <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('items.title')} · {t('items.count', { n: items.length })}</div>
-            <button onClick={onClose} aria-label={t('items.done')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', cursor: 'pointer', display: 'flex', padding: 4 }}>
+            <IconButton className="text-[color:var(--cs-on-brand)]/90 hover:bg-transparent" onClick={onClose} aria-label={t('items.done')}>
               <X size={22} />
-            </button>
+            </IconButton>
         </div>
 
         <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {notes.length > 0 && (
-              <div style={cardStyle}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
                 {notes.map((n, i) => (
                   <div key={i} style={{ fontSize: 12, color: 'var(--cs-text-2)', marginTop: i === 0 ? 0 : 6 }}>{n}</div>
                 ))}
-              </div>
+              </Card>
             )}
             {items.map((it, index) => (
-              <div key={it.id} style={cardStyle}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }} key={it.id}>
                 {/* 名稱與金額：寬度夠就並排，窄螢幕自動換行（金額掉到名稱下面），各自帶標題 */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ flex: '2 1 170px', minWidth: 0 }}>
                     <div style={fieldLabel}>{t('items.nameLabel')}<RequiredMark /></div>
-                    <input
+                    <Input
                       type="text"
                       value={it.name}
                       onChange={e => patchItem(it.id, { name: e.target.value })}
@@ -103,14 +102,13 @@ const ItemsEditorSheet = ({
                       maxLength={ITEM_NAME_MAX}
                       aria-required="true"
                       autoFocus={index === items.length - 1 && !it.name && !it.amount}
-                      style={inputStyle}
                     />
                   </div>
                   <div style={{ flex: '1 1 130px', minWidth: 0 }}>
                     <div style={fieldLabel}>{t('items.amountPlaceholder')}<RequiredMark /></div>
                     <div style={{ position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
-                      <input
+                      <Input style={{ padding: `10px 8px 10px ${symbolPad}px`, color: 'var(--cs-rc-owe)', fontWeight: 500 }}
                         type="number"
                         inputMode="decimal"
                         step="any"
@@ -119,7 +117,6 @@ const ItemsEditorSheet = ({
                         onChange={e => patchItem(it.id, { amount: e.target.value })}
                         aria-label={t('items.amountPlaceholder')}
                         aria-required="true"
-                        style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px`, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                       />
                     </div>
                   </div>
@@ -128,19 +125,17 @@ const ItemsEditorSheet = ({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 8px' }}>
                   <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}<RequiredMark /></span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <button
-                      onClick={() => patchItem(it.id, { uids: selectable })}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500, padding: 0 }}
+                    <Button variant="link" className="h-auto p-0"
+                      onClick={() => patchItem(it.id, { uids: selectable })} style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500 }}
                     >
                       {t('items.selectAll')}
-                    </button>
-                    <button
+                    </Button>
+                    <IconButton
                       onClick={() => setItems(prev => prev.filter(x => x.id !== it.id))}
                       aria-label={t('items.remove')}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cs-text-sub)', padding: 4, display: 'flex' }}
                     >
                       <Trash2 size={18} />
-                    </button>
+                    </IconButton>
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -166,7 +161,7 @@ const ItemsEditorSheet = ({
                     )
                   })}
                 </div>
-              </div>
+              </Card>
             ))}
 
             <button
@@ -181,12 +176,12 @@ const ItemsEditorSheet = ({
             </button>
 
             {/* 稅金與服務費 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
               <div style={labelStyle}>{t('items.fee')}</div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
                   <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
-                  <input
+                  <Input style={{ padding: `10px 8px 10px ${symbolPad}px` }}
                     type="number"
                     inputMode="decimal"
                     step="any"
@@ -194,7 +189,6 @@ const ItemsEditorSheet = ({
                     onChange={e => setFeeAmount(e.target.value)}
                     placeholder="0"
                     aria-label={t('items.feeAmount')}
-                    style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px` }}
                   />
                 </div>
                 <div style={{ display: 'flex', border: '1px solid var(--cs-border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
@@ -214,10 +208,10 @@ const ItemsEditorSheet = ({
                   ))}
                 </div>
               </div>
-            </div>
+            </Card>
 
             {/* 每人應付 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
               <div style={labelStyle}>{t('items.perPerson')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
@@ -228,7 +222,7 @@ const ItemsEditorSheet = ({
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           </div>
         </div>
 
@@ -248,12 +242,11 @@ const ItemsEditorSheet = ({
               <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(total, currency)}</span>
             </div>
             {errorText && <div role="alert" style={{ marginTop: 6, fontSize: 12, color: 'var(--cs-danger)' }}>{errorText}</div>}
-            <button
+            <Button size="lg" className="w-full" style={{ marginTop: 10 }}
               onClick={onClose}
-              style={{ width: '100%', marginTop: 10, padding: '14px 0', borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 500, cursor: 'pointer', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)' }}
             >
               {t('items.done')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

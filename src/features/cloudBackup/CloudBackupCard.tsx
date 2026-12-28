@@ -11,11 +11,12 @@ import { canUseDriveBackup, driveStatus, connectDrive, driveBackupNow, disconnec
 import { requestDriveCode, driveErrorKey, type DriveErr } from './googleCode'
 import RestoreDialog from './RestoreDialog'
 import { isOfflineError } from '../../utils/apiFetch'
+import { confirmDialog } from '../../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 const hint: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
 // 三個按鈕並排：等寬三欄、字小一點、允許換行（窄手機約 95px 一顆）
 const triple: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }
-const btn = (disabled: boolean, extra: CSSProperties): CSSProperties => ({ padding: '10px 4px', borderRadius: 6, fontSize: 13, lineHeight: 1.3, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...extra })
 const fmt = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleString() : null)
 
 interface DriveStatus { connected: boolean; enabled?: boolean; lastBackupAt?: number | null; lastError?: string | null; failed?: boolean }
@@ -50,8 +51,8 @@ const CloudBackupCard = () => {
     await refresh()
   })
   const onSync = () => run('now', async () => { await driveBackupNow(); await refresh() })
-  const onDisconnect = () => {
-    if (!window.confirm(t('cloudBackup.disconnectConfirm'))) return
+  const onDisconnect = async () => {
+    if (!await confirmDialog(t('cloudBackup.disconnectConfirm'), { danger: true })) return
     run('disconnect', async () => { await disconnectDrive(); await refresh() })
   }
 
@@ -80,14 +81,14 @@ const CloudBackupCard = () => {
       <div style={triple}>
         {connected || loading ? (
           <>
-            <button type="button" disabled={loading || idle} onClick={onSync} style={btn(loading || idle, { border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontWeight: 600 })}>{busy === 'now' ? t('cloudBackup.backing') : t('cloudBackup.now')}</button>
-            <button type="button" disabled={loading || idle} onClick={() => setRestoreOpen(true)} style={btn(loading || idle, { border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)' })}>{t('cloudBackup.restore')}</button>
-            <button type="button" disabled={loading || idle} onClick={onDisconnect} style={btn(loading || idle, { border: '1px solid var(--cs-danger-border)', background: 'transparent', color: 'var(--cs-danger)' })}>{t('cloudBackup.disconnect')}</button>
+            <Button type="button" disabled={loading || idle} onClick={onSync}>{busy === 'now' ? t('cloudBackup.backing') : t('cloudBackup.now')}</Button>
+            <Button type="button" variant="outline" disabled={loading || idle} onClick={() => setRestoreOpen(true)}>{t('cloudBackup.restore')}</Button>
+            <Button type="button" variant="outline" className="border-destructive text-destructive hover:text-destructive" disabled={loading || idle} onClick={onDisconnect}>{t('cloudBackup.disconnect')}</Button>
           </>
         ) : (
-          <button type="button" disabled={inLine || idle} onClick={onConnect} style={btn(inLine || idle, { gridColumn: '1 / -1', border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontWeight: 600, padding: '11px 4px', fontSize: 14 })}>
+          <Button type="button" size="lg" className="col-span-full" disabled={inLine || idle} onClick={onConnect}>
             {busy === 'connect' ? t('cloudBackup.connecting') : t(needReauth ? 'cloudBackup.reconnect' : 'cloudBackup.connect')}
-          </button>
+          </Button>
         )}
       </div>
       {error && <div role="alert" style={{ ...hint, color: 'var(--cs-danger)' }}>{error}</div>}

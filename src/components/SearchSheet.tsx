@@ -5,6 +5,10 @@ import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../i18n/codes'
 import { EMPTY_FILTERS, type SearchFilters } from '../utils/searchFilter'
 import BackClose from './BackClose'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 const RANGES = [
   ['all', 'search.range.all'], ['days30', 'search.range.days30'], ['days45', 'search.range.days45'],
@@ -15,19 +19,13 @@ const TYPES = [
 ]
 
 const sectionTitle: CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--cs-text)', margin: '16px 0 8px' }
-const dateInput: CSSProperties = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }
 
 const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => (
-  <button
-    onClick={onClick}
-    style={{
-      flexShrink: 0, padding: '6px 13px', borderRadius: 6, fontSize: 12, cursor: 'pointer',
-      border: active ? '1px solid var(--cs-rc-stamp)' : '1px solid var(--cs-border)',
-      background: active ? 'var(--cs-soft)' : 'var(--cs-card)', color: active ? 'var(--cs-rc-owe)' : 'var(--cs-text-2)', fontWeight: active ? 600 : 400,
-    }}
+  <ToggleChip active={active} className="shrink-0"
+    onClick={onClick} style={{ flexShrink: 0 }}
   >
     {children}
-  </button>
+  </ToggleChip>
 )
 
 const Segmented = <K extends string | boolean>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (key: K) => void }) => (
@@ -78,9 +76,9 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 4px' }}>
           <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('group.search')}</div>
-          <button onClick={onClose} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }}>
+          <IconButton onClick={onClose} aria-label={t('common.cancel')}>
             <X size={22} />
-          </button>
+          </IconButton>
         </div>
 
         <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 18px 12px' }}>
@@ -90,9 +88,9 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
           </div>
           {f.range === 'custom' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-              <input type="date" value={f.from} onChange={e => patch({ from: e.target.value })} aria-label={t('search.from')} style={dateInput} />
+              <Input style={{ flex: 1, minWidth: 0 }} type="date" value={f.from} onChange={e => patch({ from: e.target.value })} aria-label={t('search.from')} />
               <span style={{ color: 'var(--cs-text-sub)' }}>–</span>
-              <input type="date" value={f.to} onChange={e => patch({ to: e.target.value })} aria-label={t('search.to')} style={dateInput} />
+              <Input style={{ flex: 1, minWidth: 0 }} type="date" value={f.to} onChange={e => patch({ to: e.target.value })} aria-label={t('search.to')} />
             </div>
           )}
 
@@ -120,12 +118,11 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
           )}
 
           <div style={sectionTitle}>{t('search.text')}</div>
-          <input
+          <Input
             value={f.text}
             onChange={e => patch({ text: e.target.value })}
             onKeyDown={e => e.key === 'Enter' && onApply(f)}
             placeholder={t('group.searchPlaceholder')}
-            style={{ width: '100%', border: '1px solid var(--cs-border)', borderRadius: 6, padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
           />
 
           <div style={sectionTitle}>{t('search.scope')}</div>
@@ -137,18 +134,16 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
         </div>
 
         <div style={{ display: 'flex', gap: 10, padding: '12px 18px calc(14px + env(safe-area-inset-bottom, 0px))', borderTop: '0.5px solid var(--cs-track)' }}>
-          <button
+          <Button variant="outline" size="lg" style={{ flex: 1 }}
             onClick={() => setF(EMPTY_FILTERS)}
-            style={{ flex: 1, padding: '13px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500, cursor: 'pointer' }}
           >
             {t('search.reset')}
-          </button>
-          <button
+          </Button>
+          <Button size="lg" style={{ flex: 1 }}
             onClick={() => onApply(f)}
-            style={{ flex: 1, padding: '13px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
           >
             {t('group.search')}
-          </button>
+          </Button>
         </div>
       </div>
     </>

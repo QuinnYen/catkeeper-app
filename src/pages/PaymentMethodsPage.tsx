@@ -11,7 +11,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import BankPicker from '../components/BankPicker'
 import RequiredMark from '../components/RequiredMark'
 import PaymentMethodModal from '../components/PaymentMethodModal'
-import BackClose from '../components/BackClose'
+import Modal, { centerStyle } from '../components/Modal'
 import QrImage from '../components/QrImage'
 import QrScanModal from '../components/QrScanModal'
 import { REGIONS, PROVIDERS, getProvider, providerName, methodName, normalizeValue, describeMethod, validatePayment, sortMethods } from '../config/paymentProviders'
@@ -20,22 +20,17 @@ import type { DragEndEvent } from '@dnd-kit/core'
 import type { PaymentMethod } from '../types/payment'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Switch } from '@/components/ui/switch'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
-const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
-
-const Switch = ({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) => (
-  <button
-    role="switch"
-    aria-checked={checked}
-    onClick={() => onChange(!checked)}
-    style={{ width: 40, height: 24, borderRadius: 12, border: 'none', padding: 2, cursor: 'pointer', flexShrink: 0, background: checked ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', display: 'flex', justifyContent: checked ? 'flex-end' : 'flex-start' }}
-  >
-    <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--cs-card)' }} />
-  </button>
-)
 
 const REGION_IDS = REGIONS.map(r => r.id)
 interface MethodForm { regionId: string; providerId: string; value: string; bankCode: string; customName: string; qr: string; label: string; isPublic: boolean }
@@ -46,25 +41,13 @@ const emptyForm: MethodForm = { regionId: 'tw', providerId: '', value: '', bankC
 const SortableCard = ({ id, children }: { id: string; children: ReactNode }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
-    <div
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 14, transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined, transition, opacity: isDragging ? 0.85 : 1, boxShadow: isDragging ? '0 6px 18px rgba(0,0,0,0.18)' : undefined, position: 'relative', zIndex: isDragging ? 10 : 'auto', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      style={{
-        ...card,
-        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined, // 只允許上下移動
-        transition,
-        opacity: isDragging ? 0.85 : 1,
-        boxShadow: isDragging ? '0 6px 18px rgba(0,0,0,0.18)' : undefined,
-        position: 'relative',
-        zIndex: isDragging ? 10 : 'auto',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        WebkitTouchCallout: 'none',
-      }}
     >
       {children}
-    </div>
+    </Card>
   )
 }
 
@@ -110,7 +93,7 @@ const PaymentMethodsPage = () => {
       await batch.commit()
     } catch (err) {
       console.error('Failed to reorder payment methods', err)
-      alert(t('pay.reorderFailed'))
+      void alertDialog(t('pay.reorderFailed'))
     }
   }
 
@@ -151,12 +134,12 @@ const PaymentMethodsPage = () => {
   }
 
   const handleDelete = async (m: MethodDoc) => {
-    if (!confirm(t('pay.confirmDelete', { name: methodName(m, t) as string }))) return
+    if (!await confirmDialog(t('pay.confirmDelete', { name: methodName(m, t) as string }), { danger: true })) return
     try {
       await deleteDoc(doc(colRef, m.id))
     } catch (err) {
       console.error('Failed to delete', err)
-      alert(t('pay.deleteFailed'))
+      void alertDialog(t('pay.deleteFailed'))
     }
   }
 
@@ -164,7 +147,7 @@ const PaymentMethodsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => goRoot(ROUTES.split)} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <BackButton onClick={() => goRoot(ROUTES.split)} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('pay.title')}</div>
           <HomeButton />
         </div>
@@ -199,9 +182,9 @@ const PaymentMethodsPage = () => {
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describeMethod(m, t)}</span>
                       </div>
                     </div>
-                    <button onClick={() => setPreview(m)} aria-label={t('pay.preview')} style={iconBtn}><Eye size={18} color="var(--cs-text-sub)" /></button>
-                    <button onClick={() => startEdit(m)} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
-                    <button onClick={() => handleDelete(m)} aria-label={t('common.delete')} style={iconBtn}><Trash2 size={18} color="var(--cs-danger)" /></button>
+                    <IconButton onClick={() => setPreview(m)} aria-label={t('pay.preview')}><Eye size={18} color="var(--cs-text-sub)" /></IconButton>
+                    <IconButton onClick={() => startEdit(m)} aria-label={t('common.edit')}><Pencil size={18} color="var(--cs-text-sub)" /></IconButton>
+                    <IconButton onClick={() => handleDelete(m)} aria-label={t('common.delete')}><Trash2 size={18} color="var(--cs-danger)" /></IconButton>
                   </div>
                 </SortableCard>
               ))}
@@ -210,19 +193,16 @@ const PaymentMethodsPage = () => {
         )}
 
         {form && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <BackClose onClose={() => setForm(null)} />
-          <div style={{ ...card, width: '100%', maxWidth: 360, maxHeight: '90vh', overflowY: 'auto', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Modal onClose={() => setForm(null)} label={editingId ? t('pay.editTitle') : t('pay.addTitle')} style={{ ...centerStyle(360), ...card, maxHeight: '90vh', overflowY: 'auto', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{editingId ? t('pay.editTitle') : t('pay.addTitle')}</div>
 
             {REGIONS.length > 1 && <div>
               <div style={label}>{t('pay.region')}</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {REGIONS.map(r => (
-                  <button key={r.id} disabled={!!editingId} onClick={() => patch({ regionId: r.id, providerId: '' })}
-                    style={{ flex: 1, padding: '9px 0', borderRadius: 6, fontSize: 14, cursor: editingId ? 'default' : 'pointer', border: form.regionId === r.id ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)', background: form.regionId === r.id ? 'var(--cs-soft)' : 'var(--cs-card)', color: form.regionId === r.id ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)' }}>
+                  <ToggleChip active={form.regionId === r.id} key={r.id} disabled={!!editingId} onClick={() => patch({ regionId: r.id, providerId: '' })} style={{ flex: 1 }}>
                     {t(r.labelKey)}
-                  </button>
+                  </ToggleChip>
                 ))}
               </div>
             </div>}
@@ -231,10 +211,10 @@ const PaymentMethodsPage = () => {
               <div style={label}>{t('pay.method')}<RequiredMark /></div>
               {providers.length === 0
                 ? <div style={{ fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('pay.noProviders')}</div>
-                : <select value={form.providerId} disabled={!!editingId} aria-required="true" onChange={e => patch({ providerId: e.target.value, value: '', bankCode: '', customName: '' })} style={input}>
+                : <NativeSelect value={form.providerId} disabled={!!editingId} aria-required="true" onChange={e => patch({ providerId: e.target.value, value: '', bankCode: '', customName: '' })}>
                     <option value="">{t('pay.choose')}</option>
                     {providers.map(p => <option key={p.id} value={p.id}>{providerName(p, t)}</option>)}
-                  </select>}
+                  </NativeSelect>}
             </div>
 
             {provider?.kind === 'bank' && (
@@ -246,7 +226,7 @@ const PaymentMethodsPage = () => {
             {provider?.kind === 'custom' && (
               <div>
                 <div style={label}>{t('pay.method')}<RequiredMark /></div>
-                <input type="text" maxLength={20} aria-required="true" value={form.customName} onChange={e => patch({ customName: e.target.value })} placeholder={t('pay.customNamePlaceholder')} style={input} />
+                <Input type="text" maxLength={20} aria-required="true" value={form.customName} onChange={e => patch({ customName: e.target.value })} placeholder={t('pay.customNamePlaceholder')} />
               </div>
             )}
             {provider?.kind === 'custom' && (
@@ -256,8 +236,8 @@ const PaymentMethodsPage = () => {
                   ? <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <QrImage text={form.qr} size={160} alt={t('pay.qr.alt', { name: form.customName || t('provider.custom') })} />
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => setScanning(true)} style={{ flex: 1, padding: '9px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 13, cursor: 'pointer' }}>{t('pay.qr.rescan')}</button>
-                        <button onClick={() => patch({ qr: '' })} style={{ flex: 1, padding: '9px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, cursor: 'pointer' }}>{t('pay.qr.remove')}</button>
+                        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setScanning(true)}>{t('pay.qr.rescan')}</Button>
+                        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => patch({ qr: '' })}>{t('pay.qr.remove')}</Button>
                       </div>
                     </div>
                   : <button onClick={() => setScanning(true)} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '0.5px dashed var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><ScanLine size={16} />{t('pay.qr.scan')}</button>}
@@ -267,30 +247,29 @@ const PaymentMethodsPage = () => {
               <div>
                 <div style={label}>{provider.kind === 'bank' ? t('pay.accountLabel') : provider.kind === 'custom' ? t('pay.detailsLabel') : t(provider.valueLabelKey as string)}{provider.kind !== 'custom' && <RequiredMark />}</div>
                 {/* App 類 maxLength=1000 是貼上整段分享文字的上限，儲存前會 parse 成短值；custom 的 200 與 firestore.rules 的 value 上限一致 */}
-                <input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} aria-required={provider.kind !== 'custom' ? 'true' : undefined} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} style={input} />
+                <Input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} aria-required={provider.kind !== 'custom' ? 'true' : undefined} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} />
                 {provider.hintKey && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t(provider.hintKey)}</div>}
               </div>
             )}
             {provider && (
               <div>
                 <div style={label}>{t('pay.note')}</div>
-                <input type="text" maxLength={20} value={form.label} onChange={e => patch({ label: e.target.value })} placeholder={t('pay.notePlaceholder')} style={input} />
+                <Input type="text" maxLength={20} value={form.label} onChange={e => patch({ label: e.target.value })} placeholder={t('pay.notePlaceholder')} />
               </div>
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('pay.public')}</span>
-              <Switch checked={form.isPublic} onChange={v => patch({ isPublic: v })} />
+              <Switch checked={form.isPublic} onCheckedChange={v => patch({ isPublic: v })} />
             </div>
 
             {error && <div style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => setForm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}>{t('common.cancel')}</button>
-              <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>{saving ? t('common.saving') : t('common.save')}</button>
+              <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setForm(null)}>{t('common.cancel')}</Button>
+              <Button size="lg" style={{ flex: 1 }} onClick={handleSave} disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
             </div>
-          </div>
-          </div>
+          </Modal>
         )}
       </div>
 

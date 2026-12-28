@@ -3,9 +3,11 @@ import { Copy, ExternalLink, Check } from 'lucide-react'
 import liff from '../config/liff'
 import { getProvider, providerName, methodName, describeMethod } from '../config/paymentProviders'
 import { useI18n } from '../i18n/I18nProvider'
-import BackClose from './BackClose'
+import Modal, { centerStyle } from './Modal'
 import QrImage from './QrImage'
 import type { PaymentMethod } from '../types/payment'
+import { alertDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -23,7 +25,7 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      alert(t('pay.copyFailed'))
+      void alertDialog(t('pay.copyFailed'))
     }
   }
   const open = () => {
@@ -43,14 +45,14 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
       )}
       {method.value && <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-rc-owe)', wordBreak: 'break-all', marginBottom: 16 }}>{describeMethod(method, t)}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {canCopy && <button onClick={copy} style={{ padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {canCopy && <Button variant="outline" size="lg" onClick={copy}>
           {copied ? <><Check size={16} />{t('pay.copied')}</> : <><Copy size={16} />{t('pay.copy')}</>}
-        </button>}
+        </Button>}
         {provider?.kind === 'app' && (
           <>
-            <button onClick={open} disabled={!url} style={{ padding: '11px 0', borderRadius: 6, border: 'none', background: url ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: url ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Button size="lg" onClick={open} disabled={!url}>
               <ExternalLink size={16} />{t('pay.open', { name: providerName(provider, t) as string })}
-            </button>
+            </Button>
             {!url && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('pay.noOpenUrl')}</div>}
           </>
         )}
@@ -60,13 +62,13 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
 }
 
 // 管理頁預覽用的彈窗
-const PaymentMethodModal = ({ method, heading, onClose }: { method: PaymentMethod; heading?: ReactNode; onClose: () => void }) => (
-  <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-    <BackClose onClose={onClose} />
-    <div onClick={e => e.stopPropagation()} style={{ ...card, width: '100%', maxWidth: 320, padding: 20 }}>
+const PaymentMethodModal = ({ method, heading, onClose }: { method: PaymentMethod; heading?: ReactNode; onClose: () => void }) => {
+  const { t } = useI18n()
+  return (
+  <Modal onClose={onClose} label={methodName(method, t) as string} style={{ ...centerStyle(320), ...card, padding: 20 }}>
       <PaymentMethodBody method={method} heading={heading} />
-    </div>
-  </div>
-)
+    </Modal>
+  )
+}
 
 export default PaymentMethodModal

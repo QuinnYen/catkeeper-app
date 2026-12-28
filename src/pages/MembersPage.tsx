@@ -9,6 +9,11 @@ import { useI18n } from '../i18n/I18nProvider'
 import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
 import type { Group } from '../types/group'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
@@ -55,7 +60,7 @@ const MembersPage = () => {
     const trimmed = placeholderName.trim()
     if (!trimmed || addingPlaceholder) return
     if (group!.members.length >= 50) {
-      alert(t('eg.limit50'))
+      void alertDialog(t('eg.limit50'))
       return
     }
     setAddingPlaceholder(true)
@@ -74,14 +79,14 @@ const MembersPage = () => {
       setPlaceholderName('')
     } catch (error) {
       console.error('Failed to add placeholder member', error)
-      alert(t('eg.addFailed'))
+      void alertDialog(t('eg.addFailed'))
     }
     setAddingPlaceholder(false)
   }
 
   const handleRemoveMember = async (uid: string) => {
     if (uid === group!.createdBy) return
-    if (!confirm(t('eg.confirmRemove', { name: group!.memberProfiles?.[uid]?.name as string }))) return
+    if (!await confirmDialog(t('eg.confirmRemove', { name: group!.memberProfiles?.[uid]?.name as string }), { danger: true })) return
     setRemovingUid(uid)
     try {
       const idToken = await auth.currentUser!.getIdToken()
@@ -93,7 +98,7 @@ const MembersPage = () => {
       if (!res.ok) {
         const { error }: { error?: string } = await res.json().catch(() => ({}))
         if (error === 'has_records') {
-          alert(t('eg.removeHasRecords'))
+          void alertDialog(t('eg.removeHasRecords'))
           setRemovingUid(null)
           return
         }
@@ -104,7 +109,7 @@ const MembersPage = () => {
       if (snap.exists()) setGroup({ id: snap.id, ...snap.data() } as Group & { id: string })
     } catch (error) {
       console.error('Failed to remove member', error)
-      alert(t('eg.removeFailed'))
+      void alertDialog(t('eg.removeFailed'))
     }
     setRemovingUid(null)
   }
@@ -125,18 +130,17 @@ const MembersPage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('eg.members')}</div>
         </div>
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {group.members.map((uid, idx) => {
               const profile = group.memberProfiles?.[uid]
@@ -162,47 +166,40 @@ const MembersPage = () => {
                       {user?.guest && uid === user.uid && (
                         <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>
                           {t('eg.inUse')}
-                          <button
-                            onClick={() => {
-                              if (!confirm(t('eg.switchName'))) return
+                          <Button variant="link" className="h-auto p-0"
+                            onClick={async () => {
+                              if (!await confirmDialog(t('eg.switchName'))) return
                               navigate(ROUTES.group(id), { replace: true })
                               forgetGuestName(id)
-                            }}
-                            style={{ background: 'none', border: 'none', padding: 0, fontSize: 11, color: 'var(--cs-rc-owe)', textDecoration: 'underline', cursor: 'pointer' }}
+                            }} style={{ fontSize: 11, color: 'var(--cs-rc-owe)', textDecoration: 'underline' }}
                           >
                             {t('eg.notYou')}
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
                     {/* LINE 成員的名字由本人在設定頁統一設定；只有訪客名字能在群組內改 */}
                     {profile?.placeholder && (
-                      <button
+                      <Button variant="outline" style={{ flexShrink: 0 }}
                         onClick={() => { setRenamingUid(isRenaming ? null : uid); setRenameInput(profile?.name || '') }}
-                        style={{
-                          padding: '6px 12px', borderRadius: 6, border: '1px solid var(--cs-border)', background: isRenaming ? 'var(--cs-soft)' : 'var(--cs-card)', color: isRenaming ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)', fontSize: 12, cursor: 'pointer', flexShrink: 0,
-                        }}
                       >
                         {isRenaming ? t('common.cancel') : t('eg.rename')}
-                      </button>
+                      </Button>
                     )}
                     {isCreator && !isCreatorMember && (
-                      <button
+                      <Button variant="outline" style={{ flexShrink: 0 }}
                         onClick={() => handleRemoveMember(uid)}
                         disabled={removingUid === uid}
-                        style={{
-                          padding: '6px 12px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 12, cursor: 'pointer', flexShrink: 0,
-                        }}
                       >
                         {removingUid === uid ? t('eg.removing') : t('eg.remove')}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
                   {/* 改名 input */}
                   {isRenaming && (
                     <div style={{ display: 'flex', gap: 8, paddingLeft: 48 }}>
-                      <input
+                      <Input style={{ flex: 1, minWidth: 0, borderColor: 'var(--cs-rc-stamp)' }}
                         type="text"
                         value={renameInput}
                         onChange={e => setRenameInput(e.target.value)}
@@ -211,19 +208,13 @@ const MembersPage = () => {
                         maxLength={20}
                         placeholder={t('eg.renamePlaceholder')}
                         aria-required="true"
-                        style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-rc-stamp)', borderRadius: 6, padding: '9px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                       />
-                      <button
+                      <Button size="lg"
                         onClick={() => handleRenameMember(uid)}
-                        disabled={renameSaving || !renameInput.trim()}
-                        style={{
-                          padding: '9px 14px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0,
-                          background: renameSaving || !renameInput.trim() ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)',
-                          color: 'var(--cs-rc-stamp-text)',
-                        }}
+                        disabled={renameSaving || !renameInput.trim()} style={{ flexShrink: 0 }}
                       >
                         {renameSaving ? t('eg.saving') : t('eg.confirm')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -232,7 +223,7 @@ const MembersPage = () => {
           </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <input
+            <Input style={{ flex: 1, minWidth: 0 }}
               type="text"
               value={placeholderName}
               onChange={e => setPlaceholderName(e.target.value)}
@@ -240,19 +231,13 @@ const MembersPage = () => {
               maxLength={20}
               placeholder={t('eg.addGuestPlaceholder')}
               aria-required="true"
-              style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             />
-            <button
+            <Button size="lg"
               onClick={handleAddPlaceholder}
-              disabled={addingPlaceholder || !placeholderName.trim()}
-              style={{
-                padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, flexShrink: 0,
-                cursor: addingPlaceholder || !placeholderName.trim() ? 'not-allowed' : 'pointer',
-                background: addingPlaceholder || !placeholderName.trim() ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)',
-              }}
+              disabled={addingPlaceholder || !placeholderName.trim()} style={{ flexShrink: 0 }}
             >
               {addingPlaceholder ? t('eg.adding') : t('eg.add')}
-            </button>
+            </Button>
           </div>
 
           {!isCreator && (
@@ -260,7 +245,7 @@ const MembersPage = () => {
               {t('eg.onlyCreatorRemove')}
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   )

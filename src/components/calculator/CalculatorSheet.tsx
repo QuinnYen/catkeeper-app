@@ -7,6 +7,7 @@ import { applyKey, evaluateExpression, commitExpression, hasOperator } from './e
 import { useCalcKeyboard } from './useCalcKeyboard'
 import Keypad from './Keypad'
 import BackClose from '../BackClose'
+import { Button } from '@/components/ui/button'
 
 const CalculatorSheet = ({ initial, currency, onConfirm, onClose }: { initial?: string | number; currency: string; onConfirm: (value: string) => void; onClose: () => void }) => {
   const { t } = useI18n()
@@ -35,12 +36,11 @@ const CalculatorSheet = ({ initial, currency, onConfirm, onClose }: { initial?: 
 
         <Keypad layout="sheet" onKey={press} />
 
-        <button
-          type="button" onClick={() => ready && onConfirm(committed)} disabled={!ready}
-          style={{ width: '100%', marginTop: 8, height: 46, borderRadius: 10, border: 'none', fontSize: 16, fontWeight: 600, color: 'var(--cs-rc-stamp-text)', background: ready ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', cursor: ready ? 'pointer' : 'not-allowed' }}
+        <Button size="lg"
+          type="button" onClick={() => ready && onConfirm(committed)} disabled={!ready} style={{ width: '100%', marginTop: 8, height: 46 }}
         >
           {t('common.confirm')}
-        </button>
+        </Button>
       </div>
     </>
   )

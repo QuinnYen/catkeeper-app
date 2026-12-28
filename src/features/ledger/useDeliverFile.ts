@@ -3,6 +3,7 @@
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { uploadLedgerCsv, canExportViaFunction } from '../../utils/ledgerApi'
+import { alertDialog } from '../../utils/dialogs'
 
 const useDeliverFile = (ledgerId: string) => {
   const { liffInstance } = useApp()
@@ -12,7 +13,7 @@ const useDeliverFile = (ledgerId: string) => {
       const url = await uploadLedgerCsv(ledgerId, content, filename)
       try {
         await navigator.clipboard.writeText(url)
-        alert(t('group.exportLinkCopied'))
+        void alertDialog(t('group.exportLinkCopied'))
       } catch {
         window.prompt(t('group.exportLinkManual'), url)
       }

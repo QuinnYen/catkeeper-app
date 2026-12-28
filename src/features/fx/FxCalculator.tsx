@@ -18,17 +18,14 @@ import HomeButton from '../../components/HomeButton'
 import type { FxSettings, ShortcutItem } from '../../types/fx'
 import type { Trip } from '../../types/ledger'
 import type { EntryPreset } from '../ledger/entryDraft'
+import { Button } from '@/components/ui/button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 // 計算機只有換算與鍵盤，不需要全站內容的寬度（720）：寬螢幕上限寬置中（頂部藍色條與底部列是全站共用的，不動）
 const CALC_MAX_WIDTH = 420
 
 // 這個匯率用的是使用者的自訂匯率（不是網路匯率）
 const customBadge: CSSProperties = { fontSize: 10, fontWeight: 600, color: 'var(--cs-rc-stamp)', border: '1px solid var(--cs-rc-stamp)', borderRadius: 999, padding: '1px 6px', marginRight: 6, verticalAlign: 'middle', whiteSpace: 'nowrap' }
-const chip = (on: boolean): CSSProperties => ({
-  border: `1px solid ${on ? 'var(--cs-rc-stamp)' : 'var(--cs-border)'}`, borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-  background: on ? 'var(--cs-soft)' : 'var(--cs-card)', color: on ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)', WebkitTapHighlightColor: 'transparent',
-})
-
 /**
  * @param base         帳本統計幣別（訪客是 TWD）
  * @param settings     計算機設定（fxMath 的 DEFAULT_FX_SETTINGS；第五階段改讀雲端）
@@ -230,9 +227,9 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
         </div>
 
         {error
-          ? <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', padding: '8px 0' }}>{t('fx.calc.rateError')} <button onClick={retry} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-stamp)', fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>{t('fx.calc.retry')}</button></div>
+          ? <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', padding: '8px 0' }}>{t('fx.calc.rateError')} <Button variant="link" className="h-auto p-0" onClick={retry} style={{ color: 'var(--cs-rc-stamp)', fontWeight: 600, fontSize: 12 }}>{t('fx.calc.retry')}</Button></div>
           : stale && !hint
-            ? <div role="status" style={{ fontSize: 11, color: 'var(--cs-text-sub)', padding: '2px 0' }}>{t('fx.calc.rateStale', { time: fmt.dateTime(fetchedAt as number) })} <button onClick={retry} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-stamp)', fontWeight: 600, cursor: 'pointer', fontSize: 11, padding: 0 }}>{t('fx.calc.retry')}</button></div>
+            ? <div role="status" style={{ fontSize: 11, color: 'var(--cs-text-sub)', padding: '2px 0' }}>{t('fx.calc.rateStale', { time: fmt.dateTime(fetchedAt as number) })} <Button variant="link" className="h-auto p-0" onClick={retry} style={{ color: 'var(--cs-rc-stamp)', fontWeight: 600, fontSize: 11 }}>{t('fx.calc.retry')}</Button></div>
             : hint && <div style={{ fontSize: 11, color: 'var(--cs-rc-stamp)', fontWeight: 600, padding: '2px 0' }}>{hint}</div>}
       </div>
 
@@ -240,7 +237,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
       <div style={{ width: '100%', maxWidth: CALC_MAX_WIDTH, margin: '0 auto', boxSizing: 'border-box', background: 'var(--cs-soft)', borderTop: '1px solid var(--cs-border)', borderRadius: '16px 16px 0 0', padding: '8px 12px 10px', flexShrink: 0 }}>
         {/* 捷徑：一行可左右滑動；實付就是目前選中那一列的幣別，捷徑直接算在它上面 */}
         <div role="group" aria-label={t('fx.calc.shortcuts')} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {list.filter((x) => x.visible).map((x) => <button key={x.id} onClick={() => toggle(x.id)} aria-pressed={on.has(x.id)} style={chip(on.has(x.id))}>{labelOf(x)}</button>)}
+          {list.filter((x) => x.visible).map((x) => <ToggleChip className="shrink-0 rounded-full" active={on.has(x.id)} key={x.id} onClick={() => toggle(x.id)}>{labelOf(x)}</ToggleChip>)}
         </div>
 
         <Keypad layout="calc" onKey={onKey} leading={{ icon: <Receipt size={22} />, label: t('fx.pad.record'), onPress: record, disabled: !canRecord || !currentTrip }} />

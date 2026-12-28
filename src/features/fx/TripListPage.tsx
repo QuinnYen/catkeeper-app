@@ -17,14 +17,16 @@ import { tripMode } from '../ledger/summary'
 import { readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 import type { Trip } from '../../types/ledger'
+import { NativeSelect } from '@/components/ui/native-select'
+import { BackButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: '9px 12px', cursor: 'pointer' }
 // 列高固定：清單區的最小高度＝一整頁的高度，最後一頁不足時下方留白，翻頁鈕才不會跳動
 const ROW_H = 56
 const ROW_GAP = 8
 const rowBox = (on: boolean): CSSProperties => ({ display: 'flex', alignItems: 'stretch', height: ROW_H, boxSizing: 'border-box', background: 'var(--cs-card)', borderRadius: 6, border: `${on ? 1.5 : 0.5}px solid ${on ? 'var(--cs-rc-stamp)' : 'var(--cs-border)'}` })
-const pagerBtn = (disabled: boolean): CSSProperties => ({ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 14px', color: 'var(--cs-text)', display: 'flex', alignItems: 'center', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1 })
-
 // 一列旅程（兩行精簡：名稱，幣別對與計入統計標記）：點列設成目前旅程，右側「明細」進明細
 const TripRow = ({ trip, base, current, onPick, onDetail, onToggleEnded }: { trip: Trip; base: string; current: boolean; onPick: () => void; onDetail: () => void; onToggleEnded: () => void }) => {
   const { t } = useI18n()
@@ -79,12 +81,12 @@ const TripListPage = () => {
       <UserHeader right={<HomeButton />} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+          <BackButton tone="text" onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')}>‹</BackButton>
           <div style={{ flex: 1, fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div>
           {tripsReady && (
-            <button onClick={() => pick(null)} aria-pressed={noneOn} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: '1.5px solid var(--cs-rc-stamp)', background: noneOn ? 'var(--cs-rc-stamp)' : 'transparent', color: noneOn ? 'var(--cs-rc-stamp-text)' : 'var(--cs-text)' }}>
+            <ToggleChip solid active={noneOn} onClick={() => pick(null)}>
               {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
-            </button>
+            </ToggleChip>
           )}
         </div>
         {!tripsReady && <RowsSkeleton rows={4} height={ROW_H} gap={ROW_GAP} />}
@@ -96,9 +98,9 @@ const TripListPage = () => {
             <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('fx.trips.listLabel', { n: list.length })}</span>
             <label style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center', gap: 6 }}>
               {t('fx.trips.sort')}
-              <select value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')} style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 6px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }}>
+              <NativeSelect style={{ padding: '4px 6px', fontSize: 12, height: 'auto' }} value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')}>
                 {TRIP_SORTS.map((k) => <option key={k} value={k}>{t(`fx.trips.sort.${k}`)}</option>)}
-              </select>
+              </NativeSelect>
             </label>
           </div>
         )}
@@ -107,9 +109,9 @@ const TripListPage = () => {
         </div>
         {tripsReady && pages > 1 && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-            <button onClick={() => setPage(shownPage - 1)} disabled={shownPage === 0} aria-label={t('fx.trips.prevPage')} style={pagerBtn(shownPage === 0)}><ChevronLeft size={18} /></button>
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(shownPage - 1)} disabled={shownPage === 0} aria-label={t('fx.trips.prevPage')}><ChevronLeft size={18} /></Button>
             <span aria-live="polite" style={{ fontSize: 13, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>{shownPage + 1} / {pages}</span>
-            <button onClick={() => setPage(shownPage + 1)} disabled={shownPage >= pages - 1} aria-label={t('fx.trips.nextPage')} style={pagerBtn(shownPage >= pages - 1)}><ChevronRight size={18} /></button>
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(shownPage + 1)} disabled={shownPage >= pages - 1} aria-label={t('fx.trips.nextPage')}><ChevronRight size={18} /></Button>
           </div>
         )}
       </div>

@@ -4,9 +4,11 @@ import { X, Copy, Check, Pin } from 'lucide-react'
 import LineIcon from './LineIcon'
 import { useI18n } from '../i18n/I18nProvider'
 import { buildLineMessages } from '../utils/shareContent'
-import BackClose from './BackClose'
+import Modal from './Modal'
 import type { ShareContent } from '../utils/shareContent'
 import type liffType from '../config/liff'
+import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 
 interface InviteModalProps {
   content: ShareContent
@@ -74,28 +76,20 @@ const InviteModal = ({ content, text, liff, onClose }: InviteModalProps) => {
   ].filter((a): a is Exclude<typeof a, false> => !!a)
 
   return (
-    <div
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-    >
-      <BackClose onClose={onClose} />
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}
-      >
+    <Modal onClose={onClose} label={t('invite.title')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('invite.title')}</div>
-          <button onClick={onClose} aria-label={t('invite.close')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}>
+          <IconButton onClick={onClose} aria-label={t('invite.close')} className="text-inherit">
             <X size={20} color="var(--cs-text-sub)" />
-          </button>
+          </IconButton>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18 }}>
-          <div style={{ width: 200, height: 200, borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <Card className="block flex-row gap-0 py-0" style={{ width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {qr
               ? <img src={qr} alt={t('invite.qrAlt')} style={{ width: '100%', height: '100%' }} />
               : <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('invite.generating')}</span>}
-          </div>
+          </Card>
           <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 8 }}>{t('invite.scanHint')}</div>
         </div>
 
@@ -110,8 +104,7 @@ const InviteModal = ({ content, text, liff, onClose }: InviteModalProps) => {
             </button>
           ))}
         </div>
-      </div>
-    </div>
+      </Modal>
   )
 }
 

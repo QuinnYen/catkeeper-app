@@ -21,6 +21,9 @@ import { paymentMethodLabel } from '../i18n/codes'
 import { ROUTES } from '../routes'
 import type { AmountMap, Expense, Group, Income, MemberProfile, Settlement } from '../types/group'
 import type { SettleSuggestion } from '../utils/settleSuggestions'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 // 單筆轉帳建議：幣別與匯率由最上方總覽卡片統一選擇後傳入，金額依即時匯率換算；紀錄會存實際轉的幣別與匯率
 const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateLoading, onGo, onInfo }: { s: SettleSuggestion; from?: MemberProfile; to?: MemberProfile; baseCurrency: string; currency: string; exchangeRate?: number | null; rateLoading: boolean; onGo: (query: string) => void; onInfo: () => void }) => {
@@ -64,14 +67,13 @@ const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateL
             {t('settle.goTransfer')}
           </button>
         </div>
-        <button
+        <Button variant="outline" style={{ width: 42 }}
           onClick={onInfo}
           aria-label={t('settle.breakdown')}
           title={t('settle.breakdown')}
-          style={{ width: 42, borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <Info size={18} color="var(--cs-text-sub)" />
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -159,12 +161,11 @@ const SettlePage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('settle.title')}</div>
         </div>
       </div>
@@ -172,7 +173,7 @@ const SettlePage = () => {
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* 總覽卡片 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <GroupIcon icon={group.icon} color={group.iconColor} size={40} />
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -199,7 +200,7 @@ const SettlePage = () => {
               <div style={{ fontSize: totalFontSize, lineHeight: 1.2, whiteSpace: 'nowrap', fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{totalText}</div>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* 每人明細 */}
         <CollapsibleCard label={t('settle.perPerson')}>
@@ -240,7 +241,7 @@ const SettlePage = () => {
         </CollapsibleCard>
 
         {/* 轉帳建議 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }}>{t('settle.suggestions')}</div>
 
           {settlements.length === 0 ? (
@@ -267,11 +268,11 @@ const SettlePage = () => {
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
         {/* 已結清紀錄 */}
         {settledRecords.length > 0 && (
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }}>{t('settle.history')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {settledRecords.map(s => {
@@ -295,7 +296,7 @@ const SettlePage = () => {
                 )
               })}
             </div>
-          </div>
+          </Card>
         )}
       </div>
       {breakdown && (

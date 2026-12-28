@@ -2,8 +2,9 @@
 // rows：[{ uid, name, avatar, paid, owes, settled, income, sponsor, net }]，金額皆為群組基準幣別，fmt 負責換算與格式化。
 import { X } from 'lucide-react'
 import Avatar from './Avatar'
-import BackClose from './BackClose'
+import Modal from './Modal'
 import { useI18n } from '../i18n/I18nProvider'
+import { IconButton } from '@/components/ui/icon-button'
 
 interface BreakdownRow {
   uid: string
@@ -30,20 +31,12 @@ const BreakdownModal = ({ rows, amount, fmt, onClose }: BreakdownModalProps) => 
   const color = (v: number) => (v > 0.01 ? 'var(--cs-rc-get)' : v < -0.01 ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)')
 
   return (
-    <div
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-    >
-      <BackClose onClose={onClose} />
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28, maxHeight: '85vh', overflowY: 'auto' }}
-      >
+    <Modal onClose={onClose} label={t('settle.breakdownTitle')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28, maxHeight: '85vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('settle.breakdownTitle')}</div>
-          <button onClick={onClose} aria-label={t('settle.breakdownClose')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}>
+          <IconButton onClick={onClose} aria-label={t('settle.breakdownClose')} className="text-inherit">
             <X size={20} color="var(--cs-text-sub)" />
-          </button>
+          </IconButton>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
@@ -76,8 +69,7 @@ const BreakdownModal = ({ rows, amount, fmt, onClose }: BreakdownModalProps) => 
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>
           {t('settle.breakdownNote', { amount: fmt(amount) })}
         </div>
-      </div>
-    </div>
+      </Modal>
   )
 }
 

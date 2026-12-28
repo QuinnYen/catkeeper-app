@@ -8,6 +8,7 @@ import LineIcon from './LineIcon'
 import { learnUrl } from '../utils/learnUrl'
 import { ROUTES } from '../routes'
 import type { ComponentType, CSSProperties } from 'react'
+import { confirmDialog } from '../utils/dialogs'
 
 export interface AccountMenuItem {
   Icon: ComponentType<{ size?: number; color?: string }>
@@ -20,9 +21,9 @@ export const useAccountMenu = (close: () => void): AccountMenuItem[] => {
   const { user, logout } = useApp()
   const { t, lang } = useI18n()
   const navigate = useNavigate()
-  const handleLogout = () => {
+  const handleLogout = async () => {
     close()
-    if (confirm(user?.guest ? t('home.logoutConfirmGuest') : t('home.logoutConfirm'))) logout()
+    if (await confirmDialog(user?.guest ? t('home.logoutConfirmGuest') : t('home.logoutConfirm'))) logout()
   }
   return [
     { Icon: Settings, label: t('group.settings'), onClick: () => { close(); navigate(ROUTES.settings) } },

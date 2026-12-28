@@ -9,6 +9,7 @@ import { readLinkCode } from '../utils/authSession'
 import { mergeErrorKey } from '../utils/mergeUi'
 import GroupIcon from '../components/GroupIcon'
 import { ROUTES } from '../routes'
+import { Button } from '@/components/ui/button'
 
 const LinkPage = () => {
   const { completeLinkLogin } = useApp()
@@ -45,12 +46,11 @@ const LinkPage = () => {
       {errorKey ? (
         <>
           <div role="alert" style={{ fontSize: 15, color: 'var(--cs-danger)', marginBottom: 24, textAlign: 'center', lineHeight: 1.7, maxWidth: 320 }}>{t(errorKey)}</div>
-          <button
+          <Button variant="outline" size="lg"
             onClick={() => navigate('/', { replace: true })}
-            style={{ background: 'var(--cs-card)', color: 'var(--cs-text)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 24px', fontSize: 14, cursor: 'pointer' }}
           >
             {t('link.back')}
-          </button>
+          </Button>
         </>
       ) : (
         <div style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('link.working')}</div>

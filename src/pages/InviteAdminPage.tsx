@@ -11,17 +11,15 @@ import identityApi, { type ApiError } from '../utils/identityApi'
 import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../utils/adminUi'
 import { ROUTES } from '../routes'
 import type { TFn } from '../types/i18n'
+import { confirmDialog } from '../utils/dialogs'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { TabButton } from '@/components/ui/tab-button'
+import { Button } from '@/components/ui/button'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
-const input: CSSProperties = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }
-const primaryButton = (enabled: boolean): CSSProperties => ({ width: '100%', padding: '12px 0', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, color: 'var(--cs-rc-stamp-text)', cursor: enabled ? 'pointer' : 'not-allowed', background: enabled ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)' })
-const iconButton: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
-
 const copyText = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text)
@@ -61,7 +59,7 @@ const InviteAdminPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <BackButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('admin.title')}</div>
         </div>
       </div>
@@ -69,7 +67,7 @@ const InviteAdminPage = () => {
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
           {['create', 'manage', 'users'].map((key) => (
-            <button key={key} role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setErrorKey(null) }} style={tabButton(tab === key)}>{t(`admin.tab.${key}`)}</button>
+            <TabButton key={key} active={tab === key} onClick={() => { setTab(key); setErrorKey(null) }}>{t(`admin.tab.${key}`)}</TabButton>
           ))}
         </div>
 
@@ -115,46 +113,46 @@ const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
 
   return (
     <>
-      <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
           <div style={label}>{t('admin.role')}</div>
-          <select value={role} onChange={(e) => setRole(e.target.value)} style={input}>
+          <NativeSelect value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="vip">{t('plan.role.vip')}</option>
             <option value="paid">{t('plan.role.paid')}</option>
-          </select>
+          </NativeSelect>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <div style={{ flex: 1 }}>
             <div style={label}>{t('admin.count')}<RequiredMark /></div>
-            <input type="number" inputMode="numeric" min="1" max="50" value={count} onChange={(e) => setCount(e.target.value)} aria-required="true" style={input} />
+            <Input type="number" inputMode="numeric" min="1" max="50" value={count} onChange={(e) => setCount(e.target.value)} aria-required="true" />
           </div>
           <div style={{ flex: 1 }}>
             <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
-            <input type="number" inputMode="numeric" min="1" max="1000" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} aria-required="true" style={input} />
+            <Input type="number" inputMode="numeric" min="1" max="1000" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} aria-required="true" />
           </div>
         </div>
         <div>
           <div style={label}>{t('admin.expire')}</div>
-          <input type="date" value={expire} onChange={(e) => setExpire(e.target.value)} style={input} />
+          <Input type="date" value={expire} onChange={(e) => setExpire(e.target.value)} />
           <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', marginTop: 6 }}>{t('admin.expireHint')}</div>
         </div>
         <div>
           <div style={label}>{t('admin.note')}</div>
-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={30} style={input} />
+          <Input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={30} />
         </div>
-        <button onClick={handleCreate} disabled={!valid || busy} style={primaryButton(valid && !busy)}>{busy ? t('admin.creating') : t('admin.create')}</button>
-      </div>
+        <Button size="lg" onClick={handleCreate} disabled={!valid || busy}>{busy ? t('admin.creating') : t('admin.create')}</Button>
+      </Card>
 
       {created && (
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <div style={{ ...label, marginBottom: 0 }}>{t('admin.created', { n: created.codes.length })}</div>
-            <button onClick={handleCopyAll} style={{ ...iconButton, fontSize: 12, gap: 4, alignItems: 'center' }}>
+            <Button variant="ghost" size="sm" className="text-xs text-[var(--cs-text-sub)]" onClick={handleCopyAll}>
               {created.copied ? <Check size={14} /> : <Copy size={14} />}{created.copied ? t('admin.copied') : t('admin.copyAll')}
-            </button>
+            </Button>
           </div>
           {created.codes.map((c) => <div key={c} style={{ fontFamily: 'monospace', fontSize: 15, letterSpacing: 1, color: 'var(--cs-text)', padding: '4px 0' }}>{c}</div>)}
-        </div>
+        </Card>
       )}
     </>
   )
@@ -189,7 +187,7 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
   }
 
   const handleDelete = async (code: string) => {
-    if (!confirm(t('admin.deleteConfirm'))) return
+    if (!await confirmDialog(t('admin.deleteConfirm'), { danger: true })) return
     if (await act({ action: 'deleteCode', code })) load()
   }
 
@@ -200,8 +198,8 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
     }
   }
 
-  if (codes === null) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>
-  if (codes.length === 0) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.empty')}</div>
+  if (codes === null) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</Card>
+  if (codes.length === 0) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.empty')}</Card>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -209,13 +207,13 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
         const status = codeStatus(c, now)
         const isEditing = editing?.code === c.code
         return (
-          <div key={c.code} style={{ ...card, opacity: status === 'active' ? 1 : 0.6 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14, opacity: status === 'active' ? 1 : 0.6 }} key={c.code}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ fontFamily: 'monospace', fontSize: 15, letterSpacing: 1, color: 'var(--cs-text)' }}>{c.code}</div>
               <div style={{ display: 'flex' }}>
-                <button onClick={() => handleCopy(c.code)} aria-label={t('admin.copy')} style={iconButton}>{copiedCode === c.code ? <Check size={16} /> : <Copy size={16} />}</button>
-                <button onClick={() => setEditing(isEditing ? null : { code: c.code, expire: expireMsToDate(c.expireAtMs), origExpire: expireMsToDate(c.expireAtMs), maxUses: String(c.maxUses) })} aria-label={t('admin.edit')} style={iconButton}><Pencil size={16} /></button>
-                <button onClick={() => handleDelete(c.code)} aria-label={t('common.delete')} style={{ ...iconButton, color: 'var(--cs-danger)' }}><Trash2 size={16} /></button>
+                <IconButton onClick={() => handleCopy(c.code)} aria-label={t('admin.copy')}>{copiedCode === c.code ? <Check size={16} /> : <Copy size={16} />}</IconButton>
+                <IconButton onClick={() => setEditing(isEditing ? null : { code: c.code, expire: expireMsToDate(c.expireAtMs), origExpire: expireMsToDate(c.expireAtMs), maxUses: String(c.maxUses) })} aria-label={t('admin.edit')}><Pencil size={16} /></IconButton>
+                <IconButton onClick={() => handleDelete(c.code)} aria-label={t('common.delete')} className="text-destructive hover:text-destructive"><Trash2 size={16} /></IconButton>
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.7, marginTop: 4 }}>
@@ -227,17 +225,17 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 10 }}>
                 <div style={{ flex: 1 }}>
                   <div style={label}>{t('admin.expire')}</div>
-                  <input type="date" value={editing!.expire} onChange={(e) => setEditing({ ...editing!, expire: e.target.value })} style={input} />
+                  <Input type="date" value={editing!.expire} onChange={(e) => setEditing({ ...editing!, expire: e.target.value })} />
                 </div>
                 <div style={{ width: 90 }}>
                   <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
-                  <input type="number" inputMode="numeric" min="1" max="1000" value={editing!.maxUses} onChange={(e) => setEditing({ ...editing!, maxUses: e.target.value })} aria-required="true" style={input} />
+                  <Input type="number" inputMode="numeric" min="1" max="1000" value={editing!.maxUses} onChange={(e) => setEditing({ ...editing!, maxUses: e.target.value })} aria-required="true" />
                 </div>
-                <button onClick={handleSave} aria-label={t('common.save')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><Check size={18} /></button>
-                <button onClick={() => setEditing(null)} aria-label={t('common.cancel')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><X size={18} /></button>
+                <IconButton onClick={handleSave} aria-label={t('common.save')}><Check size={18} /></IconButton>
+                <IconButton onClick={() => setEditing(null)} aria-label={t('common.cancel')}><X size={18} /></IconButton>
               </div>
             )}
-          </div>
+          </Card>
         )
       })}
     </div>
@@ -259,17 +257,17 @@ const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
 
   const handleChange = async (u: AdminUser, role: string) => {
     if (role === u.role) return
-    if (!confirm(t('admin.users.confirm', { name: u.name || t('admin.users.unnamed'), role: t(`plan.role.${role}`) }))) return
+    if (!await confirmDialog(t('admin.users.confirm', { name: u.name || t('admin.users.unnamed'), role: t(`plan.role.${role}`) }))) return
     if (await act({ action: 'setUserRole', uid: u.uid, role })) load()
   }
 
-  if (users === null) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>
-  if (users.length === 0) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.users.empty')}</div>
+  if (users === null) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</Card>
+  if (users.length === 0) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.users.empty')}</Card>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {users.map((u) => (
-        <div key={u.uid} style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} key={u.uid}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', wordBreak: 'break-word' }}>{u.name || t('admin.users.unnamed')}</div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', fontFamily: 'monospace', wordBreak: 'break-all' }}>{u.uid}</div>
@@ -277,11 +275,11 @@ const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
           {u.role === 'admin' ? (
             <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{t('plan.role.admin')}</div>
           ) : (
-            <select value={u.role} onChange={(e) => handleChange(u, e.target.value)} style={{ ...input, width: 'auto', flexShrink: 0 }}>
+            <NativeSelect style={{ width: 'auto', flexShrink: 0 }} value={u.role} onChange={(e) => handleChange(u, e.target.value)}>
               {['vip', 'paid', 'free'].map((r) => <option key={r} value={r}>{t(`plan.role.${r}`)}</option>)}
-            </select>
+            </NativeSelect>
           )}
-        </div>
+        </Card>
       ))}
     </div>
   )

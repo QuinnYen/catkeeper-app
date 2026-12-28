@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { getBankName, searchBanks } from '../config/paymentProviders'
 import { useI18n } from '../i18n/I18nProvider'
 import type { CSSProperties } from 'react'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 const box: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 
@@ -14,7 +17,7 @@ const BankPicker = ({ value, onChange }: { value: string; onChange: (code: strin
     return (
       <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span>{value} {getBankName(value)}</span>
-        <button onClick={() => { onChange(''); setKeyword('') }} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-owe)', fontSize: 13, cursor: 'pointer', padding: 0, flexShrink: 0 }}>{t('bank.change')}</button>
+        <Button variant="link" className="h-auto p-0" onClick={() => { onChange(''); setKeyword('') }} style={{ color: 'var(--cs-rc-owe)', fontSize: 13, flexShrink: 0 }}>{t('bank.change')}</Button>
       </div>
     )
   }
@@ -22,9 +25,9 @@ const BankPicker = ({ value, onChange }: { value: string; onChange: (code: strin
   const results = searchBanks(keyword)
   return (
     <div>
-      <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('bank.placeholder')} style={box} />
+      <Input type="text" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('bank.placeholder')} />
       {keyword.trim() && (
-        <div style={{ marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, background: 'var(--cs-card)', overflow: 'hidden' }}>
+        <Card className="block flex-row gap-0 py-0" style={{ marginTop: 6, overflow: 'hidden' }}>
           {results.length === 0
             ? <div style={{ padding: '10px 12px', fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('bank.none')}</div>
             : results.map(b => (
@@ -32,7 +35,7 @@ const BankPicker = ({ value, onChange }: { value: string; onChange: (code: strin
                   <span style={{ color: 'var(--cs-text-sub)', marginRight: 8 }}>{b.code}</span>{b.name}
                 </button>
               ))}
-        </div>
+        </Card>
       )}
     </div>
   )

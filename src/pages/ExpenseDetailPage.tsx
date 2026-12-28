@@ -19,6 +19,8 @@ import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 import { ROUTES } from '../routes'
 import type { EntryDoc, Expense, Group } from '../types/group'
+import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 const SPLIT_LABEL: Record<string, string> = {
   equal: 'detail.split.equal',
@@ -99,10 +101,9 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id), { state: { restoreList: true } })}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
-          >‹</button>
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id), { state: { restoreList: true } })} tone="onBrand"
+          >‹</BackButton>
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 500 }}>{isSponsorship ? t('detail.sponsorshipTitle') : isIncome ? t('detail.incomeTitle') : t('detail.expenseTitle')}</div>
         </div>
       </div>
@@ -110,7 +111,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* 主卡片 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
             <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)', flexShrink: 0, whiteSpace: 'nowrap' }}>
               {categoryLabel(expense.category, t)}
@@ -194,10 +195,10 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
               <span style={{ color: 'var(--cs-text)', fontWeight: 500 }}>{spendMethodText(expense, t)}</span>
             </div>
           )}
-        </div>
+        </Card>
 
         {/* 分攤明細 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{isSponsorship ? t('detail.splitSponsorship') : isIncome ? t('detail.splitIncome') : t('detail.splitExpense')}</div>
             <div style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500 }}>
@@ -244,11 +245,11 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
               )
             })}
           </div>
-        </div>
+        </Card>
 
         {/* 逐項分帳：品項明細（原幣金額）與稅服務費 */}
         {expense.splitType === 'items' && (expense.items?.length ?? 0) > 0 && (
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }}>{t('items.detail.items')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {expense.items!.map((it, i) => (
@@ -272,7 +273,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
                 </div>
               )}
             </div>
-          </div>
+          </Card>
         )}
 
         {/* 備註 */}

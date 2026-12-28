@@ -19,11 +19,13 @@ import { todayStr, monthKeyOf, yearKeyOf, shiftMonthDate, shiftYearDate, dateFor
 import { summarizeEntries, sumByCategory, lastMonths, trendByMonth, groupByMonth } from './summary'
 import { budgetStatus } from './budget'
 import { ROUTES } from '../../routes'
+import { Card } from '@/components/ui/card'
+import { TabButton } from '@/components/ui/tab-button'
+import { IconButton } from '@/components/ui/icon-button'
+import { SegmentButton } from '@/components/ui/toggle-chip'
 
 const TREND_MONTHS = 6
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
 const title: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
-const navBtn: CSSProperties = { background: 'none', border: 'none', color: 'inherit', fontSize: 22, lineHeight: 1, padding: '0 10px', cursor: 'pointer' }
 
 const LedgerStatsPage = () => {
   const { uid, ledger, excludedTrips, selectedDate, setSelectedDate, catName, categories: ledgerCategories } = useLedger()
@@ -62,15 +64,13 @@ const LedgerStatsPage = () => {
   const segments = categories.map((c, i) => ({ ...c, key: c.category, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length], pct: c.ratio * 100 }))
   const maxBar = Math.max(...trend.map((m) => m[type]), 1)
 
-  const tabBtn = (active: boolean): CSSProperties => ({ flex: 1, padding: '9px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none', fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer' })
-
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
         <div className="cs-header-row" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32, justifySelf: 'start' }}>‹</button>
+          <IconButton onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} className="w-8 p-0 text-[26px] leading-none">‹</IconButton>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} style={navBtn}>‹</button>
+            <IconButton onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} className="w-auto px-2.5 text-[22px] leading-none">‹</IconButton>
             {yearly ? (
               <span style={{ fontSize: 15, fontWeight: 600, padding: '4px 6px' }}>{t('ledger.stats.yearLabel', { year: yearKey })}</span>
             ) : (
@@ -78,7 +78,7 @@ const LedgerStatsPage = () => {
                 {t('ledger.month.label', { year, month })} ▾
               </button>
             )}
-            <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, 1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.nextYear' : 'month.next')} style={navBtn}>›</button>
+            <IconButton onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, 1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.nextYear' : 'month.next')} className="w-auto px-2.5 text-[22px] leading-none">›</IconButton>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}><HomeButton /></div>
         </div>
@@ -88,38 +88,38 @@ const LedgerStatsPage = () => {
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ ...card, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
           {([['kind.expense', totals.expense, 'var(--cs-rc-owe)'], ['kind.income', totals.income, 'var(--cs-info)'], ['ledger.stat.balance', totals.balance, totals.balance < 0 ? 'var(--cs-danger)' : 'var(--cs-text)']] as [string, number, string][]).map(([k, v, color]) => (
             <div key={k}>
               <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{t(k)}</div>
               <div style={{ fontSize: 16, fontWeight: 600, color }}>{fmt.money(v, base)}</div>
             </div>
           ))}
-        </div>
+        </Card>
 
         <div role="tablist" aria-label={t('ledger.stats.view.month')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
           {(['month', 'year'] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} style={{ padding: '7px 0', border: 'none', borderRadius: 6, fontSize: 13.5, fontWeight: view === k ? 600 : 400, background: view === k ? 'var(--cs-card)' : 'transparent', color: view === k ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer' }}>{t(`ledger.stats.view.${k}`)}</button>
+            <SegmentButton active={view === k} key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}>{t(`ledger.stats.view.${k}`)}</SegmentButton>
           ))}
         </div>
 
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
           {(['expense', 'income'] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={type === k} onClick={() => setType(k)} style={tabBtn(type === k)}>{t(`kind.${k}`)}</button>
+            <TabButton key={k} active={type === k} className="py-[9px]" onClick={() => setType(k)}>{t(`kind.${k}`)}</TabButton>
           ))}
         </div>
 
         {loading && <div style={{ textAlign: 'center', color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>}
 
         {showBudgets && (
-          <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="budgets">
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="budgets">
             <div style={{ ...title, marginBottom: 0 }}>{t('ledger.stats.budgets')}</div>
             {totalBudget && <BudgetRow name={t('ledger.stats.budgetTotal')} status={totalBudget} currency={base} strong />}
             {categoryBudgets.map((c) => <BudgetRow key={c.key} name={catName('expense', c.key)} icon={categoryIconKey(ledgerCategories, 'expense', c.key)} status={c.status!} currency={base} />)}
-          </div>
+          </Card>
         )}
 
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
           <div style={title}>{t('ledger.stats.byCategory')}</div>
           {segments.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--cs-text-mute)', fontSize: 13 }}>
@@ -146,9 +146,9 @@ const LedgerStatsPage = () => {
               </div>
             </>
           )}
-        </div>
+        </Card>
 
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
           <div style={title}>{yearly ? t('ledger.stats.trendYear') : t('ledger.stats.trend', { n: TREND_MONTHS })}</div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 140 }}>
             {trend.map((m) => (
@@ -163,7 +163,7 @@ const LedgerStatsPage = () => {
               <div key={m.key} style={{ flex: 1, textAlign: 'center', fontSize: 11, color: m.key === monthKey ? 'var(--cs-text)' : 'var(--cs-text-sub)' }}>{t(`stats.month.${Number(m.key.slice(5))}`)}</div>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
 
       {pickerOpen && <MonthPicker value={monthKey} onPick={(key) => { setPickerOpen(false); setSelectedDate(dateForMonth(key, todayStr(), monthStartDay)) }} onClose={() => setPickerOpen(false)} />}

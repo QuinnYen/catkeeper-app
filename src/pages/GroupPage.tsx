@@ -1,6 +1,5 @@
 // /group/:id — 群組首頁：總支出、依時間排列的支出與轉帳紀錄（可搜尋、依類別篩選）；訪客從邀請連結進來時也在此選名字加入。
 import { useEffect, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, collection, onSnapshot, orderBy, query, where, limit, getDocs, Timestamp, deleteDoc, updateDoc, arrayUnion } from 'firebase/firestore'
@@ -15,7 +14,7 @@ import { normalizeCategory, categoryLabel, paymentMethodLabel } from '../i18n/co
 import { EMPTY_FILTERS, isFiltering, applyFilters } from '../utils/searchFilter'
 import GuestJoin from '../components/GuestJoin'
 import InviteModal from '../components/InviteModal'
-import BackClose from '../components/BackClose'
+import Modal from '../components/Modal'
 import { buildShareContent } from '../utils/shareContent'
 import GroupTabBar from '../components/GroupTabBar'
 import Avatar from '../components/Avatar'
@@ -45,6 +44,11 @@ import Toast from '../components/Toast'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 import { useEscClose } from '../hooks/useEscClose'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { IconButton, BackButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
 type Stamp = { _pending?: boolean; hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
@@ -228,7 +232,7 @@ const GroupPage = () => {
   }, [loading, restore, returnKey])
 
   const handleDeleteExpense = async (expenseId: string) => {
-    if (!window.confirm(t('group.confirmDeleteExpense'))) return
+    if (!await confirmDialog(t('group.confirmDeleteExpense'), { danger: true })) return
     setOpenMenuId(null)
     try {
       const entry = expenses.find(e => e.id === expenseId)
@@ -246,7 +250,7 @@ const GroupPage = () => {
   }
 
   const handleDeleteSettlement = async (settlementId: string, groupSnapshot: Group) => {
-    if (!window.confirm(t('group.confirmDeleteSettlement'))) return
+    if (!await confirmDialog(t('group.confirmDeleteSettlement'), { danger: true })) return
     try {
       await deleteDoc(doc(db, 'groups', id, 'settlements', settlementId))
       await recomputeGroupAggregates(id, groupSnapshot.members)
@@ -268,7 +272,7 @@ const GroupPage = () => {
   const budget = budgetTotals ? computeBudgetStatus(group?.budget, budgetTotals) : null
 
   const handleExportCSV = async () => {
-    if (exporting || !ensureCsvAllowed()) return
+    if (exporting || !(await ensureCsvAllowed())) return
     // 畫面上只載入部分月份，匯出要抓全部帳目
     setExporting(true)
     let csv: string, filename: string
@@ -281,7 +285,7 @@ const GroupPage = () => {
       filename = csvFileName({ group: group as Group & { baseCurrency: string }, incomes: allIncomes, settlements: allSettlements, t })
     } catch (e) {
       console.error('Export failed', e)
-      alert(t('group.exportFailed'))
+      void alertDialog(t('group.exportFailed'))
       setExporting(false)
       return
     }
@@ -300,14 +304,14 @@ const GroupPage = () => {
         const { url } = await res.json()
         try {
           await navigator.clipboard.writeText(url)
-          alert(t('group.exportLinkCopied'))
+          void alertDialog(t('group.exportLinkCopied'))
         } catch {
           // 無法自動複製時，用輸入框顯示網址，讓使用者自行選取複製
           window.prompt(t('group.exportLinkManual'), url)
         }
       } catch (e) {
         console.error('Export failed', e)
-        alert(t('group.exportFailed'))
+        void alertDialog(t('group.exportFailed'))
       } finally {
         setExporting(false)
       }
@@ -327,7 +331,7 @@ const GroupPage = () => {
   // LINE 使用者認領訪客名字：之後這個名字只有本人能用
   const handleClaim = async (placeholderId: string) => {
     const name = group!.memberProfiles?.[placeholderId]?.name
-    if (!window.confirm(t('group.claimConfirm', { name: name as string }))) return
+    if (!await confirmDialog(t('group.claimConfirm', { name: name as string }))) return
     setJoining(true)
     setJoinError('')
     try {
@@ -360,12 +364,11 @@ const GroupPage = () => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)', gap: 16, padding: 24, textAlign: 'center' }}>
         <div>{t('group.notFound')}</div>
-        <button
+        <Button variant="outline" size="lg"
           onClick={() => goRoot(ROUTES.split)}
-          style={{ padding: '10px 24px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}
         >
           {t('group.backHome')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -395,7 +398,7 @@ const GroupPage = () => {
           </div>
         </div>
         <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('group.currentMembers')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {profiles.slice(0, 3).map((member, i) => (
@@ -413,8 +416,8 @@ const GroupPage = () => {
                 </div>
               )}
             </div>
-          </div>
-          {!user!.guest && !choosingIdentity && <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          </Card>
+          {!user!.guest && !choosingIdentity && <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('group.joinAs')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--cs-soft)', borderRadius: 6, padding: '10px 12px' }}>
               <Avatar src={user?.avatar} name={user?.name} size={40} />
@@ -424,13 +427,13 @@ const GroupPage = () => {
               </div>
               <Check size={18} color="var(--cs-rc-stamp)" strokeWidth={3} style={{ marginLeft: 'auto', flexShrink: 0 }} />
             </div>
-          </div>}
+          </Card>}
           {/* 訪客（已在其他群組用訪客名字）：輸入新名字或選既有名字 */}
           {user!.guest && (
             <GuestJoin groupId={id} guests={placeholders.map(pid => ({ id: pid, name: group.memberProfiles![pid]!.name as string }))} />
           )}
           {choosingIdentity && (
-            <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
               <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{t('group.claimTitle')}</div>
               <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginBottom: 10 }}>{t('group.claimHint')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -447,45 +450,37 @@ const GroupPage = () => {
                   </button>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
           <div style={{ flex: 1 }} />
           {joinError && (
             <div style={{ fontSize: 13, color: 'var(--cs-danger)', textAlign: 'center' }}>{joinError}</div>
           )}
           {choosingIdentity && (
-            <button
+            <Button variant="outline" size="lg" className="w-full"
               onClick={() => setJoinAsNew(true)}
-              style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}
             >
               {t('group.notInList')}
-            </button>
+            </Button>
           )}
           {joinAsNew && placeholders.length > 0 && !user!.guest && (
-            <button
-              onClick={() => setJoinAsNew(false)}
-              style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', fontSize: 13, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
+            <Button variant="link" className="h-auto p-0"
+              onClick={() => setJoinAsNew(false)} style={{ color: 'var(--cs-text-sub)', fontSize: 13, textDecoration: 'underline' }}
             >
               {t('group.backToClaim')}
-            </button>
+            </Button>
           )}
-          {!user!.guest && !choosingIdentity && <button
+          {!user!.guest && !choosingIdentity && <Button size="lg"
             onClick={handleJoin}
-            disabled={joining}
-            style={{
-              width: '100%', padding: '15px 0', borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 500,
-              cursor: joining ? 'not-allowed' : 'pointer', transition: 'all 0.15s',
-              background: joining ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)',
-            }}
+            disabled={joining} style={{ width: '100%' }}
           >
             {joining ? t('common.processing') : placeholders.length > 0 ? t('group.joinAsNew', { group: group.name }) : t('group.join', { group: group.name })}
-          </button>}
-          <button
+          </Button>}
+          <Button variant="outline" size="lg" className="w-full"
             onClick={() => goRoot(ROUTES.split)}
-            style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}
           >
             {t('common.cancel')}
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -502,10 +497,7 @@ const GroupPage = () => {
       {settingsPos && (
         <>
           <div onClick={() => setSettingsPos(null)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-          <div style={{
-            position: 'fixed', top: settingsPos.top, right: settingsPos.right, zIndex: 41, minWidth: 140, padding: 4,
-            background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(255,140,66,0.18)',
-          }}>
+          <Card className="block flex-row gap-0 py-0" style={{ position: 'fixed', top: settingsPos.top, right: settingsPos.right, zIndex: 41, minWidth: 140, padding: 4, boxShadow: '0 4px 16px rgba(255,140,66,0.18)' }}>
             {[
               { label: t('group.menu.edit'), Icon: Pencil, onClick: () => navigate(ROUTES.groupEdit(id)) },
               { label: t('eg.members'), Icon: Users, onClick: () => navigate(ROUTES.groupMembers(id)) },
@@ -525,7 +517,7 @@ const GroupPage = () => {
                 <Icon size={16} color="var(--cs-rc-stamp)" />{label}
               </button>
             ))}
-          </div>
+          </Card>
         </>
       )}
 
@@ -565,12 +557,11 @@ const GroupPage = () => {
 
         {/* 返回列 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <button
-            onClick={() => goRoot(ROUTES.split)}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0, flexShrink: 0 }}
+          <BackButton tone="onBrand"
+            onClick={() => goRoot(ROUTES.split)} style={{ flexShrink: 0 }}
           >
             ‹
-          </button>
+          </BackButton>
 
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
             <GroupIcon icon={group.icon} color={group.iconColor} size={28} onDark />
@@ -669,63 +660,58 @@ const GroupPage = () => {
       {/* 操作按鈕 */}
       <div className="cs-body" style={{ padding: '16px 16px 0' }}>
         {showOaBanner && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 8px 8px 12px', marginBottom: 12 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px 8px 12px', marginBottom: 12 }}>
             <LineIcon size={18} />
             <span style={{ flex: 1, fontSize: 12, color: 'var(--cs-text)' }}>{t('group.oaBanner')}</span>
-            <button
+            <Button style={{ flexShrink: 0 }}
               onClick={() => { window.location.href = OFFICIAL_ACCOUNT_URL }}
-              style={{ border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}
             >
               {t('group.oaBannerAdd')}
-            </button>
-            <button onClick={hideOaBanner} aria-label={t('group.oaBannerClose')} style={{ border: 'none', background: 'none', padding: 4, cursor: 'pointer', display: 'flex', flexShrink: 0 }}>
+            </Button>
+            <IconButton onClick={hideOaBanner} aria-label={t('group.oaBannerClose')} style={{ flexShrink: 0 }}>
               <X size={14} color="var(--cs-text-sub)" />
-            </button>
-          </div>
+            </IconButton>
+          </Card>
         )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('group.listTitle')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button
+            <IconButton
               onClick={() => setSearchOpen(true)}
               aria-label={t('group.search')}
-              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center' }}
             >
               <Search size={16} />
               {isFiltering(filters) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cs-rc-stamp)', marginLeft: 2, alignSelf: 'flex-start' }} />}
-            </button>
+            </IconButton>
           </div>
         </div>
 
         {/* 月份切換：搜尋／篩選中改看全部結果，這一列先收起 */}
         {monthKey && groupHasItems && !isFiltering(filters) && (!monthSpan || monthSpan.first !== monthSpan.last) && (() => {
           const sum = summarizeLoaded(expenses, incomes)
-          const arrow = (enabled: boolean): CSSProperties => ({ background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '2px 12px', cursor: enabled ? 'pointer' : 'default', color: 'var(--cs-text-sub)', opacity: enabled ? 1 : 0.3 })
           const canPrev = isMonthInRange(shiftMonth(monthKey, -1), monthSpan?.first, monthSpan?.last)
           const canNext = isMonthInRange(shiftMonth(monthKey, 1), monthSpan?.first, monthSpan?.last)
           return (
             <div style={{ marginBottom: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
+                <Button variant="outline" size="lg"
                   onClick={() => selectMonth(toMonthKey(new Date()))}
                   disabled={!allMode && monthKey === toMonthKey(new Date())}
-                  style={{ padding: '10px 14px', borderRadius: 6, fontSize: 13, cursor: !allMode && monthKey === toMonthKey(new Date()) ? 'default' : 'pointer', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', opacity: !allMode && monthKey === toMonthKey(new Date()) ? 0.4 : 1 }}
                 >
                   {t('month.thisMonth')}
-                </button>
-                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
-                  <button onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')} style={arrow(canPrev)}>‹</button>
+                </Button>
+                <Card className="block flex-row gap-0 py-0" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
+                  <IconButton className="w-auto px-3 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')}>‹</IconButton>
                   <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '6px 4px' }}>
                     {fmt.yearMonth(monthRange(monthKey).start)} ▾
                   </button>
-                  <button onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')} style={arrow(canNext)}>›</button>
-                </div>
-                <button
+                  <IconButton className="w-auto px-3 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')}>›</IconButton>
+                </Card>
+                <ToggleChip active={allMode}
                   onClick={toggleAll}
-                  style={{ padding: '10px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', border: allMode ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)', background: allMode ? 'var(--cs-soft)' : 'var(--cs-card)', color: allMode ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)' }}
                 >
                   {t('month.all')}
-                </button>
+                </ToggleChip>
               </div>
               {!loading && (
                 <div style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-text-sub)' }}>
@@ -794,23 +780,21 @@ const GroupPage = () => {
           const filterBanner = filtering && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0 0', fontSize: 12, color: 'var(--cs-text-sub)' }}>
               <span>{t('search.resultCount', { n: shownItems.length })}</span>
-              <button
-                onClick={() => setFilters(EMPTY_FILTERS)}
-                style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+              <Button variant="link" className="h-auto p-0"
+                onClick={() => setFilters(EMPTY_FILTERS)} style={{ fontSize: 12, color: 'var(--cs-rc-stamp)' }}
               >
                 {t('search.clear')} <X size={11} strokeWidth={3} />
-              </button>
+              </Button>
             </div>
           )
           const loadMoreFooter = hasMore && (
             <div style={{ textAlign: 'center', padding: '16px 0 8px', fontSize: 12, color: 'var(--cs-text-sub)' }}>
               <div>{t(filtering ? 'group.loadedSearchOnly' : 'group.loadedCount', { n: allItems.length })}</div>
-              <button
-                onClick={() => setAllLimit(n => n + ALL_PAGE)}
-                style={{ marginTop: 4, padding: '6px 12px', fontSize: 13, color: 'var(--cs-text-sub)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+              <Button variant="link" className="h-auto p-0"
+                onClick={() => setAllLimit(n => n + ALL_PAGE)} style={{ marginTop: 4, fontSize: 13, color: 'var(--cs-text-sub)', textDecoration: 'underline' }}
               >
                 {t('group.loadMore')}
-              </button>
+              </Button>
             </div>
           )
           if (filtering && shownItems.length === 0) return (
@@ -988,7 +972,7 @@ const GroupPage = () => {
                                 </div>
                               )}
                             </div>
-                            <button
+                            <IconButton className="text-[var(--cs-text-mute)]"
                               aria-label={t('group.entryMenu')}
                               aria-haspopup="menu"
                               aria-expanded={isMenuOpen}
@@ -997,11 +981,10 @@ const GroupPage = () => {
                                 // 選單約 90px 高，下方（含底部導覽列）空間不足就往上展開
                                 setMenuUp(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 190)
                                 setOpenMenuId(isMenuOpen ? null : item.id)
-                              }}
-                              style={{ background: 'none', border: 'none', padding: '4px 6px', cursor: 'pointer', color: 'var(--cs-text-mute)', flexShrink: 0, display: 'flex', alignItems: 'center', position: 'relative' }}
+                              }} style={{ flexShrink: 0, position: 'relative' }}
                             >
                               <MoreVertical size={18} aria-hidden="true" />
-                            </button>
+                            </IconButton>
                           </div>
 
                           {/* 下拉選單 */}
@@ -1075,23 +1058,14 @@ const GroupPage = () => {
       )}
 
       {detailSettlement && (
-        <div
-          onClick={() => setDetailSettlementId(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-        >
-          <BackClose onClose={() => setDetailSettlementId(null)} />
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}
-          >
+        <Modal onClose={() => setDetailSettlementId(null)} label={t('group.settlementDetail')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('group.settlementDetail')}</div>
-              <button
-                onClick={() => setDetailSettlementId(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+              <IconButton
+                onClick={() => setDetailSettlementId(null)} className="text-inherit"
               >
                 <X size={20} color="var(--cs-text-sub)" />
-              </button>
+              </IconButton>
             </div>
 
             <div style={{ textAlign: 'center', fontSize: 26, fontWeight: 500, color: 'var(--cs-success)', marginBottom: 16 }}>
@@ -1119,16 +1093,15 @@ const GroupPage = () => {
               ))}
             </div>
 
-            <button
+            <Button
+              variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive"
               disabled={!online}
               title={!online ? t('offline.needNetwork') : undefined}
               onClick={() => handleDeleteSettlement(detailSettlement.id, group)}
-              style={{ opacity: online ? 1 : 0.4, width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
               <Trash2 size={14} /> {t('group.deleteSettlement')}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Modal>
       )}
 
       <GroupTabBar groupId={id} active="book" />

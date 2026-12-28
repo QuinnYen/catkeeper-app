@@ -15,6 +15,8 @@ import type { TFn } from '../../types/i18n'
 import type { Group } from '../../types/group'
 import type { SessionUser } from '../../types/session'
 import type { GroupRecurringRule } from '../../types/recurring'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
 
@@ -44,13 +46,10 @@ const GroupRecurringSettings = ({ group, user }: { group: Group & { id: string }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('groupRecurring.hint')}</div>
-      <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('groupRecurring.title')}</div>
-          <button
-            onClick={() => setSheet({})} disabled={full || rules === null} aria-label={t('groupRecurring.newTitle')}
-            style={{ background: 'none', border: '1px solid var(--cs-border)', borderRadius: 6, padding: 6, color: 'var(--cs-text)', cursor: full ? 'not-allowed' : 'pointer', opacity: full ? 0.4 : 1, display: 'flex' }}
-          ><Plus size={16} /></button>
+          <Button variant="outline" size="icon-sm" onClick={() => setSheet({})} disabled={full || rules === null} aria-label={t('groupRecurring.newTitle')}><Plus size={16} /></Button>
         </div>
         {rules === null && <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', padding: '8px 0' }}>{t('common.loading')}</div>}
         {rules?.length === 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', padding: '8px 0' }}>{t('groupRecurring.empty')}</div>}
@@ -73,7 +72,7 @@ const GroupRecurringSettings = ({ group, user }: { group: Group & { id: string }
             </button>
           )
         })}
-      </div>
+      </Card>
       {sheet && <GroupRecurringSheet key={sheet.rule?.id ?? 'new'} group={group} user={user} rule={sheet.rule} onClose={() => setSheet(null)} onDone={showToast} />}
       <Toast message={toast} />
     </div>

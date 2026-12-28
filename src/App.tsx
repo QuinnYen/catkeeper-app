@@ -10,6 +10,7 @@ import useSyncMemberProfile from './hooks/useSyncMemberProfile'
 import useOfficialAccountPrompt from './hooks/useOfficialAccountPrompt'
 import { pageTitleKey } from './utils/pageTitle'
 import UpdateBanner from './components/UpdateBanner'
+import DialogHost from './components/DialogHost'
 import OfflineBanner from './components/OfflineBanner'
 import RequireOnline from './components/RequireOnline'
 import useRateRefresh from './hooks/useRateRefresh'
@@ -160,6 +161,7 @@ const App = () => (
   <BrowserRouter>
     <PageTitle />
     <UpdateBanner />
+    <DialogHost />
     <OfflineBanner />
     <Suspense fallback={<StartupFallback />}>
       <StartMarker />

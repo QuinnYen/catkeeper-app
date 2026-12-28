@@ -13,6 +13,8 @@ import { isTwa } from '../utils/twa'
 import { ROUTES } from '../routes'
 import { CAT_LOGO } from '../utils/brand'
 import kofiButton from '../assets/kofi-support-button.webp'
+import { Button } from '@/components/ui/button'
+import { BackButton } from '@/components/ui/icon-button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const heading: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }
@@ -54,11 +56,10 @@ const SupportPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
+          <BackButton
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))}
-            aria-label={t('support.back')}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
-          >‹</button>
+            aria-label={t('support.back')} tone="onBrand"
+          >‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('support.title')}</div>
         </div>
       </div>
@@ -141,9 +142,9 @@ const SupportPage = () => {
 
         {/* 管理員入口：只有 admin 看得到（真正的權限檢查在雲端函式） */}
         {role === 'admin' && (
-          <button onClick={() => navigate(ROUTES.adminInvites)} style={{ ...card, width: '100%', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => navigate(ROUTES.adminInvites)}>
             {t('admin.entry')}<span style={{ color: 'var(--cs-text-sub)' }}>›</span>
-          </button>
+          </Button>
         )}
       </div>
     </div>

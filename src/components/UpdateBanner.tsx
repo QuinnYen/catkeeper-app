@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { currentEntryScript, findNewVersion, fetchLatestBuild, isSameBuild } from '../utils/versionCheck'
 import { BUILD_COMMIT } from '../utils/buildInfo'
 import { onWaitingWorker, checkForWorkerUpdate, applyUpdate, prepareUpdateInBackground } from '../utils/swRegister'
+import { Button } from '@/components/ui/button'
 
 const MIN_GAP_MS = 5 * 60 * 1000 // 回到前景的檢查最少間隔
 const POLL_MS = 30 * 60 * 1000 // 一直在前景時的定期檢查
@@ -56,13 +57,13 @@ const UpdateBanner = () => {
   return (
     <div
       role="status"
-      style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px))', zIndex: 400, margin: '0 auto', maxWidth: 360, background: 'var(--cs-rc-ink)', color: 'var(--cs-rc-bg)', borderRadius: 8, padding: '10px 12px 10px 14px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 16px rgba(0,0,0,0.25)' }}
+      style={{ pointerEvents: 'auto', position: 'fixed', left: 16, right: 16, bottom: 'calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px))', zIndex: 400, margin: '0 auto', maxWidth: 360, background: 'var(--cs-rc-ink)', color: 'var(--cs-rc-bg)', borderRadius: 8, padding: '10px 12px 10px 14px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 16px rgba(0,0,0,0.25)' }}
     >
       <span style={{ flex: 1, lineHeight: 1.4 }}>
         {t('update.available')}
         {BUILD_COMMIT && <span style={{ display: 'block', fontSize: 11, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>{latestCommit ? t('update.versionLine', { current: BUILD_COMMIT, latest: latestCommit }) : t('update.versionCurrent', { current: BUILD_COMMIT })}</span>}
       </span>
-      <button disabled={updating} onClick={() => { setUpdating(true); applyUpdate(waiting.current) }} style={{ opacity: updating ? 0.6 : 1, background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', border: 'none', borderRadius: 6, padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: updating ? 'default' : 'pointer' }}>{t(updating ? 'update.updating' : 'update.reload')}</button>
+      <Button disabled={updating} onClick={() => { setUpdating(true); applyUpdate(waiting.current) }}>{t(updating ? 'update.updating' : 'update.reload')}</Button>
     </div>
   )
 }

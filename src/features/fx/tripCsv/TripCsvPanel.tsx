@@ -2,7 +2,7 @@
 // 匯出：固定格式 CSV（export.ts）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.ts）。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type ChangeEvent } from 'react'
 import { X } from 'lucide-react'
-import BackClose from '../../../components/BackClose'
+import Modal from '../../../components/Modal'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
 import useCsvGate from '../../../hooks/useCsvGate'
 import { useI18n } from '../../../i18n/I18nProvider'
@@ -22,11 +22,12 @@ import { todayStr, periodSettings } from '../../ledger/dates'
 import type { CategoryDoc } from '../../../types/ledger'
 import type { ParsedCsv, ImportMapping } from '../../../types/tripCsv'
 import type { ExportChoice } from './ExportDialog'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 
 const hint: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
-const select: CSSProperties = { width: '100%', minWidth: 0, boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
-const outline = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer' })
-const primary = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const subHeading: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 const MAX_PROBLEMS = 20
 
@@ -103,8 +104,8 @@ const TripCsvPanel = () => {
   const setOverride = (section: keyof ImportMapping, key: string, value: string) => setOverrides((o) => ({ ...o, [section]: { ...o[section], [key]: value } }))
 
   // 按「匯出 CSV」：先過付費閘門，再開選項彈窗；彈窗按「匯出」才真的讀資料
-  const openExport = () => {
-    if (busy || !ensureCsvAllowed()) return
+  const openExport = async () => {
+    if (busy || !(await ensureCsvAllowed())) return
     setExportError('')
     setExportOpen(true)
   }
@@ -189,34 +190,28 @@ const TripCsvPanel = () => {
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={openExport} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.export')}</button>
-        <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.import')}</button>
+        <Button variant="outline" style={{ flex: 1 }} onClick={openExport} disabled={busy || !tripsReady}>{t('tripCsv.export')}</Button>
+        <Button variant="outline" style={{ flex: 1 }} onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady}>{t('tripCsv.import')}</Button>
       </div>
       <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={pickFile} aria-label={t('tripCsv.file')} style={{ display: 'none' }} />
 
       {exportOpen && <ExportDialog trips={live} busy={busy} error={exportError} onExport={doExport} onClose={() => setExportOpen(false)} />}
 
       {parsed && (
-        <>
-        <BackClose onClose={closePreview} />
-        <div onClick={closePreview} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-        <div
-          role="dialog" aria-modal="true" aria-label={t('tripCsv.preview')}
-          style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 520, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
-        >
+        <Modal onClose={closePreview} label={t('tripCsv.preview')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 520, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tripCsv.title')}</div>
-          <button onClick={closePreview} disabled={busy} aria-label={t('tripCsv.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: busy ? 'not-allowed' : 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={closePreview} disabled={busy} aria-label={t('tripCsv.close')}><X size={20} /></IconButton>
         </div>
         <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.fileInfo', { name: fileName, n: parsed.records.length })}</div>
 
           {live.length > 0 && (
             <MapRow label={t('tripCsv.forceTrip')}>
-              <select value={forcedId} onChange={(e) => setForcedId(e.target.value)} style={select} aria-label={t('tripCsv.forceTrip')}>
+              <NativeSelect style={{ minWidth: 0 }} value={forcedId} onChange={(e) => setForcedId(e.target.value)} aria-label={t('tripCsv.forceTrip')}>
                 <option value="">{t('tripCsv.forceNone')}</option>
                 {live.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
-              </select>
+              </NativeSelect>
             </MapRow>
           )}
           {forceTrip && <div style={hint}>{t('tripCsv.forced', { name: forceTrip.name })}</div>}
@@ -227,11 +222,11 @@ const TripCsvPanel = () => {
               {files.trips.map((f) => (
                 <div key={f.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <MapRow label={f.name}>
-                    <select value={mapping.trips[f.key]} onChange={(e) => setOverride('trips', f.key, e.target.value)} style={select} aria-label={t('tripCsv.mapTripAria', { name: f.name })}>
+                    <NativeSelect style={{ minWidth: 0 }} value={mapping.trips[f.key]} onChange={(e) => setOverride('trips', f.key, e.target.value)} aria-label={t('tripCsv.mapTripAria', { name: f.name })}>
                       <option value={NEW}>{t('tripCsv.newTrip', { name: f.name })}</option>
                       {live.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
                       <option value={NONE}>{t('tripCsv.noTrip')}</option>
-                    </select>
+                    </NativeSelect>
                   </MapRow>
                   {f.currencies.length > 1 && <div style={hint}>{t('tripCsv.multiCurrency', { list: f.currencies.join(', ') })}</div>}
                 </div>
@@ -245,14 +240,14 @@ const TripCsvPanel = () => {
               {files.accounts.map((f) => (
                 <div key={f.name} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <MapRow label={f.name}>
-                    <select value={mapping.accounts[f.name]} onChange={(e) => setOverride('accounts', f.name, e.target.value)} style={select} aria-label={t('tripCsv.mapAccountAria', { name: f.name })}>
+                    <NativeSelect style={{ minWidth: 0 }} value={mapping.accounts[f.name]} onChange={(e) => setOverride('accounts', f.name, e.target.value)} aria-label={t('tripCsv.mapAccountAria', { name: f.name })}>
                       <option value={NEW}>{t('tripCsv.newAccount', { name: f.name, currency: f.currency || ledger.baseCurrency })}</option>
                       {usable.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}
-                    </select>
+                    </NativeSelect>
                   </MapRow>
                   {mapping.accounts[f.name] === NEW && (
                     <MapRow label={t('tripCsv.opening')}>
-                      <input value={mapping.opening[f.name]} onChange={(e) => setOverride('opening', f.name, e.target.value)} inputMode="decimal" aria-label={t('tripCsv.openingAria', { name: f.name })} style={{ ...select, textAlign: 'right' }} />
+                      <Input style={{ minWidth: 0, textAlign: 'right' }} value={mapping.opening[f.name]} onChange={(e) => setOverride('opening', f.name, e.target.value)} inputMode="decimal" aria-label={t('tripCsv.openingAria', { name: f.name })} />
                     </MapRow>
                   )}
                 </div>
@@ -265,10 +260,10 @@ const TripCsvPanel = () => {
               <div style={subHeading}>{t('tripCsv.mapCategories')}</div>
               {files.categories.filter((f) => defaults.categories[f.mapKey] !== f.key).map((f) => (
                 <MapRow key={f.mapKey} label={f.name || f.key}>
-                  <select value={mapping.categories[f.mapKey]} onChange={(e) => setOverride('categories', f.mapKey, e.target.value)} style={select} aria-label={t('tripCsv.mapCategoryAria', { name: f.name || f.key })}>
+                  <NativeSelect style={{ minWidth: 0 }} value={mapping.categories[f.mapKey]} onChange={(e) => setOverride('categories', f.mapKey, e.target.value)} aria-label={t('tripCsv.mapCategoryAria', { name: f.name || f.key })}>
                     <option value={NEW}>{t('tripCsv.newCategory', { name: f.name || f.key })}</option>
                     {categories[f.kind === 'income' ? 'income' : 'expense'].map((c) => <option key={c.key} value={c.key}>{catName(f.kind, c.key)}</option>)}
-                  </select>
+                  </NativeSelect>
                 </MapRow>
               ))}
             </div>
@@ -278,7 +273,7 @@ const TripCsvPanel = () => {
           {missingRates.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={hint}>{t('tripCsv.needRates', { list: missingRates.join(', '), currency: ledger.baseCurrency })}</div>
-              <button onClick={loadRates} disabled={busy} style={outline(busy)}>{t('tripCsv.useCurrentRates')}</button>
+              <Button variant="outline" style={{ flex: 1 }} onClick={loadRates} disabled={busy}>{t('tripCsv.useCurrentRates')}</Button>
             </div>
           )}
           {(summary?.estimated ?? 0) > 0 && <div style={hint}>{t('tripCsv.estimated', { n: summary!.estimated })}</div>}
@@ -316,11 +311,10 @@ const TripCsvPanel = () => {
           {result && <div role="status" style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.done', { written: result.written, skipped: result.skipped })}</div>}
         </div>
         <div style={{ display: 'flex', gap: 8, padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px)', borderTop: '0.5px solid var(--cs-border)' }}>
-          {!result && <button onClick={run} disabled={!canRun} style={primary(!canRun)}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</button>}
-          <button onClick={closePreview} disabled={busy} style={outline(busy)}>{result ? t('tripCsv.close') : t('common.cancel')}</button>
+          {!result && <Button style={{ flex: 1 }} onClick={run} disabled={!canRun}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</Button>}
+          <Button variant="outline" style={{ flex: 1 }} onClick={closePreview} disabled={busy}>{result ? t('tripCsv.close') : t('common.cancel')}</Button>
         </div>
-        </div>
-        </>
+        </Modal>
       )}
     </>
   )

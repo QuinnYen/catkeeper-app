@@ -21,6 +21,9 @@ import TripSheet from './TripSheet'
 import { trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import { ROUTES } from '../../routes'
+import { confirmDialog } from '../../utils/dialogs'
+import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 const TripDetailPage = () => {
   const { tripId } = useParams()
@@ -43,7 +46,7 @@ const TripDetailPage = () => {
 
   // 刪除旅程＝移到垃圾桶（30 天內可還原）；底部列最右一格
   const deleteTrip = async () => {
-    if (!window.confirm(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }))) return
+    if (!await confirmDialog(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }), { danger: true })) return
     try {
       await trashTrip(uid, ledger.id, trip!.id)
       navigate(ROUTES.fxTrips, { replace: true })
@@ -58,7 +61,7 @@ const TripDetailPage = () => {
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
         <UserHeader right={<HomeButton />}>
           <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
-            <button onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36, background: 'none', border: 'none', color: 'var(--cs-rc-head-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+            <BackButton className="text-[var(--cs-rc-head-text)]" onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36 }}>‹</BackButton>
             <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-rc-head-text)' }}>{t('fx.trips.title')}</span>
           </div>
         </UserHeader>
@@ -101,7 +104,7 @@ const TripDetailPage = () => {
       <UserHeader right={<HomeButton />}>
         {/* 旅程名稱放在 header 裡（高度與計算機頁一樣 117px，兩頁互切不跳動）；幣別與筆數在下方內容區 */}
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'baseline', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
-          <button onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36, background: 'none', border: 'none', color: 'var(--cs-rc-head-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+          <BackButton className="text-[var(--cs-rc-head-text)]" onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36 }}>‹</BackButton>
           <span style={{ minWidth: 0, fontSize: 16, fontWeight: 600, color: 'var(--cs-rc-head-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
         </div>
       </UserHeader>
@@ -110,7 +113,7 @@ const TripDetailPage = () => {
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '0 2px -4px' }}>
           {trip.currency} → {home}{totals ? ` · ${t('fx.trip.count', { n: totals.count })}` : ''}
         </div>
-        <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6 }}>
+        <Card className="block flex-row gap-0 py-0">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }}>
             <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.trip.total')}</span>
             {trip.currency !== shownCurrency && totals && <span style={{ fontSize: 13, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>{fmt.money(totals.own, trip.currency)}</span>}
@@ -118,7 +121,7 @@ const TripDetailPage = () => {
           <div style={{ padding: '14px 14px 16px', fontFamily: 'var(--cs-rc-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 32, fontWeight: 700, color: 'var(--cs-text)', textAlign: 'right' }}>
             {totals ? `${k != null && home !== base ? '≈ ' : ''}${money(totals.base)}` : '…'}
           </div>
-        </div>
+        </Card>
 
         {/* 預算（選填，母國貨幣）：進度條與剩餘；超過預算用警示色 */}
         {(trip.budget ?? 0) > 0 && (() => {
@@ -127,7 +130,7 @@ const TripDetailPage = () => {
           const over = spent != null && spent > budget
           const pct = spent != null ? Math.min(100, Math.max(0, (spent / budget) * 100)) : 0
           return (
-            <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '12px 14px' }}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.trip.budgetTitle')}</span>
                 <span style={{ fontSize: 13, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>{fmt.money(budget, home)}</span>
@@ -138,7 +141,7 @@ const TripDetailPage = () => {
               <div style={{ fontSize: 12, color: over ? 'var(--cs-danger)' : 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>
                 {spent == null ? '…' : over ? t('fx.trip.over', { amount: fmt.money(spent - budget, home) }) : t('fx.trip.remaining', { amount: fmt.money(budget - spent, home) })}
               </div>
-            </div>
+            </Card>
           )
         })()}
 

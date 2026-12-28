@@ -21,13 +21,15 @@ import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
 import { ROUTES } from '../routes'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { BackButton } from '@/components/ui/icon-button'
+import { TabButton } from '@/components/ui/tab-button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
 
 const AccountCsvSection = lazy(() => import('../features/fx/tripCsv/AccountCsvSection'))
 
@@ -64,7 +66,7 @@ const SettingsPage = () => {
       setNicknameInput(null)
     } catch (error) {
       console.error('Failed to save nickname', error)
-      alert(t('settings.nicknameFailed'))
+      void alertDialog(t('settings.nicknameFailed'))
     } finally {
       setNicknameSaving(false)
     }
@@ -97,14 +99,14 @@ const SettingsPage = () => {
       lines.push('', t('home.del.owing'), ...owing.map(g => `  - ${g.name}`))
     }
     lines.push('', t('home.del.footer'))
-    if (!confirm(lines.join('\n'))) return
+    if (!await confirmDialog(lines.join('\n'))) return
     setDeletingData(true)
     try {
       await deleteMyData(groups!, user!.uid)
       logout()
     } catch (error) {
       console.error('Failed to delete data', error)
-      alert(t('home.del.failed'))
+      void alertDialog(t('home.del.failed'))
       setDeletingData(false)
     }
   }
@@ -113,7 +115,7 @@ const SettingsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <BackButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('group.settings')}</div>
           <HomeButton />
         </div>
@@ -121,7 +123,7 @@ const SettingsPage = () => {
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1, width: '100%', boxSizing: 'border-box' }}>
         {/* 頭像與名稱 */}
-        <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
           <Avatar src={user?.avatar} name={user?.name} size={56} style={{ background: 'var(--cs-soft-2)', border: '2px solid var(--cs-border)', flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-text)', wordBreak: 'break-word' }}>
@@ -129,15 +131,15 @@ const SettingsPage = () => {
             </div>
             {canDelete && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(`plan.role.${role}`)}</div>}
           </div>
-        </div>
+        </Card>
 
         {/* 分頁：兩個面板都保持掛載、只切換顯示，產生到一半的連結與輸入中的暱稱不會因為切換分頁而消失 */}
         {canDelete && (
           <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
             {['appearance', 'account'].map((key) => (
-              <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+              <TabButton key={key} active={tab === key} onClick={() => setTab(key)}>
                 {t(`settings.tab.${key}`)}
-              </button>
+              </TabButton>
             ))}
           </div>
         )}
@@ -145,16 +147,15 @@ const SettingsPage = () => {
         <div role="tabpanel" style={{ display: activeTab === 'appearance' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {/* 顯示名稱（全域暱稱）：訪客的名字屬於群組，不能在這裡改 */}
         {canDelete && (
-          <div style={card}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.nickname')}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input
+              <Input style={{ flex: 1, minWidth: 0 }}
                 type="text"
                 value={nicknameInput ?? currentNickname}
                 onChange={e => setNicknameInput(e.target.value)}
                 maxLength={NICKNAME_MAX_LENGTH}
                 placeholder={t('settings.nicknamePlaceholder')}
-                style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
               <button
                 onClick={handleSaveNickname}
@@ -167,47 +168,44 @@ const SettingsPage = () => {
             <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginTop: 8 }}>
               {isGoogleUser ? t('settings.nicknameHintRequired') : t('settings.nicknameHint', { name: (user?.lineName ?? user?.name) as string })}
             </div>
-          </div>
+          </Card>
         )}
 
         {/* 語言：所有人都能手動切換；EN_READY 只影響「沒選過語言時」是否依瀏覽器語言自動判定 */}
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.language')}</div>
-            <select
+            <NativeSelect
               value={lang}
               onChange={e => setLang(e.target.value as Lang)}
-              style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               <option value="zh-TW">{t('lang.zh-TW')}</option>
               <option value="en">{t('lang.en')}</option>
-            </select>
-        </div>
+            </NativeSelect>
+        </Card>
 
         {/* 外觀：跟隨系統／淺色／深色，只存在這台裝置 */}
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.theme')}</div>
-            <select
+            <NativeSelect
               value={mode}
               onChange={e => setMode(e.target.value)}
-              style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               <option value="system">{t('settings.theme.system')}</option>
               <option value="light">{t('settings.theme.light')}</option>
               <option value="dark">{t('settings.theme.dark')}</option>
-            </select>
-        </div>
+            </NativeSelect>
+        </Card>
 
         {/* 預設開啟頁面：開 App 時先到哪個功能，只存在這台裝置；訪客沒有記帳與目標 */}
-        {START_PAGE_ENABLED && <div style={card}>
+        {START_PAGE_ENABLED && <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.startPage')}</div>
-            <select
+            <NativeSelect
               value={startPage}
               onChange={e => { setStartPage(e.target.value); setStartPageState(e.target.value) }}
-              style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               {START_PAGES.map(p => <option key={p.id} value={p.id} disabled={!!user?.guest && !!p.needsAccount}>{t(p.label)}</option>)}
-            </select>
-        </div>}
+            </NativeSelect>
+        </Card>}
         </div>
 
         {canDelete && (
@@ -226,13 +224,9 @@ const SettingsPage = () => {
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-danger)', marginBottom: 8 }}>{t('settings.dangerZone')}</div>
             <div style={{ ...card, border: '0.5px solid var(--cs-danger-border)' }}>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginBottom: 12 }}>{t('settings.deleteHint')}</div>
-              <button
-                onClick={handleDeleteMyData}
-                disabled={deletingData || groups === null}
-                style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deletingData || groups === null ? 'not-allowed' : 'pointer', opacity: groups === null ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-              >
+              <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={handleDeleteMyData} disabled={deletingData || groups === null}>
                 <Trash2 size={16} /> {deletingData ? t('home.menu.deleting') : t('home.menu.deleteData')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

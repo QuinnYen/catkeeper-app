@@ -10,14 +10,18 @@ import {
   loadPreview, clearPreview, initialChoices, buildResolutionsPayload, conflictLabelKey, conflictValues, summarizePreview, mergeErrorKey,
 } from '../utils/mergeUi'
 import { ROUTES } from '../routes'
+import { confirmDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
 const Header = ({ onBack, title, backLabel }: { onBack: () => void; title: string; backLabel: string }) => (
   <div className="cs-header" style={{ background: 'var(--cs-rc-head)', }}>
     <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button onClick={onBack} aria-label={backLabel} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+      <BackButton onClick={onBack} aria-label={backLabel} tone="onBrand">‹</BackButton>
       <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{title}</div>
     </div>
   </div>
@@ -39,10 +43,10 @@ const MergePage = () => {
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)' }}>
         <Header onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
         <div className="cs-body" style={{ padding: 16 }}>
-          <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('merge.missing')}</div>
-            <button onClick={backToSettings} style={{ padding: '12px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{t('merge.back')}</button>
-          </div>
+            <Button size="lg" onClick={backToSettings}>{t('merge.back')}</Button>
+          </Card>
         </div>
       </div>
     )
@@ -53,7 +57,7 @@ const MergePage = () => {
   const providerName = preview.provider ? t(`identity.provider.${preview.provider}`) : ''
 
   const handleConfirm = async () => {
-    if (!confirm(t('merge.confirmPrompt'))) return
+    if (!await confirmDialog(t('merge.confirmPrompt'))) return
     setWorking(true)
     setErrorKey(null)
     try {
@@ -74,14 +78,14 @@ const MergePage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <Header onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.7 }}>{t('merge.intro', { provider: providerName })}</div>
           <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.7, marginTop: 8 }}>
             {preview.initiatorIsDropped ? t('merge.initiatorDropped') : t('merge.otherDropped')}
           </div>
-        </div>
+        </Card>
 
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={sectionLabel}>{t('merge.summary')}</div>
           <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.8 }}>
             {sum.bothIn > 0 && <li>{t('merge.groupsBoth', { n: sum.bothIn })}</li>}
@@ -90,10 +94,10 @@ const MergePage = () => {
             {sum.selfTransfers > 0 && <li>{t('merge.selfTransfers', { n: sum.selfTransfers })}</li>}
             {sum.personalDocs > 0 && <li>{t('merge.personalDocs', { n: sum.personalDocs })}</li>}
           </ul>
-        </div>
+        </Card>
 
         {needsChoice.length > 0 && (
-          <div style={card}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={sectionLabel}>{t('merge.conflicts')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {needsChoice.map((c) => {
@@ -104,14 +108,10 @@ const MergePage = () => {
                     <legend style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', marginBottom: 6, padding: 0 }}>
                       {labelKey ? t(labelKey) : t('merge.conflict.other', { path: c.path })}
                     </legend>
+                    <RadioGroup className="gap-0" disabled={working} value={choices[c.path]} onValueChange={(v) => setChoices((prev) => ({ ...prev, [c.path]: v as 'initiator' | 'other' }))}>
                     {(['initiator', 'other'] as const).map((choice) => (
                       <label key={choice} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', fontSize: 13, color: 'var(--cs-text)', cursor: 'pointer' }}>
-                        <input
-                          type="radio"
-                          name={c.path}
-                          checked={choices[c.path] === choice}
-                          onChange={() => setChoices((prev) => ({ ...prev, [c.path]: choice }))}
-                        />
+                        <RadioGroupItem value={choice} />
                         <span>
                           {values
                             ? t('merge.choice.withValue', { who: t(`merge.choice.${choice}`), value: values[choice] || t('merge.choice.noName') })
@@ -119,31 +119,30 @@ const MergePage = () => {
                         </span>
                       </label>
                     ))}
+                    </RadioGroup>
                   </fieldset>
                 )
               })}
             </div>
-          </div>
+          </Card>
         )}
 
         <div style={{ fontSize: 12, color: 'var(--cs-danger)', lineHeight: 1.7 }}>{t('merge.warning')}</div>
         {errorKey && <div role="alert" style={{ fontSize: 13, color: 'var(--cs-danger)', lineHeight: 1.7 }}>{t(errorKey)}</div>}
         {working && <div role="status" style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{t('merge.merging')}</div>}
 
-        <button
+        <Button size="lg"
           onClick={handleConfirm}
           disabled={working}
-          style={{ padding: '14px 0', borderRadius: 6, border: 'none', background: working ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 15, fontWeight: 700, cursor: working ? 'not-allowed' : 'pointer' }}
         >
           {t('merge.confirm')}
-        </button>
-        <button
+        </Button>
+        <Button variant="outline" size="lg"
           onClick={() => { clearPreview(window.localStorage); backToSettings() }}
           disabled={working}
-          style={{ padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: working ? 'not-allowed' : 'pointer' }}
         >
           {t('merge.cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   )

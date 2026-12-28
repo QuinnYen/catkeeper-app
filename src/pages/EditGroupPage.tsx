@@ -1,5 +1,5 @@
 // /group/:id/edit — 群組設定（所有成員都有「基本」「預算」「進階」三個分頁；進階是固定項目）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore'
@@ -19,11 +19,13 @@ import { detachFromGroups } from '../utils/deleteMyData'
 import GroupRecurringSettings from '../components/group/GroupRecurringSettings'
 import { ROUTES } from '../routes'
 import type { Group, GroupBudget } from '../types/group'
-
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
+import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
+import { TabButton } from '@/components/ui/tab-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 // 裁圖元件（含 react-easy-crop）選了圖片才需要
 const CropModal = lazy(() => import('../components/CropModal'))
@@ -130,7 +132,7 @@ const EditGroupPage = () => {
       } while (budgetSaveAgain.current)
     } catch (error) {
       console.error('Failed to save budget', error)
-      alert(t('eg.budgetFailed'))
+      void alertDialog(t('eg.budgetFailed'))
     }
     budgetSaveRunning.current = false
     setBudgetSaving(false)
@@ -218,7 +220,7 @@ const EditGroupPage = () => {
   }
 
   const handleDeleteGroup = async () => {
-    if (!confirm(t('eg.confirmDelete', { name: group!.name }))) return
+    if (!await confirmDialog(t('eg.confirmDelete', { name: group!.name }), { danger: true })) return
     setDeleting(true)
     try {
       await deleteGroup(id)
@@ -234,7 +236,7 @@ const EditGroupPage = () => {
     const msg = isArchived
       ? t('eg.confirmUnarchive', { name: group!.name })
       : t('eg.confirmArchive', { name: group!.name })
-    if (!confirm(msg)) return
+    if (!await confirmDialog(msg)) return
     setArchiving(true)
     try {
       await updateDoc(doc(db, 'groups', id), { archived: !isArchived })
@@ -246,7 +248,7 @@ const EditGroupPage = () => {
   }
 
   const handleLeaveGroup = async () => {
-    if (!confirm(t('eg.confirmLeave', { name: group!.name }))) return
+    if (!await confirmDialog(t('eg.confirmLeave', { name: group!.name }), { danger: true })) return
     setLeaving(true)
     try {
       await detachFromGroups([id])
@@ -273,12 +275,11 @@ const EditGroupPage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('group.menu.edit')}</div>
         </div>
       </div>
@@ -288,16 +289,16 @@ const EditGroupPage = () => {
         {/* 分頁（所有成員）。兩個面板都保持掛載、只切換顯示，切換時輸入的內容不會消失 */}
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
           {['basic', 'budget', 'advanced'].map((key) => (
-            <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => { setTab(key); if (key === 'advanced') setAdvancedSeen(true) }} style={tabButton(tab === key)}>
+            <TabButton key={key} active={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => { setTab(key); if (key === 'advanced') setAdvancedSeen(true) }}>
               {t(`eg.tab.${key}`)}
-            </button>
+            </TabButton>
           ))}
         </div>
 
         <div role="tabpanel" id="eg-panel-basic" style={{ display: tab === 'basic' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
 
           {/* 群組：標題（右側是名稱字數）→ 顏色與圖示（並排，點了跳出選擇框）→ 名稱與儲存（並排） */}
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tab.group')}</div>
               <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
@@ -312,7 +313,7 @@ const EditGroupPage = () => {
               />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input
+              <Input style={{ flex: 1, minWidth: 0 }}
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -320,24 +321,18 @@ const EditGroupPage = () => {
                 aria-required="true"
                 aria-label={t('eg.name')}
                 placeholder={t('eg.name')}
-                style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
-              <button
+              <Button size="lg"
                 onClick={handleSaveName}
-                disabled={saving || !name.trim() || name.trim() === group.name}
-                style={{
-                  padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0,
-                  background: saving || !name.trim() || name.trim() === group.name ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)',
-                  color: 'var(--cs-rc-stamp-text)',
-                }}
+                disabled={saving || !name.trim() || name.trim() === group.name} style={{ flexShrink: 0 }}
               >
                 {saving ? t('eg.saving') : t('common.save')}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
 
           {/* 母國貨幣（明細頁參考用） */}
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('cg.homeCurrency')}</div>
             <CurrencySelect
               value={group.homeCurrency || ''}
@@ -347,10 +342,10 @@ const EditGroupPage = () => {
               noneLabel={t('cg.homeCurrencyNone')}
             />
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('cg.homeCurrencyHint')}</div>
-          </div>
+          </Card>
 
           {/* 群組封面 */}
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('eg.cover')}</div>
             <div style={{ fontSize: 13, color: 'var(--cs-text)', marginBottom: 10 }}>
               {coverSaving ? t('common.processing') : group.coverUrl ? t('eg.coverSet') : t('eg.coverNone')}
@@ -364,55 +359,33 @@ const EditGroupPage = () => {
                 <input type="file" accept="image/*" onChange={handleCoverFile} disabled={coverSaving} style={{ display: 'none' }} />
               </label>
               {group.coverUrl && (
-                <button
+                <Button variant="outline" size="lg"
                   onClick={handleRemoveCover}
                   disabled={coverSaving}
-                  style={{ padding: '10px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, cursor: coverSaving ? 'not-allowed' : 'pointer' }}
                 >
                   {t('eg.remove')}
-                </button>
+                </Button>
               )}
             </div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.coverHint')}</div>
-          </div>
+          </Card>
 
           {/* 退出群組（非建立者；訪客退出等於刪掉這個名字，不開放） */}
           {!isCreator && !user?.guest && (
-            <button
-              onClick={handleLeaveGroup}
-              disabled={leaving}
-              style={{
-                width: '100%', padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
-                color: leaving ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: leaving ? 'not-allowed' : 'pointer',
-              }}
-            >
+            <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={handleLeaveGroup} disabled={leaving}>
               {leaving ? t('eg.leaving') : t('eg.leave')}
-            </button>
+            </Button>
           )}
 
           {/* 封存 / 刪除群組（建立者） */}
           {isCreator && (
             <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                onClick={handleArchiveToggle}
-                disabled={archiving}
-                style={{
-                  flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)',
-                  color: archiving ? 'var(--cs-text-sub)' : 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500, cursor: archiving ? 'not-allowed' : 'pointer',
-                }}
-              >
+              <Button variant="outline" size="lg" className="flex-1" onClick={handleArchiveToggle} disabled={archiving}>
                 {archiving ? t('common.processing') : group.archived ? t('eg.unarchive') : t('eg.archive')}
-              </button>
-              <button
-                onClick={handleDeleteGroup}
-                disabled={deleting}
-                style={{
-                  flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
-                  color: deleting ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deleting ? 'not-allowed' : 'pointer',
-                }}
-              >
+              </Button>
+              <Button variant="outline" size="lg" className="flex-1 border-destructive text-destructive hover:text-destructive" onClick={handleDeleteGroup} disabled={deleting}>
                 {deleting ? t('home.menu.deleting') : t('common.delete')}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -424,32 +397,25 @@ const EditGroupPage = () => {
           const limits = categoryLimitsFromInputs(catInputs)
           const limitsSum = Object.values(limits).reduce((a, b) => a + b, 0)
           const symbol = getCurrency(group.baseCurrency).symbol
-          const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
           return (
             <div role="tabpanel" id="eg-panel-budget" style={{ display: tab === 'budget' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
-              <div style={card}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
                 <div role="radiogroup" aria-label={t('eg.budgetPeriod')} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
                   {(['trip', 'monthly'] as const).map((type) => (
-                    <button
+                    <ToggleChip active={periodType === type}
                       key={type}
                       role="radio"
                       aria-checked={periodType === type}
-                      onClick={() => { if (periodType === type) return; latestInputs.current.periodType = type; setPeriodType(type); saveBudget() }}
-                      style={{
-                        flex: 1, padding: '8px 0', borderRadius: 6, fontSize: 13, cursor: 'pointer',
-                        border: periodType === type ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)',
-                        background: periodType === type ? 'var(--cs-soft)' : 'var(--cs-card)',
-                        color: periodType === type ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)',
-                      }}
+                      onClick={() => { if (periodType === type) return; latestInputs.current.periodType = type; setPeriodType(type); saveBudget() }} style={{ flex: 1 }}
                     >
                       {t(type === 'trip' ? 'eg.periodTrip' : 'eg.periodMonthly')}
-                    </button>
+                    </ToggleChip>
                   ))}
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetMonthly' : 'eg.budget')}<RequiredMark /></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 12px', background: 'var(--cs-bg)' }}>
                   <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
-                  <input
+                  <input style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                     type="text"
                     inputMode="decimal"
                     value={budgetInput}
@@ -459,13 +425,12 @@ const EditGroupPage = () => {
                     placeholder={t('eg.budgetPlaceholder')}
                     aria-label={t('eg.budget')}
                     aria-required="true"
-                    style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                   />
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetHintMonthly' : 'eg.budgetHint')}</div>
-              </div>
+              </Card>
 
-              <div style={card}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
                   <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.catBudgetTitle')}</div>
                   <div role="status" style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>
@@ -478,7 +443,7 @@ const EditGroupPage = () => {
                       <label htmlFor={`eg-cat-${code}`} style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--cs-text)' }}>{categoryLabel(code, t)}</label>
                       <div style={{ width: 150, display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 10px', background: 'var(--cs-bg)' }}>
                         <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
-                        <input
+                        <input style={{ flex: 1, minWidth: 0, border: 'none', padding: '8px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                           id={`eg-cat-${code}`}
                           type="text"
                           inputMode="decimal"
@@ -488,7 +453,6 @@ const EditGroupPage = () => {
                           onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                           onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setCatInputs(prev => ({ ...prev, [code]: e.target.value }))}
                           placeholder={t('eg.catBudgetPlaceholder')}
-                          style={{ flex: 1, minWidth: 0, border: 'none', padding: '8px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                         />
                       </div>
                     </div>
@@ -499,7 +463,7 @@ const EditGroupPage = () => {
                   <div role="status" style={{ fontSize: 11, color: 'var(--cs-warn)', marginTop: 8 }}>{t('eg.catBudgetOverTotal', { sum: `${symbol}\u00a0${limitsSum.toLocaleString()}` })}</div>
                 )}
                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.catBudgetHint')}</div>
-              </div>
+              </Card>
 
             </div>
           )

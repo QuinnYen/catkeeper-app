@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import RequiredMark from '../../components/RequiredMark'
 import CurrencySelect from '../../components/CurrencySelect'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from '../ledger/LedgerContext'
 import { useGroupLinks } from '../ledger/hooks'
@@ -16,8 +16,14 @@ import { tripMode, TRIP_MODES } from '../ledger/summary'
 import { createTrip, updateTrip, trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import type { Trip, TripStatsMode } from '../../types/ledger'
+import { confirmDialog } from '../../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
-const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }
 
@@ -105,7 +111,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
   }
 
   const moveToTrash = async () => {
-    if (!window.confirm(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }))) return
+    if (!await confirmDialog(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }), { danger: true })) return
     setBusy(true)
     setError('')
     try {
@@ -125,21 +131,15 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
   const title = t(editing ? 'fx.trip.edit' : 'fx.trip.new')
   return (
-    <>
-      <BackClose onClose={close} />
-      <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={title}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={close} label={title} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
-          <button onClick={close} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={close} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
 
         <label style={labelStyle}>
           {t('fx.trip.name')}<RequiredMark />
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} aria-required="true" style={inputStyle} />
+          <Input style={{ marginTop: 6 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} aria-required="true" />
         </label>
 
         <div>
@@ -156,36 +156,36 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
         <label style={labelStyle}>
           {t('fx.trip.budget', { currency: homeCurrency })}
-          <input value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" placeholder={t('fx.trip.budgetPlaceholder')} style={inputStyle} />
+          <Input style={{ marginTop: 6 }} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" placeholder={t('fx.trip.budgetPlaceholder')} />
           <div style={hintStyle}>{t('fx.trip.budgetHint')}</div>
         </label>
 
         <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
           <legend style={{ ...labelStyle, padding: 0 }}>{t('fx.trip.mode')}</legend>
-          <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <RadioGroup className="mt-1.5 gap-1.5" value={statsMode} onValueChange={(v) => setStatsMode(v as typeof statsMode)}>
             {TRIP_MODES.slice().reverse().map((m) => (
               <label key={m} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-                <input type="radio" name="tripStatsMode" value={m} checked={statsMode === m} onChange={() => setStatsMode(m)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                <RadioGroupItem value={m} />
                 {t(`trip.mode.${m}`)}
               </label>
             ))}
-          </div>
+          </RadioGroup>
           <div style={hintStyle}>{t(`trip.mode.${statsMode}.hint`)}</div>
         </fieldset>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-          <input type="checkbox" checked={ended} onChange={(e) => setEnded(e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+          <Checkbox checked={ended} onCheckedChange={(v) => setEnded(v === true)} />
           {t('fx.trip.ended')}
         </label>
         <div style={{ ...hintStyle, marginTop: -8 }}>{t('fx.trip.endedHint')}</div>
 
         <div>
           <label style={labelStyle} htmlFor="trip-group">{t('fx.trip.group')}</label>
-          <select id="trip-group" value={groupId} onChange={(e) => setGroupId(e.target.value)} style={inputStyle}>
+          <NativeSelect style={{ marginTop: 6 }} id="trip-group" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
             <option value="">{t('fx.trip.groupNone')}</option>
             {groupChoices.map((g) => <option key={g.id} value={g.id}>{g.groupName}</option>)}
             {groupId && !groupChoices.some((g) => g.id === groupId) && <option value={groupId}>{t('fx.trip.groupUnlinked')}</option>}
-          </select>
+          </NativeSelect>
           <div style={hintStyle}>{t(links && links.length === 0 ? 'fx.trip.groupNoLinks' : 'fx.trip.groupHint')}</div>
         </div>
 
@@ -196,19 +196,18 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
             {status === 'saving' ? t('fx.trip.saving') : status === 'saved' && !error ? t('fx.trip.saved') : t('fx.trip.autosaveHint')}
           </div>
         ) : (
-          <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <Button size="lg" className="w-full" onClick={save} disabled={busy}>
             {busy ? t('common.processing') : t('common.save')}
-          </button>
+          </Button>
         )}
 
         {editing && onTrashed && (
           <>
-            <button onClick={moveToTrash} disabled={busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}>{t('fx.trip.delete')}</button>
+            <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={moveToTrash} disabled={busy}>{t('fx.trip.delete')}</Button>
             <div style={{ ...hintStyle, marginTop: -6 }}>{t('fx.trip.deleteHint', { days: TRASH_DAYS })}</div>
           </>
         )}
-      </div>
-    </>
+      </Modal>
   )
 }
 

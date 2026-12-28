@@ -1,8 +1,9 @@
 import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import BackClose from './BackClose'
+import Modal, { centerStyle } from './Modal'
 import { ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react'
 import { toLocalDateStr } from '../utils/expenseHelpers'
 import { useI18n } from '../i18n/I18nProvider'
+import { IconButton } from '@/components/ui/icon-button'
 
 const WEEKDAY_KEYS = ['date.weekday.0', 'date.weekday.1', 'date.weekday.2', 'date.weekday.3', 'date.weekday.4', 'date.weekday.5', 'date.weekday.6']
 const MONTH_KEYS = ['date.month.1', 'date.month.2', 'date.month.3', 'date.month.4', 'date.month.5', 'date.month.6', 'date.month.7', 'date.month.8', 'date.month.9', 'date.month.10', 'date.month.11', 'date.month.12']
@@ -12,7 +13,6 @@ const segmentStyle = (active: boolean): CSSProperties => ({
   flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', border: 'none', cursor: 'pointer',
   fontSize: 14, color: 'var(--cs-text)', background: active ? 'var(--cs-soft)' : 'transparent', textAlign: 'left',
 })
-const navBtnStyle: CSSProperties = { border: 'none', background: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 const titleBtnStyle: CSSProperties = { border: 'none', background: 'none', padding: '4px 8px', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', borderRadius: 6 }
 const cellStyle = (selected: boolean, outlined: boolean): CSSProperties => ({
   border: outlined && !selected ? '1px solid var(--cs-rc-stamp)' : 'none', borderRadius: 6, padding: '8px 0', cursor: 'pointer', fontSize: 14,
@@ -37,9 +37,9 @@ const CalendarPopup = ({ datePart, onPick }: { datePart: string; onPick: (date: 
     return (
       <>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <button type="button" onClick={() => setYearPageStart(s => s - 12)} style={navBtnStyle}><ChevronLeft size={18} color="var(--cs-text-sub)" /></button>
+          <IconButton type="button" onClick={() => setYearPageStart(s => s - 12)}><ChevronLeft size={18} color="var(--cs-text-sub)" /></IconButton>
           <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{yearPageStart} – {yearPageStart + 11}</div>
-          <button type="button" onClick={() => setYearPageStart(s => s + 12)} style={navBtnStyle}><ChevronRight size={18} color="var(--cs-text-sub)" /></button>
+          <IconButton type="button" onClick={() => setYearPageStart(s => s + 12)}><ChevronRight size={18} color="var(--cs-text-sub)" /></IconButton>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
           {Array.from({ length: 12 }, (_, i) => yearPageStart + i).map(y => (
@@ -54,9 +54,9 @@ const CalendarPopup = ({ datePart, onPick }: { datePart: string; onPick: (date: 
     return (
       <>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <button type="button" onClick={() => setView(v => ({ ...v, y: v.y - 1 }))} style={navBtnStyle}><ChevronLeft size={18} color="var(--cs-text-sub)" /></button>
+          <IconButton type="button" onClick={() => setView(v => ({ ...v, y: v.y - 1 }))}><ChevronLeft size={18} color="var(--cs-text-sub)" /></IconButton>
           <button type="button" onClick={() => { setYearPageStart(view.y - 4); setLevel('year') }} style={titleBtnStyle}>{t('date.year', { y: view.y })}</button>
-          <button type="button" onClick={() => setView(v => ({ ...v, y: v.y + 1 }))} style={navBtnStyle}><ChevronRight size={18} color="var(--cs-text-sub)" /></button>
+          <IconButton type="button" onClick={() => setView(v => ({ ...v, y: v.y + 1 }))}><ChevronRight size={18} color="var(--cs-text-sub)" /></IconButton>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
           {Array.from({ length: 12 }, (_, m) => (
@@ -73,9 +73,9 @@ const CalendarPopup = ({ datePart, onPick }: { datePart: string; onPick: (date: 
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-        <button type="button" onClick={() => moveMonth(-1)} style={navBtnStyle}><ChevronLeft size={18} color="var(--cs-text-sub)" /></button>
+        <IconButton type="button" onClick={() => moveMonth(-1)}><ChevronLeft size={18} color="var(--cs-text-sub)" /></IconButton>
         <button type="button" onClick={() => setLevel('month')} style={titleBtnStyle}>{t('date.monthTitle', { y: view.y, month: t(MONTH_KEYS[view.m]) })}</button>
-        <button type="button" onClick={() => moveMonth(1)} style={navBtnStyle}><ChevronRight size={18} color="var(--cs-text-sub)" /></button>
+        <IconButton type="button" onClick={() => moveMonth(1)}><ChevronRight size={18} color="var(--cs-text-sub)" /></IconButton>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, textAlign: 'center' }}>
         {WEEKDAY_KEYS.map(k => <div key={k} style={{ fontSize: 11, color: 'var(--cs-text-mute)', padding: '4px 0' }}>{t(k)}</div>)}
@@ -169,6 +169,7 @@ const ClockPopup = ({ hour, minute, onChange, onDone }: { hour: number; minute: 
 
 // value / onChange 使用 YYYY-MM-DDTHH:mm（同 datetime-local），可選未來日期
 const DateTimeField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+  const { t } = useI18n()
   const [datePart, timePart] = value.split('T')
   const [hh, mm] = timePart.split(':').map(Number)
   const [popup, setPopup] = useState<'date' | 'time' | null>(null)
@@ -187,19 +188,13 @@ const DateTimeField = ({ value, onChange }: { value: string; onChange: (value: s
       </div>
 
       {popup && (
-        <div
-          onClick={close}
-          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
-        >
-          <BackClose onClose={close} />
-          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--cs-card)', borderRadius: 6, padding: 14, width: '100%', maxWidth: 320 }}>
-            {popup === 'date' ? (
-              <CalendarPopup datePart={datePart} onPick={d => { onChange(`${d}T${timePart}`); close() }} />
-            ) : (
-              <ClockPopup hour={hh} minute={mm} onChange={(h, m) => onChange(`${datePart}T${pad(h)}:${pad(m)}`)} onDone={close} />
-            )}
-          </div>
-        </div>
+        <Modal onClose={close} label={popup === 'date' ? t('modal.pickDate') : t('modal.pickTime')} zIndex={250} style={{ ...centerStyle(320), background: 'var(--cs-card)', borderRadius: 6, padding: 14 }}>
+          {popup === 'date' ? (
+            <CalendarPopup datePart={datePart} onPick={d => { onChange(`${d}T${timePart}`); close() }} />
+          ) : (
+            <ClockPopup hour={hh} minute={mm} onChange={(h, m) => onChange(`${datePart}T${pad(h)}:${pad(m)}`)} onDone={close} />
+          )}
+        </Modal>
       )}
     </div>
   )

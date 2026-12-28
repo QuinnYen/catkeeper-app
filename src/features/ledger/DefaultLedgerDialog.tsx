@@ -6,6 +6,7 @@ import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { detectCurrencyHere } from './detectCurrency'
 import { ensureDefaultLedger } from './data'
+import { Button } from '@/components/ui/button'
 
 const DefaultLedgerDialog = ({ uid }: { uid: string }) => {
   const { t } = useI18n()
@@ -34,9 +35,9 @@ const DefaultLedgerDialog = ({ uid }: { uid: string }) => {
         <CurrencySelect value={currency} onChange={setCurrency} pinned={[currency, ...PINNED_CURRENCIES.filter((c) => c !== currency)]} disabled={busy} ariaLabel={t('ledger.firstRun.title')} />
         <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', margin: '8px 0 16px' }}>{t('ledger.firstRun.locked')}</div>
         {error && <div role="alert" style={{ fontSize: 12.5, color: 'var(--cs-danger)', marginBottom: 10 }}>{error}</div>}
-        <button onClick={confirm} disabled={busy} style={{ width: '100%', padding: '12px 0', border: 'none', borderRadius: 12, background: 'var(--cs-rc-stamp)', color: '#fff', fontSize: 16, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+        <Button size="lg" className="w-full" onClick={confirm} disabled={busy}>
           {t(busy ? 'common.loading' : 'ledger.firstRun.confirm')}
-        </button>
+        </Button>
       </div>
     </div>
   )

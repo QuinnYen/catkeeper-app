@@ -23,6 +23,11 @@ import { worseBudgetLevel, categoryBudgetPreview as computeCategoryBudgetPreview
 import type { SpendMethod } from '../hooks/useSpendMethods'
 import type { SplitType, Uid } from '../types/group'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES, NOTE_MAX_LENGTH } from '../config/expenseForm'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 
 const CUSTOM_OPTION = '__custom'
 
@@ -205,16 +210,16 @@ const ExpenseForm = ({
       )}
 
       {/* 日期與時間 */}
-      <div style={cardStyle}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <DateTimeField value={expenseDate} onChange={setExpenseDate} />
-      </div>
+      </Card>
 
       {/* 名稱 / 類別 / 貨幣 / 金額 */}
-      <div style={cardStyle}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={{ display: 'flex', gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={labelStyle}>{t('form.category')}</div>
-            <select
+            <NativeSelect
               value={isEditingCategory ? CUSTOM_OPTION : normalizeCategory(category)}
               onChange={e => {
                 if (e.target.value === CUSTOM_OPTION) {
@@ -224,36 +229,33 @@ const ExpenseForm = ({
                   setIsEditingCategory(false)
                 }
               }}
-              style={inputStyle}
             >
               {categories.map(c => <option key={c} value={c}>{categoryLabel(c, t)}</option>)}
               {/* 舊支出的類別還是已移除的「其他」時，編輯時仍要顯示得出來 */}
               {kind === 'expense' && !isEditingCategory && normalizeCategory(category) === 'other' && <option value="other">{categoryLabel('other', t)}</option>}
               <option value={CUSTOM_OPTION}>{t('form.custom')}</option>
-            </select>
+            </NativeSelect>
           </div>
           <div style={{ flex: 2, minWidth: 0 }}>
             <div style={labelStyle}>{t('form.itemName')}<RequiredMark /></div>
-            <input
+            <Input
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
               aria-required="true"
               placeholder={t(L.titlePlaceholder)}
               maxLength={20}
-              style={inputStyle}
             />
           </div>
         </div>
         {isEditingCategory && (
-          <input
+          <Input style={{ borderColor: 'var(--cs-rc-stamp)', marginTop: 10 }}
             type="text"
             value={customCategory}
             onChange={e => { setCustomCategory(e.target.value); setCategory(e.target.value) }}
             placeholder={t('form.customCategoryPlaceholder')}
             maxLength={10}
             autoFocus
-            style={{ ...inputStyle, border: '0.5px solid var(--cs-rc-stamp)', marginTop: 10 }}
           />
         )}
 
@@ -268,22 +270,20 @@ const ExpenseForm = ({
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 13 }}>
                 {getCurrency(currency).symbol}
               </span>
-              <input
+              <Input style={{ paddingLeft: 44, paddingRight: 40, fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                 type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
                 aria-required="true"
                 placeholder="0"
-                style={{ ...inputStyle, padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
               />
-              <button
+              <IconButton
                 type="button"
                 onClick={() => setShowCalc(true)}
-                aria-label={t('form.calculator')}
-                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', padding: 4, cursor: 'pointer', display: 'flex' }}
+                aria-label={t('form.calculator')} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
               >
                 <Calculator size={20} color="var(--cs-rc-stamp)" />
-              </button>
+              </IconButton>
             </div>}
           </div>
           {showCalc && (
@@ -323,9 +323,9 @@ const ExpenseForm = ({
             <div style={{ marginTop: 12, display: 'flex', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={labelStyle}>{t('form.spendMethod')}</div>
-                <select value={spendType} onChange={e => { setSpendType(e.target.value); setSpendNote('') }} style={inputStyle}>
+                <NativeSelect value={spendType} onChange={e => { setSpendType(e.target.value); setSpendNote('') }}>
                   {SPEND_TYPES.map(c => <option key={c} value={c}>{spendTypeLabel(c, t)}</option>)}
-                </select>
+                </NativeSelect>
               </div>
               <div style={{ flex: 2, minWidth: 0 }}>
                 <div style={labelStyle}>{t('form.spendNote')}</div>
@@ -334,11 +334,11 @@ const ExpenseForm = ({
                   // 編輯舊帳時，那個項目可能已從清單刪除，仍要能顯示原值
                   const orphan = spendNote && !items.some(m => m.name === spendNote)
                   return (
-                    <select value={spendNote} onChange={e => setSpendNote(e.target.value)} disabled={items.length === 0 && !orphan} style={inputStyle}>
+                    <NativeSelect value={spendNote} onChange={e => setSpendNote(e.target.value)} disabled={items.length === 0 && !orphan}>
                       <option value="">{t('form.spendNoteNone')}</option>
                       {items.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
                       {orphan && <option value={spendNote}>{spendNote}</option>}
-                    </select>
+                    </NativeSelect>
                   )
                 })()}
               </div>
@@ -357,14 +357,13 @@ const ExpenseForm = ({
               {rateLoading ? (
                 <span style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('form.rateLoading')}</span>
               ) : (
-                <input
+                <Input style={{ width: 100, borderColor: (rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'), padding: '6px 8px', height: 'auto' }}
                   type="number"
                   step="any"
                   min="0"
                   value={exchangeRate ?? ''}
                   onChange={e => setExchangeRate(parseFloat(e.target.value) || null)}
                   placeholder={t('form.rateEnter')}
-                  style={{ width: 100, border: `0.5px solid ${rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'}`, borderRadius: 6, padding: '6px 8px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
                 />
               )}
               <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{baseCurrency}</span>
@@ -382,14 +381,14 @@ const ExpenseForm = ({
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* 逐項分帳：合計、每人小計與編輯按鈕；品項在全螢幕編輯頁處理 */}
       {isItems && (() => {
         const effective = excludeFromItems(items, payerExcluded ? paidBy : undefined)
         const { splits } = computeItemSplits({ items: effective, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
         return (
-          <div style={cardStyle}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
               <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}<RequiredMark />{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
               <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(amountNum, currency)}</div>
@@ -403,20 +402,15 @@ const ExpenseForm = ({
                   <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{fmt.money(splits[uid], currency)}</span>
                 </div>
               ))}
-              <button
-                type="button"
+              <Button type="button" variant="outline" size="lg" className="mt-1 w-full border-primary"
                 onClick={() => {
                   // 第一次進來先給一個空白品項（預設全員分攤，排除不分攤的付款人）
                   if (items.length === 0) setItems([makeItem({ uids: members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy)) })])
                   setShowItems(true)
                 }}
-                style={{
-                  marginTop: 4, padding: '11px 0', borderRadius: 6, border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-soft)',
-                  color: 'var(--cs-rc-owe)', fontSize: 14, fontWeight: 500, cursor: 'pointer',
-                }}
               >
                 {items.length === 0 ? t('items.start') : t('items.edit', { n: items.length })}
-              </button>
+              </Button>
               {showItems && (
                 <ItemsEditorSheet
                   items={items} setItems={setItems}
@@ -430,7 +424,7 @@ const ExpenseForm = ({
                 />
               )}
             </div>
-          </div>
+          </Card>
         )
       })()}
 
@@ -459,13 +453,12 @@ const ExpenseForm = ({
 
       {/* 備註 */}
       <CollapsibleCard label={t('form.noteLabel')} hasContent={!!note.trim()}>
-        <input
+        <Input
           type="text"
           value={note}
           onChange={e => setNote(e.target.value)}
           placeholder={t('form.notePlaceholder')}
           maxLength={NOTE_MAX_LENGTH}
-          style={inputStyle}
         />
         <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 4 }}>{note.length}/{NOTE_MAX_LENGTH}</div>
       </CollapsibleCard>

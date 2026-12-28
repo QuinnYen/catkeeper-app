@@ -11,6 +11,10 @@ import { setCustomRate, removeCustomRate } from './fxSettings'
 import { moveItem, dragTargetIndex } from './reorder'
 import { useFxRates } from './hooks'
 import type { CustomRates } from '../../types/fx'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
 
 const MIN_ROWS = 2
 
@@ -31,10 +35,9 @@ const RateField = ({ code, base, initial, onSave }: { code: string; base: string
     <div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cs-text-sub)' }}>
         <span style={{ whiteSpace: 'nowrap' }}>1 {code} =</span>
-        <input
+        <Input style={{ width: 96, padding: '5px 8px', textAlign: 'right', height: 'auto' }}
           value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           inputMode="decimal" placeholder="—" aria-label={t('fx.cur.rateOf', { code, base })}
-          style={{ width: 96, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '5px 8px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }}
         />
         <span>{base}</span>
       </label>
@@ -90,7 +93,7 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
   const atMax = rows.length >= MAX_ROWS
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', overflow: 'hidden' }}>
+      <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
         {rows.map((code, i) => {
           const dragging = drag?.index === i
           const custom = editable ? customRateOf(customRates!, code, base) : null
@@ -105,14 +108,13 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
                 boxShadow: dragging ? '0 4px 14px rgba(0,0,0,0.2)' : 'none',
               }}
             >
-              <button
+              <IconButton className="cursor-grab touch-none text-[var(--cs-text-mute)]"
                 aria-label={t('fx.cur.drag', { code })} onPointerDown={(e) => onDown(e, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowUp') { e.preventDefault(); onRowsChange(moveItem(rows, i, i - 1)) }
                   if (e.key === 'ArrowDown') { e.preventDefault(); onRowsChange(moveItem(rows, i, i + 1)) }
-                }}
-                style={{ background: 'none', border: 'none', padding: '8px 4px', color: 'var(--cs-text-mute)', cursor: 'grab', touchAction: 'none', display: 'flex', flexShrink: 0 }}
-              ><GripVertical size={20} /></button>
+                }} style={{ flexShrink: 0 }}
+              ><GripVertical size={20} /></IconButton>
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -131,7 +133,7 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
                       {custom != null ? (
                         <>
                           {t('fx.cur.custom')}{marketText && ` · ${t('fx.cur.market', { rate: marketText })}`}{' · '}
-                          <button onClick={() => reset(code)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--cs-rc-stamp)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}>{t('fx.cur.useMarket')}</button>
+                          <Button variant="link" className="h-auto p-0" onClick={() => reset(code)} style={{ color: 'var(--cs-rc-stamp)', fontSize: 11.5, fontWeight: 600, textDecoration: 'underline' }}>{t('fx.cur.useMarket')}</Button>
                         </>
                       ) : t('fx.cur.marketRate')}
                     </div>
@@ -139,14 +141,13 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
                 )}
               </div>
 
-              <button
-                onClick={() => onRowsChange(rows.filter((c) => c !== code))} disabled={rows.length <= MIN_ROWS} aria-label={t('fx.cur.remove', { code })}
-                style={{ background: 'none', border: 'none', padding: 8, color: 'var(--cs-text-sub)', cursor: rows.length <= MIN_ROWS ? 'not-allowed' : 'pointer', opacity: rows.length <= MIN_ROWS ? 0.35 : 1, display: 'flex', flexShrink: 0 }}
-              ><X size={18} /></button>
+              <IconButton
+                onClick={() => onRowsChange(rows.filter((c) => c !== code))} disabled={rows.length <= MIN_ROWS} aria-label={t('fx.cur.remove', { code })} style={{ flexShrink: 0 }}
+              ><X size={18} /></IconButton>
             </div>
           )
         })}
-      </div>
+      </Card>
 
       {atMax
         ? <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('fx.cur.max', { n: MAX_ROWS })}</div>

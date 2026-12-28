@@ -4,6 +4,9 @@ import { useState, type FormEvent } from 'react'
 import { useApp, NICKNAME_MAX_LENGTH } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO as catLogo } from '../utils/brand'
+import { alertDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
 const NicknameSetupPage = () => {
   const { user, saveNickname, logout } = useApp()
@@ -20,7 +23,7 @@ const NicknameSetupPage = () => {
       await saveNickname(value)
     } catch (error) {
       console.error('Failed to save nickname', error)
-      alert(t('settings.nicknameFailed'))
+      void alertDialog(t('settings.nicknameFailed'))
       setSaving(false)
     }
   }
@@ -32,7 +35,7 @@ const NicknameSetupPage = () => {
       <div style={{ fontSize: 14, color: 'var(--cs-text-sub)', marginBottom: 24, textAlign: 'center', lineHeight: 1.6, maxWidth: 320 }}>{t('nicknameSetup.hint')}</div>
 
       <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <input
+        <Input style={{ fontSize: 15 }}
           type="text"
           value={value}
           onChange={e => setValue(e.target.value)}
@@ -40,23 +43,20 @@ const NicknameSetupPage = () => {
           placeholder={t('settings.nicknamePlaceholder')}
           aria-label={t('settings.nickname')}
           aria-required="true"
-          style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '12px 14px', fontSize: 15, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
         />
-        <button
+        <Button size="lg"
           type="submit"
           disabled={!canSave}
-          style={{ padding: '14px 32px', borderRadius: 6, border: 'none', fontSize: 16, fontWeight: 700, color: 'var(--cs-rc-stamp-text)', cursor: canSave ? 'pointer' : 'not-allowed', background: canSave ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)' }}
         >
           {saving ? t('settings.nicknameSaving') : t('nicknameSetup.start')}
-        </button>
+        </Button>
       </form>
 
-      <button
-        onClick={logout}
-        style={{ marginTop: 20, background: 'none', border: 'none', color: 'var(--cs-text-sub)', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}
+      <Button variant="link" className="h-auto p-0"
+        onClick={logout} style={{ marginTop: 20, color: 'var(--cs-text-sub)', fontSize: 13, textDecoration: 'underline' }}
       >
         {t('nicknameSetup.useOther')}
-      </button>
+      </Button>
     </div>
   )
 }

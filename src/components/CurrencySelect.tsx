@@ -6,6 +6,8 @@ import { useI18n } from '../i18n/I18nProvider'
 import { CURRENCIES, getCurrency, currencyName, type Currency } from '../config/currencies'
 import BackClose from './BackClose'
 import CurrencyFlag from './CurrencyFlag'
+import { Input } from '@/components/ui/input'
+import { IconButton } from '@/components/ui/icon-button'
 
 const RECENT_KEY = 'cs-recent-currencies'
 const RECENT_MAX = 4
@@ -26,8 +28,8 @@ const writeRecent = (code: string) => {
 
 const FIELD_STYLE: CSSProperties = {
   width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, textAlign: 'left',
-  border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14,
-  color: 'var(--cs-text)', background: 'var(--cs-bg)', cursor: 'pointer', outline: 'none',
+  height: 36, boxSizing: 'border-box', border: '1px solid var(--cs-border)', borderRadius: 6, padding: '4px 12px', fontSize: 14,
+  color: 'var(--cs-text)', background: 'transparent', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer', outline: 'none',
 }
 
 // triggerLabel：有值時觸發鈕顯示這段文字（不顯示目前幣別與箭頭），當成「新增幣別」之類的純挑選入口；value 傳空字串
@@ -127,18 +129,17 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 8px' }}>
               <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cur.title')}</div>
-              <button type="button" onClick={close} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }}>
+              <IconButton type="button" onClick={close} aria-label={t('common.cancel')}>
                 <X size={22} />
-              </button>
+              </IconButton>
             </div>
             <div style={{ padding: '0 18px 8px', position: 'relative' }}>
               <Search size={16} color="var(--cs-text-mute)" style={{ position: 'absolute', left: 30, top: 12 }} />
-              <input
+              <Input style={{ paddingLeft: 34 }}
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder={t('cur.search')}
-                style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px 10px 34px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
             </div>
             <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 18px 24px' }}>

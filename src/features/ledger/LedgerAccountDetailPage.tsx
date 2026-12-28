@@ -10,6 +10,8 @@ import { groupByDate } from '../fx/tripSummary'
 import { todayStr, monthKeyOf, shiftMonthDate, dateForMonth, periodSettings, weekdayOf, shortDate } from './dates'
 import TxRow from './TxRow'
 import { ROUTES } from '../../routes'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
 
 const NONE = new Set<string>() // 不隱藏任何旅程
 
@@ -30,12 +32,11 @@ const LedgerAccountDetailPage = () => {
 
   const account = accounts.find((a) => a.id === accountId && a.kind !== 'group')
   const back = () => navigate(ROUTES.ledgerAccounts)
-  const navBtn = { background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 22, lineHeight: 1, padding: '0 14px', cursor: 'pointer' }
 
   if (!account) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', padding: 16 }}>
-        <button onClick={back} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', padding: 0 }}>‹ {t('ledger.account.detail.back')}</button>
+        <Button variant="link" className="h-auto p-0" onClick={back} style={{ color: 'var(--cs-text)', fontSize: 14 }}>‹ {t('ledger.account.detail.back')}</Button>
         <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('ledger.account.detail.notFound')}</div>
       </div>
     )
@@ -45,7 +46,7 @@ const LedgerAccountDetailPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <button onClick={back} aria-label={t('ledger.account.detail.back')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+          <BackButton onClick={back} aria-label={t('ledger.account.detail.back')} tone="inherit">‹</BackButton>
           <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</div>
         </div>
         <div style={{ textAlign: 'center', marginTop: 14 }}>
@@ -56,11 +57,11 @@ const LedgerAccountDetailPage = () => {
 
       <div className="cs-body" style={{ padding: '8px 0 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 0 8px' }}>
-          <button onClick={() => setDate(shiftMonthDate(date, -1, todayStr(), monthStartDay))} aria-label={t('month.prev')} style={navBtn}>‹</button>
+          <IconButton onClick={() => setDate(shiftMonthDate(date, -1, todayStr(), monthStartDay))} aria-label={t('month.prev')} className="w-auto px-2.5 text-[22px] leading-none">‹</IconButton>
           <button onClick={() => setPickerOpen(true)} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 16, fontWeight: 600, padding: '4px 6px', cursor: 'pointer' }}>
             {t('ledger.month.label', { year, month })} ▾
           </button>
-          <button onClick={() => setDate(shiftMonthDate(date, 1, todayStr(), monthStartDay))} aria-label={t('month.next')} style={navBtn}>›</button>
+          <IconButton onClick={() => setDate(shiftMonthDate(date, 1, todayStr(), monthStartDay))} aria-label={t('month.next')} className="w-auto px-2.5 text-[22px] leading-none">›</IconButton>
         </div>
 
         <div style={{ background: 'var(--cs-rc-card)', borderTop: '1px solid var(--cs-rc-rule)', minHeight: 200 }}>

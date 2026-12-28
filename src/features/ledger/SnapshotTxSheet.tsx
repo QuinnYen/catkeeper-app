@@ -6,11 +6,15 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { saveSnapshotEdits } from './data'
 import { NOTE_MAX } from './constants'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import type { Transaction } from '../../types/ledger'
 import type { ReactNode } from 'react'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 
-const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 
 const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void }) => {
@@ -47,44 +51,37 @@ const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void
   )
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={t('ledger.snapshot.title')}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={onClose} label={t('ledger.snapshot.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.snapshot.title')}</div>
-          <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={onClose} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
 
-        <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 14px' }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: '6px 14px' }}>
           {row(t('ledger.snapshot.group'), group)}
           {row(t('ledger.entry.date'), tx.date)}
           {tx.title && row(t('ledger.snapshot.itemTitle'), tx.title)}
           {row(t('ledger.snapshot.amount'), `${tx.type === 'income' ? '+' : '−'}${fmt.money(tx.amount, tx.currency)}`)}
           {tx.currency !== base && row(t('ledger.snapshot.base'), `≈ ${fmt.money(tx.baseAmount, base)}`)}
-        </div>
+        </Card>
         <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5, marginTop: -4 }}>{t('ledger.snapshot.readonly')}</div>
 
         <label style={labelStyle}>
           {t('ledger.entry.category')}
-          <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
+          <NativeSelect style={{ marginTop: 6 }} value={category} onChange={(e) => setCategory(e.target.value)}>
             {categoryOptions.map((c) => <option key={c} value={c}>{catName(tx.type, c)}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label style={labelStyle}>
           {t('ledger.entry.note')}
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} style={inputStyle} />
+          <Input style={{ marginTop: 6 }} value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} />
         </label>
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-        <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+        <Button size="lg" className="w-full" onClick={save} disabled={busy}>
           {busy ? t('common.processing') : t('common.save')}
-        </button>
-      </div>
-    </>
+        </Button>
+      </Modal>
   )
 }
 

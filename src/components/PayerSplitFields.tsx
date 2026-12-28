@@ -7,9 +7,14 @@ import Avatar from './Avatar'
 import { getCurrency } from '../config/currencies'
 import { useI18n } from '../i18n/I18nProvider'
 import { SPLIT_TYPES } from '../config/expenseForm'
-import { inputStyle, cardStyle, labelStyle, chipActiveStyle, chipIdleStyle } from './formStyles'
+import { labelStyle } from './formStyles'
 import type { MemberProfile, SplitType, Uid } from '../types/group'
 import { useEscClose } from '../hooks/useEscClose'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Card } from '@/components/ui/card'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { CheckMark } from '@/components/ui/checkbox'
 
 // 與 kind 有關的字串 key（用 t(L.xxx) 取字）
 const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' | 'payerPlaceholder' | 'multiPayer' | 'multiPayerHint' | 'excludeLabel' | 'subsetHint', string>> = {
@@ -20,17 +25,6 @@ const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' |
 
 /** [uid, 成員資料]，通常是 Object.entries(group.memberProfiles) */
 export type MemberEntry = [Uid, MemberProfile]
-
-const Checkbox = ({ checked }: { checked: boolean }) => (
-  <div style={{
-    width: 18, height: 18, borderRadius: 4, flexShrink: 0,
-    border: checked ? 'none' : '1.5px solid var(--cs-line-soft)',
-    background: checked ? 'var(--cs-rc-stamp)' : 'transparent',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  }}>
-    {checked && <Check size={12} color="#fff" strokeWidth={3} />}
-  </div>
-)
 
 const PayerSelect = ({ members, value, onChange, placeholder }: { members: MemberEntry[]; value: Uid; onChange: (uid: Uid) => void; placeholder: string }) => {
   const [open, setOpen] = useState(false)
@@ -52,10 +46,7 @@ const PayerSelect = ({ members, value, onChange, placeholder }: { members: Membe
       {open && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 10 }} />
-          <div style={{
-            position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 11, maxHeight: 240, overflowY: 'auto',
-            background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(255,140,66,0.18)', padding: 4,
-          }}>
+          <Card className="block flex-row gap-0 py-0" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 11, maxHeight: 240, overflowY: 'auto', boxShadow: '0 4px 16px rgba(255,140,66,0.18)', padding: 4 }}>
             {members.map(([uid, profile]) => (
               <button
                 key={uid}
@@ -70,7 +61,7 @@ const PayerSelect = ({ members, value, onChange, placeholder }: { members: Membe
                 {value === uid && <Check size={16} color="var(--cs-rc-stamp)" strokeWidth={3} />}
               </button>
             ))}
-          </div>
+          </Card>
         </>
       )}
     </div>
@@ -133,18 +124,14 @@ const PayerSplitFields = ({
   return (
     <>
       {/* 誰付錢 */}
-      <div style={cardStyle}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={{ ...labelStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>{t(L.payerTitle)}</span>
-          <button
+          <ToggleChip solid size="xs" active={multiPayer}
             onClick={() => { setMultiPayer(v => !v); setPayerExcluded(false) }}
-            style={{
-              padding: '3px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 12,
-              ...(multiPayer ? chipActiveStyle : chipIdleStyle),
-            }}
           >
             {t(L.multiPayer)}
-          </button>
+          </ToggleChip>
         </div>
         {multiPayer ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -157,13 +144,12 @@ const PayerSplitFields = ({
                   <span style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>
                     {getCurrency(currency).symbol}
                   </span>
-                  <input
+                  <Input style={{ padding: '7px 8px 7px 34px', fontSize: 13, height: 'auto' }}
                     type="number"
                     min="0"
                     value={payerAmounts[uid] ?? ''}
                     onChange={e => setPayerAmounts(prev => ({ ...prev, [uid]: e.target.value }))}
                     placeholder="0"
-                    style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px 7px 34px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                   />
                 </div>
               </div>
@@ -183,21 +169,21 @@ const PayerSplitFields = ({
                 outline: payerExcluded ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)',
               }}
             >
-              <Checkbox checked={payerExcluded} />
+              <CheckMark checked={payerExcluded} />
               <span style={{ fontSize: 13, color: payerExcluded ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)', fontWeight: payerExcluded ? 500 : 400 }}>
                 {t(L.excludeLabel)}
               </span>
             </button>}
           </>
         )}
-      </div>
+      </Card>
 
       {/* 分帳方式（逐項模式由頂部的切換決定，不顯示） */}
-      {!hideSplit && <div style={cardStyle}>
+      {!hideSplit && <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={labelStyle}>{t('form.splitMethod')}</div>
-        <select value={splitType} onChange={e => setSplitType(e.target.value as SplitType)} style={{ ...inputStyle, marginBottom: 12 }}>
+        <NativeSelect style={{ marginBottom: 12 }} value={splitType} onChange={e => setSplitType(e.target.value as SplitType)}>
           {SPLIT_TYPES.filter(type => type.key !== 'items').map(type => <option key={type.key} value={type.key}>{t(type.labelKey)}</option>)}
-        </select>
+        </NativeSelect>
 
         {/* 均分預覽 */}
         {splitType === 'equal' && amount && (
@@ -236,7 +222,7 @@ const PayerSplitFields = ({
                     opacity: excluded ? 0.4 : 1,
                   }}
                 >
-                  <Checkbox checked={checked} />
+                  <CheckMark checked={checked} />
                   <Avatar src={profile.avatar} name={profile.name} size={24} />
                   <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)', textAlign: 'left' }}>{profile.name}</span>
                   {amount && checked && effectiveUids.length > 0 && (
@@ -262,13 +248,12 @@ const PayerSplitFields = ({
                   <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Avatar src={profile.avatar} name={profile.name} size={24} />
                     <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
-                    <input
+                    <Input style={{ width: 70, padding: '7px 8px', fontSize: 13, textAlign: 'center', height: 'auto' }}
                       type="number"
                       min="0"
                       value={shares[uid]}
                       onChange={e => setShares(prev => ({ ...prev, [uid]: e.target.value }))}
                       placeholder="0"
-                      style={{ width: 70, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', textAlign: 'center' }}
                     />
                     <span style={{ fontSize: 11, color: 'var(--cs-text-sub)', width: 16 }}>{t('form.shareUnit')}</span>
                     <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)', width: 64, textAlign: 'right', visibility: amount ? 'visible' : 'hidden' }}>
@@ -293,12 +278,11 @@ const PayerSplitFields = ({
                   <Avatar src={profile.avatar} name={profile.name} size={24} />
                   <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
                   <div style={{ position: 'relative', width: 90 }}>
-                    <input
+                    <Input style={{ padding: '7px 24px 7px 8px', fontSize: 13, height: 'auto' }}
                       type="number"
                       value={percentages[uid]}
                       onChange={e => setPercentages(prev => ({ ...prev, [uid]: e.target.value }))}
                       placeholder="0"
-                      style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 24px 7px 8px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                     />
                     <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>%</span>
                   </div>
@@ -328,12 +312,11 @@ const PayerSplitFields = ({
                     <span style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>
                       {getCurrency(currency).symbol}
                     </span>
-                    <input
+                    <Input style={{ padding: '7px 8px 7px 34px', fontSize: 13, height: 'auto' }}
                       type="number"
                       value={customAmounts[uid]}
                       onChange={e => setCustomAmounts(prev => ({ ...prev, [uid]: e.target.value }))}
                       placeholder="0"
-                      style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px 7px 34px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                     />
                   </div>
                 </div>
@@ -347,7 +330,7 @@ const PayerSplitFields = ({
             </div>
           </div>
         )}
-      </div>}
+      </Card>}
 
     </>
   )

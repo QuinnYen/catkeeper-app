@@ -12,6 +12,8 @@ import TripSheet from '../fx/TripSheet'
 import TxRow from './TxRow'
 import { weekdayOf, shortDate } from './dates'
 import { ROUTES } from '../../routes'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
 
 const LedgerTripDetailPage = () => {
   const { tripId } = useParams()
@@ -27,7 +29,7 @@ const LedgerTripDetailPage = () => {
   if (!trip) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', padding: 16 }}>
-        <button onClick={back} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', padding: 0 }}>‹ {t('ledger.trip.detail.back')}</button>
+        <Button variant="link" className="h-auto p-0" onClick={back} style={{ color: 'var(--cs-text)', fontSize: 14 }}>‹ {t('ledger.trip.detail.back')}</Button>
         <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('ledger.trip.detail.notFound')}</div>
       </div>
     )
@@ -39,9 +41,9 @@ const LedgerTripDetailPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <button onClick={back} aria-label={t('ledger.trip.detail.back')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+          <BackButton onClick={back} aria-label={t('ledger.trip.detail.back')} tone="inherit">‹</BackButton>
           <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</div>
-          <button onClick={() => setSheet(true)} aria-label={t('ledger.accounts.trips.editTrip')} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 6, display: 'flex' }}><Pencil size={18} /></button>
+          <IconButton className="text-inherit" onClick={() => setSheet(true)} aria-label={t('ledger.accounts.trips.editTrip')}><Pencil size={18} /></IconButton>
         </div>
         <div style={{ textAlign: 'center', marginTop: 14 }}>
           <div style={{ fontSize: 12, opacity: 0.8 }}>{t('ledger.trips.total')} · {trip.currency} → {tripHome(trip, ledger.baseCurrency)}{totals ? ` · ${t('ledger.accounts.trips.entries', { n: totals.count })}` : ''}</div>

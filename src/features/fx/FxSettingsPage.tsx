@@ -15,17 +15,17 @@ import { saveFxSettings, saveCustomShortcuts, resetFxSettings } from './data'
 import { parseSetting, parseShortcut, MAX_SHORTCUTS, SHORTCUT_NAME_MAX } from './fxSettings'
 import { ROUTES } from '../../routes'
 import type { BuiltinShortcutId, CustomShortcut, SettingField } from '../../types/fx'
+import { confirmDialog } from '../../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { TabButton } from '@/components/ui/tab-button'
+import { Switch } from '@/components/ui/switch'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
 const labelStyle: CSSProperties = { fontSize: 14, color: 'var(--cs-text)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, marginTop: 2 }
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
-const controlStyle: CSSProperties = { border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }
-
 // 數字輸入列：離開輸入框時驗證並儲存，不合法就還原並提示。外面用 key 帶上目前的值，雲端值改變時重新帶入
 // toggle：{ on, onChange(bool), label }，右邊多一個開關（捷徑要不要出現在計算機）
 type SavePatch = Parameters<typeof saveFxSettings>[1]
@@ -63,12 +63,12 @@ const NumberRow = ({ field, label, hint, value, suffix, onSave, toggle }: Number
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', marginTop: 2 }}>{error}</div>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        <input
+        <Input style={{ textAlign: 'right', width: 84 }}
           value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          inputMode="decimal" aria-label={label} style={{ ...controlStyle, width: 84 }}
+          inputMode="decimal" aria-label={label}
         />
         {suffix && <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{suffix}</span>}
-        {toggle && <input type="checkbox" role="switch" checked={toggle.on} onChange={(e) => toggle.onChange(e.target.checked)} aria-label={toggle.label} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0, marginLeft: 8 }} />}
+        {toggle && <Switch className="ml-2" checked={toggle.on} onCheckedChange={toggle.onChange} aria-label={toggle.label} />}
       </div>
     </div>
   )
@@ -98,16 +98,16 @@ const ShortcutRow = ({ item, onChange, onRemove }: { item: CustomShortcut; onCha
   return (
     <div style={{ ...rowStyle, alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} maxLength={SHORTCUT_NAME_MAX} aria-label={t('fx.settings.shortcut.name')} style={{ ...controlStyle, textAlign: 'left', width: 84 }} />
-        <select value={item.kind} onChange={(e) => commit({ kind: e.target.value as CustomShortcut['kind'] })} aria-label={t('fx.settings.shortcut.kind')} style={controlStyle}>
+        <Input className="shrink-0" style={{ textAlign: 'left', width: 84 }} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} maxLength={SHORTCUT_NAME_MAX} aria-label={t('fx.settings.shortcut.name')} />
+        <NativeSelect wrapperClassName="w-[84px] shrink-0" style={{ textAlign: 'right' }} value={item.kind} onChange={(e) => commit({ kind: e.target.value as CustomShortcut['kind'] })} aria-label={t('fx.settings.shortcut.kind')}>
           <option value="add">{t('fx.settings.shortcut.add')}</option>
           <option value="deduct">{t('fx.settings.shortcut.deduct')}</option>
-        </select>
-        <input value={percent} onChange={(e) => setPercent(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} inputMode="decimal" aria-label={t('fx.settings.shortcut.percent')} style={{ ...controlStyle, width: 52 }} />
+        </NativeSelect>
+        <Input className="shrink-0" style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} inputMode="decimal" aria-label={t('fx.settings.shortcut.percent')} />
         <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>%</span>
       </div>
-      <input type="checkbox" role="switch" checked={item.visible as boolean} onChange={(e) => commit({ visible: e.target.checked })} aria-label={t('fx.settings.shortcut.show', { name: item.name })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0, marginTop: 8 }} />
-      <button onClick={onRemove} aria-label={t('fx.settings.shortcut.remove', { name: item.name })} style={{ background: 'none', border: 'none', color: 'var(--cs-danger)', fontSize: 13, cursor: 'pointer', padding: '8px 0' }}>{t('common.delete')}</button>
+      <Switch className="mt-2" checked={item.visible as boolean} onCheckedChange={(v) => commit({ visible: v })} aria-label={t('fx.settings.shortcut.show', { name: item.name })} />
+      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={onRemove} aria-label={t('fx.settings.shortcut.remove', { name: item.name })}>{t('common.delete')}</Button>
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', width: '100%' }}>{error}</div>}
     </div>
   )
@@ -131,15 +131,15 @@ const NewShortcut = ({ disabled, onAdd }: { disabled: boolean; onAdd: (value: { 
   return (
     <div style={{ ...rowStyle, borderBottom: 'none', flexWrap: 'wrap', alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={SHORTCUT_NAME_MAX} placeholder={t('fx.settings.shortcut.name')} aria-label={t('fx.settings.shortcut.newName')} style={{ ...controlStyle, textAlign: 'left', width: 84 }} />
-        <select value={kind} onChange={(e) => setKind(e.target.value as CustomShortcut['kind'])} aria-label={t('fx.settings.shortcut.newKind')} style={controlStyle}>
+        <Input className="shrink-0" style={{ textAlign: 'left', width: 84 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={SHORTCUT_NAME_MAX} placeholder={t('fx.settings.shortcut.name')} aria-label={t('fx.settings.shortcut.newName')} />
+        <NativeSelect wrapperClassName="w-[84px] shrink-0" style={{ textAlign: 'right' }} value={kind} onChange={(e) => setKind(e.target.value as CustomShortcut['kind'])} aria-label={t('fx.settings.shortcut.newKind')}>
           <option value="add">{t('fx.settings.shortcut.add')}</option>
           <option value="deduct">{t('fx.settings.shortcut.deduct')}</option>
-        </select>
-        <input value={percent} onChange={(e) => setPercent(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} inputMode="decimal" placeholder="%" aria-label={t('fx.settings.shortcut.newPercent')} style={{ ...controlStyle, width: 52 }} />
+        </NativeSelect>
+        <Input className="shrink-0" style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} inputMode="decimal" placeholder="%" aria-label={t('fx.settings.shortcut.newPercent')} />
         <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>%</span>
       </div>
-      <button onClick={submit} disabled={disabled} style={{ padding: '8px 14px', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 13, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 }}>{t('fx.settings.shortcut.addButton')}</button>
+      <Button onClick={submit} disabled={disabled}>{t('fx.settings.shortcut.addButton')}</Button>
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', width: '100%' }}>{error}</div>}
     </div>
   )
@@ -176,7 +176,7 @@ const FxSettingsPage = () => {
     }
   }
   const reset = async () => {
-    if (!window.confirm(t('fx.settings.resetConfirm'))) return
+    if (!await confirmDialog(t('fx.settings.resetConfirm'), { danger: true })) return
     setError('')
     try {
       await resetFxSettings(uid)
@@ -196,37 +196,37 @@ const FxSettingsPage = () => {
           <>
             <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
               {['basic', 'shortcuts', 'accounts'].map((key) => (
-                <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams({ tab: key }, { replace: true })} style={tabButton(tab === key)}>{t(`fx.settings.tab.${key}`)}</button>
+                <TabButton key={key} active={tab === key} onClick={() => setParams({ tab: key }, { replace: true })}>{t(`fx.settings.tab.${key}`)}</TabButton>
               ))}
             </div>
 
             {tab === 'basic' && (
-              <div style={{ ...card, overflow: 'hidden' }}>
+              <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.decimals')}</span>
-                  <select value={settings.decimals} onChange={(e) => save({ decimals: Number(e.target.value) })} aria-label={t('fx.settings.decimals')} style={controlStyle}>
+                  <NativeSelect wrapperClassName="w-[84px] shrink-0" style={{ textAlign: 'right' }} value={settings.decimals} onChange={(e) => save({ decimals: Number(e.target.value) })} aria-label={t('fx.settings.decimals')}>
                     {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{t('fx.settings.decimalsN', { n })}</option>)}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <NumberRow key={`defaultAmount:${settings.defaultAmount}`} field="defaultAmount" label={t('fx.settings.defaultAmount')} hint={t('fx.settings.defaultAmountHint')} value={settings.defaultAmount} onSave={save} />
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.keepAmount')}</span>
-                  <input type="checkbox" role="switch" checked={settings.keepAmountOnSwitch} onChange={(e) => save({ keepAmountOnSwitch: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                  <Switch checked={settings.keepAmountOnSwitch} onCheckedChange={(v) => save({ keepAmountOnSwitch: v })} />
                 </label>
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.showSymbol')}</span>
-                  <input type="checkbox" role="switch" checked={settings.showSymbol} onChange={(e) => save({ showSymbol: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                  <Switch checked={settings.showSymbol} onCheckedChange={(v) => save({ showSymbol: v })} />
                 </label>
                 <label style={{ ...rowStyle, borderBottom: 'none' }}>
                   <span style={labelStyle}>{t('fx.settings.showCurrencyName')}</span>
-                  <input type="checkbox" role="switch" checked={settings.showCurrencyName} onChange={(e) => save({ showCurrencyName: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                  <Switch checked={settings.showCurrencyName} onCheckedChange={(v) => save({ showCurrencyName: v })} />
                 </label>
-              </div>
+              </Card>
             )}
 
             {tab === 'shortcuts' && (
               <>
-                <div style={{ ...card, overflow: 'hidden' }}>
+                <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                   {([
                     ['cardFeePercent', 'card', 'fx.settings.cardFee', 'fx.settings.cardFeeHint'],
                     ['taxFreePercent', 'taxFree', 'fx.settings.taxFree', 'fx.settings.taxFreeHint'],
@@ -241,11 +241,11 @@ const FxSettingsPage = () => {
                       />
                     </div>
                   ))}
-                </div>
+                </Card>
 
                 <div style={hintStyle}>{t('fx.settings.showHint')}</div>
                 <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', paddingLeft: 4 }}>{t('fx.settings.customShortcuts')}</div>
-                <div style={{ ...card, overflow: 'hidden' }}>
+                <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                   {settings.customShortcuts.map((c) => (
                     <ShortcutRow
                       key={`${c.id}:${c.name}:${c.percent}:${c.kind}`} item={c}
@@ -257,14 +257,14 @@ const FxSettingsPage = () => {
                     disabled={settings.customShortcuts.length >= MAX_SHORTCUTS}
                     onAdd={(value) => saveShortcuts([...settings.customShortcuts, { id: Math.random().toString(36).slice(2, 10), ...value, visible: true }])}
                   />
-                </div>
+                </Card>
                 <div style={hintStyle}>{t('fx.settings.customShortcutsHint', { max: MAX_SHORTCUTS })}</div>
               </>
             )}
             {tab === 'accounts' && <AccountsPanel inlineAdd />}
             {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
             {tab !== 'accounts' && (<>
-            <button onClick={reset} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}>{t('fx.settings.reset')}</button>
+            <Button variant="outline" size="lg" className="w-full" onClick={reset}>{t('fx.settings.reset')}</Button>
             <div style={hintStyle}>{t('fx.settings.resetHint')}</div>
             </>)}
           </>
