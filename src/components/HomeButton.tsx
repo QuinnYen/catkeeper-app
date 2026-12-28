@@ -2,7 +2,6 @@
 // 匯率、記帳各頁用它當離開功能區的出口，底部列不放首頁，不會誤點跳出去；訪客的記帳與目標灰色，點了提示。
 // 換頁用 useGoRoot 換掉整個瀏覽記錄，返回鍵不會繞回原本的功能。
 // 面板用 portal 放在 body：.cs-header 的 mask 會裁掉 header 範圍外的內容（同 UserHeader 的帳號選單）。
-// 桌機有共用側欄（html.cs-has-sidenav）時整顆鈕隱藏（index.css 的 .cs-homebtn）。
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'

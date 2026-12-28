@@ -1,4 +1,4 @@
-// 共用外殼的側欄要高亮哪一項（P30）：由網址算出所屬功能。回傳 'home' | 'ledger' | 'split' | 'goals' | 'fx' | null（設定、客服、合併等不屬於任何功能）。
+// 功能切換面板要高亮哪一項（P30）：由網址算出所屬功能。回傳 'home' | 'ledger' | 'split' | 'goals' | 'fx' | null（設定、客服、合併等不屬於任何功能）。
 import { ROUTES } from '../routes.ts'
 
 export type NavSection = 'home' | 'ledger' | 'split' | 'goals' | 'fx'

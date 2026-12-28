@@ -1,4 +1,4 @@
-// 五個大功能（側欄 AppNav 與右上角功能切換面板 HomeButton 共用）。needsAccount：訪客用不到（灰色）。
+// 五個大功能（右上角功能切換面板 HomeButton 用）。needsAccount：訪客用不到（灰色）。
 import { House, BookOpen, Users, PiggyBank, ArrowLeftRight, type LucideIcon } from 'lucide-react'
 import { ROUTES } from '../routes.ts'
 

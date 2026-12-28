@@ -2,7 +2,7 @@
 
 /*
  * 網頁版版型（P2，置中版）：
- *   寬度 > 480（含平板、桌機）時，橘色 header 漸層與頁面背景撐滿視窗，內容（.cs-body）限寬 720（--cs-col）置中、單欄；
+ *   寬度 > 480（含平板、桌機）時，橘色 header 漸層與頁面背景撐滿視窗，內容（.cs-body）限寬 720 置中、單欄；
  *   底部 TabBar 白底撐滿、按鈕群組置中限寬 480。
  *   480px 以下完全不命中任何規則，手機（LINE 內）的畫面與以前相同。
  *
@@ -194,8 +194,8 @@
 
 @media (min-width: 481px) {
   .cs-header {
-    padding-left: calc(max(var(--sidenav-w), (100% - var(--cs-col)) / 2) + 16px) !important;
-    padding-right: calc(max(var(--sidenav-w), (100% - var(--cs-col)) / 2) + 16px) !important;
+    padding-left: max(16px, calc((100% - 720px) / 2 + 16px)) !important;
+    padding-right: max(16px, calc((100% - 720px) / 2 + 16px)) !important;
   }
   /* 封面圖：清晰版只鋪在內容寬度（720）內，左右 80px 淡出到下層的模糊放大版（.cs-cover-bg） */
   .cs-cover-bg {
@@ -207,14 +207,14 @@
     overflow: clip;
   }
   .cs-cover {
-    left: max(var(--sidenav-w), (100% - var(--cs-col)) / 2) !important;
-    right: max(var(--sidenav-w), (100% - var(--cs-col)) / 2) !important;
+    left: max(0px, calc((100% - 720px) / 2)) !important;
+    right: max(0px, calc((100% - 720px) / 2)) !important;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 80px, #000 calc(100% - 80px), transparent);
     mask-image: linear-gradient(to right, transparent, #000 80px, #000 calc(100% - 80px), transparent);
   }
   .cs-body {
     width: 100%;
-    max-width: min(var(--cs-col), calc(100% - 2 * var(--sidenav-w)));
+    max-width: 720px;
     margin-left: auto;
     margin-right: auto;
   }
@@ -267,19 +267,19 @@
 }
 /* 鍵盤操作與滑鼠 hover（全站通用，各元件的行內樣式蓋不掉）
    1. 輸入框、下拉選單、多行文字框的行內樣式多半寫了 outline: none，鍵盤聚焦時看不出焦點在哪，所以用 !important 補一圈。
-   2. 滑鼠 hover：只在真的有滑鼠的裝置（觸控不會殘留）給按鈕一個很輕的變暗；已經有自己 hover 樣式的（菜單鈕、側欄項目）排除，避免疊兩次。 */
+   2. 滑鼠 hover：只在真的有滑鼠的裝置（觸控不會殘留）給按鈕一個很輕的變暗；已經有自己 hover 樣式的（菜單鈕）排除，避免疊兩次。 */
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cs-rc-stamp) !important; outline-offset: 1px; }
 @media (hover: hover) {
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab)):hover, [role="button"]:where(:not([aria-disabled="true"], .cs-ticket)):hover { filter: brightness(0.95); }
   /* 其他可點的東西：選單列（a 當按鈕用）與單選／勾選選項變暗、文字連結加底線、下拉選單邊框變品牌色（行內有寫 border 所以要 !important） */
   a[role="menuitem"]:hover, label:has(input[type="radio"], input[type="checkbox"]):hover { filter: brightness(0.95); }
   a[href]:where(:not([role="menuitem"], .lg-btn)):hover { text-decoration: underline; }
   select:where(:not(:disabled)):hover { border-color: var(--cs-rc-stamp) !important; }
   /* 透明底的按鈕與選單列（行內寫 background: none／transparent）：filter 只會讓文字變暗、幾乎看不出來，改成鋪一層半透明灰底（淺色深色都看得到），並關掉變暗避免疊兩次。
      用行內樣式字串比對挑出透明底的元素；之後新增的透明底按鈕只要行內寫 background: none／transparent 就自動有 hover */
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab))[style*="background: none"]:hover,
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab))[style*="background: transparent"]:hover,
-  button:where(:not(:disabled, .cs-homebtn, .cs-appnav-item, .cs-fab))[style*="background-color: transparent"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab))[style*="background: none"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab))[style*="background: transparent"]:hover,
+  button:where(:not(:disabled, .cs-homebtn, .cs-fab))[style*="background-color: transparent"]:hover,
   a[role="menuitem"][style*="background: none"]:hover { background-color: rgba(128, 128, 128, 0.14) !important; filter: none; }
 }
 .cs-row-btn:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
@@ -397,51 +397,8 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 .cs-home-hello b { display: block; font-size: 17px; color: var(--cs-text); }
 @media (min-width: 1024px) { .cs-home-banner, .cs-home-hello { max-width: none; } }
 
-/* 側欄（≥1024px）蓋在版面左側，不推開任何東西：整頁一律以視窗中線置中。
-   內容欄寬 --cs-col 左右各留至少一個側欄寬（--sidenav-w），視窗不夠寬時是欄寬變窄，不是偏移。
-   固定定位的元素（彈窗、提示、底部列）直接對視窗置中，不需要知道側欄。
-   232px 的同步點：html.cs-has-sidenav 的 --sidenav-w 與 .cs-appnav 的 width。 */
-:root { --sidenav-w: 0px; --cs-col: 720px; }
-/* 共用導覽（components/AppNav.jsx，P29）：手機底部五格，≥1024px 左側欄 */
-.cs-appnav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  height: var(--tabbar-h, 64px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
-  background: var(--cs-card); border-top: 0.5px solid var(--cs-border);
-}
-.cs-appnav[data-desktop-only] { display: none; }
-.cs-appnav-brand, .cs-appnav-foot { display: none; }
-.cs-appnav-item {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0;
-  background: none; border: 0; font: inherit; font-size: 11px; line-height: 14px; font-weight: 500;
-  color: var(--cs-text-sub); cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.cs-appnav-item[aria-current="page"] { color: var(--cs-rc-stamp); font-weight: 700; }
-.cs-appnav-item[aria-disabled="true"] { opacity: 0.5; }
-.cs-appnav-item:focus-visible { outline: 2px solid var(--cs-rc-stamp); outline-offset: -2px; }
+/* 首頁桌機版（≥1024px）：內容放寬到 880 */
 @media (min-width: 1024px) {
-  .cs-appnav, .cs-appnav[data-desktop-only] {
-    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
-    left: 0; right: auto; top: 0; bottom: 0; width: 232px; height: auto;
-    padding: 20px 14px; border-top: 0; border-right: 0.5px solid var(--cs-border);
-    z-index: 31; /* 高於固定的 header（30）與底部列（10），低於彈窗 */
-  }
-  .cs-appnav-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 21px; font-weight: 900; letter-spacing: 0.12em; color: var(--cs-text); }
-  .cs-appnav-brand img { border-radius: 9px; background: var(--cs-rc-bg); }
-  .cs-appnav-item {
-    flex-direction: row; justify-content: flex-start; gap: 12px; padding: 11px 12px; font-size: 15px; line-height: 1.4;
-    border-radius: 6px; border-left: 3px solid transparent; color: var(--cs-text-sub); text-align: left;
-  }
-  .cs-appnav-item:hover { background: var(--cs-rc-bg); }
-  .cs-appnav-item[aria-current="page"] { background: var(--cs-rc-bg); border-left-color: var(--cs-rc-stamp); color: var(--cs-text); }
-  .cs-appnav-item[aria-current="page"] svg { color: var(--cs-rc-stamp); }
-  .cs-appnav-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding: 0 8px; font-size: 12px; }
-  .cs-appnav-foot a { color: var(--cs-text-sub); }
-  .cs-appnav-ver { flex-basis: 100%; color: var(--cs-text-mute); font-variant-numeric: tabular-nums; }
-  html.cs-has-sidenav { --sidenav-w: 232px; }
-  /* 有共用側欄時，右上角的功能切換鈕多餘，藏起來（側欄已有同樣的五項） */
-  html.cs-has-sidenav .cs-homebtn { display: none !important; }
-  .cs-home-page { --cs-col: 880px; }
-  .cs-home-legal { display: none !important; }
+  .cs-home-page .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
+  .cs-body.cs-home { max-width: 880px; }
 }

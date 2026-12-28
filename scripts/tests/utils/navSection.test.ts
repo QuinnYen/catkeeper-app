@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { navSectionOf } from '../../../src/utils/navSection.ts'
 
-test('側欄高亮：各功能的根頁與子頁', () => {
+test('功能切換面板高亮：各功能的根頁與子頁', () => {
   assert.equal(navSectionOf('/home'), 'home')
   assert.equal(navSectionOf('/ledger'), 'ledger')
   assert.equal(navSectionOf('/ledger/stats'), 'ledger')
@@ -13,7 +13,7 @@ test('側欄高亮：各功能的根頁與子頁', () => {
   assert.equal(navSectionOf('/savings/g1'), 'goals')
   for (const p of ['/split', '/create', '/payment-methods', '/spend-methods', '/group/g1', '/group/g1/add', '/group/g1/expense/e1/edit']) assert.equal(navSectionOf(p), 'split', p)
 })
-test('側欄高亮：結尾斜線、其他頁與前綴相近的路徑', () => {
+test('功能切換面板高亮：結尾斜線、其他頁與前綴相近的路徑', () => {
   assert.equal(navSectionOf('/ledger/'), 'ledger')
   assert.equal(navSectionOf('/home/'), 'home')
   for (const p of ['/settings', '/support', '/merge', '/admin/invites', '/', '/ledgerx', '/groups', '/fxx']) assert.equal(navSectionOf(p), null, p)

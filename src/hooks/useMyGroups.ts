@@ -1,4 +1,4 @@
-// 目前使用者的群組清單（首頁與桌機側欄共用；自 HomePage 原樣搬出）
+// 目前使用者的群組清單（首頁共用；自 HomePage 原樣搬出）
 // 一般使用者：即時訂閱 members 含自己的群組；訪客：列出這個瀏覽器選過名字的群組（每個群組的「我」是各自的訪客名字 id）
 import { useEffect, useState } from 'react'
 import { collection, query, where, orderBy, onSnapshot, getDoc, doc } from 'firebase/firestore'
@@ -6,7 +6,7 @@ import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import type { Group, Uid } from '../types/group.ts'
 
-// 首頁與側欄用同一個函式建構查詢，兩者相等，Firestore SDK 共用同一個 watch target
+// 各處用同一個函式建構查詢，兩者相等，Firestore SDK 共用同一個 watch target
 export const myGroupsQuery = (uid: Uid) => query(
   collection(db, 'groups'),
   where('members', 'array-contains', uid),

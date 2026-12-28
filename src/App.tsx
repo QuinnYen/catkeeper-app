@@ -89,7 +89,7 @@ const ProtectedRoutes = () => {
     <BackGuard />
     <Routes>
       <Route path={ROUTE_PATTERNS.root} element={<Navigate to={ROUTES.home} replace />} />
-      {/* 共用外殼（P30）：桌機的左側欄；手機沒有任何差別 */}
+      {/* 共用外殼（P30）：全站提示、頁首收合、頁面載入中畫面 */}
       <Route element={<AppShell />}>
         <Route path={ROUTE_PATTERNS.split} element={<HomePage />} />
         <Route path={ROUTE_PATTERNS.home} element={<PortalPage />} />
