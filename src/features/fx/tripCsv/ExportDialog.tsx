@@ -8,6 +8,7 @@ import { RANGE_KEYS } from './exportRange'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 
 const label: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
@@ -25,7 +26,7 @@ const ExportDialog = ({ trips, busy, error, onExport, onClose }: { trips: { id: 
     <Modal onClose={close} label={t('tripCsv.exportTitle')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 420, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tripCsv.exportTitle')}</div>
-          <button onClick={close} disabled={busy} aria-label={t('tripCsv.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: busy ? 'not-allowed' : 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={close} disabled={busy} aria-label={t('tripCsv.close')}><X size={20} /></IconButton>
         </div>
         <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>

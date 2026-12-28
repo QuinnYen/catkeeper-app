@@ -23,6 +23,7 @@ import type { AmountMap, Expense, Group, Income, MemberProfile, Settlement } fro
 import type { SettleSuggestion } from '../utils/settleSuggestions'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 // 單筆轉帳建議：幣別與匯率由最上方總覽卡片統一選擇後傳入，金額依即時匯率換算；紀錄會存實際轉的幣別與匯率
 const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateLoading, onGo, onInfo }: { s: SettleSuggestion; from?: MemberProfile; to?: MemberProfile; baseCurrency: string; currency: string; exchangeRate?: number | null; rateLoading: boolean; onGo: (query: string) => void; onInfo: () => void }) => {
@@ -160,12 +161,11 @@ const SettlePage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('settle.title')}</div>
         </div>
       </div>

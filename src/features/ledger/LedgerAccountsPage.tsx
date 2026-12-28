@@ -6,6 +6,7 @@ import AccountTripsTab from './AccountTripsTab'
 import AccountsPanel from './AccountsPanel'
 import { useI18n } from '../../i18n/I18nProvider'
 import HomeButton from '../../components/HomeButton'
+import { SegmentButton } from '@/components/ui/toggle-chip'
 
 const LedgerAccountsPage = () => {
   const { t } = useI18n()
@@ -27,9 +28,9 @@ const LedgerAccountsPage = () => {
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div role="tablist" style={{ display: 'flex', gap: 4, padding: 3, background: 'var(--cs-soft)', borderRadius: 8 }}>
           {['accounts', 'trips'].map((id) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => pickTab(id)} style={{ flex: 1, padding: '7px 0', border: 'none', borderRadius: 6, fontSize: 13.5, fontWeight: tab === id ? 600 : 400, cursor: 'pointer', background: tab === id ? 'var(--cs-card)' : 'transparent', color: tab === id ? 'var(--cs-text)' : 'var(--cs-text-sub)' }}>
+            <SegmentButton active={tab === id} key={id} role="tab" aria-selected={tab === id} onClick={() => pickTab(id)} style={{ flex: 1 }}>
               {t(`ledger.accounts.tab.${id}`)}
-            </button>
+            </SegmentButton>
           ))}
         </div>
 

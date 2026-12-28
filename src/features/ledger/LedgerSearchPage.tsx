@@ -13,6 +13,9 @@ import { periodSettings, todayStr, weekdayOf, shortDate } from './dates'
 import TxRow from './TxRow'
 import { ROUTES } from '../../routes'
 import { Input } from '@/components/ui/input'
+import { BackButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Button } from '@/components/ui/button'
 
 const PAGE_SIZE = 100
 const KINDS: [SearchKind, string][] = [['all', 'group.filterAll'], ['expense', 'kind.expense'], ['income', 'kind.income'], ['transfer', 'ledger.kind.transfer']]
@@ -21,16 +24,11 @@ const RANGES: [RangePreset, string][] = [['year', 'ledger.search.range.year'], [
 const label: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--cs-text-sub)', margin: '12px 0 6px' }
 
 const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => (
-  <button
-    onClick={onClick} aria-pressed={active}
-    style={{
-      flexShrink: 0, padding: '6px 13px', borderRadius: 6, fontSize: 12, cursor: 'pointer',
-      border: active ? '1px solid var(--cs-rc-stamp)' : '1px solid var(--cs-border)',
-      background: active ? 'var(--cs-soft)' : 'var(--cs-card)', color: active ? 'var(--cs-rc-owe)' : 'var(--cs-text-2)', fontWeight: active ? 600 : 400,
-    }}
+  <ToggleChip active={active} className="shrink-0"
+    onClick={onClick} style={{ flexShrink: 0 }}
   >
     {children}
-  </button>
+  </ToggleChip>
 )
 
 const LedgerSearchPage = () => {
@@ -66,7 +64,7 @@ const LedgerSearchPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={back} aria-label={t('ledger.search.back')} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer' }}>‹</button>
+          <BackButton onClick={back} aria-label={t('ledger.search.back')} tone="inherit">‹</BackButton>
           <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500 }}>{t('ledger.search.title')} · {ledger.name}</div>
         </div>
       </div>
@@ -95,9 +93,9 @@ const LedgerSearchPage = () => {
         )}
         {preset === 'all' && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t('ledger.search.allHint')}</div>}
 
-        <button onClick={() => setMore((v) => !v)} aria-expanded={more} style={{ background: 'none', border: 'none', padding: '12px 0 0', color: 'var(--cs-rc-owe)', fontSize: 13, cursor: 'pointer' }}>
+        <Button variant="link" className="h-auto p-0" onClick={() => setMore((v) => !v)} aria-expanded={more} style={{ color: 'var(--cs-rc-owe)', fontSize: 13 }}>
           {t('ledger.search.more')} {more ? '▴' : '▾'}
-        </button>
+        </Button>
         {more && (
           <>
             {categoryChoices.length > 0 && (
@@ -150,7 +148,7 @@ const LedgerSearchPage = () => {
                 </div>
               ))}
               {matches.length > shown && (
-                <button onClick={() => setShown((n) => n + PAGE_SIZE)} style={{ width: '100%', padding: '14px 0', background: 'none', border: 'none', color: 'var(--cs-rc-owe)', fontSize: 14, cursor: 'pointer' }}>{t('ledger.search.showMore')}</button>
+                <Button variant="link" className="h-auto p-0" onClick={() => setShown((n) => n + PAGE_SIZE)} style={{ width: '100%', color: 'var(--cs-rc-owe)', fontSize: 14 }}>{t('ledger.search.showMore')}</Button>
               )}
             </>
           )}

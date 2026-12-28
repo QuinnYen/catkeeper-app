@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { addDays, shiftMonthDate, shortDate, weekdayOf } from './dates'
+import { IconButton } from '@/components/ui/icon-button'
 
 type Props = {
   selectedDate: string
@@ -21,7 +22,6 @@ type Props = {
 
 const SWIPE_MIN = 50
 const SLIDE_MS = 180
-const navBtn = { background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 22, lineHeight: 1, padding: '0 14px', cursor: 'pointer' } as const
 
 const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekStartDay, grid, marked, isHoliday, onSelect, onOpenPicker }: Props) => {
   const { t } = useI18n()
@@ -123,11 +123,11 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <button onClick={() => slide(-1)} aria-label={t(expanded ? 'month.prev' : 'ledger.cal.prevWeek')} style={navBtn}>‹</button>
+          <IconButton onClick={() => slide(-1)} aria-label={t(expanded ? 'month.prev' : 'ledger.cal.prevWeek')} className="w-auto px-2.5 text-[22px] leading-none">‹</IconButton>
           <button onClick={onOpenPicker} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 16, fontWeight: 600, padding: '4px 6px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
             {t('ledger.month.label', { year, month })} ▾
           </button>
-          <button onClick={() => slide(1)} aria-label={t(expanded ? 'month.next' : 'ledger.cal.nextWeek')} style={navBtn}>›</button>
+          <IconButton onClick={() => slide(1)} aria-label={t(expanded ? 'month.next' : 'ledger.cal.nextWeek')} className="w-auto px-2.5 text-[22px] leading-none">›</IconButton>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} aria-label={t(expanded ? 'ledger.cal.collapse' : 'ledger.cal.expand')} style={{ background: 'none', border: 'none', color: 'var(--cs-text)', padding: '4px 6px', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>

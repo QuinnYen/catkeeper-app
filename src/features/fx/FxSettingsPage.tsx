@@ -20,15 +20,11 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { TabButton } from '@/components/ui/tab-button'
 
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
 const labelStyle: CSSProperties = { fontSize: 14, color: 'var(--cs-text)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, marginTop: 2 }
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
-
 // 數字輸入列：離開輸入框時驗證並儲存，不合法就還原並提示。外面用 key 帶上目前的值，雲端值改變時重新帶入
 // toggle：{ on, onChange(bool), label }，右邊多一個開關（捷徑要不要出現在計算機）
 type SavePatch = Parameters<typeof saveFxSettings>[1]
@@ -110,7 +106,7 @@ const ShortcutRow = ({ item, onChange, onRemove }: { item: CustomShortcut; onCha
         <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>%</span>
       </div>
       <input type="checkbox" role="switch" checked={item.visible as boolean} onChange={(e) => commit({ visible: e.target.checked })} aria-label={t('fx.settings.shortcut.show', { name: item.name })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0, marginTop: 8 }} />
-      <button onClick={onRemove} aria-label={t('fx.settings.shortcut.remove', { name: item.name })} style={{ background: 'none', border: 'none', color: 'var(--cs-danger)', fontSize: 13, cursor: 'pointer', padding: '8px 0' }}>{t('common.delete')}</button>
+      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={onRemove} aria-label={t('fx.settings.shortcut.remove', { name: item.name })}>{t('common.delete')}</Button>
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', width: '100%' }}>{error}</div>}
     </div>
   )
@@ -199,7 +195,7 @@ const FxSettingsPage = () => {
           <>
             <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
               {['basic', 'shortcuts', 'accounts'].map((key) => (
-                <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams({ tab: key }, { replace: true })} style={tabButton(tab === key)}>{t(`fx.settings.tab.${key}`)}</button>
+                <TabButton key={key} active={tab === key} onClick={() => setParams({ tab: key }, { replace: true })}>{t(`fx.settings.tab.${key}`)}</TabButton>
               ))}
             </div>
 

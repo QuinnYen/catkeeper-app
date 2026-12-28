@@ -1,7 +1,7 @@
 // 設定的「類別」內頁：支出類別與收入類別（每個帳本各一份），用「支出／收入」切換。新增、改名、選圖示、拖曳排序（每列最右邊的把手，
 // 用 dnd-kit，和付款方式頁同一套；把手聚焦後按空白鍵、方向鍵也能排）、刪除。
 // 刪除的類別，舊帳目顯示為「其他」；每種至少保留一個。沒有編輯過的帳本用預設清單，第一次編輯才寫入。
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Menu, Pencil, Trash2, Check } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
@@ -18,8 +18,9 @@ import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
-const iconBtn = (disabled: boolean): CSSProperties => ({ background: 'none', border: 'none', padding: 6, display: 'flex', color: 'var(--cs-text-sub)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1 })
 
 // 可拖曳排序的一列：只有把手（handleProps）能拖，列本身照常可點。只允許上下移動
 const SortableRow = ({ id, children }: { id: string; children: (args: { handleRef: (el: HTMLElement | null) => void; handleProps: Record<string, unknown> }) => ReactNode }) => {
@@ -101,18 +102,18 @@ const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
                 aria-label={t('ledger.cat.name')}
                 onKeyDown={(e) => { if (e.key === 'Enter') rename() }}
               />
-              <button onClick={rename} disabled={busy} aria-label={t('common.save')} style={iconBtn(busy)}><Check size={18} /></button>
+              <IconButton onClick={rename} disabled={busy} aria-label={t('common.save')}><Check size={18} /></IconButton>
             </>
           ) : (
             <>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{catName(kind, c.key)}</span>
-              <button onClick={() => setEditing({ key: c.key, name: catName(kind, c.key) })} disabled={busy} aria-label={t('ledger.cat.rename', { name: catName(kind, c.key) })} style={iconBtn(busy)}><Pencil size={16} /></button>
-              <button onClick={() => remove(c)} disabled={busy || list.length <= 1} aria-label={t('ledger.cat.delete', { name: catName(kind, c.key) })} style={{ ...iconBtn(busy || list.length <= 1), color: 'var(--cs-danger)' }}><Trash2 size={16} /></button>
+              <IconButton onClick={() => setEditing({ key: c.key, name: catName(kind, c.key) })} disabled={busy} aria-label={t('ledger.cat.rename', { name: catName(kind, c.key) })}><Pencil size={16} /></IconButton>
+              <IconButton onClick={() => remove(c)} disabled={busy || list.length <= 1} aria-label={t('ledger.cat.delete', { name: catName(kind, c.key) })} className="text-destructive hover:text-destructive"><Trash2 size={16} /></IconButton>
               {/* 排序把手：和垃圾桶隔開一個圖示以上的寬度，才不會拖的時候誤按到刪除 */}
-              <button
+              <IconButton
                 ref={handleRef} {...handleProps} disabled={busy} aria-label={t('ledger.cat.drag', { name: catName(kind, c.key) })}
-                style={{ ...iconBtn(busy), marginLeft: 24, cursor: busy ? 'not-allowed' : 'grab', touchAction: 'none' }}
-              ><Menu size={18} /></button>
+                className="ml-6 cursor-grab touch-none"
+              ><Menu size={18} /></IconButton>
             </>
           )}
         </div>
@@ -143,12 +144,11 @@ const LedgerCategorySettings = () => {
     <>
       <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', padding: 3, gap: 3 }} role="tablist">
         {(['expense', 'income'] as const).map((k) => (
-          <button
-            key={k} role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
-            style={{ flex: 1, padding: '8px 0', borderRadius: 4, border: 'none', fontSize: 14, fontWeight: kind === k ? 600 : 400, cursor: 'pointer', background: kind === k ? 'var(--cs-rc-stamp)' : 'transparent', color: kind === k ? 'var(--cs-rc-stamp-text)' : 'var(--cs-text-sub)' }}
+          <ToggleChip solid active={kind === k} className="rounded-sm"
+            key={k} role="tab" aria-selected={kind === k} onClick={() => setKind(k)} style={{ flex: 1 }}
           >
             {t(`kind.${k}`)}
-          </button>
+          </ToggleChip>
         ))}
       </Card>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('ledger.cat.hint')}</div>

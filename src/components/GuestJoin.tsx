@@ -5,6 +5,8 @@ import type { TFn } from '../types/i18n.ts'
 import { confirmDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Button } from '@/components/ui/button'
 
 const errorText = (t: TFn): Record<string, string> => ({
   guest_limit: t('guest.limit', { max: MAX_GUEST_NAMES }),
@@ -60,14 +62,13 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
           <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginBottom: 8 }}>{t('guest.usedBefore')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             {guests.map((g: GuestEntry) => (
-              <button
+              <ToggleChip solid active={busy === g.id}
                 key={g.id}
                 onClick={async () => { if (await confirmDialog(t('guest.confirmContinue', { name: g.name }))) run(g.id, () => loginAsGuest(groupId, g.id)) }}
                 disabled={!!busy}
-                style={{ padding: '7px 14px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: busy === g.id ? 'var(--cs-rc-stamp)' : 'var(--cs-soft)', color: busy === g.id ? '#fff' : 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}
               >
                 {g.name}
-              </button>
+              </ToggleChip>
             ))}
           </div>
         </>
@@ -82,13 +83,12 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
           aria-required="true"
           placeholder={guests.length > 0 ? t('guest.newPlaceholder') : t('guest.namePlaceholder')}
         />
-        <button
+        <Button size="lg"
           onClick={submitName}
-          disabled={!!busy || !name.trim()}
-          style={{ padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, flexShrink: 0, color: 'var(--cs-rc-stamp-text)', background: busy || !name.trim() ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', cursor: busy || !name.trim() ? 'not-allowed' : 'pointer' }}
+          disabled={!!busy || !name.trim()} style={{ flexShrink: 0 }}
         >
           {busy === 'new' ? t('guest.joining') : t('guest.join')}
-        </button>
+        </Button>
       </div>
 
       {error && <div style={{ fontSize: 13, color: 'var(--cs-danger)', marginTop: 8 }}>{error}</div>}

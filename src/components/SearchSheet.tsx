@@ -7,6 +7,8 @@ import { EMPTY_FILTERS, type SearchFilters } from '../utils/searchFilter'
 import BackClose from './BackClose'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 const RANGES = [
   ['all', 'search.range.all'], ['days30', 'search.range.days30'], ['days45', 'search.range.days45'],
@@ -19,16 +21,11 @@ const TYPES = [
 const sectionTitle: CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--cs-text)', margin: '16px 0 8px' }
 
 const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => (
-  <button
-    onClick={onClick}
-    style={{
-      flexShrink: 0, padding: '6px 13px', borderRadius: 6, fontSize: 12, cursor: 'pointer',
-      border: active ? '1px solid var(--cs-rc-stamp)' : '1px solid var(--cs-border)',
-      background: active ? 'var(--cs-soft)' : 'var(--cs-card)', color: active ? 'var(--cs-rc-owe)' : 'var(--cs-text-2)', fontWeight: active ? 600 : 400,
-    }}
+  <ToggleChip active={active} className="shrink-0"
+    onClick={onClick} style={{ flexShrink: 0 }}
   >
     {children}
-  </button>
+  </ToggleChip>
 )
 
 const Segmented = <K extends string | boolean>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (key: K) => void }) => (
@@ -79,9 +76,9 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 4px' }}>
           <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('group.search')}</div>
-          <button onClick={onClose} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }}>
+          <IconButton onClick={onClose} aria-label={t('common.cancel')}>
             <X size={22} />
-          </button>
+          </IconButton>
         </div>
 
         <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 18px 12px' }}>

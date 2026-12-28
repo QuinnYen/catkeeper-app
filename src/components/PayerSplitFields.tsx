@@ -7,12 +7,13 @@ import Avatar from './Avatar'
 import { getCurrency } from '../config/currencies'
 import { useI18n } from '../i18n/I18nProvider'
 import { SPLIT_TYPES } from '../config/expenseForm'
-import { labelStyle, chipActiveStyle, chipIdleStyle } from './formStyles'
+import { labelStyle } from './formStyles'
 import type { MemberProfile, SplitType, Uid } from '../types/group'
 import { useEscClose } from '../hooks/useEscClose'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 // 與 kind 有關的字串 key（用 t(L.xxx) 取字）
 const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' | 'payerPlaceholder' | 'multiPayer' | 'multiPayerHint' | 'excludeLabel' | 'subsetHint', string>> = {
@@ -136,15 +137,11 @@ const PayerSplitFields = ({
       <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={{ ...labelStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>{t(L.payerTitle)}</span>
-          <button
+          <ToggleChip solid size="xs" active={multiPayer}
             onClick={() => { setMultiPayer(v => !v); setPayerExcluded(false) }}
-            style={{
-              padding: '3px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 12,
-              ...(multiPayer ? chipActiveStyle : chipIdleStyle),
-            }}
           >
             {t(L.multiPayer)}
-          </button>
+          </ToggleChip>
         </div>
         {multiPayer ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

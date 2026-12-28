@@ -12,6 +12,8 @@ import { confirmDialog } from '../../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 
@@ -87,7 +89,7 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
     <Modal onClose={onClose} label={t('ledger.import.title')} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 440, zIndex: 201, maxHeight: '88vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.import.title')}</div>
-          <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={onClose} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
         <div style={{ fontSize: 12.5, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('ledger.import.desc')}</div>
 
@@ -124,9 +126,9 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
         })}
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-        <button onClick={run} disabled={!canImport} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: canImport ? 'var(--cs-rc-stamp)' : 'var(--cs-soft)', color: canImport ? 'var(--cs-rc-stamp-text)' : 'var(--cs-text-mute)', fontSize: 14, fontWeight: 600, cursor: canImport ? 'pointer' : 'not-allowed' }}>
+        <Button size="lg" onClick={run} disabled={!canImport} style={{ width: '100%' }}>
           {busy ? t('common.processing') : t('ledger.import.run')}
-        </button>
+        </Button>
       </Modal>
   )
 }

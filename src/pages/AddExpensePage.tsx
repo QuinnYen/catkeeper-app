@@ -30,6 +30,7 @@ import type { Group, SplitType } from '../types/group'
 import type { MemberEntry } from '../components/PayerSplitFields'
 import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 import { alertDialog } from '../utils/dialogs'
+import { BackButton } from '@/components/ui/icon-button'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -305,10 +306,9 @@ const AddExpensePage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
-          >‹</button>
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
+          >‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{kind === 'sponsorship' ? t('add.sponsorship') : kind === 'income' ? t('add.income') : t('add.expense')}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>

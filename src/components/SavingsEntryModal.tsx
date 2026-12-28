@@ -88,7 +88,7 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }: SavingsEntryM
           <Button size="lg" style={{ flex: 1 }} onClick={handleSubmit} disabled={saving || !date}>{t('common.save')}</Button>
         </div>
         {entry && onDelete && (
-          <button onClick={handleDelete} disabled={saving} style={{ background: 'none', border: 'none', color: 'var(--cs-danger)', fontSize: 14, cursor: 'pointer', padding: 4, opacity: saving ? 0.6 : 1 }}>{t('common.delete')}</button>
+          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={handleDelete} disabled={saving}>{t('common.delete')}</Button>
         )}
       </Modal>
   )

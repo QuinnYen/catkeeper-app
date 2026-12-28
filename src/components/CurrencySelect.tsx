@@ -7,6 +7,7 @@ import { CURRENCIES, getCurrency, currencyName, type Currency } from '../config/
 import BackClose from './BackClose'
 import CurrencyFlag from './CurrencyFlag'
 import { Input } from '@/components/ui/input'
+import { IconButton } from '@/components/ui/icon-button'
 
 const RECENT_KEY = 'cs-recent-currencies'
 const RECENT_MAX = 4
@@ -128,9 +129,9 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 8px' }}>
               <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cur.title')}</div>
-              <button type="button" onClick={close} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }}>
+              <IconButton type="button" onClick={close} aria-label={t('common.cancel')}>
                 <X size={22} />
-              </button>
+              </IconButton>
             </div>
             <div style={{ padding: '0 18px 8px', position: 'relative' }}>
               <Search size={16} color="var(--cs-text-mute)" style={{ position: 'absolute', left: 30, top: 12 }} />

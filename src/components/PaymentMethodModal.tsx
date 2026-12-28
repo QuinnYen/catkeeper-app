@@ -50,9 +50,9 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
         </Button>}
         {provider?.kind === 'app' && (
           <>
-            <button onClick={open} disabled={!url} style={{ padding: '11px 0', borderRadius: 6, border: 'none', background: url ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: url ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Button size="lg" onClick={open} disabled={!url}>
               <ExternalLink size={16} />{t('pay.open', { name: providerName(provider, t) as string })}
-            </button>
+            </Button>
             {!url && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('pay.noOpenUrl')}</div>}
           </>
         )}

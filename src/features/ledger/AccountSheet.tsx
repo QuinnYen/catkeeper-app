@@ -17,6 +17,7 @@ import { inputStyle } from '../../components/formStyles'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const MAX_BALANCE = 1e11
@@ -102,7 +103,7 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
     <Modal onClose={onClose} label={t(editing ? 'ledger.account.editTitle' : 'ledger.account.newTitle')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t(editing ? 'ledger.account.editTitle' : 'ledger.account.newTitle')}</div>
-          <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={onClose} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
 
         <div>

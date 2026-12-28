@@ -18,13 +18,10 @@ import BudgetRow from '../features/ledger/BudgetRow'
 import type { Expense, Group, Income } from '../types/group'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
+import { TabButton } from '@/components/ui/tab-button'
 
 const TREND_MONTHS = 12
-
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
 
 const titleStyle: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
 
@@ -168,10 +165,9 @@ const StatsPage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
-          >‹</button>
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
+          >‹</BackButton>
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('stats.title')}</div>
         </div>
       </div>
@@ -196,9 +192,9 @@ const StatsPage = () => {
         {/* 分頁：圖表（類別佔比、每月趨勢）／帳戶（付款方式、每人付款總額）／預算（總預算與各分類預算）；三個面板都保持掛載、只切換顯示。預算分頁永遠在，沒有預算就寫沒有 */}
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
           {['charts', 'accounts', 'budget'].map((key) => (
-            <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+            <TabButton key={key} active={tab === key} onClick={() => setTab(key)}>
               {t(`stats.tab.${key}`)}
-            </button>
+            </TabButton>
           ))}
         </div>
 

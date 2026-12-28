@@ -13,13 +13,14 @@ import { ROUTES } from '../routes'
 import { confirmDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
 const Header = ({ onBack, title, backLabel }: { onBack: () => void; title: string; backLabel: string }) => (
   <div className="cs-header" style={{ background: 'var(--cs-rc-head)', }}>
     <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button onClick={onBack} aria-label={backLabel} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+      <BackButton onClick={onBack} aria-label={backLabel} tone="onBrand">‹</BackButton>
       <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{title}</div>
     </div>
   </div>
@@ -132,13 +133,12 @@ const MergePage = () => {
         {errorKey && <div role="alert" style={{ fontSize: 13, color: 'var(--cs-danger)', lineHeight: 1.7 }}>{t(errorKey)}</div>}
         {working && <div role="status" style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{t('merge.merging')}</div>}
 
-        <button
+        <Button size="lg"
           onClick={handleConfirm}
           disabled={working}
-          style={{ padding: '14px 0', borderRadius: 6, border: 'none', background: working ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 15, fontWeight: 700, cursor: working ? 'not-allowed' : 'pointer' }}
         >
           {t('merge.confirm')}
-        </button>
+        </Button>
         <Button variant="outline" size="lg"
           onClick={() => { clearPreview(window.localStorage); backToSettings() }}
           disabled={working}

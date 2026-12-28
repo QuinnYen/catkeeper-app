@@ -20,6 +20,7 @@ import { isRecurringEntry } from '../utils/groupRecurring'
 import { ROUTES } from '../routes'
 import type { EntryDoc, Expense, Group } from '../types/group'
 import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 const SPLIT_LABEL: Record<string, string> = {
   equal: 'detail.split.equal',
@@ -100,10 +101,9 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id), { state: { restoreList: true } })}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
-          >‹</button>
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id), { state: { restoreList: true } })} tone="onBrand"
+          >‹</BackButton>
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 500 }}>{isSponsorship ? t('detail.sponsorshipTitle') : isIncome ? t('detail.incomeTitle') : t('detail.expenseTitle')}</div>
         </div>
       </div>

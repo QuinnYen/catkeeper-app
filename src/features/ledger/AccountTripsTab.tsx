@@ -1,6 +1,6 @@
 // /ledger/accounts?tab=trips — 旅程分頁：每趟旅程一列，可切換記帳顯示狀態（不顯示／顯示不計入／顯示並計入）、編輯旅程，
 // 點整列進旅程明細頁（LedgerTripDetailPage）。每頁 5 趟，頁碼在網址 ?page=（從明細頁返回時回到同一頁）；不足 5 趟的頁留空補滿，按鈕位置不跳動。
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Pencil } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
@@ -13,14 +13,11 @@ import { ROUTES } from '../../routes'
 import type { Trip, TripStatsMode } from '../../types/ledger'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
 
 const PAGE_SIZE = 5
 const ROW_H = 64
-
-const pagerBtn = (active: boolean, disabled: boolean): CSSProperties => ({
-  minWidth: 34, height: 34, borderRadius: 8, border: active ? 'none' : '0.5px solid var(--cs-border)', fontSize: 14, fontWeight: active ? 700 : 400,
-  background: active ? 'var(--cs-rc-head)' : 'var(--cs-card)', color: active ? 'var(--cs-rc-head-text)' : 'var(--cs-text)', opacity: disabled ? 0.35 : 1, cursor: disabled ? 'default' : 'pointer',
-})
 
 const AccountTripsTab = () => {
   const { uid, ledger, trips, showToast } = useLedger()
@@ -64,18 +61,18 @@ const AccountTripsTab = () => {
             >
               {TRIP_MODES.slice().reverse().map((m) => <option key={m} value={m}>{t(`trip.mode.${m}`)}</option>)}
             </NativeSelect>
-            <button onClick={() => setSheet(trip)} aria-label={t('ledger.accounts.trips.editTrip')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 6, display: 'flex' }}><Pencil size={16} /></button>
+            <IconButton onClick={() => setSheet(trip)} aria-label={t('ledger.accounts.trips.editTrip')}><Pencil size={16} /></IconButton>
           </Card>
         ))}
         {pages > 1 && Array.from({ length: PAGE_SIZE - shown.length }, (_, i) => <div key={`pad${i}`} aria-hidden="true" style={{ height: ROW_H }} />)}
       </div>
       {pages > 1 && (
         <nav aria-label={t('ledger.trips.page', { n: page })} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 14 }}>
-          <button onClick={() => goPage(page - 1)} disabled={page === 1} aria-label={t('ledger.trips.prevPage')} style={pagerBtn(false, page === 1)}>‹</button>
+          <Button variant="outline" size="icon-sm" onClick={() => goPage(page - 1)} disabled={page === 1} aria-label={t('ledger.trips.prevPage')}>‹</Button>
           {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-            <button key={n} onClick={() => goPage(n)} aria-current={n === page ? 'page' : undefined} aria-label={t('ledger.trips.page', { n })} style={pagerBtn(n === page, false)}>{n}</button>
+            <Button key={n} variant={n === page ? 'default' : 'outline'} size="icon-sm" onClick={() => goPage(n)} aria-current={n === page ? 'page' : undefined} aria-label={t('ledger.trips.page', { n })}>{n}</Button>
           ))}
-          <button onClick={() => goPage(page + 1)} disabled={page === pages} aria-label={t('ledger.trips.nextPage')} style={pagerBtn(false, page === pages)}>›</button>
+          <Button variant="outline" size="icon-sm" onClick={() => goPage(page + 1)} disabled={page === pages} aria-label={t('ledger.trips.nextPage')}>›</Button>
         </nav>
       )}
       {sheet && <TripSheet key={sheet.id} trip={sheet} onClose={() => setSheet(null)} onTrashed={() => setSheet(null)} />}

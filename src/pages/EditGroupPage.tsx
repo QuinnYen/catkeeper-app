@@ -1,5 +1,5 @@
 // /group/:id/edit — 群組設定（所有成員都有「基本」「預算」「進階」三個分頁；進階是固定項目）：改名稱、圖示與封面、預算與分類預算（預算輸入框離開就自動儲存），以及退出、封存或刪除群組（成員管理在 MembersPage）。
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore'
@@ -23,11 +23,9 @@ import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
+import { BackButton } from '@/components/ui/icon-button'
+import { TabButton } from '@/components/ui/tab-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 // 裁圖元件（含 react-easy-crop）選了圖片才需要
 const CropModal = lazy(() => import('../components/CropModal'))
@@ -277,12 +275,11 @@ const EditGroupPage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('group.menu.edit')}</div>
         </div>
       </div>
@@ -292,9 +289,9 @@ const EditGroupPage = () => {
         {/* 分頁（所有成員）。兩個面板都保持掛載、只切換顯示，切換時輸入的內容不會消失 */}
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
           {['basic', 'budget', 'advanced'].map((key) => (
-            <button key={key} role="tab" aria-selected={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => { setTab(key); if (key === 'advanced') setAdvancedSeen(true) }} style={tabButton(tab === key)}>
+            <TabButton key={key} active={tab === key} aria-controls={`eg-panel-${key}`} onClick={() => { setTab(key); if (key === 'advanced') setAdvancedSeen(true) }}>
               {t(`eg.tab.${key}`)}
-            </button>
+            </TabButton>
           ))}
         </div>
 
@@ -325,17 +322,12 @@ const EditGroupPage = () => {
                 aria-label={t('eg.name')}
                 placeholder={t('eg.name')}
               />
-              <button
+              <Button size="lg"
                 onClick={handleSaveName}
-                disabled={saving || !name.trim() || name.trim() === group.name}
-                style={{
-                  padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0,
-                  background: saving || !name.trim() || name.trim() === group.name ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)',
-                  color: 'var(--cs-rc-stamp-text)',
-                }}
+                disabled={saving || !name.trim() || name.trim() === group.name} style={{ flexShrink: 0 }}
               >
                 {saving ? t('eg.saving') : t('common.save')}
-              </button>
+              </Button>
             </div>
           </Card>
 
@@ -410,20 +402,14 @@ const EditGroupPage = () => {
               <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
                 <div role="radiogroup" aria-label={t('eg.budgetPeriod')} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
                   {(['trip', 'monthly'] as const).map((type) => (
-                    <button
+                    <ToggleChip active={periodType === type}
                       key={type}
                       role="radio"
                       aria-checked={periodType === type}
-                      onClick={() => { if (periodType === type) return; latestInputs.current.periodType = type; setPeriodType(type); saveBudget() }}
-                      style={{
-                        flex: 1, padding: '8px 0', borderRadius: 6, fontSize: 13, cursor: 'pointer',
-                        border: periodType === type ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)',
-                        background: periodType === type ? 'var(--cs-soft)' : 'var(--cs-card)',
-                        color: periodType === type ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)',
-                      }}
+                      onClick={() => { if (periodType === type) return; latestInputs.current.periodType = type; setPeriodType(type); saveBudget() }} style={{ flex: 1 }}
                     >
                       {t(type === 'trip' ? 'eg.periodTrip' : 'eg.periodMonthly')}
-                    </button>
+                    </ToggleChip>
                   ))}
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetMonthly' : 'eg.budget')}<RequiredMark /></div>

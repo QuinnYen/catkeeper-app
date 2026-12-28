@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { useGoRoot } from '../hooks/useGoRoot'
 import { backTarget } from '../utils/backRules'
 import type { ReactNode } from 'react'
+import { BackButton } from '@/components/ui/icon-button'
 
 const PageTitle = ({ title, subtitle, to, backLabel }: { title: ReactNode; subtitle?: ReactNode; to: string; backLabel?: string }) => {
   const navigate = useNavigate()
@@ -13,10 +14,9 @@ const PageTitle = ({ title, subtitle, to, backLabel }: { title: ReactNode; subti
   const back = () => (backTarget(to)?.type === 'exit' ? goRoot(to) : navigate(to))
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <button
-        onClick={back} aria-label={backLabel ?? t('common.back')}
-        style={{ background: 'none', border: 'none', color: 'var(--cs-text)', fontSize: 26, lineHeight: 1, padding: 0, cursor: 'pointer', flexShrink: 0 }}
-      >‹</button>
+      <BackButton tone="text"
+        onClick={back} aria-label={backLabel ?? t('common.back')} style={{ flexShrink: 0 }}
+      >‹</BackButton>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
         {subtitle && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{subtitle}</div>}

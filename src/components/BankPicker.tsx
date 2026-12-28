@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import type { CSSProperties } from 'react'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 const box: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 
@@ -16,7 +17,7 @@ const BankPicker = ({ value, onChange }: { value: string; onChange: (code: strin
     return (
       <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span>{value} {getBankName(value)}</span>
-        <button onClick={() => { onChange(''); setKeyword('') }} style={{ background: 'none', border: 'none', color: 'var(--cs-rc-owe)', fontSize: 13, cursor: 'pointer', padding: 0, flexShrink: 0 }}>{t('bank.change')}</button>
+        <Button variant="link" className="h-auto p-0" onClick={() => { onChange(''); setKeyword('') }} style={{ color: 'var(--cs-rc-owe)', fontSize: 13, flexShrink: 0 }}>{t('bank.change')}</Button>
       </div>
     )
   }

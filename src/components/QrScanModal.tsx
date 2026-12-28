@@ -5,6 +5,7 @@ import BackClose from './BackClose'
 import { useI18n } from '../i18n/I18nProvider'
 import { decodeQrFromImageFile, decodeQrFromSource, QR_MAX_LENGTH } from '../utils/qrDecode'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 
 
 const QrScanModal = ({ onResult, onClose }: { onResult: (text: string) => void; onClose: () => void }) => {
@@ -84,7 +85,7 @@ const QrScanModal = ({ onResult, onClose }: { onResult: (text: string) => void; 
       <div style={{ background: 'var(--cs-card)', borderRadius: 6, width: '100%', maxWidth: 360, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1, fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('pay.qr.scanTitle')}</div>
-          <button onClick={onClose} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', display: 'flex' }}><X size={18} color="var(--cs-text-sub)" /></button>
+          <IconButton onClick={onClose} aria-label={t('common.cancel')}><X size={18} color="var(--cs-text-sub)" /></IconButton>
         </div>
         <div style={{ position: 'relative', background: '#000', borderRadius: 6, aspectRatio: '1 / 1', overflow: 'hidden', display: cameraOn ? 'block' : 'none' }}>
           <video ref={videoRef} playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

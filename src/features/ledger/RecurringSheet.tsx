@@ -17,6 +17,8 @@ import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { SegmentButton } from '@/components/ui/toggle-chip'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00`).getTime())
@@ -118,13 +120,13 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
     <Modal onClose={onClose} label={title} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
-          <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={onClose} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
 
         {!transfer && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
             {(['expense', 'income'] as const).map((k) => (
-              <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} style={{ padding: '7px 0', border: 'none', borderRadius: 6, fontSize: 13.5, fontWeight: kind === k ? 600 : 400, background: kind === k ? 'var(--cs-card)' : 'transparent', color: kind === k ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer' }}>{t(`kind.${k}`)}</button>
+              <SegmentButton active={kind === k} key={k} onClick={() => setKind(k)}>{t(`kind.${k}`)}</SegmentButton>
             ))}
           </div>
         )}

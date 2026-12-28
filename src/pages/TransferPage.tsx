@@ -24,6 +24,7 @@ import type { PayeeMethod } from '../utils/payeeApi'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 // 代碼與 paymentProviders 的 id 一致的項目，會自動帶出收款人對應的收款方式
 const PAYMENT_METHODS = PAYMENT_METHOD_CODES
@@ -154,12 +155,11 @@ const TransferPage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.groupSettle(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.groupSettle(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('transfer.title')}</div>
         </div>
       </div>

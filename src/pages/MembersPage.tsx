@@ -13,6 +13,7 @@ import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { BackButton } from '@/components/ui/icon-button'
 
 const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
@@ -129,12 +130,11 @@ const MembersPage = () => {
       {/* Header */}
       <div className="cs-header cs-header-static" style={{ background: 'var(--cs-rc-head)', position: 'relative' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => navigate(ROUTES.group(id))}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}
+          <BackButton
+            onClick={() => navigate(ROUTES.group(id))} tone="onBrand"
           >
             ‹
-          </button>
+          </BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('eg.members')}</div>
         </div>
       </div>
@@ -166,16 +166,15 @@ const MembersPage = () => {
                       {user?.guest && uid === user.uid && (
                         <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>
                           {t('eg.inUse')}
-                          <button
+                          <Button variant="link" className="h-auto p-0"
                             onClick={async () => {
                               if (!await confirmDialog(t('eg.switchName'))) return
                               navigate(ROUTES.group(id), { replace: true })
                               forgetGuestName(id)
-                            }}
-                            style={{ background: 'none', border: 'none', padding: 0, fontSize: 11, color: 'var(--cs-rc-owe)', textDecoration: 'underline', cursor: 'pointer' }}
+                            }} style={{ fontSize: 11, color: 'var(--cs-rc-owe)', textDecoration: 'underline' }}
                           >
                             {t('eg.notYou')}
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -210,17 +209,12 @@ const MembersPage = () => {
                         placeholder={t('eg.renamePlaceholder')}
                         aria-required="true"
                       />
-                      <button
+                      <Button size="lg"
                         onClick={() => handleRenameMember(uid)}
-                        disabled={renameSaving || !renameInput.trim()}
-                        style={{
-                          padding: '9px 14px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, cursor: 'pointer', flexShrink: 0,
-                          background: renameSaving || !renameInput.trim() ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)',
-                          color: 'var(--cs-rc-stamp-text)',
-                        }}
+                        disabled={renameSaving || !renameInput.trim()} style={{ flexShrink: 0 }}
                       >
                         {renameSaving ? t('eg.saving') : t('eg.confirm')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -238,17 +232,12 @@ const MembersPage = () => {
               placeholder={t('eg.addGuestPlaceholder')}
               aria-required="true"
             />
-            <button
+            <Button size="lg"
               onClick={handleAddPlaceholder}
-              disabled={addingPlaceholder || !placeholderName.trim()}
-              style={{
-                padding: '10px 16px', borderRadius: 6, border: 'none', fontSize: 13, fontWeight: 500, flexShrink: 0,
-                cursor: addingPlaceholder || !placeholderName.trim() ? 'not-allowed' : 'pointer',
-                background: addingPlaceholder || !placeholderName.trim() ? 'var(--cs-line-soft)' : 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)',
-              }}
+              disabled={addingPlaceholder || !placeholderName.trim()} style={{ flexShrink: 0 }}
             >
               {addingPlaceholder ? t('eg.adding') : t('eg.add')}
-            </button>
+            </Button>
           </div>
 
           {!isCreator && (

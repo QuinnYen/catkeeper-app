@@ -27,6 +27,8 @@ import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
+import { SegmentButton } from '@/components/ui/toggle-chip'
+import { IconButton } from '@/components/ui/icon-button'
 
 const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
 const accountLabel = (a: Account) => `${a.name} (${a.currency})`
@@ -269,13 +271,12 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 8px', flexShrink: 0 }}>
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
             {[['expense', t('kind.expense')], ['income', t('kind.income')], ['transfer', t('ledger.kind.transfer')]].map(([k, label]) => (
-              <button
+              <SegmentButton active={d.kind === k}
                 key={k} type="button" onClick={() => switchKind(k)} disabled={k === 'transfer' && selectable.length < 2}
-                style={{ border: 'none', padding: '7px 0', borderRadius: 6, fontSize: 13, cursor: k === 'transfer' && selectable.length < 2 ? 'not-allowed' : 'pointer', opacity: k === 'transfer' && selectable.length < 2 ? 0.4 : 1, background: d.kind === k ? 'var(--cs-card)' : 'transparent', color: d.kind === k ? 'var(--cs-text)' : 'var(--cs-text-sub)', fontWeight: d.kind === k ? 700 : 400 }}
-              >{label}</button>
+              >{label}</SegmentButton>
             ))}
           </div>
-          <button type="button" onClick={onClose} aria-label={t('ledger.entry.close')} style={{ width: 32, height: 32, borderRadius: '50%', border: 'none', background: 'var(--cs-soft)', color: 'var(--cs-text-sub)', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}>✕</button>
+          <IconButton className="rounded-full bg-secondary" type="button" onClick={onClose} aria-label={t('ledger.entry.close')} style={{ width: 32, height: 32, flexShrink: 0 }}>✕</IconButton>
         </div>
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
@@ -299,7 +300,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </label>
-              <button type="button" onClick={swapAccounts} aria-label={t('ledger.entry.swap')} style={{ alignSelf: 'center', width: 34, height: 34, borderRadius: '50%', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', cursor: 'pointer' }}>⇄</button>
+              <Button variant="outline" size="icon-sm" className="self-center rounded-full" type="button" onClick={swapAccounts} aria-label={t('ledger.entry.swap')} style={{ alignSelf: 'center', width: 34, height: 34 }}>⇄</Button>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.to')}</span>
                 {accountIcon(d.toAccountId)}
@@ -425,12 +426,11 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               {t('ledger.entry.saveNext')}
             </Button>
           )}
-          <button
-            type="button" onClick={() => submit(false)} disabled={op ? false : !canSave}
-            style={{ flex: 1, padding: 13, borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 600, cursor: op || canSave ? 'pointer' : 'not-allowed', background: op || canSave ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)' }}
+          <Button size="lg"
+            type="button" onClick={() => submit(false)} disabled={op ? false : !canSave} style={{ flex: 1 }}
           >
             {op ? t('ledger.entry.equals') : busy ? t('common.saving') : t('ledger.entry.save')}
-          </button>
+          </Button>
         </div>
       </Modal>
   )

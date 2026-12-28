@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
+import { IconButton } from '@/components/ui/icon-button'
 
 const DEFAULT_BOTTOM = 'calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px))'
 
@@ -19,9 +20,9 @@ const Toast = ({ message, bottom = DEFAULT_BOTTOM }: { message: string; bottom?:
   return (
     <div role="status" style={{ pointerEvents: 'auto', position: 'fixed', left: 16, right: 16, bottom, zIndex: 300, margin: '0 auto', maxWidth: 360, background: 'var(--cs-text)', color: 'var(--cs-bg)', borderRadius: 6, padding: '10px 8px 10px 14px', fontSize: 13, lineHeight: 1.5, boxShadow: '0 4px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', gap: 8 }}>
       <span style={{ flex: 1, textAlign: 'center' }}>{message}</span>
-      <button onClick={() => setDismissed(message)} aria-label={t('toast.close')} style={{ flexShrink: 0, background: 'none', border: 'none', padding: 4, display: 'flex', cursor: 'pointer', color: 'inherit', opacity: 0.8 }}>
+      <IconButton className="text-inherit opacity-80 hover:bg-transparent hover:opacity-100" onClick={() => setDismissed(message)} aria-label={t('toast.close')} style={{ flexShrink: 0 }}>
         <X size={16} />
-      </button>
+      </IconButton>
     </div>
   )
 }

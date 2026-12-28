@@ -14,6 +14,7 @@ import type { Uid } from '../types/group'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 
 const fieldLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -73,9 +74,9 @@ const ItemsEditorSheet = ({
         {/* 標題列與底部列撐滿視窗，內容限寬 720 置中，與其他頁一致 */}
         <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('items.title')} · {t('items.count', { n: items.length })}</div>
-            <button onClick={onClose} aria-label={t('items.done')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', cursor: 'pointer', display: 'flex', padding: 4 }}>
+            <IconButton className="text-[color:var(--cs-on-brand)]/90 hover:bg-transparent" onClick={onClose} aria-label={t('items.done')}>
               <X size={22} />
-            </button>
+            </IconButton>
         </div>
 
         <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -124,19 +125,17 @@ const ItemsEditorSheet = ({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 8px' }}>
                   <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}<RequiredMark /></span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <button
-                      onClick={() => patchItem(it.id, { uids: selectable })}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500, padding: 0 }}
+                    <Button variant="link" className="h-auto p-0"
+                      onClick={() => patchItem(it.id, { uids: selectable })} style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500 }}
                     >
                       {t('items.selectAll')}
-                    </button>
-                    <button
+                    </Button>
+                    <IconButton
                       onClick={() => setItems(prev => prev.filter(x => x.id !== it.id))}
                       aria-label={t('items.remove')}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cs-text-sub)', padding: 4, display: 'flex' }}
                     >
                       <Trash2 size={18} />
-                    </button>
+                    </IconButton>
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

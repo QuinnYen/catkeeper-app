@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
 import Modal, { centerStyle } from './Modal'
 import { isMonthInRange } from '../utils/monthRange'
+import { IconButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
-const navBtn = { background: 'none', border: 'none', fontSize: 22, lineHeight: 1, padding: '0 10px', cursor: 'pointer', color: 'var(--cs-text-sub)' }
 
 const MonthPicker = ({ value, min, max, onPick, onClose }: { value: string; min?: string; max?: string; onPick: (monthKey: string) => void; onClose: () => void }) => {
   const { t } = useI18n()
@@ -15,9 +16,9 @@ const MonthPicker = ({ value, min, max, onPick, onClose }: { value: string; min?
   return (
     <Modal onClose={onClose} label={t('modal.pickMonth')} style={{ ...centerStyle(320), background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <button onClick={() => setYear(y => y - 1)} disabled={!!min && year <= Number(min.split('-')[0])} aria-label={t('month.prevYear')} style={{ ...navBtn, opacity: min && year <= Number(min.split('-')[0]) ? 0.3 : 1 }}>‹</button>
+          <IconButton onClick={() => setYear(y => y - 1)} disabled={!!min && year <= Number(min.split('-')[0])} aria-label={t('month.prevYear')} className="w-auto px-2.5 text-[22px] leading-none">‹</IconButton>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{year}</div>
-          <button onClick={() => setYear(y => y + 1)} disabled={!!max && year >= Number(max.split('-')[0])} aria-label={t('month.nextYear')} style={{ ...navBtn, opacity: max && year >= Number(max.split('-')[0]) ? 0.3 : 1 }}>›</button>
+          <IconButton onClick={() => setYear(y => y + 1)} disabled={!!max && year >= Number(max.split('-')[0])} aria-label={t('month.nextYear')} className="w-auto px-2.5 text-[22px] leading-none">›</IconButton>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
           {Array.from({ length: 12 }, (_, i) => i + 1).map(m => {
@@ -25,14 +26,13 @@ const MonthPicker = ({ value, min, max, onPick, onClose }: { value: string; min?
             const key = `${year}-${String(m).padStart(2, '0')}`
             const enabled = isMonthInRange(key, min, max)
             return (
-              <button
+              <ToggleChip active={active} className="h-10"
                 key={m}
                 onClick={() => onPick(key)}
                 disabled={!enabled}
-                style={{ padding: '10px 0', borderRadius: 6, fontSize: 14, cursor: enabled ? 'pointer' : 'default', opacity: enabled ? 1 :  0.3, border: active ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)', background: active ? 'var(--cs-soft)' : 'var(--cs-card)', color: active ? 'var(--cs-rc-owe)' : 'var(--cs-text)' }}
               >
                 {t(`stats.month.${m}`)}
-              </button>
+              </ToggleChip>
             )
           })}
         </div>

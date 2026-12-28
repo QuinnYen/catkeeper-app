@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import Avatar from './Avatar'
 import Modal from './Modal'
 import { useI18n } from '../i18n/I18nProvider'
+import { IconButton } from '@/components/ui/icon-button'
 
 interface BreakdownRow {
   uid: string
@@ -33,9 +34,9 @@ const BreakdownModal = ({ rows, amount, fmt, onClose }: BreakdownModalProps) => 
     <Modal onClose={onClose} label={t('settle.breakdownTitle')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28, maxHeight: '85vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('settle.breakdownTitle')}</div>
-          <button onClick={onClose} aria-label={t('settle.breakdownClose')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}>
+          <IconButton onClick={onClose} aria-label={t('settle.breakdownClose')} className="text-inherit">
             <X size={20} color="var(--cs-text-sub)" />
-          </button>
+          </IconButton>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>

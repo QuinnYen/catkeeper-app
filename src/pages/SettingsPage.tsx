@@ -26,13 +26,10 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { BackButton } from '@/components/ui/icon-button'
+import { TabButton } from '@/components/ui/tab-button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-
-const tabButton = (active: boolean): CSSProperties => ({
-  flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
-  fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
-})
 
 const AccountCsvSection = lazy(() => import('../features/fx/tripCsv/AccountCsvSection'))
 
@@ -118,7 +115,7 @@ const SettingsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <BackButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('group.settings')}</div>
           <HomeButton />
         </div>
@@ -140,9 +137,9 @@ const SettingsPage = () => {
         {canDelete && (
           <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
             {['appearance', 'account'].map((key) => (
-              <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} style={tabButton(tab === key)}>
+              <TabButton key={key} active={tab === key} onClick={() => setTab(key)}>
                 {t(`settings.tab.${key}`)}
-              </button>
+              </TabButton>
             ))}
           </div>
         )}

@@ -13,6 +13,8 @@ import { useFxRates } from './hooks'
 import type { CustomRates } from '../../types/fx'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
 
 const MIN_ROWS = 2
 
@@ -106,14 +108,13 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
                 boxShadow: dragging ? '0 4px 14px rgba(0,0,0,0.2)' : 'none',
               }}
             >
-              <button
+              <IconButton className="cursor-grab touch-none text-[var(--cs-text-mute)]"
                 aria-label={t('fx.cur.drag', { code })} onPointerDown={(e) => onDown(e, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowUp') { e.preventDefault(); onRowsChange(moveItem(rows, i, i - 1)) }
                   if (e.key === 'ArrowDown') { e.preventDefault(); onRowsChange(moveItem(rows, i, i + 1)) }
-                }}
-                style={{ background: 'none', border: 'none', padding: '8px 4px', color: 'var(--cs-text-mute)', cursor: 'grab', touchAction: 'none', display: 'flex', flexShrink: 0 }}
-              ><GripVertical size={20} /></button>
+                }} style={{ flexShrink: 0 }}
+              ><GripVertical size={20} /></IconButton>
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -132,7 +133,7 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
                       {custom != null ? (
                         <>
                           {t('fx.cur.custom')}{marketText && ` · ${t('fx.cur.market', { rate: marketText })}`}{' · '}
-                          <button onClick={() => reset(code)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--cs-rc-stamp)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}>{t('fx.cur.useMarket')}</button>
+                          <Button variant="link" className="h-auto p-0" onClick={() => reset(code)} style={{ color: 'var(--cs-rc-stamp)', fontSize: 11.5, fontWeight: 600, textDecoration: 'underline' }}>{t('fx.cur.useMarket')}</Button>
                         </>
                       ) : t('fx.cur.marketRate')}
                     </div>
@@ -140,10 +141,9 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
                 )}
               </div>
 
-              <button
-                onClick={() => onRowsChange(rows.filter((c) => c !== code))} disabled={rows.length <= MIN_ROWS} aria-label={t('fx.cur.remove', { code })}
-                style={{ background: 'none', border: 'none', padding: 8, color: 'var(--cs-text-sub)', cursor: rows.length <= MIN_ROWS ? 'not-allowed' : 'pointer', opacity: rows.length <= MIN_ROWS ? 0.35 : 1, display: 'flex', flexShrink: 0 }}
-              ><X size={18} /></button>
+              <IconButton
+                onClick={() => onRowsChange(rows.filter((c) => c !== code))} disabled={rows.length <= MIN_ROWS} aria-label={t('fx.cur.remove', { code })} style={{ flexShrink: 0 }}
+              ><X size={18} /></IconButton>
             </div>
           )
         })}

@@ -27,6 +27,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 
 const CUSTOM_OPTION = '__custom'
 
@@ -276,14 +277,13 @@ const ExpenseForm = ({
                 aria-required="true"
                 placeholder="0"
               />
-              <button
+              <IconButton
                 type="button"
                 onClick={() => setShowCalc(true)}
-                aria-label={t('form.calculator')}
-                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', padding: 4, cursor: 'pointer', display: 'flex' }}
+                aria-label={t('form.calculator')} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
               >
                 <Calculator size={20} color="var(--cs-rc-stamp)" />
-              </button>
+              </IconButton>
             </div>}
           </div>
           {showCalc && (

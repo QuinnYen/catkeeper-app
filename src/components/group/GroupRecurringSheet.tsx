@@ -20,11 +20,13 @@ import Modal from '../Modal'
 import CurrencySelect from '../CurrencySelect'
 import RequiredMark from '../RequiredMark'
 import PayerSplitFields, { type MemberEntry } from '../PayerSplitFields'
-import { inputStyle, chipActiveStyle, chipIdleStyle } from '../formStyles'
+import { inputStyle } from '../formStyles'
 import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { SegmentButton } from '@/components/ui/toggle-chip'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4, lineHeight: 1.5 }
@@ -99,7 +101,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
     <Modal onClose={onClose} label={title} zIndex={60} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 61, maxHeight: '92vh', overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '16px 16px calc(24px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
-          <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
+          <IconButton onClick={onClose} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
 
         {editing && ruleDegraded(rule, memberUids) && (
@@ -108,9 +110,9 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
           {(['expense', 'income'] as const).map((k) => (
-            <button key={k} onClick={() => setKind(k)} aria-pressed={form.kind === k} style={{ padding: '7px 0', border: 'none', borderRadius: 6, fontSize: 13.5, cursor: 'pointer', ...(form.kind === k ? chipActiveStyle : chipIdleStyle), background: form.kind === k ? 'var(--cs-card)' : 'transparent', color: 'var(--cs-text)' }}>
+            <SegmentButton active={form.kind === k} key={k} onClick={() => setKind(k)}>
               {t(`groupRecurring.kind.${k}`)}
-            </button>
+            </SegmentButton>
           ))}
         </div>
 

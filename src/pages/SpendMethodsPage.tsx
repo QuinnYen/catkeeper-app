@@ -17,10 +17,10 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
 
 const NAME_MAX = 20
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 
 const SpendMethodsPage = () => {
   const { user } = useApp()
@@ -63,7 +63,7 @@ const SpendMethodsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => goRoot(ROUTES.split)} aria-label={t('spend.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <BackButton onClick={() => goRoot(ROUTES.split)} aria-label={t('spend.back')} tone="onBrand">‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('spend.title')}</div>
           <HomeButton />
         </div>
@@ -84,8 +84,8 @@ const SpendMethodsPage = () => {
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{spendTypeLabel(m.type, t)}</div>
             </div>
-            <button onClick={() => { setForm({ id: m.id, name: m.name as string, type: normalizeSpendType(m.type) }); setError('') }} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
-            <button onClick={() => handleDelete(m)} aria-label={t('common.delete')} style={iconBtn}><Trash2 size={18} color="var(--cs-danger)" /></button>
+            <IconButton onClick={() => { setForm({ id: m.id, name: m.name as string, type: normalizeSpendType(m.type) }); setError('') }} aria-label={t('common.edit')}><Pencil size={18} color="var(--cs-text-sub)" /></IconButton>
+            <IconButton onClick={() => handleDelete(m)} aria-label={t('common.delete')}><Trash2 size={18} color="var(--cs-danger)" /></IconButton>
           </Card>
         ))}
 

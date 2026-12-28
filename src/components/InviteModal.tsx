@@ -8,6 +8,7 @@ import Modal from './Modal'
 import type { ShareContent } from '../utils/shareContent'
 import type liffType from '../config/liff'
 import { Card } from '@/components/ui/card'
+import { IconButton } from '@/components/ui/icon-button'
 
 interface InviteModalProps {
   content: ShareContent
@@ -78,9 +79,9 @@ const InviteModal = ({ content, text, liff, onClose }: InviteModalProps) => {
     <Modal onClose={onClose} label={t('invite.title')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('invite.title')}</div>
-          <button onClick={onClose} aria-label={t('invite.close')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}>
+          <IconButton onClick={onClose} aria-label={t('invite.close')} className="text-inherit">
             <X size={20} color="var(--cs-text-sub)" />
-          </button>
+          </IconButton>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18 }}>

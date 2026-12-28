@@ -25,10 +25,11 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
-const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 
 const Switch = ({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) => (
   <button
@@ -156,7 +157,7 @@ const PaymentMethodsPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={() => goRoot(ROUTES.split)} aria-label={t('pay.back')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 26, cursor: 'pointer', lineHeight: 1, padding: 0 }}>‹</button>
+          <BackButton onClick={() => goRoot(ROUTES.split)} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
           <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('pay.title')}</div>
           <HomeButton />
         </div>
@@ -191,9 +192,9 @@ const PaymentMethodsPage = () => {
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describeMethod(m, t)}</span>
                       </div>
                     </div>
-                    <button onClick={() => setPreview(m)} aria-label={t('pay.preview')} style={iconBtn}><Eye size={18} color="var(--cs-text-sub)" /></button>
-                    <button onClick={() => startEdit(m)} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
-                    <button onClick={() => handleDelete(m)} aria-label={t('common.delete')} style={iconBtn}><Trash2 size={18} color="var(--cs-danger)" /></button>
+                    <IconButton onClick={() => setPreview(m)} aria-label={t('pay.preview')}><Eye size={18} color="var(--cs-text-sub)" /></IconButton>
+                    <IconButton onClick={() => startEdit(m)} aria-label={t('common.edit')}><Pencil size={18} color="var(--cs-text-sub)" /></IconButton>
+                    <IconButton onClick={() => handleDelete(m)} aria-label={t('common.delete')}><Trash2 size={18} color="var(--cs-danger)" /></IconButton>
                   </div>
                 </SortableCard>
               ))}
@@ -209,10 +210,9 @@ const PaymentMethodsPage = () => {
               <div style={label}>{t('pay.region')}</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {REGIONS.map(r => (
-                  <button key={r.id} disabled={!!editingId} onClick={() => patch({ regionId: r.id, providerId: '' })}
-                    style={{ flex: 1, padding: '9px 0', borderRadius: 6, fontSize: 14, cursor: editingId ? 'default' : 'pointer', border: form.regionId === r.id ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)', background: form.regionId === r.id ? 'var(--cs-soft)' : 'var(--cs-card)', color: form.regionId === r.id ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)' }}>
+                  <ToggleChip active={form.regionId === r.id} key={r.id} disabled={!!editingId} onClick={() => patch({ regionId: r.id, providerId: '' })} style={{ flex: 1 }}>
                     {t(r.labelKey)}
-                  </button>
+                  </ToggleChip>
                 ))}
               </div>
             </div>}

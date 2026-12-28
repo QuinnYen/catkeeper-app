@@ -18,6 +18,8 @@ import { loadCurrentSettings, writeSettingsMerge } from './write'
 import { sendToImport } from '../fx/tripCsv/importBridge'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { ToggleChip } from '@/components/ui/toggle-chip'
+import { IconButton } from '@/components/ui/icon-button'
 
 const SHOW_TX_RESTORE = false
 
@@ -98,8 +100,7 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
         {SHOW_TX_RESTORE && files && txFiles && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {([['settings', 'cloudBackup.kindSettings', files.length], ['transactions', 'cloudBackup.kindTx', txFiles.length]] as [string, string, number][]).map(([k, label, n]) => (
-              <button key={k} type="button" disabled={busy !== null || n === 0} onClick={() => { setKind(k); setPreview(null) }} aria-pressed={kind === k}
-                style={{ padding: '9px 4px', borderRadius: 6, fontSize: 13, border: `1px solid ${kind === k ? 'var(--cs-text)' : 'var(--cs-border)'}`, background: kind === k ? 'var(--cs-card)' : 'transparent', color: 'var(--cs-text)', fontWeight: kind === k ? 600 : 400, opacity: n === 0 ? 0.4 : 1 }}>{t(label)}</button>
+              <ToggleChip active={kind === k} key={k} type="button" disabled={busy !== null || n === 0} onClick={() => { setKind(k); setPreview(null) }}>{t(label)}</ToggleChip>
             ))}
           </div>
         )}
@@ -158,7 +159,7 @@ const RestoreDialog = ({ onClose, onNotice }: { onClose: () => void; onNotice: (
     <Modal onClose={onClose} label={t('cloudBackup.restoreTitle')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 480, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cloudBackup.restoreTitle')}</div>
-          <button type="button" onClick={onClose} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', padding: 4, display: 'flex', cursor: 'pointer' }}><X size={20} /></button>
+          <IconButton type="button" onClick={onClose} aria-label={t('common.cancel')}><X size={20} /></IconButton>
         </div>
         <LedgerProvider lite embedded>
           <Body onClose={onClose} onNotice={onNotice} />
