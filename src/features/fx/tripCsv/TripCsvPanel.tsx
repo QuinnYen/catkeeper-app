@@ -2,7 +2,7 @@
 // 匯出：固定格式 CSV（export.ts）。匯入：選檔 → 預覽（旅程、帳戶、類別對應，金額雙幣別）→ 確認才寫入（write.ts）。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type ChangeEvent } from 'react'
 import { X } from 'lucide-react'
-import BackClose from '../../../components/BackClose'
+import Modal from '../../../components/Modal'
 import { getCurrency, fetchExchangeRate } from '../../../config/currencies'
 import useCsvGate from '../../../hooks/useCsvGate'
 import { useI18n } from '../../../i18n/I18nProvider'
@@ -103,8 +103,8 @@ const TripCsvPanel = () => {
   const setOverride = (section: keyof ImportMapping, key: string, value: string) => setOverrides((o) => ({ ...o, [section]: { ...o[section], [key]: value } }))
 
   // 按「匯出 CSV」：先過付費閘門，再開選項彈窗；彈窗按「匯出」才真的讀資料
-  const openExport = () => {
-    if (busy || !ensureCsvAllowed()) return
+  const openExport = async () => {
+    if (busy || !(await ensureCsvAllowed())) return
     setExportError('')
     setExportOpen(true)
   }
@@ -197,13 +197,7 @@ const TripCsvPanel = () => {
       {exportOpen && <ExportDialog trips={live} busy={busy} error={exportError} onExport={doExport} onClose={() => setExportOpen(false)} />}
 
       {parsed && (
-        <>
-        <BackClose onClose={closePreview} />
-        <div onClick={closePreview} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-        <div
-          role="dialog" aria-modal="true" aria-label={t('tripCsv.preview')}
-          style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 520, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
-        >
+        <Modal onClose={closePreview} label={t('tripCsv.preview')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 520, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tripCsv.title')}</div>
           <button onClick={closePreview} disabled={busy} aria-label={t('tripCsv.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: busy ? 'not-allowed' : 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -319,8 +313,7 @@ const TripCsvPanel = () => {
           {!result && <button onClick={run} disabled={!canRun} style={primary(!canRun)}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</button>}
           <button onClick={closePreview} disabled={busy} style={outline(busy)}>{result ? t('tripCsv.close') : t('common.cancel')}</button>
         </div>
-        </div>
-        </>
+        </Modal>
       )}
     </>
   )

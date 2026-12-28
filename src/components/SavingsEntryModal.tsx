@@ -3,8 +3,9 @@ import { useI18n } from '../i18n/I18nProvider'
 import RequiredMark from './RequiredMark'
 import { todayStr } from '../utils/expenseHelpers'
 import { isValidAmount } from '../utils/savings'
-import BackClose from './BackClose'
+import Modal, { centerStyle } from './Modal'
 import type { SavingsEntry, SavingsEntryInput } from '../types/savings'
+import { confirmDialog } from '../utils/dialogs'
 
 const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
@@ -42,7 +43,7 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }: SavingsEntryM
   }
 
   const handleDelete = async () => {
-    if (!confirm(t('savings.confirmDeleteEntry'))) return
+    if (!await confirmDialog(t('savings.confirmDeleteEntry'), { danger: true })) return
     setSaving(true)
     try {
       await onDelete!()
@@ -59,9 +60,7 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }: SavingsEntryM
   )
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <BackClose onClose={onClose} />
-      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--cs-card)', borderRadius: 6, padding: 16, width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <Modal onClose={onClose} label={entry ? t('savings.editEntry') : t('savings.addEntry')} style={{ ...centerStyle(360), background: 'var(--cs-card)', borderRadius: 6, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--cs-text)' }}>{entry ? t('savings.editEntry') : t('savings.addEntry')}</div>
         <div>
           <div style={label}>{t('savings.entry.type')}</div>
@@ -90,8 +89,7 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }: SavingsEntryM
         {entry && onDelete && (
           <button onClick={handleDelete} disabled={saving} style={{ background: 'none', border: 'none', color: 'var(--cs-danger)', fontSize: 14, cursor: 'pointer', padding: 4, opacity: saving ? 0.6 : 1 }}>{t('common.delete')}</button>
         )}
-      </div>
-    </div>
+      </Modal>
   )
 }
 

@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { repairBalances } from './data'
 import { ROUTES } from '../../routes'
+import { confirmDialog } from '../../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const heading: CSSProperties = { fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }
@@ -20,7 +21,7 @@ const LedgerDataSettings = () => {
 
   // 讀整個帳本的帳目，依「期初餘額＋帳目」重算每個帳戶，與記錄不同的才寫回（餘額漂移或帳號合併後用）
   const repair = async () => {
-    if (repairing || !window.confirm(t('ledger.accounts.repairConfirm'))) return
+    if (repairing || !await confirmDialog(t('ledger.accounts.repairConfirm'))) return
     setRepairing(true)
     try {
       const fixes = await repairBalances(uid, ledger.id, accounts)

@@ -6,7 +6,7 @@
 //   備份檔在使用者自己 Google 雲端硬碟的隱藏資料夾，只有本人授權後才讀得到，維護者無法代為讀取。完整步驟見私有文件（project-notes）。
 import { useMemo, useState, useEffect, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import { useI18n } from '../../i18n/I18nProvider'
 import LedgerProvider from '../ledger/LedgerProvider'
 import { useLedger } from '../ledger/LedgerContext'
@@ -156,10 +156,7 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
 const RestoreDialog = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: string) => void }) => {
   const { t } = useI18n()
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div role="dialog" aria-modal="true" aria-label={t('cloudBackup.restoreTitle')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 480, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <Modal onClose={onClose} label={t('cloudBackup.restoreTitle')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 480, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cloudBackup.restoreTitle')}</div>
           <button type="button" onClick={onClose} aria-label={t('common.cancel')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', padding: 4, display: 'flex', cursor: 'pointer' }}><X size={20} /></button>
@@ -167,8 +164,7 @@ const RestoreDialog = ({ onClose, onNotice }: { onClose: () => void; onNotice: (
         <LedgerProvider lite embedded>
           <Body onClose={onClose} onNotice={onNotice} />
         </LedgerProvider>
-      </div>
-    </>
+      </Modal>
   )
 }
 

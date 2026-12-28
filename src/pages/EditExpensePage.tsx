@@ -32,6 +32,7 @@ import { ROUTES } from '../routes'
 import type { AmountMap, EntryDoc, Expense, Group, SplitType } from '../types/group'
 import type { MemberEntry } from '../components/PayerSplitFields'
 import type { FormItem, FeeInput } from '../utils/expenseHelpers'
+import { confirmDialog } from '../utils/dialogs'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -338,7 +339,7 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   }
 
   const handleDelete = async () => {
-    if (!window.confirm(isSponsorship ? t('edit.confirmDeleteSponsorship') : isIncome ? t('edit.confirmDeleteIncome') : t('group.confirmDeleteExpense'))) return
+    if (!await confirmDialog(isSponsorship ? t('edit.confirmDeleteSponsorship') : isIncome ? t('edit.confirmDeleteIncome') : t('group.confirmDeleteExpense'), { danger: true })) return
     setLoading(true)
     try {
       if (unsynced) {

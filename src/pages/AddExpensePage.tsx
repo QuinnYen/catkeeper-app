@@ -29,6 +29,7 @@ import { markGroupChanged } from '../features/ledger/syncInterval'
 import type { Group, SplitType } from '../types/group'
 import type { MemberEntry } from '../components/PayerSplitFields'
 import type { FormItem, FeeInput } from '../utils/expenseHelpers'
+import { alertDialog } from '../utils/dialogs'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -248,7 +249,7 @@ const AddExpensePage = () => {
         if (receiptPath) await updateDoc(docRef, { receiptPath })
       } catch (uploadErr) {
         console.error('Receipt upload failed', uploadErr)
-        alert(t('add.receiptFailed', { reason: (uploadErr as { code?: string; message?: string })?.code || (uploadErr as { message?: string })?.message || t('add.unknownError') }))
+        void alertDialog(t('add.receiptFailed', { reason: (uploadErr as { code?: string; message?: string })?.code || (uploadErr as { message?: string })?.message || t('add.unknownError') }))
       }
 
       if (shareToLine && safeIsInClient() && navigator.onLine) {

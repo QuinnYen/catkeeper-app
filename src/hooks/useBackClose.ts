@@ -6,6 +6,10 @@
 // 彈出頁關閉的同時如果馬上換頁（navigate），當下最上面那一筆已不是我們的，就不處理（換頁時請用 replace 蓋掉它）。
 import { useEffect, useRef } from 'react'
 
+// Modal（Radix Dialog）自己的 Esc 處理會被關掉，改由這裡統一管層級：它在原生事件上做記號，下面的判斷就不把它當成「別人已經處理過」
+export const MODAL_ESC_FLAG = '__csModalEsc'
+const escHandledByOthers = (e: KeyboardEvent) => e.defaultPrevented && !(e as unknown as Record<string, unknown>)[MODAL_ESC_FLAG]
+
 export const useBackClose = (onClose: () => void) => {
   const closeRef = useRef(onClose)
   const marker = useRef<string | null>(null)
@@ -27,7 +31,7 @@ export const useBackClose = (onClose: () => void) => {
       closeRef.current()
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && window.history.state?.backSheet === marker.current) window.history.back()
+      if (e.key === 'Escape' && !escHandledByOthers(e) && window.history.state?.backSheet === marker.current) window.history.back()
     }
     window.addEventListener('popstate', onPop)
     window.addEventListener('keydown', onKey)

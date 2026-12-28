@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { GROUP_ICONS, GROUP_COLORS, DEFAULT_GROUP_ICON, DEFAULT_GROUP_COLOR } from '../config/groupIcons'
 import { useI18n } from '../i18n/I18nProvider'
-import BackClose from './BackClose'
+import Modal from './Modal'
 
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 
@@ -12,18 +12,11 @@ const labelInBtn: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
 const Dialog = ({ label, columns, onClose, children }: { label: string; columns: number; onClose: () => void; children: ReactNode }) => {
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={label}
-        style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(320px, calc(100vw - 48px))', zIndex: 301, boxSizing: 'border-box', background: 'var(--cs-bg)', borderRadius: 14, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}
-      >
+    <Modal onClose={onClose} label={label} zIndex={300} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(320px, calc(100vw - 48px))', zIndex: 301, boxSizing: 'border-box', background: 'var(--cs-bg)', borderRadius: 14, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}>
         <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 8, justifyItems: 'center' }}>
           {children}
         </div>
-      </div>
-    </>
+      </Modal>
   )
 }
 

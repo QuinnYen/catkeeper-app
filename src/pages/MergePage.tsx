@@ -10,6 +10,7 @@ import {
   loadPreview, clearPreview, initialChoices, buildResolutionsPayload, conflictLabelKey, conflictValues, summarizePreview, mergeErrorKey,
 } from '../utils/mergeUi'
 import { ROUTES } from '../routes'
+import { confirmDialog } from '../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -53,7 +54,7 @@ const MergePage = () => {
   const providerName = preview.provider ? t(`identity.provider.${preview.provider}`) : ''
 
   const handleConfirm = async () => {
-    if (!confirm(t('merge.confirmPrompt'))) return
+    if (!await confirmDialog(t('merge.confirmPrompt'))) return
     setWorking(true)
     setErrorKey(null)
     try {

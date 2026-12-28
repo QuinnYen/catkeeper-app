@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp, fetchGuestList, MAX_GUEST_NAMES } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import type { TFn } from '../types/i18n.ts'
+import { confirmDialog } from '../utils/dialogs'
 
 const errorText = (t: TFn): Record<string, string> => ({
   guest_limit: t('guest.limit', { max: MAX_GUEST_NAMES }),
@@ -59,7 +60,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
             {guests.map((g: GuestEntry) => (
               <button
                 key={g.id}
-                onClick={() => window.confirm(t('guest.confirmContinue', { name: g.name })) && run(g.id, () => loginAsGuest(groupId, g.id))}
+                onClick={async () => { if (await confirmDialog(t('guest.confirmContinue', { name: g.name }))) run(g.id, () => loginAsGuest(groupId, g.id)) }}
                 disabled={!!busy}
                 style={{ padding: '7px 14px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: busy === g.id ? 'var(--cs-rc-stamp)' : 'var(--cs-soft)', color: busy === g.id ? '#fff' : 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}
               >

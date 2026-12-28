@@ -6,12 +6,13 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { db } from '../config/firebase'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
-import BackClose from '../components/BackClose'
+import Modal, { centerStyle } from '../components/Modal'
 import useSpendMethods, { type SpendMethod } from '../hooks/useSpendMethods'
 import { SPEND_TYPES, DEFAULT_LIST_TYPE, normalizeSpendType, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
 
 const NAME_MAX = 20
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
@@ -46,12 +47,12 @@ const SpendMethodsPage = () => {
   }
 
   const handleDelete = async (m: SpendMethod) => {
-    if (!confirm(t('spend.confirmDelete', { name: m.name as string }))) return
+    if (!await confirmDialog(t('spend.confirmDelete', { name: m.name as string }), { danger: true })) return
     try {
       await deleteDoc(doc(colRef, m.id))
     } catch (err) {
       console.error('Failed to delete spend method', err)
-      alert(t('spend.deleteFailed'))
+      void alertDialog(t('spend.deleteFailed'))
     }
   }
 
@@ -86,9 +87,7 @@ const SpendMethodsPage = () => {
         ))}
 
         {form && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <BackClose onClose={() => setForm(null)} />
-            <div style={{ ...card, width: '100%', maxWidth: 360, padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Modal onClose={() => setForm(null)} label={form.id ? t('spend.editTitle') : t('spend.addTitle')} style={{ ...centerStyle(360), ...card, padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{form.id ? t('spend.editTitle') : t('spend.addTitle')}</div>
               <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f!, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} aria-required="true" style={input} />
               <select value={form.type} onChange={e => setForm(f => ({ ...f!, type: e.target.value }))} style={input}>
@@ -99,8 +98,7 @@ const SpendMethodsPage = () => {
                 <button onClick={() => setForm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}>{t('common.cancel')}</button>
                 <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>{saving ? t('common.saving') : t('common.save')}</button>
               </div>
-            </div>
-          </div>
+            </Modal>
         )}
       </div>
       <SplitTabBar active="pay" createLabel="tab.createPay" onCreate={() => { setForm({ name: '', type: DEFAULT_LIST_TYPE }); setError('') }} />

@@ -15,7 +15,7 @@ import { normalizeCategory, categoryLabel, paymentMethodLabel } from '../i18n/co
 import { EMPTY_FILTERS, isFiltering, applyFilters } from '../utils/searchFilter'
 import GuestJoin from '../components/GuestJoin'
 import InviteModal from '../components/InviteModal'
-import BackClose from '../components/BackClose'
+import Modal from '../components/Modal'
 import { buildShareContent } from '../utils/shareContent'
 import GroupTabBar from '../components/GroupTabBar'
 import Avatar from '../components/Avatar'
@@ -45,6 +45,7 @@ import Toast from '../components/Toast'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 import { useEscClose } from '../hooks/useEscClose'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
 
 type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
 type Stamp = { _pending?: boolean; hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
@@ -228,7 +229,7 @@ const GroupPage = () => {
   }, [loading, restore, returnKey])
 
   const handleDeleteExpense = async (expenseId: string) => {
-    if (!window.confirm(t('group.confirmDeleteExpense'))) return
+    if (!await confirmDialog(t('group.confirmDeleteExpense'), { danger: true })) return
     setOpenMenuId(null)
     try {
       const entry = expenses.find(e => e.id === expenseId)
@@ -246,7 +247,7 @@ const GroupPage = () => {
   }
 
   const handleDeleteSettlement = async (settlementId: string, groupSnapshot: Group) => {
-    if (!window.confirm(t('group.confirmDeleteSettlement'))) return
+    if (!await confirmDialog(t('group.confirmDeleteSettlement'), { danger: true })) return
     try {
       await deleteDoc(doc(db, 'groups', id, 'settlements', settlementId))
       await recomputeGroupAggregates(id, groupSnapshot.members)
@@ -268,7 +269,7 @@ const GroupPage = () => {
   const budget = budgetTotals ? computeBudgetStatus(group?.budget, budgetTotals) : null
 
   const handleExportCSV = async () => {
-    if (exporting || !ensureCsvAllowed()) return
+    if (exporting || !(await ensureCsvAllowed())) return
     // 畫面上只載入部分月份，匯出要抓全部帳目
     setExporting(true)
     let csv: string, filename: string
@@ -281,7 +282,7 @@ const GroupPage = () => {
       filename = csvFileName({ group: group as Group & { baseCurrency: string }, incomes: allIncomes, settlements: allSettlements, t })
     } catch (e) {
       console.error('Export failed', e)
-      alert(t('group.exportFailed'))
+      void alertDialog(t('group.exportFailed'))
       setExporting(false)
       return
     }
@@ -300,14 +301,14 @@ const GroupPage = () => {
         const { url } = await res.json()
         try {
           await navigator.clipboard.writeText(url)
-          alert(t('group.exportLinkCopied'))
+          void alertDialog(t('group.exportLinkCopied'))
         } catch {
           // 無法自動複製時，用輸入框顯示網址，讓使用者自行選取複製
           window.prompt(t('group.exportLinkManual'), url)
         }
       } catch (e) {
         console.error('Export failed', e)
-        alert(t('group.exportFailed'))
+        void alertDialog(t('group.exportFailed'))
       } finally {
         setExporting(false)
       }
@@ -327,7 +328,7 @@ const GroupPage = () => {
   // LINE 使用者認領訪客名字：之後這個名字只有本人能用
   const handleClaim = async (placeholderId: string) => {
     const name = group!.memberProfiles?.[placeholderId]?.name
-    if (!window.confirm(t('group.claimConfirm', { name: name as string }))) return
+    if (!await confirmDialog(t('group.claimConfirm', { name: name as string }))) return
     setJoining(true)
     setJoinError('')
     try {
@@ -1075,15 +1076,7 @@ const GroupPage = () => {
       )}
 
       {detailSettlement && (
-        <div
-          onClick={() => setDetailSettlementId(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-        >
-          <BackClose onClose={() => setDetailSettlementId(null)} />
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}
-          >
+        <Modal onClose={() => setDetailSettlementId(null)} label={t('group.settlementDetail')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('group.settlementDetail')}</div>
               <button
@@ -1127,8 +1120,7 @@ const GroupPage = () => {
             >
               <Trash2 size={14} /> {t('group.deleteSettlement')}
             </button>
-          </div>
-        </div>
+          </Modal>
       )}
 
       <GroupTabBar groupId={id} active="book" />

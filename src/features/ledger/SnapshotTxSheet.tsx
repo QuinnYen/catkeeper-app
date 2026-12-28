@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { saveSnapshotEdits } from './data'
 import { NOTE_MAX } from './constants'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import type { Transaction } from '../../types/ledger'
 import type { ReactNode } from 'react'
 
@@ -47,13 +47,7 @@ const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void
   )
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={t('ledger.snapshot.title')}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={onClose} label={t('ledger.snapshot.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.snapshot.title')}</div>
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -83,8 +77,7 @@ const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void
         <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
           {busy ? t('common.processing') : t('common.save')}
         </button>
-      </div>
-    </>
+      </Modal>
   )
 }
 

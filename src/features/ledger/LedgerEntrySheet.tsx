@@ -18,11 +18,12 @@ import { saveTransaction, deleteTransaction } from './data'
 import { readLastUsed, writeLastUsed, pickEntryDefaults } from './prefs'
 import { NOTE_MAX } from './constants'
 import { todayStr, weekdayOf } from './dates'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import { selectableTrips } from '../fx/trips'
 import { tripMode } from './summary'
 import type { Account, Transaction, TxSource } from '../../types/ledger'
 import type { EntryPreset } from './entryDraft'
+import { confirmDialog } from '../../utils/dialogs'
 
 const accountLabel = (a: Account) => `${a.name} (${a.currency})`
 
@@ -209,7 +210,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   }
 
   const remove = async () => {
-    if (!editing || busy || !window.confirm(t('ledger.entry.confirmDelete'))) return
+    if (!editing || busy || !await confirmDialog(t('ledger.entry.confirmDelete'), { danger: true })) return
     setBusy(true)
     try {
       await deleteTransaction(uid, ledger.id, editing)
@@ -262,13 +263,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   })
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        ref={sheetRef} role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}
-      >
+    <Modal onClose={onClose} contentRef={sheetRef} label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}>
         {/* 種類切換與關閉 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 8px', flexShrink: 0 }}>
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
@@ -438,8 +433,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
             {op ? t('ledger.entry.equals') : busy ? t('common.saving') : t('ledger.entry.save')}
           </button>
         </div>
-      </div>
-    </>
+      </Modal>
   )
 }
 

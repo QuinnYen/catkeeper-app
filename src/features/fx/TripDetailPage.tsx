@@ -21,6 +21,7 @@ import TripSheet from './TripSheet'
 import { trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import { ROUTES } from '../../routes'
+import { confirmDialog } from '../../utils/dialogs'
 
 const TripDetailPage = () => {
   const { tripId } = useParams()
@@ -43,7 +44,7 @@ const TripDetailPage = () => {
 
   // 刪除旅程＝移到垃圾桶（30 天內可還原）；底部列最右一格
   const deleteTrip = async () => {
-    if (!window.confirm(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }))) return
+    if (!await confirmDialog(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }), { danger: true })) return
     try {
       await trashTrip(uid, ledger.id, trip!.id)
       navigate(ROUTES.fxTrips, { replace: true })

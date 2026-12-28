@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import RequiredMark from '../../components/RequiredMark'
 import CurrencySelect from '../../components/CurrencySelect'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import { PINNED_CURRENCIES } from '../../config/currencies'
 import { useLedger } from '../ledger/LedgerContext'
 import { useGroupLinks } from '../ledger/hooks'
@@ -16,6 +16,7 @@ import { tripMode, TRIP_MODES } from '../ledger/summary'
 import { createTrip, updateTrip, trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import type { Trip, TripStatsMode } from '../../types/ledger'
+import { confirmDialog } from '../../utils/dialogs'
 
 const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
@@ -105,7 +106,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
   }
 
   const moveToTrash = async () => {
-    if (!window.confirm(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }))) return
+    if (!await confirmDialog(t('fx.trip.deleteConfirm', { name: trip!.name, days: TRASH_DAYS }), { danger: true })) return
     setBusy(true)
     setError('')
     try {
@@ -125,13 +126,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
   const title = t(editing ? 'fx.trip.edit' : 'fx.trip.new')
   return (
-    <>
-      <BackClose onClose={close} />
-      <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={title}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={close} label={title} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
           <button onClick={close} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -207,8 +202,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
             <div style={{ ...hintStyle, marginTop: -6 }}>{t('fx.trip.deleteHint', { days: TRASH_DAYS })}</div>
           </>
         )}
-      </div>
-    </>
+      </Modal>
   )
 }
 

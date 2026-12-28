@@ -1,7 +1,7 @@
 // 匯出 CSV 的選項彈窗：日期範圍（全部、本月、上個月、今年、過去 30 天、自訂起訖）、旅程篩選，再按「匯出」。範圍的計算見 exportRange.ts。
 import { useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
-import BackClose from '../../../components/BackClose'
+import Modal from '../../../components/Modal'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { todayStr } from '../../ledger/dates'
 import { RANGE_KEYS } from './exportRange'
@@ -20,13 +20,7 @@ const ExportDialog = ({ trips, busy, error, onExport, onClose }: { trips: { id: 
   const [tripId, setTripId] = useState('')
   const close = () => { if (!busy) onClose() }
   return (
-    <>
-      <BackClose onClose={close} />
-      <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={t('tripCsv.exportTitle')}
-        style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 420, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
-      >
+    <Modal onClose={close} label={t('tripCsv.exportTitle')} style={{ position: 'fixed', left: 12, right: 12, top: '50%', transform: 'translateY(-50%)', margin: '0 auto', maxWidth: 420, maxHeight: '88vh', zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '0.5px solid var(--cs-border)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('tripCsv.exportTitle')}</div>
           <button onClick={close} disabled={busy} aria-label={t('tripCsv.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: busy ? 'not-allowed' : 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -62,8 +56,7 @@ const ExportDialog = ({ trips, busy, error, onExport, onClose }: { trips: { id: 
           <button onClick={() => onExport({ key, from, to, tripId })} disabled={busy} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}>{busy ? t('common.processing') : t('tripCsv.export')}</button>
           <button onClick={close} disabled={busy} style={{ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}>{t('common.cancel')}</button>
         </div>
-      </div>
-    </>
+      </Modal>
   )
 }
 

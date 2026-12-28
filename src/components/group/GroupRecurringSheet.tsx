@@ -16,11 +16,12 @@ import { initialForm, validateForm, formToRule, effectiveUidsOf, backfillCount, 
 import type { Group } from '../../types/group'
 import type { SessionUser } from '../../types/session'
 import type { GroupRecurringForm, GroupRecurringRule, Frequency, EndMode } from '../../types/recurring'
-import BackClose from '../BackClose'
+import Modal from '../Modal'
 import CurrencySelect from '../CurrencySelect'
 import RequiredMark from '../RequiredMark'
 import PayerSplitFields, { type MemberEntry } from '../PayerSplitFields'
 import { inputStyle, chipActiveStyle, chipIdleStyle } from '../formStyles'
+import { confirmDialog } from '../../utils/dialogs'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4, lineHeight: 1.5 }
@@ -86,21 +87,14 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
     run(() => updateDoc(doc(db, 'groups', group.id, 'recurring', rule!.id), patch), 'groupRecurring.saved')
   }
 
-  const remove = () => {
-    if (window.confirm(t('groupRecurring.deleteConfirm', { name: rule!.title }))) run(() => deleteDoc(doc(db, 'groups', group.id, 'recurring', rule!.id)), 'groupRecurring.deleted')
+  const remove = async () => {
+    if (await confirmDialog(t('groupRecurring.deleteConfirm', { name: rule!.title }), { danger: true })) run(() => deleteDoc(doc(db, 'groups', group.id, 'recurring', rule!.id)), 'groupRecurring.deleted')
   }
 
   const weekday = form.startDate ? new Date(`${form.startDate}T00:00:00`).getDay() : 0
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      {/* z-index 要低於 CurrencySelect 的彈出清單（70） */}
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={title}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 61, maxHeight: '92vh', overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '16px 16px calc(24px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={onClose} label={title} zIndex={60} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 61, maxHeight: '92vh', overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '16px 16px calc(24px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -222,8 +216,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
             {t('groupRecurring.delete')}
           </button>
         )}
-      </div>
-    </>
+      </Modal>
   )
 }
 

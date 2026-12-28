@@ -21,6 +21,7 @@ import { deleteMyData, planDeleteMyData } from '../utils/deleteMyData'
 import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
 import { ROUTES } from '../routes'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -64,7 +65,7 @@ const SettingsPage = () => {
       setNicknameInput(null)
     } catch (error) {
       console.error('Failed to save nickname', error)
-      alert(t('settings.nicknameFailed'))
+      void alertDialog(t('settings.nicknameFailed'))
     } finally {
       setNicknameSaving(false)
     }
@@ -97,14 +98,14 @@ const SettingsPage = () => {
       lines.push('', t('home.del.owing'), ...owing.map(g => `  - ${g.name}`))
     }
     lines.push('', t('home.del.footer'))
-    if (!confirm(lines.join('\n'))) return
+    if (!await confirmDialog(lines.join('\n'))) return
     setDeletingData(true)
     try {
       await deleteMyData(groups!, user!.uid)
       logout()
     } catch (error) {
       console.error('Failed to delete data', error)
-      alert(t('home.del.failed'))
+      void alertDialog(t('home.del.failed'))
       setDeletingData(false)
     }
   }

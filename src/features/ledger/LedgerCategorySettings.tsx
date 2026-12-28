@@ -14,6 +14,7 @@ import type { CategoryDoc } from '../../types/ledger'
 import type { CategoryChange } from './categories'
 import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { confirmDialog } from '../../utils/dialogs'
 
 const iconBtn = (disabled: boolean): CSSProperties => ({ background: 'none', border: 'none', padding: 6, display: 'flex', color: 'var(--cs-text-sub)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1 })
 const inputStyle: CSSProperties = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
@@ -66,8 +67,8 @@ const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
   const add = async () => { if (await run({ type: 'add', name: newName, icon: newIcon })) { setNewName(''); setNewIcon(null) } }
   const pickIcon = (key: string, icon: string) => run({ type: 'icon', key, icon })
   const rename = async () => { if (await run({ type: 'rename', key: editing!.key, name: editing!.name })) setEditing(null) }
-  const remove = (c: { key: string }) => {
-    if (window.confirm(t('ledger.cat.deleteConfirm', { name: catName(kind, c.key) }))) run({ type: 'delete', key: c.key })
+  const remove = async (c: { key: string }) => {
+    if (await confirmDialog(t('ledger.cat.deleteConfirm', { name: catName(kind, c.key) }), { danger: true })) run({ type: 'delete', key: c.key })
   }
 
   // 滑鼠移動一小段就開始拖；觸控只有把手（touch-action: none）能拖，不影響捲動

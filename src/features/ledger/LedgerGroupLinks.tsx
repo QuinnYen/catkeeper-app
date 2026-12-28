@@ -7,8 +7,9 @@ import { useLedger } from './LedgerContext'
 import { linkGroup, unlinkGroup } from './groupSync'
 import { snapshotAccountId } from './paths'
 import GroupImportDialog from './GroupImportDialog'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import type { GroupLink } from '../../types/ledger'
+import { confirmDialog } from '../../utils/dialogs'
 
 const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '9px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
 
@@ -58,8 +59,8 @@ const LedgerGroupLinks = () => {
     })
   }
 
-  const turnOff = (link: GroupLink) => {
-    if (!window.confirm(t('ledger.link.unlinkConfirm', { name: link.groupName as string }))) return
+  const turnOff = async (link: GroupLink) => {
+    if (!await confirmDialog(t('ledger.link.unlinkConfirm', { name: link.groupName as string }), { danger: true })) return
     run(async () => {
       await unlinkGroup(uid, ledger.id, link.id)
       sync.forget(link.id)
@@ -104,10 +105,7 @@ const LedgerGroupLinks = () => {
       {sync.ratePending && <div style={{ fontSize: 11.5, color: 'var(--cs-danger)', marginTop: 8 }}>{t('ledger.link.ratePending')}</div>}
 
       {adding && (
-        <>
-          <BackClose onClose={() => setAdding(false)} />
-          <div onClick={() => !busy && setAdding(false)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-          <div role="dialog" aria-modal="true" aria-label={t('ledger.link.addTitle')} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 400, zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
+        <Modal onClose={() => setAdding(false)} label={t('ledger.link.addTitle')} busy={busy} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 400, zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.link.addTitle')}</div>
             <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy} style={{ ...selectStyle, flex: 'none', padding: '11px 10px' }}>
               <option value="">{t('ledger.link.choose')}</option>
@@ -117,8 +115,7 @@ const LedgerGroupLinks = () => {
               <button onClick={() => setAdding(false)} disabled={busy} style={toolBtn(busy)}>{t('common.cancel')}</button>
               <button onClick={turnOn} disabled={busy || !pick} style={toolBtn(busy || !pick, true)}>{t('common.save')}</button>
             </div>
-          </div>
-        </>
+          </Modal>
       )}
 
       {importing && <GroupImportDialog onClose={() => setImporting(false)} />}

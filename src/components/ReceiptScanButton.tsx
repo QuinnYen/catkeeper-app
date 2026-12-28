@@ -10,6 +10,7 @@ import { canScanReceipt, scanReceipt } from '../utils/receiptApi'
 import { receiptToForm } from '../utils/receiptImport'
 import { ITEMS_MAX, makeItem, type FormItem } from '../utils/expenseHelpers'
 import type { Uid } from '../types/group'
+import { confirmDialog } from '../utils/dialogs'
 
 interface ReceiptScanButtonProps {
   items: FormItem[]
@@ -46,7 +47,7 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
       const form = receiptToForm(receipt)
       if (form.items.length === 0) { setScanError('unreadable'); return }
       const hasContent = items.some(it => it.name.trim() || it.amount) || !!feeAmount
-      if (hasContent && !window.confirm(t('items.scan.confirmReplace'))) return
+      if (hasContent && !await confirmDialog(t('items.scan.confirmReplace'))) return
       setItems(form.items.map(it => makeItem({ ...it, uids: memberUids })))
       setFeeAmount(form.feeAmount)
       setFeeMode('proportional')

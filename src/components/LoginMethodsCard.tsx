@@ -11,6 +11,7 @@ import { isLineUserAgent } from '../utils/authSession'
 import GoogleSignInButton from './GoogleSignInButton'
 import { ROUTES } from '../routes'
 import PaidSection from './PaidSection'
+import { confirmDialog } from '../utils/dialogs'
 
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 const smallButton: CSSProperties = { padding: '8px 12px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }
@@ -109,8 +110,8 @@ const LoginMethodsCard = () => {
     await handleBindResult(res, 'google')
   })
 
-  const handleUnbind = (identity: Identity) => {
-    if (!confirm(t('identity.unbindConfirm', { provider: providerName(identity.provider) }))) return
+  const handleUnbind = async (identity: Identity) => {
+    if (!await confirmDialog(t('identity.unbindConfirm', { provider: providerName(identity.provider) }), { danger: true })) return
     return run(async () => {
       await identityApi.unbindIdentity((await tokenRef.current()) as string, identity.id)
       await load()

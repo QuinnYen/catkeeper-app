@@ -11,6 +11,7 @@ import identityApi, { type ApiError } from '../utils/identityApi'
 import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../utils/adminUi'
 import { ROUTES } from '../routes'
 import type { TFn } from '../types/i18n'
+import { confirmDialog } from '../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
@@ -189,7 +190,7 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
   }
 
   const handleDelete = async (code: string) => {
-    if (!confirm(t('admin.deleteConfirm'))) return
+    if (!await confirmDialog(t('admin.deleteConfirm'), { danger: true })) return
     if (await act({ action: 'deleteCode', code })) load()
   }
 
@@ -259,7 +260,7 @@ const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
 
   const handleChange = async (u: AdminUser, role: string) => {
     if (role === u.role) return
-    if (!confirm(t('admin.users.confirm', { name: u.name || t('admin.users.unnamed'), role: t(`plan.role.${role}`) }))) return
+    if (!await confirmDialog(t('admin.users.confirm', { name: u.name || t('admin.users.unnamed'), role: t(`plan.role.${role}`) }))) return
     if (await act({ action: 'setUserRole', uid: u.uid, role })) load()
   }
 

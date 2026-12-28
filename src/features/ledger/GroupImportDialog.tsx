@@ -7,7 +7,8 @@ import { fetchExchangeRate, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import { loadSnapshotRows, importGroupRows, unlinkGroup } from './groupSync'
 import { planImport } from './importPlan'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
+import { confirmDialog } from '../../utils/dialogs'
 
 const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
@@ -68,7 +69,7 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
     try {
       const n = await importGroupRows({ uid, ledgerId: ledger.id, groupId, rows: rows!, target: target!, rates })
       showToast(t('ledger.import.done', { n }))
-      if (window.confirm(t('ledger.import.stopSync'))) {
+      if (await confirmDialog(t('ledger.import.stopSync'), { danger: true })) {
         await unlinkGroup(uid, ledger.id, groupId)
         sync.forget(groupId)
       }
@@ -81,13 +82,7 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
   }
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={t('ledger.import.title')}
-        style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 440, zIndex: 201, maxHeight: '88vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}
-      >
+    <Modal onClose={onClose} label={t('ledger.import.title')} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 440, zIndex: 201, maxHeight: '88vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.import.title')}</div>
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -130,8 +125,7 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
         <button onClick={run} disabled={!canImport} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: canImport ? 'var(--cs-rc-stamp)' : 'var(--cs-soft)', color: canImport ? 'var(--cs-rc-stamp-text)' : 'var(--cs-text-mute)', fontSize: 14, fontWeight: 600, cursor: canImport ? 'pointer' : 'not-allowed' }}>
           {busy ? t('common.processing') : t('ledger.import.run')}
         </button>
-      </div>
-    </>
+      </Modal>
   )
 }
 

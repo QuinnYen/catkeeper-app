@@ -4,7 +4,7 @@ import { X, Copy, Check, Pin } from 'lucide-react'
 import LineIcon from './LineIcon'
 import { useI18n } from '../i18n/I18nProvider'
 import { buildLineMessages } from '../utils/shareContent'
-import BackClose from './BackClose'
+import Modal from './Modal'
 import type { ShareContent } from '../utils/shareContent'
 import type liffType from '../config/liff'
 
@@ -74,15 +74,7 @@ const InviteModal = ({ content, text, liff, onClose }: InviteModalProps) => {
   ].filter((a): a is Exclude<typeof a, false> => !!a)
 
   return (
-    <div
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-    >
-      <BackClose onClose={onClose} />
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}
-      >
+    <Modal onClose={onClose} label={t('invite.title')} zIndex={100} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, width: '100%', background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', padding: 20, paddingBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)' }}>{t('invite.title')}</div>
           <button onClick={onClose} aria-label={t('invite.close')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}>
@@ -110,8 +102,7 @@ const InviteModal = ({ content, text, liff, onClose }: InviteModalProps) => {
             </button>
           ))}
         </div>
-      </div>
-    </div>
+      </Modal>
   )
 }
 

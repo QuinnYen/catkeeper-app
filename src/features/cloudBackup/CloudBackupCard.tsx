@@ -11,6 +11,7 @@ import { canUseDriveBackup, driveStatus, connectDrive, driveBackupNow, disconnec
 import { requestDriveCode, driveErrorKey, type DriveErr } from './googleCode'
 import RestoreDialog from './RestoreDialog'
 import { isOfflineError } from '../../utils/apiFetch'
+import { confirmDialog } from '../../utils/dialogs'
 
 const hint: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
 // 三個按鈕並排：等寬三欄、字小一點、允許換行（窄手機約 95px 一顆）
@@ -50,8 +51,8 @@ const CloudBackupCard = () => {
     await refresh()
   })
   const onSync = () => run('now', async () => { await driveBackupNow(); await refresh() })
-  const onDisconnect = () => {
-    if (!window.confirm(t('cloudBackup.disconnectConfirm'))) return
+  const onDisconnect = async () => {
+    if (!await confirmDialog(t('cloudBackup.disconnectConfirm'), { danger: true })) return
     run('disconnect', async () => { await disconnectDrive(); await refresh() })
   }
 

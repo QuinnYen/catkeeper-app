@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import BackClose from './BackClose'
+import Modal, { centerStyle } from './Modal'
 import { ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react'
 import { toLocalDateStr } from '../utils/expenseHelpers'
 import { useI18n } from '../i18n/I18nProvider'
@@ -169,6 +169,7 @@ const ClockPopup = ({ hour, minute, onChange, onDone }: { hour: number; minute: 
 
 // value / onChange 使用 YYYY-MM-DDTHH:mm（同 datetime-local），可選未來日期
 const DateTimeField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+  const { t } = useI18n()
   const [datePart, timePart] = value.split('T')
   const [hh, mm] = timePart.split(':').map(Number)
   const [popup, setPopup] = useState<'date' | 'time' | null>(null)
@@ -187,19 +188,13 @@ const DateTimeField = ({ value, onChange }: { value: string; onChange: (value: s
       </div>
 
       {popup && (
-        <div
-          onClick={close}
-          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--cs-overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
-        >
-          <BackClose onClose={close} />
-          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--cs-card)', borderRadius: 6, padding: 14, width: '100%', maxWidth: 320 }}>
-            {popup === 'date' ? (
-              <CalendarPopup datePart={datePart} onPick={d => { onChange(`${d}T${timePart}`); close() }} />
-            ) : (
-              <ClockPopup hour={hh} minute={mm} onChange={(h, m) => onChange(`${datePart}T${pad(h)}:${pad(m)}`)} onDone={close} />
-            )}
-          </div>
-        </div>
+        <Modal onClose={close} label={popup === 'date' ? t('modal.pickDate') : t('modal.pickTime')} zIndex={250} style={{ ...centerStyle(320), background: 'var(--cs-card)', borderRadius: 6, padding: 14 }}>
+          {popup === 'date' ? (
+            <CalendarPopup datePart={datePart} onPick={d => { onChange(`${d}T${timePart}`); close() }} />
+          ) : (
+            <ClockPopup hour={hh} minute={mm} onChange={(h, m) => onChange(`${datePart}T${pad(h)}:${pad(m)}`)} onDone={close} />
+          )}
+        </Modal>
       )}
     </div>
   )

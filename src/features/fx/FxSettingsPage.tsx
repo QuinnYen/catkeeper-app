@@ -15,6 +15,7 @@ import { saveFxSettings, saveCustomShortcuts, resetFxSettings } from './data'
 import { parseSetting, parseShortcut, MAX_SHORTCUTS, SHORTCUT_NAME_MAX } from './fxSettings'
 import { ROUTES } from '../../routes'
 import type { BuiltinShortcutId, CustomShortcut, SettingField } from '../../types/fx'
+import { confirmDialog } from '../../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
@@ -176,7 +177,7 @@ const FxSettingsPage = () => {
     }
   }
   const reset = async () => {
-    if (!window.confirm(t('fx.settings.resetConfirm'))) return
+    if (!await confirmDialog(t('fx.settings.resetConfirm'), { danger: true })) return
     setError('')
     try {
       await resetFxSettings(uid)

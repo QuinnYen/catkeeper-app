@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useApp, NICKNAME_MAX_LENGTH } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO as catLogo } from '../utils/brand'
+import { alertDialog } from '../utils/dialogs'
 
 const NicknameSetupPage = () => {
   const { user, saveNickname, logout } = useApp()
@@ -20,7 +21,7 @@ const NicknameSetupPage = () => {
       await saveNickname(value)
     } catch (error) {
       console.error('Failed to save nickname', error)
-      alert(t('settings.nicknameFailed'))
+      void alertDialog(t('settings.nicknameFailed'))
       setSaving(false)
     }
   }

@@ -8,10 +8,11 @@ import { PINNED_CURRENCIES, roundToCurrency } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import { createAccount, updateAccount, setAccountArchived, deleteAccount, accountHasTransactions } from './data'
 import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX } from './constants'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import IconPicker from './IconPicker'
 import { accountIconKey } from './iconKeys'
 import type { Account } from '../../types/ledger'
+import { confirmDialog } from '../../utils/dialogs'
 
 const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
@@ -89,20 +90,14 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
       return
     }
     setBusy(false)
-    if (!window.confirm(t('ledger.account!.deleteConfirm', { name: account!.name }))) return
+    if (!await confirmDialog(t('ledger.account.deleteConfirm', { name: account!.name }), { danger: true })) return
     run(() => deleteAccount(uid, ledger.id, account!.id), 'ledger.account!.deleted')
   }
 
   const secondary: CSSProperties = { width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.account.editTitle' : 'ledger.account.newTitle')}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={onClose} label={t(editing ? 'ledger.account.editTitle' : 'ledger.account.newTitle')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t(editing ? 'ledger.account.editTitle' : 'ledger.account.newTitle')}</div>
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -161,8 +156,7 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
             <button onClick={remove} disabled={busy} style={{ ...secondary, border: '1px solid var(--cs-danger)', color: 'var(--cs-danger)' }}>{t('ledger.account.delete')}</button>
           </>
         )}
-      </div>
-    </>
+      </Modal>
   )
 }
 

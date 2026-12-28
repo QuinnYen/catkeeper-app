@@ -19,6 +19,7 @@ import { detachFromGroups } from '../utils/deleteMyData'
 import GroupRecurringSettings from '../components/group/GroupRecurringSettings'
 import { ROUTES } from '../routes'
 import type { Group, GroupBudget } from '../types/group'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
 
 const tabButton = (active: boolean): CSSProperties => ({
   flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
@@ -130,7 +131,7 @@ const EditGroupPage = () => {
       } while (budgetSaveAgain.current)
     } catch (error) {
       console.error('Failed to save budget', error)
-      alert(t('eg.budgetFailed'))
+      void alertDialog(t('eg.budgetFailed'))
     }
     budgetSaveRunning.current = false
     setBudgetSaving(false)
@@ -218,7 +219,7 @@ const EditGroupPage = () => {
   }
 
   const handleDeleteGroup = async () => {
-    if (!confirm(t('eg.confirmDelete', { name: group!.name }))) return
+    if (!await confirmDialog(t('eg.confirmDelete', { name: group!.name }), { danger: true })) return
     setDeleting(true)
     try {
       await deleteGroup(id)
@@ -234,7 +235,7 @@ const EditGroupPage = () => {
     const msg = isArchived
       ? t('eg.confirmUnarchive', { name: group!.name })
       : t('eg.confirmArchive', { name: group!.name })
-    if (!confirm(msg)) return
+    if (!await confirmDialog(msg)) return
     setArchiving(true)
     try {
       await updateDoc(doc(db, 'groups', id), { archived: !isArchived })
@@ -246,7 +247,7 @@ const EditGroupPage = () => {
   }
 
   const handleLeaveGroup = async () => {
-    if (!confirm(t('eg.confirmLeave', { name: group!.name }))) return
+    if (!await confirmDialog(t('eg.confirmLeave', { name: group!.name }), { danger: true })) return
     setLeaving(true)
     try {
       await detachFromGroups([id])

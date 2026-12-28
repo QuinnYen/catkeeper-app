@@ -11,8 +11,9 @@ import { FREQUENCIES, countBackfill, addDays, MAX_PER_RUN } from './recurring'
 import { parseBudgetInput } from './budget'
 import { todayStr, weekdayOf } from './dates'
 import { NOTE_MAX } from './constants'
-import BackClose from '../../components/BackClose'
+import Modal from '../../components/Modal'
 import type { Account, LedgerRecurringRule } from '../../types/ledger'
+import { confirmDialog } from '../../utils/dialogs'
 
 const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
@@ -104,21 +105,15 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
     run(async () => { await updateRecurring(uid, ledger.id, rule!.id, patch); runRecurringNow() }, 'ledger.recurring.saved')
   }
 
-  const remove = () => {
-    if (window.confirm(t('ledger.recurring.deleteConfirm', { name: rule!.name as string }))) run(() => deleteRecurring(uid, ledger.id, rule!.id), 'ledger.recurring.deleted')
+  const remove = async () => {
+    if (await confirmDialog(t('ledger.recurring.deleteConfirm', { name: rule!.name as string }), { danger: true })) run(() => deleteRecurring(uid, ledger.id, rule!.id), 'ledger.recurring.deleted')
   }
 
   const accountOptions = (list: Account[]) => list.map((a) => <option key={a.id} value={a.id}>{`${a.name} (${a.currency})`}</option>)
   const title = t(editing ? 'ledger.recurring.editTitle' : transfer ? 'ledger.recurring.newTransfer' : 'ledger.recurring.newEntry')
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
-      <div
-        role="dialog" aria-modal="true" aria-label={title}
-        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}
-      >
+    <Modal onClose={onClose} label={title} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
@@ -207,8 +202,7 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
         {editing && (
           <button onClick={remove} disabled={busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}>{t('ledger.recurring.delete')}</button>
         )}
-      </div>
-    </>
+      </Modal>
   )
 }
 

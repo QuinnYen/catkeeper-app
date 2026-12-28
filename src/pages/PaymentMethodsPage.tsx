@@ -11,7 +11,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import BankPicker from '../components/BankPicker'
 import RequiredMark from '../components/RequiredMark'
 import PaymentMethodModal from '../components/PaymentMethodModal'
-import BackClose from '../components/BackClose'
+import Modal, { centerStyle } from '../components/Modal'
 import QrImage from '../components/QrImage'
 import QrScanModal from '../components/QrScanModal'
 import { REGIONS, PROVIDERS, getProvider, providerName, methodName, normalizeValue, describeMethod, validatePayment, sortMethods } from '../config/paymentProviders'
@@ -20,6 +20,7 @@ import type { DragEndEvent } from '@dnd-kit/core'
 import type { PaymentMethod } from '../types/payment'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
@@ -110,7 +111,7 @@ const PaymentMethodsPage = () => {
       await batch.commit()
     } catch (err) {
       console.error('Failed to reorder payment methods', err)
-      alert(t('pay.reorderFailed'))
+      void alertDialog(t('pay.reorderFailed'))
     }
   }
 
@@ -151,12 +152,12 @@ const PaymentMethodsPage = () => {
   }
 
   const handleDelete = async (m: MethodDoc) => {
-    if (!confirm(t('pay.confirmDelete', { name: methodName(m, t) as string }))) return
+    if (!await confirmDialog(t('pay.confirmDelete', { name: methodName(m, t) as string }), { danger: true })) return
     try {
       await deleteDoc(doc(colRef, m.id))
     } catch (err) {
       console.error('Failed to delete', err)
-      alert(t('pay.deleteFailed'))
+      void alertDialog(t('pay.deleteFailed'))
     }
   }
 
@@ -210,9 +211,7 @@ const PaymentMethodsPage = () => {
         )}
 
         {form && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <BackClose onClose={() => setForm(null)} />
-          <div style={{ ...card, width: '100%', maxWidth: 360, maxHeight: '90vh', overflowY: 'auto', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Modal onClose={() => setForm(null)} label={editingId ? t('pay.editTitle') : t('pay.addTitle')} style={{ ...centerStyle(360), ...card, maxHeight: '90vh', overflowY: 'auto', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{editingId ? t('pay.editTitle') : t('pay.addTitle')}</div>
 
             {REGIONS.length > 1 && <div>
@@ -289,8 +288,7 @@ const PaymentMethodsPage = () => {
               <button onClick={() => setForm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}>{t('common.cancel')}</button>
               <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>{saving ? t('common.saving') : t('common.save')}</button>
             </div>
-          </div>
-          </div>
+          </Modal>
         )}
       </div>
 

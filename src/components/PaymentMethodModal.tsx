@@ -3,9 +3,10 @@ import { Copy, ExternalLink, Check } from 'lucide-react'
 import liff from '../config/liff'
 import { getProvider, providerName, methodName, describeMethod } from '../config/paymentProviders'
 import { useI18n } from '../i18n/I18nProvider'
-import BackClose from './BackClose'
+import Modal, { centerStyle } from './Modal'
 import QrImage from './QrImage'
 import type { PaymentMethod } from '../types/payment'
+import { alertDialog } from '../utils/dialogs'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -23,7 +24,7 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      alert(t('pay.copyFailed'))
+      void alertDialog(t('pay.copyFailed'))
     }
   }
   const open = () => {
@@ -60,13 +61,13 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
 }
 
 // 管理頁預覽用的彈窗
-const PaymentMethodModal = ({ method, heading, onClose }: { method: PaymentMethod; heading?: ReactNode; onClose: () => void }) => (
-  <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-    <BackClose onClose={onClose} />
-    <div onClick={e => e.stopPropagation()} style={{ ...card, width: '100%', maxWidth: 320, padding: 20 }}>
+const PaymentMethodModal = ({ method, heading, onClose }: { method: PaymentMethod; heading?: ReactNode; onClose: () => void }) => {
+  const { t } = useI18n()
+  return (
+  <Modal onClose={onClose} label={methodName(method, t) as string} style={{ ...centerStyle(320), ...card, padding: 20 }}>
       <PaymentMethodBody method={method} heading={heading} />
-    </div>
-  </div>
-)
+    </Modal>
+  )
+}
 
 export default PaymentMethodModal

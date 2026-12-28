@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
 import type { Group } from '../types/group'
+import { confirmDialog, alertDialog } from '../utils/dialogs'
 
 const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
@@ -55,7 +56,7 @@ const MembersPage = () => {
     const trimmed = placeholderName.trim()
     if (!trimmed || addingPlaceholder) return
     if (group!.members.length >= 50) {
-      alert(t('eg.limit50'))
+      void alertDialog(t('eg.limit50'))
       return
     }
     setAddingPlaceholder(true)
@@ -74,14 +75,14 @@ const MembersPage = () => {
       setPlaceholderName('')
     } catch (error) {
       console.error('Failed to add placeholder member', error)
-      alert(t('eg.addFailed'))
+      void alertDialog(t('eg.addFailed'))
     }
     setAddingPlaceholder(false)
   }
 
   const handleRemoveMember = async (uid: string) => {
     if (uid === group!.createdBy) return
-    if (!confirm(t('eg.confirmRemove', { name: group!.memberProfiles?.[uid]?.name as string }))) return
+    if (!await confirmDialog(t('eg.confirmRemove', { name: group!.memberProfiles?.[uid]?.name as string }), { danger: true })) return
     setRemovingUid(uid)
     try {
       const idToken = await auth.currentUser!.getIdToken()
@@ -93,7 +94,7 @@ const MembersPage = () => {
       if (!res.ok) {
         const { error }: { error?: string } = await res.json().catch(() => ({}))
         if (error === 'has_records') {
-          alert(t('eg.removeHasRecords'))
+          void alertDialog(t('eg.removeHasRecords'))
           setRemovingUid(null)
           return
         }
@@ -104,7 +105,7 @@ const MembersPage = () => {
       if (snap.exists()) setGroup({ id: snap.id, ...snap.data() } as Group & { id: string })
     } catch (error) {
       console.error('Failed to remove member', error)
-      alert(t('eg.removeFailed'))
+      void alertDialog(t('eg.removeFailed'))
     }
     setRemovingUid(null)
   }
@@ -163,8 +164,8 @@ const MembersPage = () => {
                         <div style={{ fontSize: 11, color: 'var(--cs-text-sub)' }}>
                           {t('eg.inUse')}
                           <button
-                            onClick={() => {
-                              if (!confirm(t('eg.switchName'))) return
+                            onClick={async () => {
+                              if (!await confirmDialog(t('eg.switchName'))) return
                               navigate(ROUTES.group(id), { replace: true })
                               forgetGuestName(id)
                             }}

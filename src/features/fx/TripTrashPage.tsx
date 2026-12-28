@@ -15,6 +15,7 @@ import { restoreTrip, purgeTrip, loadTripTxs } from './data'
 import type { Trip } from '../../types/ledger'
 import { TRASH_DAYS, trashedTrips, trashInfo, planTripPurge } from './trash'
 import { ROUTES } from '../../routes'
+import { confirmDialog } from '../../utils/dialogs'
 
 const btn: CSSProperties = { padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', background: 'transparent' }
 
@@ -50,7 +51,7 @@ const TripTrashPage = () => {
       const message = plan.count === 0
         ? t('fx.trash.purgeConfirmNone', { name: trip.name })
         : t('fx.trash.purgeConfirm', { name: trip.name, n: plan.count, lines: lines.join('\n') || t('fx.trash.noRefund') })
-      if (!window.confirm(message)) return setBusyId(null)
+      if (!await confirmDialog(message)) return setBusyId(null)
       const r = await purgeTrip(uid, ledger.id, trip.id)
       // 成功、或剛好被還原（旅程會回到列表）都不提示；其他原因才是失敗
       if (!r.finished && r.reason !== 'restored') showToast(t('fx.trash.failed'))
