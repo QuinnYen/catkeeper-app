@@ -24,10 +24,9 @@ import type { ParsedCsv, ImportMapping } from '../../../types/tripCsv'
 import type { ExportChoice } from './ExportDialog'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
 const hint: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
-const outline = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer' })
-const primary = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const subHeading: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 const MAX_PROBLEMS = 20
 
@@ -190,8 +189,8 @@ const TripCsvPanel = () => {
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={openExport} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.export')}</button>
-        <button onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady} style={outline(busy || !tripsReady)}>{t('tripCsv.import')}</button>
+        <Button variant="outline" style={{ flex: 1 }} onClick={openExport} disabled={busy || !tripsReady}>{t('tripCsv.export')}</Button>
+        <Button variant="outline" style={{ flex: 1 }} onClick={() => fileInput.current?.click()} disabled={busy || !tripsReady}>{t('tripCsv.import')}</Button>
       </div>
       <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={pickFile} aria-label={t('tripCsv.file')} style={{ display: 'none' }} />
 
@@ -273,7 +272,7 @@ const TripCsvPanel = () => {
           {missingRates.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={hint}>{t('tripCsv.needRates', { list: missingRates.join(', '), currency: ledger.baseCurrency })}</div>
-              <button onClick={loadRates} disabled={busy} style={outline(busy)}>{t('tripCsv.useCurrentRates')}</button>
+              <Button variant="outline" style={{ flex: 1 }} onClick={loadRates} disabled={busy}>{t('tripCsv.useCurrentRates')}</Button>
             </div>
           )}
           {(summary?.estimated ?? 0) > 0 && <div style={hint}>{t('tripCsv.estimated', { n: summary!.estimated })}</div>}
@@ -311,8 +310,8 @@ const TripCsvPanel = () => {
           {result && <div role="status" style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('tripCsv.done', { written: result.written, skipped: result.skipped })}</div>}
         </div>
         <div style={{ display: 'flex', gap: 8, padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px)', borderTop: '0.5px solid var(--cs-border)' }}>
-          {!result && <button onClick={run} disabled={!canRun} style={primary(!canRun)}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</button>}
-          <button onClick={closePreview} disabled={busy} style={outline(busy)}>{result ? t('tripCsv.close') : t('common.cancel')}</button>
+          {!result && <Button style={{ flex: 1 }} onClick={run} disabled={!canRun}>{busy && progress ? t('tripCsv.writing', { progress }) : t('tripCsv.confirm', { n: summary?.fresh ?? 0 })}</Button>}
+          <Button variant="outline" style={{ flex: 1 }} onClick={closePreview} disabled={busy}>{result ? t('tripCsv.close') : t('common.cancel')}</Button>
         </div>
         </Modal>
       )}

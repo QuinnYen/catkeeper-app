@@ -1,6 +1,6 @@
 // 設定頁「基本」分頁最上面的帳本卡片：下拉選單切換帳本；編輯（改名、刪除）目前帳本與新增帳本都在畫面中間的彈出視窗。
 // 新增帳本要先說明統計幣別建立後不可改。手機返回鍵關閉視窗（Modal），不離開頁面。
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import Modal, { centerStyle } from '../../components/Modal'
 import RequiredMark from '../../components/RequiredMark'
@@ -16,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 
-const primary = (busy: boolean): CSSProperties => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' })
 
 const LedgerSwitchCard = () => {
   const { uid, ledgers: ledgerList, ledger, setActiveLedger, showToast } = useLedger()
@@ -126,9 +125,9 @@ const LedgerSwitchCard = () => {
               )}
               {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={mode === 'edit' ? saveEdit : create} disabled={busy} style={primary(busy)}>
+                <Button size="lg" style={{ flex: 1 }} onClick={mode === 'edit' ? saveEdit : create} disabled={busy}>
                   {busy ? t('common.processing') : mode === 'edit' ? t('common.save') : t('ledger.new.create')}
-                </button>
+                </Button>
                 <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={close} disabled={busy}>{t('common.cancel')}</Button>
               </div>
               {mode === 'edit' && (

@@ -17,6 +17,7 @@ import { parseSettingsBackup, planSettingsMerge, hasAnythingToAdd } from './sett
 import { loadCurrentSettings, writeSettingsMerge } from './write'
 import { sendToImport } from '../fx/tripCsv/importBridge'
 import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
 
 const SHOW_TX_RESTORE = false
 
@@ -24,8 +25,6 @@ type OkFile = { name: string } & Extract<ParseBackupResult, { ok: true }>
 type TxFile = { name: string; size: number }
 
 const hint: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
-const outline = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '10px 4px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
-const primary = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const fmt = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleString() : null)
 
 const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: string) => void }) => {
@@ -144,10 +143,10 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
         {error && <div role="alert" style={{ ...hint, color: 'var(--cs-danger)' }}>{error}</div>}
       </div>
       <div style={{ display: 'flex', gap: 8, padding: '10px 16px 14px', borderTop: '0.5px solid var(--cs-border)' }}>
-        <button type="button" disabled={busy !== null} onClick={onClose} style={outline(busy !== null)}>{t('common.cancel')}</button>
-        {kind === 'settings' && (files?.length ?? 0) > 0 && !preview && <button type="button" disabled={busy !== null || !chosen} onClick={onPreview} style={primary(busy !== null || !chosen)}>{t('cloudBackup.preview')}</button>}
-        {SHOW_TX_RESTORE && kind === 'transactions' && txFiles && <button type="button" disabled={busy !== null || !txPick} onClick={onTxToImport} style={primary(busy !== null || !txPick)}>{t('cloudBackup.toImport')}</button>}
-        {kind === 'settings' && preview && hasAnythingToAdd(preview.plan) && <button type="button" disabled={busy !== null} onClick={onApply} style={primary(busy !== null)}>{t('cloudBackup.apply')}</button>}
+        <Button variant="outline" style={{ flex: 1 }} type="button" disabled={busy !== null} onClick={onClose}>{t('common.cancel')}</Button>
+        {kind === 'settings' && (files?.length ?? 0) > 0 && !preview && <Button style={{ flex: 1 }} type="button" disabled={busy !== null || !chosen} onClick={onPreview}>{t('cloudBackup.preview')}</Button>}
+        {SHOW_TX_RESTORE && kind === 'transactions' && txFiles && <Button style={{ flex: 1 }} type="button" disabled={busy !== null || !txPick} onClick={onTxToImport}>{t('cloudBackup.toImport')}</Button>}
+        {kind === 'settings' && preview && hasAnythingToAdd(preview.plan) && <Button style={{ flex: 1 }} type="button" disabled={busy !== null} onClick={onApply}>{t('cloudBackup.apply')}</Button>}
       </div>
     </>
   )
