@@ -26,6 +26,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORI
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 const CUSTOM_OPTION = '__custom'
 
@@ -401,20 +402,15 @@ const ExpenseForm = ({
                   <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{fmt.money(splits[uid], currency)}</span>
                 </div>
               ))}
-              <button
-                type="button"
+              <Button type="button" variant="outline" size="lg" className="mt-1 w-full border-primary"
                 onClick={() => {
                   // 第一次進來先給一個空白品項（預設全員分攤，排除不分攤的付款人）
                   if (items.length === 0) setItems([makeItem({ uids: members.map(([uid]) => uid).filter(uid => !(payerExcluded && uid === paidBy)) })])
                   setShowItems(true)
                 }}
-                style={{
-                  marginTop: 4, padding: '11px 0', borderRadius: 6, border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-soft)',
-                  color: 'var(--cs-rc-owe)', fontSize: 14, fontWeight: 500, cursor: 'pointer',
-                }}
               >
                 {items.length === 0 ? t('items.start') : t('items.edit', { n: items.length })}
-              </button>
+              </Button>
               {showItems && (
                 <ItemsEditorSheet
                   items={items} setItems={setItems}

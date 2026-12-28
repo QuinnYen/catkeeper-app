@@ -14,6 +14,7 @@ import GroupNameRow from '../components/GroupNameRow'
 import { getBalanceStatus } from '../utils/balanceStatus'
 import { ROUTES } from '../routes'
 import type { Group, MemberProfile, MemberProfiles } from '../types/group'
+import { Button } from '@/components/ui/button'
 
 type GroupDoc = Group & { id: string }
 
@@ -161,13 +162,9 @@ const HomePage = () => {
                   ].map(({ label, to, disabled }, i) => (
                     <Fragment key={label}>
                       {i === 1 && <span style={{ fontSize: 13, color: 'var(--cs-rc-sub)' }}>{currentPage} / {pageCount}</span>}
-                      <button
-                        onClick={() => { setPage(to); window.scrollTo({ top: 0 }) }}
-                        disabled={disabled}
-                        style={{ border: '1px solid var(--cs-rc-rule)', background: 'var(--cs-rc-card)', color: 'var(--cs-rc-sub)', borderRadius: 6, padding: '7px 14px', fontSize: 13, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1 }}
-                      >
+                      <Button variant="outline" onClick={() => { setPage(to); window.scrollTo({ top: 0 }) }} disabled={disabled}>
                         {label}
-                      </button>
+                      </Button>
                     </Fragment>
                   ))}
                 </div>

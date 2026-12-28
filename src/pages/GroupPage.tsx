@@ -1106,14 +1106,14 @@ const GroupPage = () => {
               ))}
             </div>
 
-            <button
+            <Button
+              variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive"
               disabled={!online}
               title={!online ? t('offline.needNetwork') : undefined}
               onClick={() => handleDeleteSettlement(detailSettlement.id, group)}
-              style={{ opacity: online ? 1 : 0.4, width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
               <Trash2 size={14} /> {t('group.deleteSettlement')}
-            </button>
+            </Button>
           </Modal>
       )}
 

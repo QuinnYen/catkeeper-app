@@ -380,41 +380,20 @@ const EditGroupPage = () => {
 
           {/* 退出群組（非建立者；訪客退出等於刪掉這個名字，不開放） */}
           {!isCreator && !user?.guest && (
-            <button
-              onClick={handleLeaveGroup}
-              disabled={leaving}
-              style={{
-                width: '100%', padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
-                color: leaving ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: leaving ? 'not-allowed' : 'pointer',
-              }}
-            >
+            <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={handleLeaveGroup} disabled={leaving}>
               {leaving ? t('eg.leaving') : t('eg.leave')}
-            </button>
+            </Button>
           )}
 
           {/* 封存 / 刪除群組（建立者） */}
           {isCreator && (
             <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                onClick={handleArchiveToggle}
-                disabled={archiving}
-                style={{
-                  flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)',
-                  color: archiving ? 'var(--cs-text-sub)' : 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500, cursor: archiving ? 'not-allowed' : 'pointer',
-                }}
-              >
+              <Button variant="outline" size="lg" className="flex-1" onClick={handleArchiveToggle} disabled={archiving}>
                 {archiving ? t('common.processing') : group.archived ? t('eg.unarchive') : t('eg.archive')}
-              </button>
-              <button
-                onClick={handleDeleteGroup}
-                disabled={deleting}
-                style={{
-                  flex: 1, padding: '14px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)',
-                  color: deleting ? 'var(--cs-text-sub)' : 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deleting ? 'not-allowed' : 'pointer',
-                }}
-              >
+              </Button>
+              <Button variant="outline" size="lg" className="flex-1 border-destructive text-destructive hover:text-destructive" onClick={handleDeleteGroup} disabled={deleting}>
                 {deleting ? t('home.menu.deleting') : t('common.delete')}
-              </button>
+              </Button>
             </div>
           )}
 

@@ -9,6 +9,7 @@ import useToast from '../hooks/useToast'
 import Toast from './Toast'
 import { isPlayBillingAvailable, getDigitalGoods, loadProduct, buyAndRedeem, formatPrice, playErrorKey, isUserCancel, PLAY_PRODUCT_ID } from '../utils/playBilling'
 import type { DigitalGoodsItem, DigitalGoodsService } from '../utils/playBilling'
+import { Button } from '@/components/ui/button'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, textAlign: 'center' as const }
 const note = { fontSize: 13, color: 'var(--cs-text-sub)', padding: '6px 0' }
@@ -64,14 +65,9 @@ const PlayPurchaseCard = () => {
       )}
       {state.status === 'ready' && (
         <>
-          <button
-            onClick={handleBuy}
-            disabled={busy}
-            className="cs-row-btn"
-            style={{ border: 'none', borderRadius: 14, padding: '12px 28px', fontSize: 16, fontWeight: 700, background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.7 : 1 }}
-          >
+          <Button size="lg" className="px-7 text-base font-bold" onClick={handleBuy} disabled={busy}>
             {busy ? t('support.play.buying') : t('support.play.button', { price: formatPrice(state.product!.price, lang) })}
-          </button>
+          </Button>
           <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('support.play.note')}</div>
         </>
       )}

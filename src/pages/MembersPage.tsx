@@ -181,14 +181,11 @@ const MembersPage = () => {
                     </div>
                     {/* LINE 成員的名字由本人在設定頁統一設定；只有訪客名字能在群組內改 */}
                     {profile?.placeholder && (
-                      <button
+                      <Button variant="outline" style={{ flexShrink: 0 }}
                         onClick={() => { setRenamingUid(isRenaming ? null : uid); setRenameInput(profile?.name || '') }}
-                        style={{
-                          padding: '6px 12px', borderRadius: 6, border: '1px solid var(--cs-border)', background: isRenaming ? 'var(--cs-soft)' : 'var(--cs-card)', color: isRenaming ? 'var(--cs-rc-stamp)' : 'var(--cs-text-sub)', fontSize: 12, cursor: 'pointer', flexShrink: 0,
-                        }}
                       >
                         {isRenaming ? t('common.cancel') : t('eg.rename')}
-                      </button>
+                      </Button>
                     )}
                     {isCreator && !isCreatorMember && (
                       <Button variant="outline" style={{ flexShrink: 0 }}

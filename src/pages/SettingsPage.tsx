@@ -25,6 +25,7 @@ import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -226,13 +227,9 @@ const SettingsPage = () => {
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-danger)', marginBottom: 8 }}>{t('settings.dangerZone')}</div>
             <div style={{ ...card, border: '0.5px solid var(--cs-danger-border)' }}>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginBottom: 12 }}>{t('settings.deleteHint')}</div>
-              <button
-                onClick={handleDeleteMyData}
-                disabled={deletingData || groups === null}
-                style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '1px solid var(--cs-danger-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 14, fontWeight: 500, cursor: deletingData || groups === null ? 'not-allowed' : 'pointer', opacity: groups === null ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-              >
+              <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={handleDeleteMyData} disabled={deletingData || groups === null}>
                 <Trash2 size={16} /> {deletingData ? t('home.menu.deleting') : t('home.menu.deleteData')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

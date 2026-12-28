@@ -16,6 +16,7 @@ import type { Group } from '../../types/group'
 import type { SessionUser } from '../../types/session'
 import type { GroupRecurringRule } from '../../types/recurring'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
 
@@ -48,10 +49,7 @@ const GroupRecurringSettings = ({ group, user }: { group: Group & { id: string }
       <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('groupRecurring.title')}</div>
-          <button
-            onClick={() => setSheet({})} disabled={full || rules === null} aria-label={t('groupRecurring.newTitle')}
-            style={{ background: 'none', border: '1px solid var(--cs-border)', borderRadius: 6, padding: 6, color: 'var(--cs-text)', cursor: full ? 'not-allowed' : 'pointer', opacity: full ? 0.4 : 1, display: 'flex' }}
-          ><Plus size={16} /></button>
+          <Button variant="outline" size="icon-sm" onClick={() => setSheet({})} disabled={full || rules === null} aria-label={t('groupRecurring.newTitle')}><Plus size={16} /></Button>
         </div>
         {rules === null && <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', padding: '8px 0' }}>{t('common.loading')}</div>}
         {rules?.length === 0 && <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', padding: '8px 0' }}>{t('groupRecurring.empty')}</div>}

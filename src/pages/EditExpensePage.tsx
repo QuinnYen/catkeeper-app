@@ -33,6 +33,7 @@ import type { AmountMap, EntryDoc, Expense, Group, SplitType } from '../types/gr
 import type { MemberEntry } from '../components/PayerSplitFields'
 import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 import { confirmDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -432,21 +433,13 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
           spendMethods={user?.guest || isIncome ? undefined : spendMethods ?? []}
         />
 
-        <button
-          onClick={handleDelete}
-          disabled={loading}
-          style={{
-            width: '100%', padding: '15px 0', borderRadius: 6, border: '0.5px solid var(--cs-danger-border)', fontSize: 15, fontWeight: 500,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            background: 'var(--cs-card)', color: 'var(--cs-danger)',
-          }}
-        >
+        <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={handleDelete} disabled={loading}>
           {loading ? t('common.processing') : (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Trash2 size={16} /> {isSponsorship ? t('edit.deleteSponsorship') : isIncome ? t('edit.deleteIncome') : t('edit.deleteExpense')}
             </span>
           )}
-        </button>
+        </Button>
       </div>
 
       <GroupTabBar

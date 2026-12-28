@@ -11,6 +11,7 @@ import { receiptToForm } from '../utils/receiptImport'
 import { ITEMS_MAX, makeItem, type FormItem } from '../utils/expenseHelpers'
 import type { Uid } from '../types/group'
 import { confirmDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 interface ReceiptScanButtonProps {
   items: FormItem[]
@@ -75,19 +76,10 @@ const ReceiptScanButton = ({ items, setItems, feeAmount, setFeeAmount, setFeeMod
     <div style={wrapStyle}>
       <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={scanning || !online}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, padding: '10px 14px', borderRadius: 6, flexShrink: 0,
-            border: '1px solid var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
-            cursor: scanning ? 'wait' : online ? 'pointer' : 'not-allowed', opacity: scanning || !online ? 0.6 : 1,
-          }}
-        >
+        <Button type="button" variant="outline" className="shrink-0 border-primary text-primary hover:text-primary" onClick={() => fileRef.current?.click()} disabled={scanning || !online}>
           {scanning ? <Loader2 size={16} className="cs-spin" /> : <Camera size={16} />}
           {scanning ? t('items.scan.loading') : t('items.scan.button')}
-        </button>
+        </Button>
         <div style={{ flex: '1 1 150px', minWidth: 0, fontSize: 11, color: 'var(--cs-text-sub)' }}>{online ? t('items.scan.hint') : t('offline.needNetwork')}</div>
       </div>
       {scanError && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-danger)' }}>{t(`items.scan.err.${scanError}`)}</div>}
