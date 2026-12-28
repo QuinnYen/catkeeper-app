@@ -492,13 +492,6 @@ const GroupPage = () => {
 
   // 月份切換列：搜尋／篩選中改看全部結果，或只有一個月份時不顯示
   const showMonthBar = !!monthKey && groupHasItems && !isFiltering(filters) && (!monthSpan || monthSpan.first !== monthSpan.last)
-  // 搜尋鈕：有月份切換列時放進那一列（手機版省一整列高度），否則跟「消費明細」標題同列
-  const searchButton = (
-    <IconButton onClick={() => setSearchOpen(true)} aria-label={t('group.search')} className="shrink-0">
-      <Search size={16} />
-      {isFiltering(filters) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cs-rc-stamp)', marginLeft: 2, alignSelf: 'flex-start' }} />}
-    </IconButton>
-  )
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
@@ -612,6 +605,15 @@ const GroupPage = () => {
           <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginLeft: 8 }}>
             {t('group.memberCount', { n: group.members?.length })}
           </span>
+          {/* 搜尋鈕：放在設定鈕正下方，列表區的月份列就不用再留位置 */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            aria-label={t('group.search')}
+            style={{ marginLeft: 'auto', marginTop: -4, marginBottom: -4, position: 'relative', background: 'rgba(255,255,255,0.25)', color: '#fff', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '50%', width: 36, height: 36, cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Search size={18} />
+            {isFiltering(filters) && <span style={{ position: 'absolute', top: 5, right: 5, width: 8, height: 8, borderRadius: '50%', background: 'var(--cs-on-brand-warn)', border: '1px solid rgba(255,255,255,0.8)' }} />}
+          </button>
         </div>
 
         {/* 總金額卡片 */}
@@ -684,10 +686,7 @@ const GroupPage = () => {
           </Card>
         )}
         {!showMonthBar && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('group.listTitle')}</div>
-            {searchButton}
-          </div>
+          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('group.listTitle')}</div>
         )}
 
         {/* 月份切換：搜尋／篩選中改看全部結果，這一列先收起 */}
@@ -716,7 +715,6 @@ const GroupPage = () => {
                 >
                   {t('month.all')}
                 </ToggleChip>
-                {searchButton}
               </div>
               {!loading && (
                 <div style={{ marginTop: 4, fontSize: 12, color: 'var(--cs-text-sub)' }}>
