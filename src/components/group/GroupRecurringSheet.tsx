@@ -22,10 +22,12 @@ import RequiredMark from '../RequiredMark'
 import PayerSplitFields, { type MemberEntry } from '../PayerSplitFields'
 import { inputStyle, chipActiveStyle, chipIdleStyle } from '../formStyles'
 import { confirmDialog } from '../../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4, lineHeight: 1.5 }
-const fieldInput: CSSProperties = { ...inputStyle, display: 'block', marginTop: 6 }
 
 interface GroupRecurringSheetProps {
   group: Group & { id: string }
@@ -113,14 +115,14 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
         </div>
 
         <label style={labelStyle}>{t('groupRecurring.name')}<RequiredMark />
-          <input value={form.title} onChange={(e) => set('title')(e.target.value)} maxLength={TITLE_MAX} placeholder={t('groupRecurring.namePlaceholder')} aria-required="true" style={fieldInput} />
+          <Input style={{ marginTop: 6 }} value={form.title} onChange={(e) => set('title')(e.target.value)} maxLength={TITLE_MAX} placeholder={t('groupRecurring.namePlaceholder')} aria-required="true" />
         </label>
 
         <div style={{ display: 'flex', gap: 10 }}>
           <label style={{ ...labelStyle, flex: 1, minWidth: 0 }}>{t('form.category')}
-            <select value={form.category} onChange={(e) => set('category')(e.target.value)} style={fieldInput}>
+            <NativeSelect style={{ marginTop: 6 }} value={form.category} onChange={(e) => set('category')(e.target.value)}>
               {categoriesOf(form.kind).map((c) => <option key={c} value={c}>{categoryLabel(c, t)}</option>)}
-            </select>
+            </NativeSelect>
           </label>
           <div style={{ ...labelStyle, width: 132, flexShrink: 0 }}>{t('groupRecurring.currency')}
             <div style={{ marginTop: 6 }}>
@@ -130,7 +132,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
         </div>
 
         <label style={labelStyle}>{t('form.amount')}<RequiredMark />
-          <input value={form.amount} onChange={(e) => set('amount')(e.target.value)} inputMode="decimal" aria-required="true" placeholder="0" style={fieldInput} />
+          <Input style={{ marginTop: 6 }} value={form.amount} onChange={(e) => set('amount')(e.target.value)} inputMode="decimal" aria-required="true" placeholder="0" />
         </label>
         {form.currency !== baseCurrency && <div style={{ ...hintStyle, marginTop: -6 }}>{t('groupRecurring.fxHint', { from: form.currency, to: baseCurrency })}</div>}
 
@@ -156,20 +158,20 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
         <div style={{ ...hintStyle, marginTop: -4 }}>{t('groupRecurring.splitHint', { amount: fmt.money(amountNum, form.currency) })}</div>
 
         <label style={labelStyle}>{t('ledger.recurring.frequency')}
-          <select value={form.frequency} onChange={(e) => set('frequency')(e.target.value as Frequency)} style={fieldInput}>
+          <NativeSelect style={{ marginTop: 6 }} value={form.frequency} onChange={(e) => set('frequency')(e.target.value as Frequency)}>
             {['daily', 'weekly', 'monthly', 'yearly'].map((f) => <option key={f} value={f}>{t(`ledger.recurring.freq.${f}`)}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         {form.frequency === 'monthly' && (
           <label style={labelStyle}>{t('ledger.recurring.dayOfMonth')}
-            <select value={form.monthDay} onChange={(e) => set('monthDay')(Number(e.target.value))} style={fieldInput}>
+            <NativeSelect style={{ marginTop: 6 }} value={form.monthDay} onChange={(e) => set('monthDay')(Number(e.target.value))}>
               {[...Array.from({ length: 28 }, (_, i) => i + 1), 0].map((d) => <option key={d} value={d}>{d === 0 ? t('ledger.adv.monthEnd') : t('ledger.adv.day', { n: d })}</option>)}
-            </select>
+            </NativeSelect>
           </label>
         )}
 
         <label style={labelStyle}>{t('ledger.recurring.startDate')}<RequiredMark />
-          <input type="date" value={form.startDate} onChange={(e) => { const d = e.target.value; setForm((f) => ({ ...f, startDate: d, ...(!editing && /^\d{4}-\d{2}-\d{2}$/.test(d) && { monthDay: Math.min(Number(d.slice(8)), 28) }) })) }} disabled={editing} aria-required="true" style={{ ...fieldInput, opacity: editing ? 0.6 : 1 }} />
+          <Input style={{ marginTop: 6, opacity: editing ? 0.6 : 1 }} type="date" value={form.startDate} onChange={(e) => { const d = e.target.value; setForm((f) => ({ ...f, startDate: d, ...(!editing && /^\d{4}-\d{2}-\d{2}$/.test(d) && { monthDay: Math.min(Number(d.slice(8)), 28) }) })) }} disabled={editing} aria-required="true" />
           {form.frequency === 'weekly' && <span style={hintStyle}>{t('ledger.recurring.weeklyOn', { weekday: t(`date.weekday.${weekday}`) })}</span>}
           {form.frequency === 'yearly' && form.startDate && <span style={hintStyle}>{t('ledger.recurring.yearlyOn', { date: `${Number(form.startDate.slice(5, 7))}/${Number(form.startDate.slice(8, 10))}` })}</span>}
         </label>
@@ -180,23 +182,23 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
         )}
 
         <label style={labelStyle}>{t('groupRecurring.endMode')}
-          <select value={form.endMode} onChange={(e) => set('endMode')(e.target.value as EndMode)} style={fieldInput}>
+          <NativeSelect style={{ marginTop: 6 }} value={form.endMode} onChange={(e) => set('endMode')(e.target.value as EndMode)}>
             {['never', 'date', 'count'].map((m) => <option key={m} value={m}>{t(`groupRecurring.end.${m}`)}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         {form.endMode === 'date' && (
           <label style={labelStyle}>{t('groupRecurring.end.dateLabel')}<RequiredMark />
-            <input type="date" value={form.endDate} onChange={(e) => set('endDate')(e.target.value)} aria-required="true" style={fieldInput} />
+            <Input style={{ marginTop: 6 }} type="date" value={form.endDate} onChange={(e) => set('endDate')(e.target.value)} aria-required="true" />
           </label>
         )}
         {form.endMode === 'count' && (
           <label style={labelStyle}>{t('groupRecurring.end.countLabel')}<RequiredMark />
-            <input type="number" min="1" max={Math.min(END_COUNT_MAX, MAX_END_COUNT)} step="1" inputMode="numeric" value={form.endCount} onChange={(e) => set('endCount')(e.target.value)} aria-required="true" style={fieldInput} />
+            <Input style={{ marginTop: 6 }} type="number" min="1" max={Math.min(END_COUNT_MAX, MAX_END_COUNT)} step="1" inputMode="numeric" value={form.endCount} onChange={(e) => set('endCount')(e.target.value)} aria-required="true" />
           </label>
         )}
 
         <label style={labelStyle}>{t('ledger.entry.note')}
-          <input value={form.note} onChange={(e) => set('note')(e.target.value)} maxLength={NOTE_MAX_LENGTH} style={fieldInput} />
+          <Input style={{ marginTop: 6 }} value={form.note} onChange={(e) => set('note')(e.target.value)} maxLength={NOTE_MAX_LENGTH} />
         </label>
 
         {editing && (
@@ -207,14 +209,14 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
         )}
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-        <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+        <Button size="lg" className="w-full" onClick={save} disabled={busy}>
           {busy ? t('common.processing') : t('common.save')}
-        </button>
+        </Button>
         {editing && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5 }}>{t('groupRecurring.editHint')}</div>}
         {editing && (
-          <button onClick={remove} disabled={busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: busy ? 'default' : 'pointer' }}>
+          <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={remove} disabled={busy}>
             {t('groupRecurring.delete')}
-          </button>
+          </Button>
         )}
       </Modal>
   )

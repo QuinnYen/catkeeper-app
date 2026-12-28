@@ -22,9 +22,10 @@ import { todayStr, periodSettings } from '../../ledger/dates'
 import type { CategoryDoc } from '../../../types/ledger'
 import type { ParsedCsv, ImportMapping } from '../../../types/tripCsv'
 import type { ExportChoice } from './ExportDialog'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
 
 const hint: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }
-const select: CSSProperties = { width: '100%', minWidth: 0, boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const outline = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer' })
 const primary = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const subHeading: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
@@ -207,10 +208,10 @@ const TripCsvPanel = () => {
 
           {live.length > 0 && (
             <MapRow label={t('tripCsv.forceTrip')}>
-              <select value={forcedId} onChange={(e) => setForcedId(e.target.value)} style={select} aria-label={t('tripCsv.forceTrip')}>
+              <NativeSelect style={{ minWidth: 0 }} value={forcedId} onChange={(e) => setForcedId(e.target.value)} aria-label={t('tripCsv.forceTrip')}>
                 <option value="">{t('tripCsv.forceNone')}</option>
                 {live.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
-              </select>
+              </NativeSelect>
             </MapRow>
           )}
           {forceTrip && <div style={hint}>{t('tripCsv.forced', { name: forceTrip.name })}</div>}
@@ -221,11 +222,11 @@ const TripCsvPanel = () => {
               {files.trips.map((f) => (
                 <div key={f.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <MapRow label={f.name}>
-                    <select value={mapping.trips[f.key]} onChange={(e) => setOverride('trips', f.key, e.target.value)} style={select} aria-label={t('tripCsv.mapTripAria', { name: f.name })}>
+                    <NativeSelect style={{ minWidth: 0 }} value={mapping.trips[f.key]} onChange={(e) => setOverride('trips', f.key, e.target.value)} aria-label={t('tripCsv.mapTripAria', { name: f.name })}>
                       <option value={NEW}>{t('tripCsv.newTrip', { name: f.name })}</option>
                       {live.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
                       <option value={NONE}>{t('tripCsv.noTrip')}</option>
-                    </select>
+                    </NativeSelect>
                   </MapRow>
                   {f.currencies.length > 1 && <div style={hint}>{t('tripCsv.multiCurrency', { list: f.currencies.join(', ') })}</div>}
                 </div>
@@ -239,14 +240,14 @@ const TripCsvPanel = () => {
               {files.accounts.map((f) => (
                 <div key={f.name} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <MapRow label={f.name}>
-                    <select value={mapping.accounts[f.name]} onChange={(e) => setOverride('accounts', f.name, e.target.value)} style={select} aria-label={t('tripCsv.mapAccountAria', { name: f.name })}>
+                    <NativeSelect style={{ minWidth: 0 }} value={mapping.accounts[f.name]} onChange={(e) => setOverride('accounts', f.name, e.target.value)} aria-label={t('tripCsv.mapAccountAria', { name: f.name })}>
                       <option value={NEW}>{t('tripCsv.newAccount', { name: f.name, currency: f.currency || ledger.baseCurrency })}</option>
                       {usable.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}
-                    </select>
+                    </NativeSelect>
                   </MapRow>
                   {mapping.accounts[f.name] === NEW && (
                     <MapRow label={t('tripCsv.opening')}>
-                      <input value={mapping.opening[f.name]} onChange={(e) => setOverride('opening', f.name, e.target.value)} inputMode="decimal" aria-label={t('tripCsv.openingAria', { name: f.name })} style={{ ...select, textAlign: 'right' }} />
+                      <Input style={{ minWidth: 0, textAlign: 'right' }} value={mapping.opening[f.name]} onChange={(e) => setOverride('opening', f.name, e.target.value)} inputMode="decimal" aria-label={t('tripCsv.openingAria', { name: f.name })} />
                     </MapRow>
                   )}
                 </div>
@@ -259,10 +260,10 @@ const TripCsvPanel = () => {
               <div style={subHeading}>{t('tripCsv.mapCategories')}</div>
               {files.categories.filter((f) => defaults.categories[f.mapKey] !== f.key).map((f) => (
                 <MapRow key={f.mapKey} label={f.name || f.key}>
-                  <select value={mapping.categories[f.mapKey]} onChange={(e) => setOverride('categories', f.mapKey, e.target.value)} style={select} aria-label={t('tripCsv.mapCategoryAria', { name: f.name || f.key })}>
+                  <NativeSelect style={{ minWidth: 0 }} value={mapping.categories[f.mapKey]} onChange={(e) => setOverride('categories', f.mapKey, e.target.value)} aria-label={t('tripCsv.mapCategoryAria', { name: f.name || f.key })}>
                     <option value={NEW}>{t('tripCsv.newCategory', { name: f.name || f.key })}</option>
                     {categories[f.kind === 'income' ? 'income' : 'expense'].map((c) => <option key={c.key} value={c.key}>{catName(f.kind, c.key)}</option>)}
-                  </select>
+                  </NativeSelect>
                 </MapRow>
               ))}
             </div>

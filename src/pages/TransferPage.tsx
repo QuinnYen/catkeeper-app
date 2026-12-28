@@ -21,6 +21,8 @@ import { PAYMENT_METHOD_CODES, paymentMethodLabel } from '../i18n/codes'
 import { ROUTES } from '../routes'
 import type { Group } from '../types/group'
 import type { PayeeMethod } from '../utils/payeeApi'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 
 // 代碼與 paymentProviders 的 id 一致的項目，會自動帶出收款人對應的收款方式
 const PAYMENT_METHODS = PAYMENT_METHOD_CODES
@@ -183,13 +185,12 @@ const TransferPage = () => {
 
           <div style={{ position: 'relative', background: 'var(--cs-soft)', borderRadius: 6, border: '1px solid var(--cs-rc-stamp)', padding: '10px 12px', marginTop: 16 }}>
             <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 15, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{currencyObj.symbol}</span>
-            <input
+            <Input style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: 22, fontWeight: 700, color: 'var(--cs-rc-owe)', textAlign: 'center' }}
               type="number"
               inputMode="decimal"
               value={customAmount ?? (ready ? String(suggestedAmount) : '')}
               onChange={e => setCustomAmount(e.target.value)}
               aria-required="true"
-              style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 22, fontWeight: 700, color: 'var(--cs-rc-owe)', textAlign: 'center' }}
             />
           </div>
           {isForeign && (
@@ -215,33 +216,23 @@ const TransferPage = () => {
         {/* 付款方式 */}
         <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('group.detail.method')}</div>
-          <select
+          <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b08060' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 14px center', paddingRight: 36 }}
             value={paymentMethod}
             onChange={e => setPaymentMethod(e.target.value)}
-            style={{
-              width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6,
-              padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)',
-              outline: 'none', background: 'var(--cs-bg)', appearance: 'none',
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b08060' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
-              backgroundRepeat: 'no-repeat',
-              backgroundPosition: 'right 14px center',
-              paddingRight: 36,
-            }}
           >
             {PAYMENT_METHODS.map(m => (
               <option key={m} value={m}>{paymentMethodLabel(m, t)}</option>
             ))}
-          </select>
+          </NativeSelect>
 
           {customMethods.length > 1 && (
-            <select
+            <NativeSelect style={{ marginTop: 12, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               value={shownMethods[0].id}
               onChange={e => setCustomPickId(e.target.value)}
               aria-label={t('transfer.pickCustom')}
-              style={{ width: '100%', marginTop: 12, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               {customMethods.map(m => <option key={m.id} value={m.id}>{methodName(m, t)}{m.label ? `・${m.label}` : ''}</option>)}
-            </select>
+            </NativeSelect>
           )}
 
           {shownMethods.map(m => (
@@ -256,13 +247,12 @@ const TransferPage = () => {
         {/* 備註 */}
         <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('pay.note')}</div>
-          <input
+          <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             type="text"
             value={note}
             onChange={e => setNote(e.target.value)}
             placeholder={t('transfer.notePlaceholder')}
             maxLength={30}
-            style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
           />
         </div>
 

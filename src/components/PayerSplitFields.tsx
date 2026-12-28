@@ -7,9 +7,11 @@ import Avatar from './Avatar'
 import { getCurrency } from '../config/currencies'
 import { useI18n } from '../i18n/I18nProvider'
 import { SPLIT_TYPES } from '../config/expenseForm'
-import { inputStyle, cardStyle, labelStyle, chipActiveStyle, chipIdleStyle } from './formStyles'
+import { cardStyle, labelStyle, chipActiveStyle, chipIdleStyle } from './formStyles'
 import type { MemberProfile, SplitType, Uid } from '../types/group'
 import { useEscClose } from '../hooks/useEscClose'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 
 // 與 kind 有關的字串 key（用 t(L.xxx) 取字）
 const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' | 'payerPlaceholder' | 'multiPayer' | 'multiPayerHint' | 'excludeLabel' | 'subsetHint', string>> = {
@@ -157,13 +159,12 @@ const PayerSplitFields = ({
                   <span style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>
                     {getCurrency(currency).symbol}
                   </span>
-                  <input
+                  <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px 7px 34px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                     type="number"
                     min="0"
                     value={payerAmounts[uid] ?? ''}
                     onChange={e => setPayerAmounts(prev => ({ ...prev, [uid]: e.target.value }))}
                     placeholder="0"
-                    style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px 7px 34px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                   />
                 </div>
               </div>
@@ -195,9 +196,9 @@ const PayerSplitFields = ({
       {/* 分帳方式（逐項模式由頂部的切換決定，不顯示） */}
       {!hideSplit && <div style={cardStyle}>
         <div style={labelStyle}>{t('form.splitMethod')}</div>
-        <select value={splitType} onChange={e => setSplitType(e.target.value as SplitType)} style={{ ...inputStyle, marginBottom: 12 }}>
+        <NativeSelect style={{ marginBottom: 12 }} value={splitType} onChange={e => setSplitType(e.target.value as SplitType)}>
           {SPLIT_TYPES.filter(type => type.key !== 'items').map(type => <option key={type.key} value={type.key}>{t(type.labelKey)}</option>)}
-        </select>
+        </NativeSelect>
 
         {/* 均分預覽 */}
         {splitType === 'equal' && amount && (
@@ -262,13 +263,12 @@ const PayerSplitFields = ({
                   <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Avatar src={profile.avatar} name={profile.name} size={24} />
                     <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
-                    <input
+                    <Input style={{ width: 70, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', textAlign: 'center' }}
                       type="number"
                       min="0"
                       value={shares[uid]}
                       onChange={e => setShares(prev => ({ ...prev, [uid]: e.target.value }))}
                       placeholder="0"
-                      style={{ width: 70, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', textAlign: 'center' }}
                     />
                     <span style={{ fontSize: 11, color: 'var(--cs-text-sub)', width: 16 }}>{t('form.shareUnit')}</span>
                     <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)', width: 64, textAlign: 'right', visibility: amount ? 'visible' : 'hidden' }}>
@@ -293,12 +293,11 @@ const PayerSplitFields = ({
                   <Avatar src={profile.avatar} name={profile.name} size={24} />
                   <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
                   <div style={{ position: 'relative', width: 90 }}>
-                    <input
+                    <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 24px 7px 8px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                       type="number"
                       value={percentages[uid]}
                       onChange={e => setPercentages(prev => ({ ...prev, [uid]: e.target.value }))}
                       placeholder="0"
-                      style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 24px 7px 8px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                     />
                     <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>%</span>
                   </div>
@@ -328,12 +327,11 @@ const PayerSplitFields = ({
                     <span style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>
                       {getCurrency(currency).symbol}
                     </span>
-                    <input
+                    <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px 7px 34px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                       type="number"
                       value={customAmounts[uid]}
                       onChange={e => setCustomAmounts(prev => ({ ...prev, [uid]: e.target.value }))}
                       placeholder="0"
-                      style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '7px 8px 7px 34px', fontSize: 13, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                     />
                   </div>
                 </div>

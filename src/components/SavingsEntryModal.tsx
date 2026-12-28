@@ -6,8 +6,9 @@ import { isValidAmount } from '../utils/savings'
 import Modal, { centerStyle } from './Modal'
 import type { SavingsEntry, SavingsEntryInput } from '../types/savings'
 import { confirmDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
-const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 
 // 新增或編輯一筆存提款紀錄。entry 為既有紀錄（編輯）或 null（新增）；onSubmit、onDelete 由呼叫端寫入 Firestore，失敗時要 throw。
@@ -71,20 +72,20 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }: SavingsEntryM
         </div>
         <div>
           <div style={label}>{t('savings.entry.amount')}<RequiredMark /></div>
-          <input type="number" inputMode="decimal" min="0" value={amount} onChange={e => { setAmount(e.target.value); setError('') }} aria-required="true" style={input} />
+          <Input type="number" inputMode="decimal" min="0" value={amount} onChange={e => { setAmount(e.target.value); setError('') }} aria-required="true" />
         </div>
         <div>
           <div style={label}>{t('savings.entry.title')}</div>
-          <input type="text" maxLength={100} value={title} onChange={e => setTitle(e.target.value)} style={input} />
+          <Input type="text" maxLength={100} value={title} onChange={e => setTitle(e.target.value)} />
         </div>
         <div>
           <div style={label}>{t('savings.entry.date')}<RequiredMark /></div>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-required="true" style={input} />
+          <Input type="date" value={date} onChange={e => setDate(e.target.value)} aria-required="true" />
         </div>
         {error && <div style={{ fontSize: 13, color: 'var(--cs-danger)' }}>{error}</div>}
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={onClose} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}>{t('common.cancel')}</button>
-          <button onClick={handleSubmit} disabled={saving || !date} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: saving || !date ? 0.6 : 1 }}>{t('common.save')}</button>
+          <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button size="lg" style={{ flex: 1 }} onClick={handleSubmit} disabled={saving || !date}>{t('common.save')}</Button>
         </div>
         {entry && onDelete && (
           <button onClick={handleDelete} disabled={saving} style={{ background: 'none', border: 'none', color: 'var(--cs-danger)', fontSize: 14, cursor: 'pointer', padding: 4, opacity: saving ? 0.6 : 1 }}>{t('common.delete')}</button>

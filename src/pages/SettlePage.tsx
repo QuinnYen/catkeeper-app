@@ -21,6 +21,7 @@ import { paymentMethodLabel } from '../i18n/codes'
 import { ROUTES } from '../routes'
 import type { AmountMap, Expense, Group, Income, MemberProfile, Settlement } from '../types/group'
 import type { SettleSuggestion } from '../utils/settleSuggestions'
+import { Button } from '@/components/ui/button'
 
 // 單筆轉帳建議：幣別與匯率由最上方總覽卡片統一選擇後傳入，金額依即時匯率換算；紀錄會存實際轉的幣別與匯率
 const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateLoading, onGo, onInfo }: { s: SettleSuggestion; from?: MemberProfile; to?: MemberProfile; baseCurrency: string; currency: string; exchangeRate?: number | null; rateLoading: boolean; onGo: (query: string) => void; onInfo: () => void }) => {
@@ -64,14 +65,13 @@ const TransferCard = ({ s, from, to, baseCurrency, currency, exchangeRate, rateL
             {t('settle.goTransfer')}
           </button>
         </div>
-        <button
+        <Button variant="outline" style={{ width: 42 }}
           onClick={onInfo}
           aria-label={t('settle.breakdown')}
           title={t('settle.breakdown')}
-          style={{ width: 42, borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <Info size={18} color="var(--cs-text-sub)" />
-        </button>
+        </Button>
       </div>
     </div>
   )

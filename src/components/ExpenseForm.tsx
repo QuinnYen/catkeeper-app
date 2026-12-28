@@ -23,6 +23,8 @@ import { worseBudgetLevel, categoryBudgetPreview as computeCategoryBudgetPreview
 import type { SpendMethod } from '../hooks/useSpendMethods'
 import type { SplitType, Uid } from '../types/group'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES, NOTE_MAX_LENGTH } from '../config/expenseForm'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
 
 const CUSTOM_OPTION = '__custom'
 
@@ -214,7 +216,7 @@ const ExpenseForm = ({
         <div style={{ display: 'flex', gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={labelStyle}>{t('form.category')}</div>
-            <select
+            <NativeSelect
               value={isEditingCategory ? CUSTOM_OPTION : normalizeCategory(category)}
               onChange={e => {
                 if (e.target.value === CUSTOM_OPTION) {
@@ -224,36 +226,33 @@ const ExpenseForm = ({
                   setIsEditingCategory(false)
                 }
               }}
-              style={inputStyle}
             >
               {categories.map(c => <option key={c} value={c}>{categoryLabel(c, t)}</option>)}
               {/* 舊支出的類別還是已移除的「其他」時，編輯時仍要顯示得出來 */}
               {kind === 'expense' && !isEditingCategory && normalizeCategory(category) === 'other' && <option value="other">{categoryLabel('other', t)}</option>}
               <option value={CUSTOM_OPTION}>{t('form.custom')}</option>
-            </select>
+            </NativeSelect>
           </div>
           <div style={{ flex: 2, minWidth: 0 }}>
             <div style={labelStyle}>{t('form.itemName')}<RequiredMark /></div>
-            <input
+            <Input
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
               aria-required="true"
               placeholder={t(L.titlePlaceholder)}
               maxLength={20}
-              style={inputStyle}
             />
           </div>
         </div>
         {isEditingCategory && (
-          <input
+          <Input style={{ border: '0.5px solid var(--cs-rc-stamp)', marginTop: 10 }}
             type="text"
             value={customCategory}
             onChange={e => { setCustomCategory(e.target.value); setCategory(e.target.value) }}
             placeholder={t('form.customCategoryPlaceholder')}
             maxLength={10}
             autoFocus
-            style={{ ...inputStyle, border: '0.5px solid var(--cs-rc-stamp)', marginTop: 10 }}
           />
         )}
 
@@ -268,13 +267,12 @@ const ExpenseForm = ({
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 13 }}>
                 {getCurrency(currency).symbol}
               </span>
-              <input
+              <Input style={{ padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                 type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
                 aria-required="true"
                 placeholder="0"
-                style={{ ...inputStyle, padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
               />
               <button
                 type="button"
@@ -323,9 +321,9 @@ const ExpenseForm = ({
             <div style={{ marginTop: 12, display: 'flex', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={labelStyle}>{t('form.spendMethod')}</div>
-                <select value={spendType} onChange={e => { setSpendType(e.target.value); setSpendNote('') }} style={inputStyle}>
+                <NativeSelect value={spendType} onChange={e => { setSpendType(e.target.value); setSpendNote('') }}>
                   {SPEND_TYPES.map(c => <option key={c} value={c}>{spendTypeLabel(c, t)}</option>)}
-                </select>
+                </NativeSelect>
               </div>
               <div style={{ flex: 2, minWidth: 0 }}>
                 <div style={labelStyle}>{t('form.spendNote')}</div>
@@ -334,11 +332,11 @@ const ExpenseForm = ({
                   // 編輯舊帳時，那個項目可能已從清單刪除，仍要能顯示原值
                   const orphan = spendNote && !items.some(m => m.name === spendNote)
                   return (
-                    <select value={spendNote} onChange={e => setSpendNote(e.target.value)} disabled={items.length === 0 && !orphan} style={inputStyle}>
+                    <NativeSelect value={spendNote} onChange={e => setSpendNote(e.target.value)} disabled={items.length === 0 && !orphan}>
                       <option value="">{t('form.spendNoteNone')}</option>
                       {items.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
                       {orphan && <option value={spendNote}>{spendNote}</option>}
-                    </select>
+                    </NativeSelect>
                   )
                 })()}
               </div>
@@ -357,14 +355,13 @@ const ExpenseForm = ({
               {rateLoading ? (
                 <span style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('form.rateLoading')}</span>
               ) : (
-                <input
+                <Input style={{ width: 100, border: `0.5px solid ${rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'}`, borderRadius: 6, padding: '6px 8px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
                   type="number"
                   step="any"
                   min="0"
                   value={exchangeRate ?? ''}
                   onChange={e => setExchangeRate(parseFloat(e.target.value) || null)}
                   placeholder={t('form.rateEnter')}
-                  style={{ width: 100, border: `0.5px solid ${rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'}`, borderRadius: 6, padding: '6px 8px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
                 />
               )}
               <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{baseCurrency}</span>
@@ -459,13 +456,12 @@ const ExpenseForm = ({
 
       {/* 備註 */}
       <CollapsibleCard label={t('form.noteLabel')} hasContent={!!note.trim()}>
-        <input
+        <Input
           type="text"
           value={note}
           onChange={e => setNote(e.target.value)}
           placeholder={t('form.notePlaceholder')}
           maxLength={NOTE_MAX_LENGTH}
-          style={inputStyle}
         />
         <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 4 }}>{note.length}/{NOTE_MAX_LENGTH}</div>
       </CollapsibleCard>

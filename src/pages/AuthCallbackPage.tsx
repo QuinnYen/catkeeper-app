@@ -7,6 +7,7 @@ import GroupIcon from '../components/GroupIcon'
 import { mergeErrorKey, savePreview } from '../utils/mergeUi'
 import { ROUTES } from '../routes'
 import type { MergePreview } from '../types/merge'
+import { Button } from '@/components/ui/button'
 
 const AuthCallbackPage = () => {
   const [params] = useSearchParams()
@@ -62,12 +63,11 @@ const AuthCallbackPage = () => {
       {error ? (
         <>
           <div style={{ fontSize: 16, color: 'var(--cs-danger)', marginBottom: 24, textAlign: 'center' }}>{error}</div>
-          <button
+          <Button variant="outline" size="lg"
             onClick={() => navigate('/', { replace: true })}
-            style={{ background: 'var(--cs-card)', color: 'var(--cs-text)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 24px', fontSize: 14, cursor: 'pointer' }}
           >
             {t('group.backHome')}
-          </button>
+          </Button>
         </>
       ) : (
         <div style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('auth.signingIn')}</div>

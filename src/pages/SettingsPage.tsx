@@ -22,6 +22,8 @@ import { isBalanceSettled } from '../utils/balanceStatus'
 import { START_PAGES, START_PAGE_ENABLED, getStartPage, setStartPage, startPath } from '../utils/startPage'
 import { ROUTES } from '../routes'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -149,13 +151,12 @@ const SettingsPage = () => {
           <div style={card}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.nickname')}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input
+              <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                 type="text"
                 value={nicknameInput ?? currentNickname}
                 onChange={e => setNicknameInput(e.target.value)}
                 maxLength={NICKNAME_MAX_LENGTH}
                 placeholder={t('settings.nicknamePlaceholder')}
-                style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
               <button
                 onClick={handleSaveNickname}
@@ -174,40 +175,37 @@ const SettingsPage = () => {
         {/* 語言：所有人都能手動切換；EN_READY 只影響「沒選過語言時」是否依瀏覽器語言自動判定 */}
         <div style={card}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.language')}</div>
-            <select
+            <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               value={lang}
               onChange={e => setLang(e.target.value as Lang)}
-              style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               <option value="zh-TW">{t('lang.zh-TW')}</option>
               <option value="en">{t('lang.en')}</option>
-            </select>
+            </NativeSelect>
         </div>
 
         {/* 外觀：跟隨系統／淺色／深色，只存在這台裝置 */}
         <div style={card}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.theme')}</div>
-            <select
+            <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               value={mode}
               onChange={e => setMode(e.target.value)}
-              style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               <option value="system">{t('settings.theme.system')}</option>
               <option value="light">{t('settings.theme.light')}</option>
               <option value="dark">{t('settings.theme.dark')}</option>
-            </select>
+            </NativeSelect>
         </div>
 
         {/* 預設開啟頁面：開 App 時先到哪個功能，只存在這台裝置；訪客沒有記帳與目標 */}
         {START_PAGE_ENABLED && <div style={card}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.startPage')}</div>
-            <select
+            <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               value={startPage}
               onChange={e => { setStartPage(e.target.value); setStartPageState(e.target.value) }}
-              style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             >
               {START_PAGES.map(p => <option key={p.id} value={p.id} disabled={!!user?.guest && !!p.needsAccount}>{t(p.label)}</option>)}
-            </select>
+            </NativeSelect>
         </div>}
         </div>
 

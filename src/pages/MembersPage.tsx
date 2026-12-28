@@ -10,6 +10,8 @@ import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
 import type { Group } from '../types/group'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
@@ -188,22 +190,19 @@ const MembersPage = () => {
                       </button>
                     )}
                     {isCreator && !isCreatorMember && (
-                      <button
+                      <Button variant="outline" style={{ flexShrink: 0 }}
                         onClick={() => handleRemoveMember(uid)}
                         disabled={removingUid === uid}
-                        style={{
-                          padding: '6px 12px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 12, cursor: 'pointer', flexShrink: 0,
-                        }}
                       >
                         {removingUid === uid ? t('eg.removing') : t('eg.remove')}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
                   {/* 改名 input */}
                   {isRenaming && (
                     <div style={{ display: 'flex', gap: 8, paddingLeft: 48 }}>
-                      <input
+                      <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-rc-stamp)', borderRadius: 6, padding: '9px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                         type="text"
                         value={renameInput}
                         onChange={e => setRenameInput(e.target.value)}
@@ -212,7 +211,6 @@ const MembersPage = () => {
                         maxLength={20}
                         placeholder={t('eg.renamePlaceholder')}
                         aria-required="true"
-                        style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-rc-stamp)', borderRadius: 6, padding: '9px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                       />
                       <button
                         onClick={() => handleRenameMember(uid)}
@@ -233,7 +231,7 @@ const MembersPage = () => {
           </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <input
+            <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               type="text"
               value={placeholderName}
               onChange={e => setPlaceholderName(e.target.value)}
@@ -241,7 +239,6 @@ const MembersPage = () => {
               maxLength={20}
               placeholder={t('eg.addGuestPlaceholder')}
               aria-required="true"
-              style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             />
             <button
               onClick={handleAddPlaceholder}

@@ -1,10 +1,11 @@
 // 群組的顏色與圖示選擇：兩顆並排的按鈕，點了跳出畫面中央的框（作法比照記帳類別的 features/ledger/IconPicker），
 // 框裡是全部選項，點一個就選好並關閉。新增群組與編輯群組共用。
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { GROUP_ICONS, GROUP_COLORS, DEFAULT_GROUP_ICON, DEFAULT_GROUP_COLOR } from '../config/groupIcons'
 import { useI18n } from '../i18n/I18nProvider'
 import Modal from './Modal'
+import { Button } from '@/components/ui/button'
 
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 
@@ -42,19 +43,15 @@ const GroupIconPicker = ({ icon, color, onChange, disabled = false, compact = fa
   const close = () => setOpen(null)
 
   const trigger = (name: 'color' | 'icon', label: string, children: ReactNode) => (
-    <button
+    <Button variant="outline" className="w-full"
       type="button"
       onClick={() => setOpen(name)}
       disabled={disabled}
       aria-label={label}
       aria-haspopup="dialog"
-      style={{
-        width: '100%', height: compact ? 40 : 44, display: compact ? 'flex' : 'grid', alignItems: 'center', justifyContent: 'center', gap: 8, placeItems: 'center', padding: 0, borderRadius: 6,
-        cursor: disabled ? 'not-allowed' : 'pointer', border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)',
-      }}
     >
       {children}
-    </button>
+    </Button>
   )
 
   return (

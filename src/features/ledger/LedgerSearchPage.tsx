@@ -12,13 +12,13 @@ import { groupByDate } from '../fx/tripSummary'
 import { periodSettings, todayStr, weekdayOf, shortDate } from './dates'
 import TxRow from './TxRow'
 import { ROUTES } from '../../routes'
+import { Input } from '@/components/ui/input'
 
 const PAGE_SIZE = 100
 const KINDS: [SearchKind, string][] = [['all', 'group.filterAll'], ['expense', 'kind.expense'], ['income', 'kind.income'], ['transfer', 'ledger.kind.transfer']]
 const RANGES: [RangePreset, string][] = [['year', 'ledger.search.range.year'], ['lastYear', 'ledger.search.range.lastYear'], ['days90', 'ledger.search.range.days90'], ['all', 'ledger.search.range.all'], ['custom', 'ledger.search.range.custom']]
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--cs-text-sub)', margin: '12px 0 6px' }
-const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '9px 10px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }
 
 const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => (
   <button
@@ -73,9 +73,8 @@ const LedgerSearchPage = () => {
 
       <div className="cs-body" style={{ padding: '4px 16px 0' }}>
         <div style={label}>{t('ledger.search.text')}</div>
-        <input
+        <Input
           type="search" value={c.text} onChange={(e) => set({ text: e.target.value })} placeholder={t('ledger.search.placeholder')} aria-label={t('ledger.search.text')} autoFocus
-          style={field}
         />
 
         <div style={label}>{t('search.type')}</div>
@@ -89,9 +88,9 @@ const LedgerSearchPage = () => {
         </div>
         {preset === 'custom' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <input type="date" value={custom.from} onChange={(e) => setCustom((p) => ({ ...p, from: e.target.value }))} aria-label={t('search.from')} style={field} />
+            <Input type="date" value={custom.from} onChange={(e) => setCustom((p) => ({ ...p, from: e.target.value }))} aria-label={t('search.from')} />
             <span style={{ color: 'var(--cs-text-sub)' }}>–</span>
-            <input type="date" value={custom.to} onChange={(e) => setCustom((p) => ({ ...p, to: e.target.value }))} aria-label={t('search.to')} style={field} />
+            <Input type="date" value={custom.to} onChange={(e) => setCustom((p) => ({ ...p, to: e.target.value }))} aria-label={t('search.to')} />
           </div>
         )}
         {preset === 'all' && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t('ledger.search.allHint')}</div>}
@@ -117,9 +116,9 @@ const LedgerSearchPage = () => {
             </div>
             <div style={label}>{t('ledger.search.amount', { currency: ledger.baseCurrency })}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="number" inputMode="decimal" min={0} value={c.min} onChange={(e) => set({ min: e.target.value })} placeholder={t('ledger.search.min')} aria-label={t('ledger.search.min')} style={field} />
+              <Input type="number" inputMode="decimal" min={0} value={c.min} onChange={(e) => set({ min: e.target.value })} placeholder={t('ledger.search.min')} aria-label={t('ledger.search.min')} />
               <span style={{ color: 'var(--cs-text-sub)' }}>–</span>
-              <input type="number" inputMode="decimal" min={0} value={c.max} onChange={(e) => set({ max: e.target.value })} placeholder={t('ledger.search.max')} aria-label={t('ledger.search.max')} style={field} />
+              <Input type="number" inputMode="decimal" min={0} value={c.max} onChange={(e) => set({ max: e.target.value })} placeholder={t('ledger.search.max')} aria-label={t('ledger.search.max')} />
             </div>
           </>
         )}

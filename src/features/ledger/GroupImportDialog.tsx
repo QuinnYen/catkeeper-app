@@ -9,8 +9,9 @@ import { loadSnapshotRows, importGroupRows, unlinkGroup } from './groupSync'
 import { planImport } from './importPlan'
 import Modal from '../../components/Modal'
 import { confirmDialog } from '../../utils/dialogs'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
 
-const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 
 type Rows = Awaited<ReturnType<typeof loadSnapshotRows>>
@@ -91,15 +92,15 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
 
         <label style={labelStyle}>
           {t('ledger.import.group')}
-          <select value={groupId} onChange={(e) => { setRows(null); setGroupId(e.target.value) }} style={inputStyle}>
+          <NativeSelect style={{ marginTop: 6 }} value={groupId} onChange={(e) => { setRows(null); setGroupId(e.target.value) }}>
             {links.map((l) => <option key={l.id} value={l.id}>{l.groupName}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label style={labelStyle}>
           {t('ledger.import.target')}
-          <select value={targetId} onChange={(e) => setTargetId(e.target.value)} style={inputStyle}>
+          <NativeSelect style={{ marginTop: 6 }} value={targetId} onChange={(e) => setTargetId(e.target.value)}>
             {targets.map((a) => <option key={a.id} value={a.id}>{`${a.name} (${a.currency})`}</option>)}
-          </select>
+          </NativeSelect>
         </label>
 
         {rows === null && <div style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
@@ -115,7 +116,7 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
           return (
             <label key={cur} style={labelStyle}>
               {t('ledger.import.rate', { from: cur, to: target!.currency })}
-              <input value={rateText[key] ?? ''} onChange={(e) => setRateText((p) => ({ ...p, [key]: e.target.value }))} inputMode="decimal" style={inputStyle} />
+              <Input style={{ marginTop: 6 }} value={rateText[key] ?? ''} onChange={(e) => setRateText((p) => ({ ...p, [key]: e.target.value }))} inputMode="decimal" />
               {rateFailed[key] && !rateText[key] && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-danger)', marginTop: 4 }}>{t('ledger.entry.needRate')}</span>}
             </label>
           )

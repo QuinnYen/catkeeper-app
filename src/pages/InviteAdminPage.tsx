@@ -12,10 +12,11 @@ import { dateToExpireMs, expireMsToDate, codeStatus, adminErrorKey } from '../ut
 import { ROUTES } from '../routes'
 import type { TFn } from '../types/i18n'
 import { confirmDialog } from '../utils/dialogs'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
-const input: CSSProperties = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }
 const primaryButton = (enabled: boolean): CSSProperties => ({ width: '100%', padding: '12px 0', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, color: 'var(--cs-rc-stamp-text)', cursor: enabled ? 'pointer' : 'not-allowed', background: enabled ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)' })
 const iconButton: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }
 const tabButton = (active: boolean): CSSProperties => ({
@@ -119,29 +120,29 @@ const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
       <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
           <div style={label}>{t('admin.role')}</div>
-          <select value={role} onChange={(e) => setRole(e.target.value)} style={input}>
+          <NativeSelect value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="vip">{t('plan.role.vip')}</option>
             <option value="paid">{t('plan.role.paid')}</option>
-          </select>
+          </NativeSelect>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <div style={{ flex: 1 }}>
             <div style={label}>{t('admin.count')}<RequiredMark /></div>
-            <input type="number" inputMode="numeric" min="1" max="50" value={count} onChange={(e) => setCount(e.target.value)} aria-required="true" style={input} />
+            <Input type="number" inputMode="numeric" min="1" max="50" value={count} onChange={(e) => setCount(e.target.value)} aria-required="true" />
           </div>
           <div style={{ flex: 1 }}>
             <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
-            <input type="number" inputMode="numeric" min="1" max="1000" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} aria-required="true" style={input} />
+            <Input type="number" inputMode="numeric" min="1" max="1000" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} aria-required="true" />
           </div>
         </div>
         <div>
           <div style={label}>{t('admin.expire')}</div>
-          <input type="date" value={expire} onChange={(e) => setExpire(e.target.value)} style={input} />
+          <Input type="date" value={expire} onChange={(e) => setExpire(e.target.value)} />
           <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', marginTop: 6 }}>{t('admin.expireHint')}</div>
         </div>
         <div>
           <div style={label}>{t('admin.note')}</div>
-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={30} style={input} />
+          <Input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={30} />
         </div>
         <button onClick={handleCreate} disabled={!valid || busy} style={primaryButton(valid && !busy)}>{busy ? t('admin.creating') : t('admin.create')}</button>
       </div>
@@ -228,11 +229,11 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 10 }}>
                 <div style={{ flex: 1 }}>
                   <div style={label}>{t('admin.expire')}</div>
-                  <input type="date" value={editing!.expire} onChange={(e) => setEditing({ ...editing!, expire: e.target.value })} style={input} />
+                  <Input type="date" value={editing!.expire} onChange={(e) => setEditing({ ...editing!, expire: e.target.value })} />
                 </div>
                 <div style={{ width: 90 }}>
                   <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>
-                  <input type="number" inputMode="numeric" min="1" max="1000" value={editing!.maxUses} onChange={(e) => setEditing({ ...editing!, maxUses: e.target.value })} aria-required="true" style={input} />
+                  <Input type="number" inputMode="numeric" min="1" max="1000" value={editing!.maxUses} onChange={(e) => setEditing({ ...editing!, maxUses: e.target.value })} aria-required="true" />
                 </div>
                 <button onClick={handleSave} aria-label={t('common.save')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><Check size={18} /></button>
                 <button onClick={() => setEditing(null)} aria-label={t('common.cancel')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><X size={18} /></button>
@@ -278,9 +279,9 @@ const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
           {u.role === 'admin' ? (
             <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{t('plan.role.admin')}</div>
           ) : (
-            <select value={u.role} onChange={(e) => handleChange(u, e.target.value)} style={{ ...input, width: 'auto', flexShrink: 0 }}>
+            <NativeSelect style={{ width: 'auto', flexShrink: 0 }} value={u.role} onChange={(e) => handleChange(u, e.target.value)}>
               {['vip', 'paid', 'free'].map((r) => <option key={r} value={r}>{t(`plan.role.${r}`)}</option>)}
-            </select>
+            </NativeSelect>
           )}
         </div>
       ))}

@@ -17,6 +17,7 @@ import { tripMode } from '../ledger/summary'
 import { readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 import type { Trip } from '../../types/ledger'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const card: CSSProperties = { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', background: 'none', border: 'none', padding: '9px 12px', cursor: 'pointer' }
 // 列高固定：清單區的最小高度＝一整頁的高度，最後一頁不足時下方留白，翻頁鈕才不會跳動
@@ -96,9 +97,9 @@ const TripListPage = () => {
             <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('fx.trips.listLabel', { n: list.length })}</span>
             <label style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center', gap: 6 }}>
               {t('fx.trips.sort')}
-              <select value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')} style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 6px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }}>
+              <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 6px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }} value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')}>
                 {TRIP_SORTS.map((k) => <option key={k} value={k}>{t(`fx.trips.sort.${k}`)}</option>)}
-              </select>
+              </NativeSelect>
             </label>
           </div>
         )}

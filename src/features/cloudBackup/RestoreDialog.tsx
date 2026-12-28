@@ -16,6 +16,7 @@ import type { ParseBackupResult } from './settingsBackup'
 import { parseSettingsBackup, planSettingsMerge, hasAnythingToAdd } from './settingsBackup'
 import { loadCurrentSettings, writeSettingsMerge } from './write'
 import { sendToImport } from '../fx/tripCsv/importBridge'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const SHOW_TX_RESTORE = false
 
@@ -25,7 +26,6 @@ type TxFile = { name: string; size: number }
 const hint: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
 const outline = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '10px 4px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
 const primary = (disabled: boolean): CSSProperties => ({ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 })
-const selectStyle: CSSProperties = { border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const fmt = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleString() : null)
 
 const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: string) => void }) => {
@@ -86,9 +86,9 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
   const targetSelect = (
     <label style={{ ...hint, display: 'flex', flexDirection: 'column', gap: 4 }}>
       {t('cloudBackup.pickTarget')}
-      <select value={ledgerId} onChange={(e) => { setActiveLedger(e.target.value); setPreview(null) }} style={selectStyle}>
+      <NativeSelect value={ledgerId} onChange={(e) => { setActiveLedger(e.target.value); setPreview(null) }}>
         {ledgers!.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.baseCurrency})</option>)}
-      </select>
+      </NativeSelect>
     </label>
   )
 
@@ -108,7 +108,7 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
           <>
             <label style={{ ...hint, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {t('cloudBackup.pickFile')}
-              <select value={txPick} onChange={(e) => setTxPick(e.target.value)} style={selectStyle}>{txFiles.map((f) => <option key={f.name} value={f.name}>{txLabel(f)}</option>)}</select>
+              <NativeSelect value={txPick} onChange={(e) => setTxPick(e.target.value)}>{txFiles.map((f) => <option key={f.name} value={f.name}>{txLabel(f)}</option>)}</NativeSelect>
             </label>
             {targetSelect}
             <div style={hint}>{t('cloudBackup.txRestoreHint')}</div>
@@ -118,9 +118,9 @@ const Body = ({ onClose, onNotice }: { onClose: () => void; onNotice: (message: 
           <>
             <label style={{ ...hint, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {t('cloudBackup.pickFile')}
-              <select value={pick} onChange={(e) => { setPick(e.target.value); setPreview(null) }} style={selectStyle}>
+              <NativeSelect value={pick} onChange={(e) => { setPick(e.target.value); setPreview(null) }}>
                 {files.map((f) => <option key={f.name} value={f.name}>{f.summary.name}{f.summary.exportedAt ? ` · ${fmt(f.summary.exportedAt)}` : ''}</option>)}
-              </select>
+              </NativeSelect>
             </label>
             {targetSelect}
             {preview && (

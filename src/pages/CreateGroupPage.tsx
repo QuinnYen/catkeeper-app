@@ -15,6 +15,7 @@ import GroupIcon from '../components/GroupIcon'
 import GroupIconPicker from '../components/GroupIconPicker'
 import { DEFAULT_GROUP_ICON, DEFAULT_GROUP_COLOR } from '../config/groupIcons'
 import { ROUTES } from '../routes'
+import { Input } from '@/components/ui/input'
 
 const CreateGroupPage = () => {
   const { user } = useApp()
@@ -82,14 +83,13 @@ const CreateGroupPage = () => {
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
           </div>
-          <input
+          <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder={t('cg.namePlaceholder')}
             maxLength={20}
             aria-required="true"
-            style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
           />
         </div>
 

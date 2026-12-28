@@ -11,11 +11,12 @@ import { createLedger, renameLedger } from './data'
 import { deleteLedger } from '../../utils/ledgerApi'
 import { MAX_LEDGERS, LEDGER_NAME_MAX } from './constants'
 import { confirmDialog } from '../../utils/dialogs'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }
-const input: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', boxSizing: 'border-box' }
 const primary = (busy: boolean): CSSProperties => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' })
-const secondary: CSSProperties = { flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }
 
 const LedgerSwitchCard = () => {
   const { uid, ledgers: ledgerList, ledger, setActiveLedger, showToast } = useLedger()
@@ -93,17 +94,16 @@ const LedgerSwitchCard = () => {
     <div style={card}>
       <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
         {t('ledger.switch')}
-        <select
+        <NativeSelect style={{ marginTop: 6, appearance: 'auto' }}
           value={ledger.id} onChange={(e) => { setMode(null); setError(''); setActiveLedger(e.target.value) }}
-          style={{ ...input, appearance: 'auto' }}
         >
           {ledgers.map((l) => <option key={l.id} value={l.id}>{l.name} · {t('ledger.baseCaption', { currency: l.baseCurrency })}</option>)}
-        </select>
+        </NativeSelect>
       </label>
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => open('edit')} aria-haspopup="dialog" aria-label={t('ledger.edit.open', { name: ledger.name })} style={secondary}>{t('common.edit')}</button>
-        <button onClick={() => open('add')} aria-haspopup="dialog" style={secondary}>{t('ledger.new')}</button>
+        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => open('edit')} aria-haspopup="dialog" aria-label={t('ledger.edit.open', { name: ledger.name })}>{t('common.edit')}</Button>
+        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => open('add')} aria-haspopup="dialog">{t('ledger.new')}</Button>
       </div>
 
       {mode && (
@@ -113,7 +113,7 @@ const LedgerSwitchCard = () => {
               </div>
               <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
                 {t('ledger.new.name')}<RequiredMark />
-                <input aria-required="true" value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} placeholder={mode === 'add' ? t('ledger.new.namePlaceholder') : undefined} autoFocus style={input} />
+                <Input style={{ marginTop: 6 }} aria-required="true" value={name} onChange={(e) => setName(e.target.value)} maxLength={LEDGER_NAME_MAX} placeholder={mode === 'add' ? t('ledger.new.namePlaceholder') : undefined} autoFocus />
               </label>
               {mode === 'edit' ? (
                 <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)' }}>{t('ledger.edit.currencyLocked', { currency: ledger.baseCurrency })}</div>
@@ -129,13 +129,13 @@ const LedgerSwitchCard = () => {
                 <button onClick={mode === 'edit' ? saveEdit : create} disabled={busy} style={primary(busy)}>
                   {busy ? t('common.processing') : mode === 'edit' ? t('common.save') : t('ledger.new.create')}
                 </button>
-                <button onClick={close} disabled={busy} style={secondary}>{t('common.cancel')}</button>
+                <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={close} disabled={busy}>{t('common.cancel')}</Button>
               </div>
               {mode === 'edit' && (
                 <>
-                  <button onClick={remove} disabled={ledgers.length <= 1 || busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: ledgers.length <= 1 || busy ? 'not-allowed' : 'pointer', opacity: ledgers.length <= 1 ? 0.5 : 1 }}>
+                  <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={remove} disabled={ledgers.length <= 1 || busy}>
                     {t('ledger.edit.delete')}
-                  </button>
+                  </Button>
                   {ledgers.length <= 1 && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.edit.deleteLast')}</div>}
                 </>
               )}

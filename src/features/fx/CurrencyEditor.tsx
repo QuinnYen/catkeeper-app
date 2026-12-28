@@ -11,6 +11,7 @@ import { setCustomRate, removeCustomRate } from './fxSettings'
 import { moveItem, dragTargetIndex } from './reorder'
 import { useFxRates } from './hooks'
 import type { CustomRates } from '../../types/fx'
+import { Input } from '@/components/ui/input'
 
 const MIN_ROWS = 2
 
@@ -31,10 +32,9 @@ const RateField = ({ code, base, initial, onSave }: { code: string; base: string
     <div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cs-text-sub)' }}>
         <span style={{ whiteSpace: 'nowrap' }}>1 {code} =</span>
-        <input
+        <Input style={{ width: 96, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '5px 8px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }}
           value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           inputMode="decimal" placeholder="—" aria-label={t('fx.cur.rateOf', { code, base })}
-          style={{ width: 96, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '5px 8px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }}
         />
         <span>{base}</span>
       </label>

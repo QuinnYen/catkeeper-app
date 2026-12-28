@@ -12,9 +12,10 @@ import GoogleSignInButton from './GoogleSignInButton'
 import { ROUTES } from '../routes'
 import PaidSection from './PaidSection'
 import { confirmDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
-const smallButton: CSSProperties = { padding: '8px 12px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }
 
 interface Identity {
   id: string
@@ -161,7 +162,7 @@ const LoginMethodsCard = () => {
       {loadFailed && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--cs-danger)', marginBottom: 10 }}>
           <span style={{ flex: 1 }}>{t('identity.loadFailed')}</span>
-          <button onClick={load} style={smallButton}>{t('identity.retry')}</button>
+          <Button variant="outline" style={{ flexShrink: 0 }} onClick={load}>{t('identity.retry')}</Button>
         </div>
       )}
 
@@ -176,9 +177,9 @@ const LoginMethodsCard = () => {
               )}
             </div>
             {list.length > 1 && (
-              <button onClick={() => handleUnbind(identity)} disabled={busy} style={{ ...smallButton, color: 'var(--cs-danger)', cursor: busy ? 'not-allowed' : 'pointer' }}>
+              <Button variant="outline" style={{ flexShrink: 0 }} onClick={() => handleUnbind(identity)} disabled={busy}>
                 {t('identity.unbind')}
-              </button>
+              </Button>
             )}
           </div>
         ))}
@@ -191,7 +192,7 @@ const LoginMethodsCard = () => {
             {canAddGoogle && !inLine && <GoogleSignInButton onCredential={handleGoogleCredential} width={280} />}
             {canAddGoogle && inLine && !link && (
               <>
-                <button onClick={createLink} style={{ ...smallButton, padding: '11px 16px', fontSize: 14, fontWeight: 600 }}>{t('identity.addGoogleViaBrowser')}</button>
+                <Button variant="outline" size="lg" style={{ flexShrink: 0 }} onClick={createLink}>{t('identity.addGoogleViaBrowser')}</Button>
                 <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('identity.viaBrowserHint')}</div>
               </>
             )}
@@ -199,14 +200,13 @@ const LoginMethodsCard = () => {
               <>
                 <div style={{ fontSize: 12, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('identity.linkReady')}</div>
                 <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('identity.linkManual')}</div>
-                <input
+                <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 11, color: 'var(--cs-text-sub)', background: 'var(--cs-bg)', outline: 'none', minWidth: 0 }}
                   readOnly
                   value={link.url}
                   onFocus={(e) => e.target.select()}
                   aria-label={t('identity.linkCopy')}
-                  style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 11, color: 'var(--cs-text-sub)', background: 'var(--cs-bg)', outline: 'none', minWidth: 0 }}
                 />
-                <button onClick={copyLink} style={smallButton}>{t('identity.linkCopy')}</button>
+                <Button variant="outline" style={{ flexShrink: 0 }} onClick={copyLink}>{t('identity.linkCopy')}</Button>
                 {linkCopied && <div role="status" style={{ fontSize: 12, color: 'var(--cs-text)' }}>{t('identity.linkCopied')}</div>}
               </>
             )}

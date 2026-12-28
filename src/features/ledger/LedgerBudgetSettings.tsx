@@ -1,14 +1,14 @@
 // 設定的「預算」內頁：月預算總額、年預算總額（帳本文件），以及各支出類別的月預算（類別文件的 budget）。
 // 統計幣別、只算支出；輸入框離開時儲存，空白是取消預算。
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { updateLedgerBudget, applyCategoryChange } from './data'
 import { parseBudgetInput } from './budget'
 import LedgerIcon from './LedgerIcon'
 import { categoryIconKey } from './iconKeys'
+import { Input } from '@/components/ui/input'
 
-const inputStyle: CSSProperties = { width: 120, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }
 
 // 輸入框：離開時才儲存；值沒變不寫入；無效的值提示並還原
 const BudgetInput = ({ label, value, onSave }: { label: string; value?: number; onSave: (amount: number | null | undefined) => unknown }) => {
@@ -21,9 +21,9 @@ const BudgetInput = ({ label, value, onSave }: { label: string; value?: number; 
     await onSave(parsed)
   }
   return (
-    <input
+    <Input style={{ width: 120, textAlign: 'right' }}
       value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-      inputMode="decimal" aria-label={label} placeholder={t('ledger.budget.none')} style={inputStyle}
+      inputMode="decimal" aria-label={label} placeholder={t('ledger.budget.none')}
     />
   )
 }

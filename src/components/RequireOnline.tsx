@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { CloudOff } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { ROUTES } from '../routes'
+import { Button } from '@/components/ui/button'
 
 /** 「需要網路」說明頁（離線進入需要網路的頁面時顯示） */
 export const NeedNetwork = () => {
@@ -15,12 +16,11 @@ export const NeedNetwork = () => {
       <CloudOff size={40} color="var(--cs-text-sub)" />
       <h2 style={{ fontSize: 17, margin: '16px 0 8px' }}>{t('offline.needNetwork')}</h2>
       <p style={{ fontSize: 13, color: 'var(--cs-text-sub)', lineHeight: 1.6, margin: '0 0 20px' }}>{t('offline.pageNeedsNetwork')}</p>
-      <button
+      <Button variant="outline" size="lg"
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))}
-        style={{ padding: '10px 20px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}
       >
         {t('pay.back')}
-      </button>
+      </Button>
     </div>
   )
 }

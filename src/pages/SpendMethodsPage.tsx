@@ -13,10 +13,12 @@ import { ROUTES } from '../routes'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
 
 const NAME_MAX = 20
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 
 const SpendMethodsPage = () => {
@@ -89,14 +91,14 @@ const SpendMethodsPage = () => {
         {form && (
           <Modal onClose={() => setForm(null)} label={form.id ? t('spend.editTitle') : t('spend.addTitle')} style={{ ...centerStyle(360), ...card, padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{form.id ? t('spend.editTitle') : t('spend.addTitle')}</div>
-              <input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f!, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} aria-required="true" style={input} />
-              <select value={form.type} onChange={e => setForm(f => ({ ...f!, type: e.target.value }))} style={input}>
+              <Input type="text" maxLength={NAME_MAX} value={form.name} autoFocus onChange={e => { setForm(f => ({ ...f!, name: e.target.value })); setError('') }} placeholder={t('spend.namePlaceholder')} aria-required="true" />
+              <NativeSelect value={form.type} onChange={e => setForm(f => ({ ...f!, type: e.target.value }))}>
                 {SPEND_TYPES.map(c => <option key={c} value={c}>{spendTypeLabel(c, t)}</option>)}
-              </select>
+              </NativeSelect>
               {error && <div style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setForm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}>{t('common.cancel')}</button>
-                <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>{saving ? t('common.saving') : t('common.save')}</button>
+                <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setForm(null)}>{t('common.cancel')}</Button>
+                <Button size="lg" style={{ flex: 1 }} onClick={handleSave} disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
               </div>
             </Modal>
         )}

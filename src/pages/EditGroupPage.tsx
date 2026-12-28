@@ -20,6 +20,8 @@ import GroupRecurringSettings from '../components/group/GroupRecurringSettings'
 import { ROUTES } from '../routes'
 import type { Group, GroupBudget } from '../types/group'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
 const tabButton = (active: boolean): CSSProperties => ({
   flex: 1, padding: '10px 0', border: 'none', borderBottom: `2px solid ${active ? 'var(--cs-rc-stamp)' : 'transparent'}`, background: 'none',
@@ -313,7 +315,7 @@ const EditGroupPage = () => {
               />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input
+              <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -321,7 +323,6 @@ const EditGroupPage = () => {
                 aria-required="true"
                 aria-label={t('eg.name')}
                 placeholder={t('eg.name')}
-                style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
               <button
                 onClick={handleSaveName}
@@ -365,13 +366,12 @@ const EditGroupPage = () => {
                 <input type="file" accept="image/*" onChange={handleCoverFile} disabled={coverSaving} style={{ display: 'none' }} />
               </label>
               {group.coverUrl && (
-                <button
+                <Button variant="outline" size="lg"
                   onClick={handleRemoveCover}
                   disabled={coverSaving}
-                  style={{ padding: '10px 16px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, cursor: coverSaving ? 'not-allowed' : 'pointer' }}
                 >
                   {t('eg.remove')}
-                </button>
+                </Button>
               )}
             </div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('eg.coverHint')}</div>
@@ -450,7 +450,7 @@ const EditGroupPage = () => {
                 <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetMonthly' : 'eg.budget')}<RequiredMark /></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 12px', background: 'var(--cs-bg)' }}>
                   <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
-                  <input
+                  <Input style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                     type="text"
                     inputMode="decimal"
                     value={budgetInput}
@@ -460,7 +460,6 @@ const EditGroupPage = () => {
                     placeholder={t('eg.budgetPlaceholder')}
                     aria-label={t('eg.budget')}
                     aria-required="true"
-                    style={{ flex: 1, minWidth: 0, border: 'none', padding: '10px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                   />
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t(periodType === 'monthly' ? 'eg.budgetHintMonthly' : 'eg.budgetHint')}</div>
@@ -479,7 +478,7 @@ const EditGroupPage = () => {
                       <label htmlFor={`eg-cat-${code}`} style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--cs-text)' }}>{categoryLabel(code, t)}</label>
                       <div style={{ width: 150, display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '0 10px', background: 'var(--cs-bg)' }}>
                         <span style={{ fontSize: 14, color: 'var(--cs-text-sub)', flexShrink: 0 }}>{symbol}</span>
-                        <input
+                        <Input style={{ flex: 1, minWidth: 0, border: 'none', padding: '8px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                           id={`eg-cat-${code}`}
                           type="text"
                           inputMode="decimal"
@@ -489,7 +488,6 @@ const EditGroupPage = () => {
                           onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                           onChange={e => /^\d{0,12}(\.\d{0,2})?$/.test(e.target.value) && setCatInputs(prev => ({ ...prev, [code]: e.target.value }))}
                           placeholder={t('eg.catBudgetPlaceholder')}
-                          style={{ flex: 1, minWidth: 0, border: 'none', padding: '8px 0', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'transparent' }}
                         />
                       </div>
                     </div>

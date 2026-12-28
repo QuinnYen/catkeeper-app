@@ -11,6 +11,7 @@ import { setTripMode } from '../fx/data'
 import TripSheet from '../fx/TripSheet'
 import { ROUTES } from '../../routes'
 import type { Trip, TripStatsMode } from '../../types/ledger'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const PAGE_SIZE = 5
 const ROW_H = 64
@@ -58,12 +59,11 @@ const AccountTripsTab = () => {
               </span>
               <ChevronRight size={18} style={{ flexShrink: 0, color: 'var(--cs-text-sub)' }} />
             </button>
-            <select
+            <NativeSelect style={{ maxWidth: 150, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 8px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }}
               value={tripMode(trip)} onChange={(e) => changeMode(trip, e.target.value as TripStatsMode)} aria-label={t('ledger.accounts.trips.mode')}
-              style={{ maxWidth: 150, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 8px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }}
             >
               {TRIP_MODES.slice().reverse().map((m) => <option key={m} value={m}>{t(`trip.mode.${m}`)}</option>)}
-            </select>
+            </NativeSelect>
             <button onClick={() => setSheet(trip)} aria-label={t('ledger.accounts.trips.editTrip')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 6, display: 'flex' }}><Pencil size={16} /></button>
           </div>
         ))}

@@ -1,6 +1,6 @@
 // 選圖示（類別、帳戶共用）：顯示目前圖示的按鈕，點了跳出畫面中央的框，框裡是全部精選圖示，點一個就選好並關閉。
 // value：目前的圖示 key；onChange(key)。variant：'badge' 圓形（列表裡）、'field' 方框（表單裡，高度跟輸入框一樣）。
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import Modal from '../../components/Modal'
 import LedgerIcon from './LedgerIcon'

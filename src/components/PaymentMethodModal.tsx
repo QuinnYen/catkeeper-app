@@ -7,6 +7,7 @@ import Modal, { centerStyle } from './Modal'
 import QrImage from './QrImage'
 import type { PaymentMethod } from '../types/payment'
 import { alertDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -44,9 +45,9 @@ export const PaymentMethodBody = ({ method, heading }: { method: PaymentMethod; 
       )}
       {method.value && <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-rc-owe)', wordBreak: 'break-all', marginBottom: 16 }}>{describeMethod(method, t)}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {canCopy && <button onClick={copy} style={{ padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {canCopy && <Button variant="outline" size="lg" onClick={copy}>
           {copied ? <><Check size={16} />{t('pay.copied')}</> : <><Copy size={16} />{t('pay.copy')}</>}
-        </button>}
+        </Button>}
         {provider?.kind === 'app' && (
           <>
             <button onClick={open} disabled={!url} style={{ padding: '11px 0', borderRadius: 6, border: 'none', background: url ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: url ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>

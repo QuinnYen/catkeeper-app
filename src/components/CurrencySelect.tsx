@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { CURRENCIES, getCurrency, currencyName, type Currency } from '../config/currencies'
 import BackClose from './BackClose'
 import CurrencyFlag from './CurrencyFlag'
+import { Input } from '@/components/ui/input'
 
 const RECENT_KEY = 'cs-recent-currencies'
 const RECENT_MAX = 4
@@ -133,12 +134,11 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
             </div>
             <div style={{ padding: '0 18px 8px', position: 'relative' }}>
               <Search size={16} color="var(--cs-text-mute)" style={{ position: 'absolute', left: 30, top: 12 }} />
-              <input
+              <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px 10px 34px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder={t('cur.search')}
-                style={{ width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px 10px 34px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
               />
             </div>
             <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 18px 24px' }}>

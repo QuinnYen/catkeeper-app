@@ -10,8 +10,9 @@ import GroupImportDialog from './GroupImportDialog'
 import Modal from '../../components/Modal'
 import type { GroupLink } from '../../types/ledger'
 import { confirmDialog } from '../../utils/dialogs'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
 
-const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '9px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
 
 const LedgerGroupLinks = () => {
   const { uid, ledger, accounts, links, sync, showToast } = useLedger()
@@ -95,9 +96,9 @@ const LedgerGroupLinks = () => {
                   {unreadable.has(l.id) ? t('ledger.link.unreadable') : syncedText(l)}
                 </div>
               </div>
-              <button onClick={() => turnOff(l)} disabled={busy} aria-label={t('ledger.link.unlinkAria', { name: l.groupName as string })} style={{ flexShrink: 0, padding: '5px 12px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text-sub)', fontSize: 12.5, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}>
+              <Button variant="outline" style={{ flexShrink: 0 }} onClick={() => turnOff(l)} disabled={busy} aria-label={t('ledger.link.unlinkAria', { name: l.groupName as string })}>
                 {t('ledger.link.unlink')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -107,10 +108,10 @@ const LedgerGroupLinks = () => {
       {adding && (
         <Modal onClose={() => setAdding(false)} label={t('ledger.link.addTitle')} busy={busy} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 400, zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.link.addTitle')}</div>
-            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy} style={{ ...selectStyle, flex: 'none', padding: '11px 10px' }}>
+            <NativeSelect style={{ flex: 'none', minWidth: 0, padding: '11px 10px' }} value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy}>
               <option value="">{t('ledger.link.choose')}</option>
               {available.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
+            </NativeSelect>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={() => setAdding(false)} disabled={busy} style={toolBtn(busy)}>{t('common.cancel')}</button>
               <button onClick={turnOn} disabled={busy || !pick} style={toolBtn(busy || !pick, true)}>{t('common.save')}</button>

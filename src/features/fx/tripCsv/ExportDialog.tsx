@@ -5,8 +5,10 @@ import Modal from '../../../components/Modal'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { todayStr } from '../../ledger/dates'
 import { RANGE_KEYS } from './exportRange'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
 
-const field: CSSProperties = { width: '100%', boxSizing: 'border-box', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-bg)', color: 'var(--cs-text)' }
 const label: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
 // trips：可選的旅程 [{ id, name }]；busy：匯出進行中；error：驗證或匯出的錯誤文字；onExport({ key, from, to, tripId })
@@ -37,24 +39,24 @@ const ExportDialog = ({ trips, busy, error, onExport, onClose }: { trips: { id: 
           </fieldset>
           {key === 'custom' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-              <label style={label}>{t('tripCsv.from')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-required="true" style={{ ...field, marginTop: 4 }} /></label>
-              <label style={label}>{t('tripCsv.to')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-required="true" style={{ ...field, marginTop: 4 }} /></label>
+              <label style={label}>{t('tripCsv.from')}<Input style={{ marginTop: 4 }} type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-required="true" /></label>
+              <label style={label}>{t('tripCsv.to')}<Input style={{ marginTop: 4 }} type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-required="true" /></label>
             </div>
           )}
           {trips.length > 0 && (
             <label style={label}>{t('tripCsv.tripFilter')}
-              <select value={tripId} onChange={(e) => setTripId(e.target.value)} style={{ ...field, marginTop: 4 }}>
+              <NativeSelect style={{ marginTop: 4 }} value={tripId} onChange={(e) => setTripId(e.target.value)}>
                 <option value="">{t('tripCsv.allTrips')}</option>
                 {trips.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
+              </NativeSelect>
             </label>
           )}
           <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6 }}>{t('tripCsv.rangeHint')}</div>
           {error && <div role="alert" style={{ fontSize: 12.5, color: 'var(--cs-danger)' }}>{error}</div>}
         </div>
         <div style={{ display: 'flex', gap: 8, padding: '10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px)', borderTop: '0.5px solid var(--cs-border)' }}>
-          <button onClick={() => onExport({ key, from, to, tripId })} disabled={busy} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}>{busy ? t('common.processing') : t('tripCsv.export')}</button>
-          <button onClick={close} disabled={busy} style={{ flex: 1, padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}>{t('common.cancel')}</button>
+          <Button size="lg" style={{ flex: 1 }} onClick={() => onExport({ key, from, to, tripId })} disabled={busy}>{busy ? t('common.processing') : t('tripCsv.export')}</Button>
+          <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={close} disabled={busy}>{t('common.cancel')}</Button>
         </div>
       </Modal>
   )

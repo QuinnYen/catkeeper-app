@@ -3,6 +3,7 @@ import { useApp, fetchGuestList, MAX_GUEST_NAMES } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import type { TFn } from '../types/i18n.ts'
 import { confirmDialog } from '../utils/dialogs'
+import { Input } from '@/components/ui/input'
 
 const errorText = (t: TFn): Record<string, string> => ({
   guest_limit: t('guest.limit', { max: MAX_GUEST_NAMES }),
@@ -72,14 +73,13 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
       )}
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <input
+        <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
           value={name}
           onChange={e => setName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && submitName()}
           maxLength={20}
           aria-required="true"
           placeholder={guests.length > 0 ? t('guest.newPlaceholder') : t('guest.namePlaceholder')}
-          style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
         />
         <button
           onClick={submitName}

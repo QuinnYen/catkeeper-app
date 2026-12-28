@@ -9,8 +9,10 @@ import { NOTE_MAX } from './constants'
 import Modal from '../../components/Modal'
 import type { Transaction } from '../../types/ledger'
 import type { ReactNode } from 'react'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
-const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 
 const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void }) => {
@@ -64,19 +66,19 @@ const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void
 
         <label style={labelStyle}>
           {t('ledger.entry.category')}
-          <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
+          <NativeSelect style={{ marginTop: 6 }} value={category} onChange={(e) => setCategory(e.target.value)}>
             {categoryOptions.map((c) => <option key={c} value={c}>{catName(tx.type, c)}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label style={labelStyle}>
           {t('ledger.entry.note')}
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} style={inputStyle} />
+          <Input style={{ marginTop: 6 }} value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} />
         </label>
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-        <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+        <Button size="lg" className="w-full" onClick={save} disabled={busy}>
           {busy ? t('common.processing') : t('common.save')}
-        </button>
+        </Button>
       </Modal>
   )
 }

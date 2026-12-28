@@ -17,8 +17,10 @@ import { createTrip, updateTrip, trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import type { Trip, TripStatsMode } from '../../types/ledger'
 import { confirmDialog } from '../../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Button } from '@/components/ui/button'
 
-const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }
 
@@ -134,7 +136,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
         <label style={labelStyle}>
           {t('fx.trip.name')}<RequiredMark />
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} aria-required="true" style={inputStyle} />
+          <Input style={{ marginTop: 6 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} aria-required="true" />
         </label>
 
         <div>
@@ -151,7 +153,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
         <label style={labelStyle}>
           {t('fx.trip.budget', { currency: homeCurrency })}
-          <input value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" placeholder={t('fx.trip.budgetPlaceholder')} style={inputStyle} />
+          <Input style={{ marginTop: 6 }} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" placeholder={t('fx.trip.budgetPlaceholder')} />
           <div style={hintStyle}>{t('fx.trip.budgetHint')}</div>
         </label>
 
@@ -176,11 +178,11 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
         <div>
           <label style={labelStyle} htmlFor="trip-group">{t('fx.trip.group')}</label>
-          <select id="trip-group" value={groupId} onChange={(e) => setGroupId(e.target.value)} style={inputStyle}>
+          <NativeSelect style={{ marginTop: 6 }} id="trip-group" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
             <option value="">{t('fx.trip.groupNone')}</option>
             {groupChoices.map((g) => <option key={g.id} value={g.id}>{g.groupName}</option>)}
             {groupId && !groupChoices.some((g) => g.id === groupId) && <option value={groupId}>{t('fx.trip.groupUnlinked')}</option>}
-          </select>
+          </NativeSelect>
           <div style={hintStyle}>{t(links && links.length === 0 ? 'fx.trip.groupNoLinks' : 'fx.trip.groupHint')}</div>
         </div>
 
@@ -191,14 +193,14 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
             {status === 'saving' ? t('fx.trip.saving') : status === 'saved' && !error ? t('fx.trip.saved') : t('fx.trip.autosaveHint')}
           </div>
         ) : (
-          <button onClick={save} disabled={busy} style={{ width: '100%', padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <Button size="lg" className="w-full" onClick={save} disabled={busy}>
             {busy ? t('common.processing') : t('common.save')}
-          </button>
+          </Button>
         )}
 
         {editing && onTrashed && (
           <>
-            <button onClick={moveToTrash} disabled={busy} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-danger)', background: 'transparent', color: 'var(--cs-danger)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' }}>{t('fx.trip.delete')}</button>
+            <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={moveToTrash} disabled={busy}>{t('fx.trip.delete')}</Button>
             <div style={{ ...hintStyle, marginTop: -6 }}>{t('fx.trip.deleteHint', { days: TRASH_DAYS })}</div>
           </>
         )}

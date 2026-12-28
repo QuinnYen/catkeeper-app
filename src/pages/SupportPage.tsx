@@ -13,6 +13,7 @@ import { isTwa } from '../utils/twa'
 import { ROUTES } from '../routes'
 import { CAT_LOGO } from '../utils/brand'
 import kofiButton from '../assets/kofi-support-button.webp'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const heading: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }
@@ -141,9 +142,9 @@ const SupportPage = () => {
 
         {/* 管理員入口：只有 admin 看得到（真正的權限檢查在雲端函式） */}
         {role === 'admin' && (
-          <button onClick={() => navigate(ROUTES.adminInvites)} style={{ ...card, width: '100%', textAlign: 'left', fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => navigate(ROUTES.adminInvites)}>
             {t('admin.entry')}<span style={{ color: 'var(--cs-text-sub)' }}>›</span>
-          </button>
+          </Button>
         )}
       </div>
     </div>

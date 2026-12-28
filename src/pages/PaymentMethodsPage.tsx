@@ -21,9 +21,11 @@ import type { PaymentMethod } from '../types/payment'
 import SplitTabBar from '../components/SplitTabBar'
 import HomeButton from '../components/HomeButton'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
-const input: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', display: 'flex' }
 
@@ -230,10 +232,10 @@ const PaymentMethodsPage = () => {
               <div style={label}>{t('pay.method')}<RequiredMark /></div>
               {providers.length === 0
                 ? <div style={{ fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('pay.noProviders')}</div>
-                : <select value={form.providerId} disabled={!!editingId} aria-required="true" onChange={e => patch({ providerId: e.target.value, value: '', bankCode: '', customName: '' })} style={input}>
+                : <NativeSelect value={form.providerId} disabled={!!editingId} aria-required="true" onChange={e => patch({ providerId: e.target.value, value: '', bankCode: '', customName: '' })}>
                     <option value="">{t('pay.choose')}</option>
                     {providers.map(p => <option key={p.id} value={p.id}>{providerName(p, t)}</option>)}
-                  </select>}
+                  </NativeSelect>}
             </div>
 
             {provider?.kind === 'bank' && (
@@ -245,7 +247,7 @@ const PaymentMethodsPage = () => {
             {provider?.kind === 'custom' && (
               <div>
                 <div style={label}>{t('pay.method')}<RequiredMark /></div>
-                <input type="text" maxLength={20} aria-required="true" value={form.customName} onChange={e => patch({ customName: e.target.value })} placeholder={t('pay.customNamePlaceholder')} style={input} />
+                <Input type="text" maxLength={20} aria-required="true" value={form.customName} onChange={e => patch({ customName: e.target.value })} placeholder={t('pay.customNamePlaceholder')} />
               </div>
             )}
             {provider?.kind === 'custom' && (
@@ -255,8 +257,8 @@ const PaymentMethodsPage = () => {
                   ? <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <QrImage text={form.qr} size={160} alt={t('pay.qr.alt', { name: form.customName || t('provider.custom') })} />
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => setScanning(true)} style={{ flex: 1, padding: '9px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 13, cursor: 'pointer' }}>{t('pay.qr.rescan')}</button>
-                        <button onClick={() => patch({ qr: '' })} style={{ flex: 1, padding: '9px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-danger)', fontSize: 13, cursor: 'pointer' }}>{t('pay.qr.remove')}</button>
+                        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setScanning(true)}>{t('pay.qr.rescan')}</Button>
+                        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => patch({ qr: '' })}>{t('pay.qr.remove')}</Button>
                       </div>
                     </div>
                   : <button onClick={() => setScanning(true)} style={{ width: '100%', padding: '10px 0', borderRadius: 6, border: '0.5px dashed var(--cs-border)', background: 'var(--cs-bg)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><ScanLine size={16} />{t('pay.qr.scan')}</button>}
@@ -266,14 +268,14 @@ const PaymentMethodsPage = () => {
               <div>
                 <div style={label}>{provider.kind === 'bank' ? t('pay.accountLabel') : provider.kind === 'custom' ? t('pay.detailsLabel') : t(provider.valueLabelKey as string)}{provider.kind !== 'custom' && <RequiredMark />}</div>
                 {/* App 類 maxLength=1000 是貼上整段分享文字的上限，儲存前會 parse 成短值；custom 的 200 與 firestore.rules 的 value 上限一致 */}
-                <input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} aria-required={provider.kind !== 'custom' ? 'true' : undefined} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} style={input} />
+                <Input type="text" inputMode={provider.kind === 'bank' ? 'numeric' : 'text'} maxLength={provider.kind === 'bank' ? 20 : provider.kind === 'custom' ? 200 : 1000} value={form.value} aria-required={provider.kind !== 'custom' ? 'true' : undefined} onChange={e => patch({ value: e.target.value })} placeholder={provider.kind === 'custom' ? t('pay.detailsPlaceholder') : provider.placeholderKey ? t(provider.placeholderKey) : provider.placeholder} />
                 {provider.hintKey && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t(provider.hintKey)}</div>}
               </div>
             )}
             {provider && (
               <div>
                 <div style={label}>{t('pay.note')}</div>
-                <input type="text" maxLength={20} value={form.label} onChange={e => patch({ label: e.target.value })} placeholder={t('pay.notePlaceholder')} style={input} />
+                <Input type="text" maxLength={20} value={form.label} onChange={e => patch({ label: e.target.value })} placeholder={t('pay.notePlaceholder')} />
               </div>
             )}
 
@@ -285,8 +287,8 @@ const PaymentMethodsPage = () => {
             {error && <div style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={() => setForm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}>{t('common.cancel')}</button>
-              <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '11px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>{saving ? t('common.saving') : t('common.save')}</button>
+              <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setForm(null)}>{t('common.cancel')}</Button>
+              <Button size="lg" style={{ flex: 1 }} onClick={handleSave} disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
             </div>
           </Modal>
         )}

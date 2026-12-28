@@ -1,6 +1,6 @@
 // /fx/trash — 旅程垃圾桶：還原、永久刪除。垃圾桶中的旅程不出現在記帳月曆與統計，但它的帳目仍計入帳戶餘額，
 // 永久刪除（連同帳目）時才把餘額退回。滿 30 天會在開啟匯率頁時自動永久刪除（TrashAutoPurge）。
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
@@ -16,8 +16,8 @@ import type { Trip } from '../../types/ledger'
 import { TRASH_DAYS, trashedTrips, trashInfo, planTripPurge } from './trash'
 import { ROUTES } from '../../routes'
 import { confirmDialog } from '../../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
-const btn: CSSProperties = { padding: '8px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', background: 'transparent' }
 
 const TripTrashPage = () => {
   const { uid, ledger, accounts, trips, tripsReady, showToast } = useLedger()
@@ -86,8 +86,8 @@ const TripTrashPage = () => {
                 ].filter(Boolean).join(' · ')}
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                <button onClick={() => restore(trip)} disabled={busy} style={{ ...btn, flex: 1, border: '1px solid var(--cs-border)', color: 'var(--cs-text)' }}>{busy ? t('common.processing') : t('fx.trash.restore')}</button>
-                <button onClick={() => purge(trip)} disabled={busy} style={{ ...btn, flex: 1, border: '1px solid var(--cs-danger)', color: 'var(--cs-danger)' }}>{t('fx.trash.purge')}</button>
+                <Button variant="outline" style={{ flex: 1 }} onClick={() => restore(trip)} disabled={busy}>{busy ? t('common.processing') : t('fx.trash.restore')}</Button>
+                <Button variant="outline" className="border-destructive text-destructive hover:text-destructive" style={{ flex: 1 }} onClick={() => purge(trip)} disabled={busy}>{t('fx.trash.purge')}</Button>
               </div>
             </div>
           )

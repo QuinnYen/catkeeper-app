@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { getBankName, searchBanks } from '../config/paymentProviders'
 import { useI18n } from '../i18n/I18nProvider'
 import type { CSSProperties } from 'react'
+import { Input } from '@/components/ui/input'
 
 const box: CSSProperties = { width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)', boxSizing: 'border-box' }
 
@@ -22,7 +23,7 @@ const BankPicker = ({ value, onChange }: { value: string; onChange: (code: strin
   const results = searchBanks(keyword)
   return (
     <div>
-      <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('bank.placeholder')} style={box} />
+      <Input type="text" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('bank.placeholder')} />
       {keyword.trim() && (
         <div style={{ marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, background: 'var(--cs-card)', overflow: 'hidden' }}>
           {results.length === 0

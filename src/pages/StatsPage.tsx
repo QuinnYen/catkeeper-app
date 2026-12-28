@@ -16,6 +16,7 @@ import { computeBudgetStatus, categoryBudgetList, sumByBudgetCategory, isMonthly
 import { shiftMonth, toMonthKey } from '../utils/monthRange'
 import BudgetRow from '../features/ledger/BudgetRow'
 import type { Expense, Group, Income } from '../types/group'
+import { Button } from '@/components/ui/button'
 
 const TREND_MONTHS = 12
 
@@ -290,12 +291,11 @@ const StatsPage = () => {
           {!budgetTotal ? (
             <div style={{ ...cardStyle, textAlign: 'center' }}>
               <div style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('stats.budgetNone')}</div>
-              <button
+              <Button size="lg" style={{ marginTop: 12 }}
                 onClick={() => navigate(`${ROUTES.groupEdit(id)}?tab=budget`)}
-                style={{ marginTop: 12, padding: '10px 16px', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
               >
                 {t('stats.budgetSet')}
-              </button>
+              </Button>
             </div>
           ) : (
             <>

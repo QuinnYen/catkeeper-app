@@ -11,6 +11,7 @@ import {
 } from '../utils/mergeUi'
 import { ROUTES } from '../routes'
 import { confirmDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -42,7 +43,7 @@ const MergePage = () => {
         <div className="cs-body" style={{ padding: 16 }}>
           <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('merge.missing')}</div>
-            <button onClick={backToSettings} style={{ padding: '12px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{t('merge.back')}</button>
+            <Button size="lg" onClick={backToSettings}>{t('merge.back')}</Button>
           </div>
         </div>
       </div>
@@ -138,13 +139,12 @@ const MergePage = () => {
         >
           {t('merge.confirm')}
         </button>
-        <button
+        <Button variant="outline" size="lg"
           onClick={() => { clearPreview(window.localStorage); backToSettings() }}
           disabled={working}
-          style={{ padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: working ? 'not-allowed' : 'pointer' }}
         >
           {t('merge.cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   )

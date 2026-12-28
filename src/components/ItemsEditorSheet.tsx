@@ -11,11 +11,9 @@ import { ITEMS_MAX, ITEM_NAME_MAX, makeItem, computeItemSplits, validateItems, e
 import type { MemberEntry } from './PayerSplitFields'
 import type { FeeInput } from '../utils/expenseHelpers'
 import type { Uid } from '../types/group'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
-const inputStyle: CSSProperties = {
-  width: '100%', border: '0.5px solid var(--cs-border)', borderRadius: 6,
-  padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)',
-}
 const fieldLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 const cardStyle: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -95,7 +93,7 @@ const ItemsEditorSheet = ({
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ flex: '2 1 170px', minWidth: 0 }}>
                     <div style={fieldLabel}>{t('items.nameLabel')}<RequiredMark /></div>
-                    <input
+                    <Input
                       type="text"
                       value={it.name}
                       onChange={e => patchItem(it.id, { name: e.target.value })}
@@ -103,14 +101,13 @@ const ItemsEditorSheet = ({
                       maxLength={ITEM_NAME_MAX}
                       aria-required="true"
                       autoFocus={index === items.length - 1 && !it.name && !it.amount}
-                      style={inputStyle}
                     />
                   </div>
                   <div style={{ flex: '1 1 130px', minWidth: 0 }}>
                     <div style={fieldLabel}>{t('items.amountPlaceholder')}<RequiredMark /></div>
                     <div style={{ position: 'relative' }}>
                       <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
-                      <input
+                      <Input style={{ padding: `10px 8px 10px ${symbolPad}px`, color: 'var(--cs-rc-owe)', fontWeight: 500 }}
                         type="number"
                         inputMode="decimal"
                         step="any"
@@ -119,7 +116,6 @@ const ItemsEditorSheet = ({
                         onChange={e => patchItem(it.id, { amount: e.target.value })}
                         aria-label={t('items.amountPlaceholder')}
                         aria-required="true"
-                        style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px`, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                       />
                     </div>
                   </div>
@@ -186,7 +182,7 @@ const ItemsEditorSheet = ({
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
                   <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
-                  <input
+                  <Input style={{ padding: `10px 8px 10px ${symbolPad}px` }}
                     type="number"
                     inputMode="decimal"
                     step="any"
@@ -194,7 +190,6 @@ const ItemsEditorSheet = ({
                     onChange={e => setFeeAmount(e.target.value)}
                     placeholder="0"
                     aria-label={t('items.feeAmount')}
-                    style={{ ...inputStyle, padding: `10px 8px 10px ${symbolPad}px` }}
                   />
                 </div>
                 <div style={{ display: 'flex', border: '1px solid var(--cs-border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
@@ -248,12 +243,11 @@ const ItemsEditorSheet = ({
               <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(total, currency)}</span>
             </div>
             {errorText && <div role="alert" style={{ marginTop: 6, fontSize: 12, color: 'var(--cs-danger)' }}>{errorText}</div>}
-            <button
+            <Button size="lg" className="w-full" style={{ marginTop: 10 }}
               onClick={onClose}
-              style={{ width: '100%', marginTop: 10, padding: '14px 0', borderRadius: 6, border: 'none', fontSize: 15, fontWeight: 500, cursor: 'pointer', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)' }}
             >
               {t('items.done')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

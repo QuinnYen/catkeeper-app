@@ -8,6 +8,7 @@ import identityApi from '../utils/identityApi'
 import { inviteErrorKey } from '../utils/inviteUi'
 import useToast from '../hooks/useToast'
 import Toast from './Toast'
+import { Input } from '@/components/ui/input'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -37,7 +38,7 @@ const InviteCodeCard = () => {
     <div style={card}>
       <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('inviteCode.title')}</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input
+        <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, letterSpacing: 1, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
           type="text"
           value={code}
           onChange={(e) => { setCode(e.target.value) }}
@@ -47,7 +48,6 @@ const InviteCodeCard = () => {
           autoComplete="off"
           spellCheck={false}
           placeholder={t('inviteCode.placeholder')}
-          style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, letterSpacing: 1, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
         />
         <button
           onClick={handleRedeem}

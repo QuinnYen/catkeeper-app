@@ -14,6 +14,7 @@ import { LedgerFabContext } from './LedgerFabContext'
 import LedgerIcon from './LedgerIcon'
 import { accountIconKey } from './iconKeys'
 import type { Account } from '../../types/ledger'
+import { Button } from '@/components/ui/button'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const sectionTitle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', margin: '4px 2px 0' }
@@ -104,9 +105,9 @@ const AccountsPanel = ({ inlineAdd = false }) => {
       </div>
 
       {inlineAdd && (
-        <button onClick={add} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+        <Button size="lg" onClick={add}>
           <Plus size={16} />{t('ledger.account.newTitle')}
-        </button>
+        </Button>
       )}
       <div style={sectionTitle}>{t('ledger.accounts.list')}</div>
       <div style={{ ...card, overflow: 'hidden' }}>

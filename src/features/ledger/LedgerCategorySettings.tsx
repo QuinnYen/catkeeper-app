@@ -15,9 +15,10 @@ import type { CategoryChange } from './categories'
 import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { confirmDialog } from '../../utils/dialogs'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 
 const iconBtn = (disabled: boolean): CSSProperties => ({ background: 'none', border: 'none', padding: 6, display: 'flex', color: 'var(--cs-text-sub)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1 })
-const inputStyle: CSSProperties = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
 
 // 可拖曳排序的一列：只有把手（handleProps）能拖，列本身照常可點。只允許上下移動
 const SortableRow = ({ id, children }: { id: string; children: (args: { handleRef: (el: HTMLElement | null) => void; handleProps: Record<string, unknown> }) => ReactNode }) => {
@@ -94,9 +95,9 @@ const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
           <span style={{ marginRight: 8, display: 'flex' }}><IconPicker value={categoryIconKey(categories, kind, c.key)} onChange={(icon) => pickIcon(c.key, icon)} disabled={busy} /></span>
           {editing?.key === c.key ? (
             <>
-              <input
+              <Input style={{ flex: 1, minWidth: 0 }}
                 value={editing.name} onChange={(e) => setEditing({ ...editing!, name: e.target.value })} maxLength={CATEGORY_NAME_MAX} autoFocus
-                aria-label={t('ledger.cat.name')} style={inputStyle}
+                aria-label={t('ledger.cat.name')}
                 onKeyDown={(e) => { if (e.key === 'Enter') rename() }}
               />
               <button onClick={rename} disabled={busy} aria-label={t('common.save')} style={iconBtn(busy)}><Check size={18} /></button>
@@ -121,14 +122,14 @@ const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
       </DndContext>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, borderTop: '0.5px solid var(--cs-border)', paddingTop: 10, marginTop: 2 }}>
         <IconPicker value={newIcon ?? DEFAULT_ICON} onChange={setNewIcon} disabled={busy} />
-        <input
+        <Input style={{ flex: 1, minWidth: 0 }}
           value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={CATEGORY_NAME_MAX} placeholder={t('ledger.cat.newPlaceholder')}
-          aria-label={t(kind === 'income' ? 'ledger.cat.newIncome' : 'ledger.cat.newExpense')} style={inputStyle}
+          aria-label={t(kind === 'income' ? 'ledger.cat.newIncome' : 'ledger.cat.newExpense')}
           onKeyDown={(e) => { if (e.key === 'Enter') add() }}
         />
-        <button onClick={add} disabled={busy || !newName.trim()} style={{ padding: '8px 14px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: busy || !newName.trim() ? 'not-allowed' : 'pointer', opacity: !newName.trim() ? 0.5 : 1 }}>
+        <Button variant="outline" onClick={add} disabled={busy || !newName.trim()}>
           {t('ledger.cat.add')}
-        </button>
+        </Button>
       </div>
     </div>
   )

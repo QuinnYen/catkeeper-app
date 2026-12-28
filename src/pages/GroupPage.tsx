@@ -46,6 +46,7 @@ import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
 import { useEscClose } from '../hooks/useEscClose'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
+import { Button } from '@/components/ui/button'
 
 type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
 type Stamp = { _pending?: boolean; hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
@@ -361,12 +362,11 @@ const GroupPage = () => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)', gap: 16, padding: 24, textAlign: 'center' }}>
         <div>{t('group.notFound')}</div>
-        <button
+        <Button variant="outline" size="lg"
           onClick={() => goRoot(ROUTES.split)}
-          style={{ padding: '10px 24px', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer' }}
         >
           {t('group.backHome')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -455,12 +455,11 @@ const GroupPage = () => {
             <div style={{ fontSize: 13, color: 'var(--cs-danger)', textAlign: 'center' }}>{joinError}</div>
           )}
           {choosingIdentity && (
-            <button
+            <Button variant="outline" size="lg" className="w-full"
               onClick={() => setJoinAsNew(true)}
-              style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}
             >
               {t('group.notInList')}
-            </button>
+            </Button>
           )}
           {joinAsNew && placeholders.length > 0 && !user!.guest && (
             <button
@@ -481,12 +480,11 @@ const GroupPage = () => {
           >
             {joining ? t('common.processing') : placeholders.length > 0 ? t('group.joinAsNew', { group: group.name }) : t('group.join', { group: group.name })}
           </button>}
-          <button
+          <Button variant="outline" size="lg" className="w-full"
             onClick={() => goRoot(ROUTES.split)}
-            style={{ width: '100%', padding: '12px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', fontSize: 14, cursor: 'pointer' }}
           >
             {t('common.cancel')}
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -673,12 +671,11 @@ const GroupPage = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 8px 8px 12px', marginBottom: 12 }}>
             <LineIcon size={18} />
             <span style={{ flex: 1, fontSize: 12, color: 'var(--cs-text)' }}>{t('group.oaBanner')}</span>
-            <button
+            <Button style={{ flexShrink: 0 }}
               onClick={() => { window.location.href = OFFICIAL_ACCOUNT_URL }}
-              style={{ border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}
             >
               {t('group.oaBannerAdd')}
-            </button>
+            </Button>
             <button onClick={hideOaBanner} aria-label={t('group.oaBannerClose')} style={{ border: 'none', background: 'none', padding: 4, cursor: 'pointer', display: 'flex', flexShrink: 0 }}>
               <X size={14} color="var(--cs-text-sub)" />
             </button>
@@ -707,13 +704,12 @@ const GroupPage = () => {
           return (
             <div style={{ marginBottom: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
+                <Button variant="outline" size="lg"
                   onClick={() => selectMonth(toMonthKey(new Date()))}
                   disabled={!allMode && monthKey === toMonthKey(new Date())}
-                  style={{ padding: '10px 14px', borderRadius: 6, fontSize: 13, cursor: !allMode && monthKey === toMonthKey(new Date()) ? 'default' : 'pointer', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', opacity: !allMode && monthKey === toMonthKey(new Date()) ? 0.4 : 1 }}
                 >
                   {t('month.thisMonth')}
-                </button>
+                </Button>
                 <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
                   <button onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')} style={arrow(canPrev)}>‹</button>
                   <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '6px 4px' }}>

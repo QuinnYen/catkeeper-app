@@ -1,11 +1,11 @@
 // 掃描收款 QR Code：開相機即時辨識，也可以從相簿選圖（相機被拒、LINE 內建瀏覽器不支援時的備案）。解出文字後呼叫 onResult(text)。
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Image as ImageIcon, X } from 'lucide-react'
 import BackClose from './BackClose'
 import { useI18n } from '../i18n/I18nProvider'
 import { decodeQrFromImageFile, decodeQrFromSource, QR_MAX_LENGTH } from '../utils/qrDecode'
+import { Button } from '@/components/ui/button'
 
-const btn: CSSProperties = { flex: 1, padding: '11px 0', borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }
 
 const QrScanModal = ({ onResult, onClose }: { onResult: (text: string) => void; onClose: () => void }) => {
   const { t } = useI18n()
@@ -93,7 +93,7 @@ const QrScanModal = ({ onResult, onClose }: { onResult: (text: string) => void; 
         {error && <div style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
         <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{t('pay.qr.hint')}</div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={() => fileRef.current?.click()} style={btn}><ImageIcon size={16} />{t('pay.qr.pickImage')}</button>
+          <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => fileRef.current?.click()}><ImageIcon size={16} />{t('pay.qr.pickImage')}</Button>
         </div>
         <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
       </div>
