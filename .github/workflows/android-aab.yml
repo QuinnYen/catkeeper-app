@@ -64,6 +64,7 @@ jobs:
       - name: 產生專案並建置
         run: |
           bubblewrap update --skipVersionUpgrade
+          node native/apply.mjs
           bubblewrap build --skipPwaValidation
       - name: 檢查必要元件有登記（缺了 App 會閃退）
         run: |
@@ -72,6 +73,7 @@ jobs:
           grep -q "ManageDataLauncherActivity" manifest.txt
           grep -q "DelegationService" manifest.txt
           grep -q "PaymentActivity" manifest.txt
+          grep -q "PurchaseActivity" manifest.txt
           aapt dump badging app-release-signed.apk | grep -E "^package:"
       - name: 顯示簽章指紋
         run: keytool -list -v -keystore signing.keystore -alias catkeeper -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep "SHA256"
