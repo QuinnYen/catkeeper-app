@@ -44,7 +44,8 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
   const wrap = useRef<HTMLDivElement>(null)
   const slide = (dir: 1 | -1) => {
     if (busy.current) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { step(dir); return }
+    // 系統關閉動畫時不做滑出滑入，但拖動時 x 已經被拉開，換完內容要歸零，否則會卡在拖到一半
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { step(dir); setAnimated(false); setX(0); return }
     busy.current = true
     const w = wrap.current?.offsetWidth ?? 320
     setAnimated(true)
