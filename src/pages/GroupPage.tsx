@@ -490,6 +490,16 @@ const GroupPage = () => {
   // 從即時清單取值，刪除後會自動變成 undefined 而關閉彈窗
   const detailSettlement = settlements.find(s => s.id === detailSettlementId)
 
+  // 月份切換列：搜尋／篩選中改看全部結果，或只有一個月份時不顯示
+  const showMonthBar = !!monthKey && groupHasItems && !isFiltering(filters) && (!monthSpan || monthSpan.first !== monthSpan.last)
+  // 搜尋鈕：有月份切換列時放進那一列（手機版省一整列高度），否則跟「消費明細」標題同列
+  const searchButton = (
+    <IconButton onClick={() => setSearchOpen(true)} aria-label={t('group.search')} className="shrink-0">
+      <Search size={16} />
+      {isFiltering(filters) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cs-rc-stamp)', marginLeft: 2, alignSelf: 'flex-start' }} />}
+    </IconButton>
+  )
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
 
@@ -658,7 +668,7 @@ const GroupPage = () => {
       </div>
 
       {/* 操作按鈕 */}
-      <div className="cs-body" style={{ padding: '16px 16px 0' }}>
+      <div className="cs-body" style={{ padding: '10px 16px 0' }}>
         {showOaBanner && (
           <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px 8px 12px', marginBottom: 12 }}>
             <LineIcon size={18} />
@@ -673,48 +683,43 @@ const GroupPage = () => {
             </IconButton>
           </Card>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('group.listTitle')}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <IconButton
-              onClick={() => setSearchOpen(true)}
-              aria-label={t('group.search')}
-            >
-              <Search size={16} />
-              {isFiltering(filters) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--cs-rc-stamp)', marginLeft: 2, alignSelf: 'flex-start' }} />}
-            </IconButton>
+        {!showMonthBar && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('group.listTitle')}</div>
+            {searchButton}
           </div>
-        </div>
+        )}
 
         {/* 月份切換：搜尋／篩選中改看全部結果，這一列先收起 */}
-        {monthKey && groupHasItems && !isFiltering(filters) && (!monthSpan || monthSpan.first !== monthSpan.last) && (() => {
+        {showMonthBar && monthKey && (() => {
           const sum = summarizeLoaded(expenses, incomes)
           const canPrev = isMonthInRange(shiftMonth(monthKey, -1), monthSpan?.first, monthSpan?.last)
           const canNext = isMonthInRange(shiftMonth(monthKey, 1), monthSpan?.first, monthSpan?.last)
           return (
             <div style={{ marginBottom: 4 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Button variant="outline" size="lg"
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Button variant="outline" className="min-w-12 shrink-0 px-3"
                   onClick={() => selectMonth(toMonthKey(new Date()))}
                   disabled={!allMode && monthKey === toMonthKey(new Date())}
                 >
                   {t('month.thisMonth')}
                 </Button>
-                <Card className="block flex-row gap-0 py-0" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
-                  <IconButton className="w-auto px-3 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')}>‹</IconButton>
-                  <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '6px 4px' }}>
+                <Card className="block flex-row gap-0 overflow-hidden py-0" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 0, height: 36, opacity: allMode ? 0.5 : 1 }}>
+                  <IconButton className="h-full w-auto rounded-none px-1.5 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')}>‹</IconButton>
+                  <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '0 2px', height: '100%', whiteSpace: 'nowrap' }}>
                     {fmt.yearMonth(monthRange(monthKey).start)} ▾
                   </button>
-                  <IconButton className="w-auto px-3 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')}>›</IconButton>
+                  <IconButton className="h-full w-auto rounded-none px-1.5 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')}>›</IconButton>
                 </Card>
-                <ToggleChip active={allMode}
+                <ToggleChip active={allMode} className="h-9 min-w-12 shrink-0 px-3"
                   onClick={toggleAll}
                 >
                   {t('month.all')}
                 </ToggleChip>
+                {searchButton}
               </div>
               {!loading && (
-                <div style={{ marginTop: 8, fontSize: 12, color: 'var(--cs-text-sub)' }}>
+                <div style={{ marginTop: 4, fontSize: 12, color: 'var(--cs-text-sub)' }}>
                   {t('group.expenseCount', { n: sum.count })} · {t('group.totalExpense')} {fmt.money(sum.expenseTotal, group.baseCurrency)}
                   {sum.incomeTotal > 0 && ` · ${t('stats.totalIncome')} ${fmt.money(sum.incomeTotal, group.baseCurrency)}`}
                 </div>
