@@ -439,3 +439,6 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 
 /* LINE 內建瀏覽器（boot.js 在 <html> 標 data-line）：整體略縮小，抵銷 LINE 自己的文字縮放造成的偏大 */
 html[data-line] { zoom: 0.92; }
+/* zoom 之下 vw 單位的換算不一致，會讓首頁卡片的金額字比預期大；LINE 內建瀏覽器改用固定 px（與 360 寬的 clamp 結果相同） */
+html[data-line] .cs-sum-pair.cs-sum-money b { font-size: 17px; }
+html[data-line] .cs-sum-fx { font-size: 17px; }
