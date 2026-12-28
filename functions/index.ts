@@ -57,6 +57,8 @@ const MAIL_FROM = 'CatKeeper <noreply@catkeeper.org>'
 const ALLOWED_ORIGINS = new Set([
   'https://catsplit-app.firebaseapp.com',
   'https://catkeeper.org',
+  // 固定網址的測試頻道 staging（Firebase Hosting 預覽，用的是正式專案），讓預覽版能登入
+  'https://catsplit-app--staging-yhf4ammu.web.app',
   'http://localhost:5173',
 ])
 
