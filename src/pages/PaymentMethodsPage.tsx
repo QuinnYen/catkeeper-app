@@ -27,20 +27,10 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { BackButton, IconButton } from '@/components/ui/icon-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
+import { Switch } from '@/components/ui/switch'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
-
-const Switch = ({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) => (
-  <button
-    role="switch"
-    aria-checked={checked}
-    onClick={() => onChange(!checked)}
-    style={{ width: 40, height: 24, borderRadius: 12, border: 'none', padding: 2, cursor: 'pointer', flexShrink: 0, background: checked ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', display: 'flex', justifyContent: checked ? 'flex-end' : 'flex-start' }}
-  >
-    <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--cs-card)' }} />
-  </button>
-)
 
 const REGION_IDS = REGIONS.map(r => r.id)
 interface MethodForm { regionId: string; providerId: string; value: string; bankCode: string; customName: string; qr: string; label: string; isPublic: boolean }
@@ -270,7 +260,7 @@ const PaymentMethodsPage = () => {
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 13, color: 'var(--cs-text)' }}>{t('pay.public')}</span>
-              <Switch checked={form.isPublic} onChange={v => patch({ isPublic: v })} />
+              <Switch checked={form.isPublic} onCheckedChange={v => patch({ isPublic: v })} />
             </div>
 
             {error && <div style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}

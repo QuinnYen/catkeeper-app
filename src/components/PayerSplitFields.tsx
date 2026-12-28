@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
 import { ToggleChip } from '@/components/ui/toggle-chip'
+import { CheckMark } from '@/components/ui/checkbox'
 
 // 與 kind 有關的字串 key（用 t(L.xxx) 取字）
 const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' | 'payerPlaceholder' | 'multiPayer' | 'multiPayerHint' | 'excludeLabel' | 'subsetHint', string>> = {
@@ -24,17 +25,6 @@ const LABELS: Record<'expense' | 'income' | 'sponsorship', Record<'payerTitle' |
 
 /** [uid, 成員資料]，通常是 Object.entries(group.memberProfiles) */
 export type MemberEntry = [Uid, MemberProfile]
-
-const Checkbox = ({ checked }: { checked: boolean }) => (
-  <div style={{
-    width: 18, height: 18, borderRadius: 4, flexShrink: 0,
-    border: checked ? 'none' : '1.5px solid var(--cs-line-soft)',
-    background: checked ? 'var(--cs-rc-stamp)' : 'transparent',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  }}>
-    {checked && <Check size={12} color="#fff" strokeWidth={3} />}
-  </div>
-)
 
 const PayerSelect = ({ members, value, onChange, placeholder }: { members: MemberEntry[]; value: Uid; onChange: (uid: Uid) => void; placeholder: string }) => {
   const [open, setOpen] = useState(false)
@@ -179,7 +169,7 @@ const PayerSplitFields = ({
                 outline: payerExcluded ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)',
               }}
             >
-              <Checkbox checked={payerExcluded} />
+              <CheckMark checked={payerExcluded} />
               <span style={{ fontSize: 13, color: payerExcluded ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)', fontWeight: payerExcluded ? 500 : 400 }}>
                 {t(L.excludeLabel)}
               </span>
@@ -232,7 +222,7 @@ const PayerSplitFields = ({
                     opacity: excluded ? 0.4 : 1,
                   }}
                 >
-                  <Checkbox checked={checked} />
+                  <CheckMark checked={checked} />
                   <Avatar src={profile.avatar} name={profile.name} size={24} />
                   <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)', textAlign: 'left' }}>{profile.name}</span>
                   {amount && checked && effectiveUids.length > 0 && (

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const label: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
@@ -29,14 +30,16 @@ const ExportDialog = ({ trips, busy, error, onExport, onClose }: { trips: { id: 
           <IconButton onClick={close} disabled={busy} aria-label={t('tripCsv.close')}><X size={20} /></IconButton>
         </div>
         <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
             <legend style={{ ...label, padding: 0, marginBottom: 6 }}>{t('tripCsv.rangeTitle')}</legend>
-            {RANGE_KEYS.map((k) => (
-              <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-                <input type="radio" name="tripCsvRange" value={k} checked={key === k} onChange={() => setKey(k)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
-                {t(`tripCsv.range.${k}`)}
-              </label>
-            ))}
+            <RadioGroup value={key} onValueChange={(v) => setKey(v as typeof key)}>
+              {RANGE_KEYS.map((k) => (
+                <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
+                  <RadioGroupItem value={k} />
+                  {t(`tripCsv.range.${k}`)}
+                </label>
+              ))}
+            </RadioGroup>
           </fieldset>
           {key === 'custom' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>

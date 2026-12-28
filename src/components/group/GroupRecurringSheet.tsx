@@ -27,6 +27,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { SegmentButton } from '@/components/ui/toggle-chip'
+import { Checkbox } from '@/components/ui/checkbox'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4, lineHeight: 1.5 }
@@ -205,7 +206,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
 
         {editing && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--cs-text)' }}>
-            <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled')(e.target.checked)} />
+            <Checkbox checked={form.enabled} onCheckedChange={(v) => set('enabled')(v === true)} />
             {t('groupRecurring.enabled')}
           </label>
         )}

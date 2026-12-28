@@ -21,6 +21,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { TabButton } from '@/components/ui/tab-button'
+import { Switch } from '@/components/ui/switch'
 
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
 const labelStyle: CSSProperties = { fontSize: 14, color: 'var(--cs-text)' }
@@ -67,7 +68,7 @@ const NumberRow = ({ field, label, hint, value, suffix, onSave, toggle }: Number
           inputMode="decimal" aria-label={label}
         />
         {suffix && <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{suffix}</span>}
-        {toggle && <input type="checkbox" role="switch" checked={toggle.on} onChange={(e) => toggle.onChange(e.target.checked)} aria-label={toggle.label} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0, marginLeft: 8 }} />}
+        {toggle && <Switch className="ml-2" checked={toggle.on} onCheckedChange={toggle.onChange} aria-label={toggle.label} />}
       </div>
     </div>
   )
@@ -105,7 +106,7 @@ const ShortcutRow = ({ item, onChange, onRemove }: { item: CustomShortcut; onCha
         <Input style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} inputMode="decimal" aria-label={t('fx.settings.shortcut.percent')} />
         <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>%</span>
       </div>
-      <input type="checkbox" role="switch" checked={item.visible as boolean} onChange={(e) => commit({ visible: e.target.checked })} aria-label={t('fx.settings.shortcut.show', { name: item.name })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0, marginTop: 8 }} />
+      <Switch className="mt-2" checked={item.visible as boolean} onCheckedChange={(v) => commit({ visible: v })} aria-label={t('fx.settings.shortcut.show', { name: item.name })} />
       <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={onRemove} aria-label={t('fx.settings.shortcut.remove', { name: item.name })}>{t('common.delete')}</Button>
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', width: '100%' }}>{error}</div>}
     </div>
@@ -210,15 +211,15 @@ const FxSettingsPage = () => {
                 <NumberRow key={`defaultAmount:${settings.defaultAmount}`} field="defaultAmount" label={t('fx.settings.defaultAmount')} hint={t('fx.settings.defaultAmountHint')} value={settings.defaultAmount} onSave={save} />
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.keepAmount')}</span>
-                  <input type="checkbox" role="switch" checked={settings.keepAmountOnSwitch} onChange={(e) => save({ keepAmountOnSwitch: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                  <Switch checked={settings.keepAmountOnSwitch} onCheckedChange={(v) => save({ keepAmountOnSwitch: v })} />
                 </label>
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.showSymbol')}</span>
-                  <input type="checkbox" role="switch" checked={settings.showSymbol} onChange={(e) => save({ showSymbol: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                  <Switch checked={settings.showSymbol} onCheckedChange={(v) => save({ showSymbol: v })} />
                 </label>
                 <label style={{ ...rowStyle, borderBottom: 'none' }}>
                   <span style={labelStyle}>{t('fx.settings.showCurrencyName')}</span>
-                  <input type="checkbox" role="switch" checked={settings.showCurrencyName} onChange={(e) => save({ showCurrencyName: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                  <Switch checked={settings.showCurrencyName} onCheckedChange={(v) => save({ showCurrencyName: v })} />
                 </label>
               </Card>
             )}

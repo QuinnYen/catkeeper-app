@@ -19,6 +19,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { SegmentButton } from '@/components/ui/toggle-chip'
+import { Checkbox } from '@/components/ui/checkbox'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00`).getTime())
@@ -193,7 +194,7 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
 
         {editing && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--cs-text)' }}>
-            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+            <Checkbox checked={enabled} onCheckedChange={(v) => setEnabled(v === true)} />
             {t('ledger.recurring.enabled')}
           </label>
         )}

@@ -14,6 +14,7 @@ import { confirmDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
@@ -107,14 +108,10 @@ const MergePage = () => {
                     <legend style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', marginBottom: 6, padding: 0 }}>
                       {labelKey ? t(labelKey) : t('merge.conflict.other', { path: c.path })}
                     </legend>
+                    <RadioGroup className="gap-0" disabled={working} value={choices[c.path]} onValueChange={(v) => setChoices((prev) => ({ ...prev, [c.path]: v as 'initiator' | 'other' }))}>
                     {(['initiator', 'other'] as const).map((choice) => (
                       <label key={choice} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', fontSize: 13, color: 'var(--cs-text)', cursor: 'pointer' }}>
-                        <input
-                          type="radio"
-                          name={c.path}
-                          checked={choices[c.path] === choice}
-                          onChange={() => setChoices((prev) => ({ ...prev, [c.path]: choice }))}
-                        />
+                        <RadioGroupItem value={choice} />
                         <span>
                           {values
                             ? t('merge.choice.withValue', { who: t(`merge.choice.${choice}`), value: values[choice] || t('merge.choice.noName') })
@@ -122,6 +119,7 @@ const MergePage = () => {
                         </span>
                       </label>
                     ))}
+                    </RadioGroup>
                   </fieldset>
                 )
               })}

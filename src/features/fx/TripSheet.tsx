@@ -21,6 +21,8 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }
@@ -160,19 +162,19 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
 
         <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
           <legend style={{ ...labelStyle, padding: 0 }}>{t('fx.trip.mode')}</legend>
-          <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <RadioGroup className="mt-1.5 gap-1.5" value={statsMode} onValueChange={(v) => setStatsMode(v as typeof statsMode)}>
             {TRIP_MODES.slice().reverse().map((m) => (
               <label key={m} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-                <input type="radio" name="tripStatsMode" value={m} checked={statsMode === m} onChange={() => setStatsMode(m)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+                <RadioGroupItem value={m} />
                 {t(`trip.mode.${m}`)}
               </label>
             ))}
-          </div>
+          </RadioGroup>
           <div style={hintStyle}>{t(`trip.mode.${statsMode}.hint`)}</div>
         </fieldset>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-          <input type="checkbox" checked={ended} onChange={(e) => setEnded(e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+          <Checkbox checked={ended} onCheckedChange={(v) => setEnded(v === true)} />
           {t('fx.trip.ended')}
         </label>
         <div style={{ ...hintStyle, marginTop: -8 }}>{t('fx.trip.endedHint')}</div>
