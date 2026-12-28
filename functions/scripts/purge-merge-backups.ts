@@ -1,7 +1,7 @@
 // 清除過期的帳號合併紀錄、備份、一次性連結碼與邀請碼：沒人確認的預覽一天後、完成的合併與備份 30 天後（merges、mergeBackups 的 expireAtMs 小於現在）。
 // 進行中的合併 expireAtMs 為 null，不會被刪。預設只列出會刪什麼（dry-run），加 --apply 才真的刪；可重複執行。
 //
-// 用法（在 functions 資料夾內；通常由 .github/workflows/purge-merge-backups.yml 每天自動執行）：
+// 用法（在 functions 資料夾內；通常由 .github/workflows/daily-maintenance.yml 每天自動執行）：
 //   node scripts/purge-merge-backups.ts --project catsplit-app            # dry-run
 //   node scripts/purge-merge-backups.ts --project catsplit-app --apply    # 實際刪除
 // 對本機模擬器執行時，先設定環境變數 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080。

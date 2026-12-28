@@ -1,0 +1,95 @@
+# 每日維護：清除過期的帳號合併紀錄與備份、刪除已經沒用的 Claude 暫存分支。
+# 排程每天 19:37 UTC（台灣 03:37）執行，排程執行一律真的刪除。
+# 也可以到 Actions 頁面手動執行：預設 dry-run，只列出會刪什麼；勾選 apply 才會真的刪（兩個工作共用這個勾選）。
+# 兩個工作互相獨立，其中一個失敗不影響另一個。
+# 不使用 Cloud Scheduler 排程函式：部署它需要額外啟用 API 與權限，部署失敗會連帶影響其他函式；
+# 這裡沿用已有的服務帳號，另外 executeMerge 每次也會順便清幾筆當備援。
+name: Daily maintenance
+
+on:
+  schedule:
+    - cron: '37 19 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: '勾選才會真的刪除（不勾選＝dry-run，只列出會刪的項目）'
+        type: boolean
+        default: false
+
+jobs:
+  purge-merge-backups:
+    name: 清除過期的合併紀錄與備份
+    # 只允許在 main 上執行，避免從未合併的分支對正式資料庫寫入
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --prefix functions
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CATSPLIT_APP }}
+      - name: Run purge
+        working-directory: functions
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            echo '### 清除過期的合併紀錄與備份（實際刪除）' >> "$GITHUB_STEP_SUMMARY"
+            node scripts/purge-merge-backups.ts --project catsplit-app --apply 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '### 清除過期的合併紀錄與備份（dry-run，沒有刪除）' >> "$GITHUB_STEP_SUMMARY"
+            node scripts/purge-merge-backups.ts --project catsplit-app 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  clean-stale-branches:
+    name: 刪除過期的 claude/ 分支
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+      # 超過幾天沒更新才算過期
+      MAX_AGE_DAYS: 7
+    steps:
+      # 同時符合才刪：claude/ 開頭、最後提交超過 MAX_AGE_DAYS 天、沒有開著的 PR、沒有領先 main 的提交（內容已全在 main）。
+      - name: 清理分支
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            echo '### 刪除過期的 claude/ 分支（實際刪除）' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '### 刪除過期的 claude/ 分支（dry-run，沒有刪除）' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          owner="${GITHUB_REPOSITORY%%/*}"
+          cutoff=$(date -u -d "$MAX_AGE_DAYS days ago" +%s)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '.[].name' | grep '^claude/' > branches.txt || true
+          while read -r b; do
+            [ -n "$b" ] || continue
+            last=$(gh api "repos/$GITHUB_REPOSITORY/commits/$b" --jq '.commit.committer.date')
+            if [ "$(date -u -d "$last" +%s)" -gt "$cutoff" ]; then
+              echo "- 保留 $b（$last 才更新過）" | tee -a "$GITHUB_STEP_SUMMARY"; continue
+            fi
+            open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$owner:$b" --jq 'length')
+            if [ "$open" != "0" ]; then
+              echo "- 保留 $b（有開著的 PR）" | tee -a "$GITHUB_STEP_SUMMARY"; continue
+            fi
+            ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$b" --jq '.ahead_by')
+            if [ "$ahead" != "0" ]; then
+              echo "- 保留 $b（領先 main $ahead 個提交，內容還沒合併）" | tee -a "$GITHUB_STEP_SUMMARY"; continue
+            fi
+            if [ "$APPLY" = "true" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$b"
+              echo "- 已刪除 $b" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- 會刪除 $b" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done < branches.txt
