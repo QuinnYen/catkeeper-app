@@ -436,3 +436,6 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
   .cs-home-page .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
   .cs-body.cs-home { max-width: 880px; }
 }
+
+/* LINE 內建瀏覽器（boot.js 在 <html> 標 data-line）：整體略縮小，抵銷 LINE 自己的文字縮放造成的偏大 */
+html[data-line] { zoom: 0.92; }

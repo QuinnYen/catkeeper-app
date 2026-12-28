@@ -39,3 +39,9 @@
   if (!tag) tag = navigator.language
   if (tag && !/^zh/i.test(tag)) document.documentElement.dataset.bootLang = 'en'
 })()
+
+// 4) LINE 內建瀏覽器：標記在 <html>，由 index.css 把整體略縮小（LINE 會套用自己的文字縮放，字會偏大）。
+//    判斷式同 src/utils/swRegister.ts 的 isLineBrowser
+;(function () {
+  if (/\bLine\//i.test(navigator.userAgent)) document.documentElement.dataset.line = '1'
+})()
