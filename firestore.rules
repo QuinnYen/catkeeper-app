@@ -372,7 +372,7 @@ service cloud.firestore {
     // currency：旅行地貨幣；homeCurrency：母國貨幣（沒有就是帳本統計幣別）；budget：預算（母國貨幣，選填）。
     // startDate、endDate、rows、payCurrency 是早期版本寫過的欄位，現在不再寫入，但舊文件還有，要允許它們存在（否則舊旅程連移到垃圾桶都會被擋）。
     function validTrip(d) {
-      return d.keys().hasOnly(['name', 'currency', 'homeCurrency', 'budget', 'startDate', 'endDate', 'countInStats', 'statsMode', 'groupId', 'deletedAt', 'rows', 'payCurrency', 'createdAt'])
+      return d.keys().hasOnly(['name', 'currency', 'homeCurrency', 'budget', 'startDate', 'endDate', 'countInStats', 'statsMode', 'groupId', 'ended', 'deletedAt', 'rows', 'payCurrency', 'createdAt'])
         && d.keys().hasAll(['name', 'currency', 'createdAt'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
         && validCurrencyCode(d.currency)
@@ -386,7 +386,7 @@ service cloud.firestore {
         && (!('payCurrency' in d) || validCurrencyCode(d.payCurrency))
         && (!('homeCurrency' in d) || validCurrencyCode(d.homeCurrency))
         && (!('budget' in d) || (d.budget is number && d.budget > 0 && d.budget < 1000000000))
-        && (!('archived' in d) || d.archived is bool)
+        && (!('ended' in d) || d.ended == true)
         && d.createdAt is timestamp;
     }
 

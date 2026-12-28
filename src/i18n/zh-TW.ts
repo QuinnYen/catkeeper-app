@@ -1443,6 +1443,11 @@ const zhTW = {
   'settings.theme.dark': '深色',
   // ---- 匯率頁：旅程 ----
   'fx.trips.none': '無旅程',
+  'fx.trips.end': '結束',
+  'fx.trips.reopen': '恢復',
+  'fx.trip.ended': '旅程已結束',
+  'fx.trip.endedHint': '已結束的旅程不會出現在新增記帳的旅程選單，旅程與帳目都會保留；隨時可以取消。',
+  'fx.trip.endedBadge': '已結束',
   'fx.trips.title': '管理旅程',
   'fx.trips.empty': '還沒有旅程。建立一趟旅程，旅遊花費就能記在這裡，不會混進平常的月曆與統計。',
   'fx.tab.addTrip': '新增旅程',

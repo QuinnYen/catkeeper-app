@@ -25,6 +25,7 @@ export const updateTrip = (uid: Uid, ledgerId: string, tripId: string, data: Tri
   const patch: Record<string, unknown> = { ...data }
   if (!('budget' in data)) patch.budget = deleteField()
   if (!('groupId' in data)) patch.groupId = deleteField()
+  if (!('ended' in data)) patch.ended = deleteField()
   for (const key of LEGACY_FIELDS) patch[key] = deleteField()
   return updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), patch)
 }
@@ -32,6 +33,10 @@ export const updateTrip = (uid: Uid, ledgerId: string, tripId: string, data: Tri
 // 只改記帳顯示狀態（hidden、show、count）；countInStats 一併寫入，舊版程式才讀得懂
 export const setTripMode = (uid: Uid, ledgerId: string, tripId: string, mode: TripStatsMode) =>
   updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), { statsMode: mode, countInStats: mode === 'count' })
+
+// 結束／恢復旅程：結束＝寫入 ended: true，恢復＝移除欄位
+export const setTripEnded = (uid: Uid, ledgerId: string, tripId: string, ended: boolean) =>
+  updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), { ended: ended ? true : deleteField() })
 
 // ---------- 計算機設定（users/{uid}/settings/fx）----------
 

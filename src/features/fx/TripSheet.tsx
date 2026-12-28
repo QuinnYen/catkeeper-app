@@ -40,15 +40,16 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
   const [budget, setBudget] = useState(trip?.budget != null ? String(trip.budget) : '')
   const [statsMode, setStatsMode] = useState<TripStatsMode>(editing ? tripMode(trip) : 'show')
   const [groupId, setGroupId] = useState(trip?.groupId ?? '')
+  const [ended, setEnded] = useState(!!trip?.ended)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle') // 編輯的自動儲存狀態
-  const fields = { name, currency, homeCurrency, budget, statsMode, groupId }
+  const fields = { name, currency, homeCurrency, budget, statsMode, groupId, ended }
 
   // ---- 編輯：自動儲存 ----
   const fieldsRef = useRef(fields)
   useLayoutEffect(() => { fieldsRef.current = fields })
-  const [initialJson] = useState(() => (trip ? planAutoSave({ name: trip.name, currency: trip.currency, homeCurrency: tripHome(trip, ledger.baseCurrency), budget: trip.budget != null ? String(trip.budget) : '', statsMode: tripMode(trip), groupId: trip.groupId ?? '' }, null).json ?? null : null))
+  const [initialJson] = useState(() => (trip ? planAutoSave({ name: trip.name, currency: trip.currency, homeCurrency: tripHome(trip, ledger.baseCurrency), budget: trip.budget != null ? String(trip.budget) : '', statsMode: tripMode(trip), groupId: trip.groupId ?? '', ended: !!trip.ended }, null).json ?? null : null))
   const lastJsonRef = useRef(initialJson) // 上次寫入（或剛打開時）的內容
   const chainRef = useRef(Promise.resolve()) // 寫入排隊，一次一筆，後面的看得到前面更新後的 lastJson
   const flush = () => {
@@ -79,7 +80,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
     if (plan.action !== 'save') return
     const timer = setTimeout(() => flushRef.current(), 700)
     return () => clearTimeout(timer)
-  }, [name, currency, homeCurrency, budget, statsMode, groupId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, currency, homeCurrency, budget, statsMode, groupId, ended]) // eslint-disable-line react-hooks/exhaustive-deps
   // 面板被卸載（例如直接換頁）時，把還沒寫的補寫
   useEffect(() => () => { if (editing) flushRef.current() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // 關閉：先補寫再關；驗證失敗的內容不寫入，直接關（畫面上已經提示過未儲存）
@@ -89,7 +90,7 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
   }
 
   const save = async () => {
-    const built = buildTripData({ name, currency, homeCurrency, budget, statsMode, groupId })
+    const built = buildTripData({ name, currency, homeCurrency, budget, statsMode, groupId, ended })
     if (!built.ok) return setError(t(`fx.trip.err.${built.reason}`))
     setBusy(true)
     setError('')
@@ -171,6 +172,12 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
           </div>
           <div style={hintStyle}>{t(`trip.mode.${statsMode}.hint`)}</div>
         </fieldset>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
+          <input type="checkbox" checked={ended} onChange={(e) => setEnded(e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
+          {t('fx.trip.ended')}
+        </label>
+        <div style={{ ...hintStyle, marginTop: -8 }}>{t('fx.trip.endedHint')}</div>
 
         <div>
           <label style={labelStyle} htmlFor="trip-group">{t('fx.trip.group')}</label>

@@ -1453,6 +1453,11 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'settings.theme.dark': 'Dark',
   // ---- FX: trips ----
   'fx.trips.none': 'No trip',
+  'fx.trips.end': 'End',
+  'fx.trips.reopen': 'Reopen',
+  'fx.trip.ended': 'Trip has ended',
+  'fx.trip.endedHint': 'Ended trips are left out of the trip list when adding an entry. The trip and its entries are kept, and you can undo this any time.',
+  'fx.trip.endedBadge': 'Ended',
   'fx.trips.title': 'Manage trips',
   'fx.trips.empty': 'No trips yet. Create a trip to log travel spending here, kept apart from your regular calendar and stats.',
   'fx.tab.addTrip': 'New trip',

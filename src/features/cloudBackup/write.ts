@@ -38,7 +38,7 @@ const stamp = (v: number | null | undefined) => (typeof v === 'number' ? Timesta
 
 const strip = (o: object, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k, v]) => keys.includes(k) && v !== undefined && v !== null))
 const CAT = ['kind', 'key', 'name', 'order', 'budget', 'icon']
-const TRIP = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId']
+const TRIP = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId', 'ended']
 const ACC = ['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'archived', 'icon']
 const RULE = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'endCount', 'rate', 'enabled', 'generatedThrough']
 

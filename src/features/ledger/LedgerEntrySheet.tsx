@@ -359,11 +359,11 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         {/* 金額列與換算 */}
         <div style={{ background: 'var(--cs-card)', borderTop: '1px solid var(--cs-border)', padding: '8px 14px 6px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 104, flexShrink: 0 }}>
+            <div style={{ width: 116, flexShrink: 0 }}>
               {transfer || !account ? (
                 <div style={{ ...fieldBox, minHeight: 38, justifyContent: 'center', fontSize: 13, fontWeight: 600, color: 'var(--cs-text)' }}>{currency}</div>
               ) : (
-                <CurrencySelect value={currency} onChange={(c) => set({ currency: c, currencyTouched: true, accountAmount: '' })} compact pinned={[base, account.currency, ...PINNED_CURRENCIES]} ariaLabel={t('ledger.entry.currency')} style={{ padding: '8px 10px', fontWeight: 600 }} />
+                <CurrencySelect value={currency} onChange={(c) => set({ currency: c, currencyTouched: true, accountAmount: '' })} compact pinned={[base, account.currency, ...PINNED_CURRENCIES]} ariaLabel={t('ledger.entry.currency')} style={{ padding: '8px 8px 8px 10px', fontWeight: 600 }} />
               )}
             </div>
             <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }} aria-live="polite">

@@ -11,6 +11,7 @@ export interface TripFields {
   budget?: unknown
   statsMode?: unknown
   groupId?: unknown
+  ended?: unknown
 }
 
 /** 寫入 Firestore 的旅程欄位（不含 createdAt） */
@@ -22,6 +23,7 @@ export interface TripData {
   countInStats: boolean
   budget?: number
   groupId?: string
+  ended?: true
 }
 
 export type BuildTripResult = { ok: true; data: TripData } | { ok: false; reason: string }
@@ -46,7 +48,7 @@ const parseBudget = (raw: unknown): { ok: true; value: number | null } | { ok: f
  * @returns { ok: true, data } | { ok: false, reason }   reason：name、currency、homeCurrency、sameCurrency、budget
  * 沒填預算、沒綁定群組（groupId，選填：旅程綁定的分帳群組）就不放進 data（編輯時由資料層移除舊值）。
  */
-export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode, groupId }: TripFields): BuildTripResult => {
+export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode, groupId, ended }: TripFields): BuildTripResult => {
   const trimmed = String(name ?? '').trim().slice(0, TRIP_NAME_MAX)
   if (!trimmed) return { ok: false, reason: 'name' }
   if (!validCode(currency)) return { ok: false, reason: 'currency' }
@@ -57,15 +59,15 @@ export const buildTripData = ({ name, currency, homeCurrency, budget, statsMode,
   // 沒給或不認得的狀態一律用 show（顯示但不計入統計）；countInStats 保留給舊版程式讀，只有 count 才是 true
   const group = typeof groupId === 'string' && groupId.length > 0 && groupId.length <= GROUP_ID_MAX ? groupId : null
   const mode = TRIP_MODES.find((m) => m === statsMode) ?? 'show'
-  return { ok: true, data: { name: trimmed, currency, homeCurrency, statsMode: mode, countInStats: mode === 'count', ...(b.value != null && { budget: b.value }), ...(group && { groupId: group }) } }
+  return { ok: true, data: { name: trimmed, currency, homeCurrency, statsMode: mode, countInStats: mode === 'count', ...(b.value != null && { budget: b.value }), ...(group && { groupId: group }), ...(ended === true && { ended: true }) } }
 }
 
 /**
- * 記帳面板「旅程」下拉可選的旅程：未刪除的旅程（新到舊）。
- * currentId 是這筆帳目原本的旅程：它在垃圾桶或找不到時 missingCurrent 為 true，面板要多留一個選項，編輯時才不會被默默改掉。
+ * 記帳面板「旅程」下拉可選的旅程：未刪除、未結束的旅程（新到舊）。
+ * currentId 是這筆帳目原本的旅程：已結束的它仍會留在清單裡；在垃圾桶或找不到時 missingCurrent 為 true，面板要多留一個選項，編輯時才不會被默默改掉。
  */
 export const selectableTrips = (trips: Trip[], currentId: string | null | undefined) => {
-  const list = liveTrips(trips)
+  const list = liveTrips(trips).filter((t) => !t.ended || t.id === currentId)
   return { list, missingCurrent: !!currentId && !list.some((t) => t.id === currentId) }
 }
 

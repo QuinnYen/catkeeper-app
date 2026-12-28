@@ -9,7 +9,7 @@ import type { SavingsEntry, SavingsGoal } from '../../types/savings.ts'
 /** 設定檔裡的各項目（時間一律是毫秒）；欄位白名單見下方 *_FIELDS */
 export interface BackupAccount { id: string; name: string; type?: string; currency: string; initialBalance?: number; archived?: boolean; icon?: string; createdAt: number | null }
 export interface BackupCategory { id: string; kind: 'expense' | 'income'; key: string; name?: string; order?: number; budget?: number; icon?: string }
-export interface BackupTrip { id: string; name: string; currency: string; homeCurrency?: string; budget?: number; countInStats?: boolean; statsMode?: string; groupId?: string; createdAt: number | null; deletedAt?: number }
+export interface BackupTrip { id: string; name: string; currency: string; homeCurrency?: string; budget?: number; countInStats?: boolean; statsMode?: string; groupId?: string; ended?: boolean; createdAt: number | null; deletedAt?: number }
 export interface BackupRule { id: string; kind: string; name?: string; accountId: string; toAccountId?: string; amount: number; category?: string; note?: string; frequency: string; startDate: string; endDate?: string; dayOfMonth?: number; endCount?: number; rate?: number; enabled?: boolean; generatedThrough?: string; createdAt: number | null }
 export interface BackupLedger { id: string; name: string; baseCurrency: string; icon?: string; color?: string; monthStartDay?: number; weekStartDay?: number; yearStartMonth?: number; monthBudget?: number; yearBudget?: number; holidayAdjust?: string; createdAt: number | null }
 /** 帳號層級的資料（不屬於任何一本帳本）：匯率頁設定、付款方式、儲蓄目標與存提款紀錄。version 2 起每個帳本檔都帶一份 */
@@ -61,7 +61,7 @@ const isCode = (v: unknown) => typeof v === 'string' && v.length === 3
 // 欄位白名單（與 functions/driveBackup.js 一致，有對照測試）。帳戶不含 balance：餘額由帳目決定，不是設定
 const LEDGER_FIELDS = ['name', 'baseCurrency', 'icon', 'color', 'monthStartDay', 'weekStartDay', 'yearStartMonth', 'monthBudget', 'yearBudget', 'holidayAdjust']
 const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived', 'icon']
-const TRIP_FIELDS = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId']
+const TRIP_FIELDS = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId', 'ended']
 const CATEGORY_FIELDS = ['kind', 'key', 'name', 'order', 'budget', 'icon']
 const RULE_FIELDS = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'endCount', 'rate', 'enabled', 'generatedThrough']
 // 匯率頁設定文件的欄位（與 firestore.rules 的 validFxSettings 一致；legacy 的 rows 不備份）

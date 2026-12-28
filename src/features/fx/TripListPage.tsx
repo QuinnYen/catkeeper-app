@@ -10,6 +10,7 @@ import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
+import { setTripEnded } from './data'
 import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS, TRIP_PAGE_SIZE, pageCount, clampPage, pageOfId, pageSlice } from './trips'
 import { tripMode } from '../ledger/summary'
 import { readCurrentTripId, writeCurrentTripId, readTripSort, writeTripSort } from './fxLocalPrefs'
@@ -24,7 +25,7 @@ const rowBox = (on: boolean): CSSProperties => ({ display: 'flex', alignItems: '
 const pagerBtn = (disabled: boolean): CSSProperties => ({ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 14px', color: 'var(--cs-text)', display: 'flex', alignItems: 'center', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1 })
 
 // 一列旅程（兩行精簡：名稱，幣別對與計入統計標記）：點列設成目前旅程，右側「明細」進明細
-const TripRow = ({ trip, base, current, onPick, onDetail }: { trip: Trip; base: string; current: boolean; onPick: () => void; onDetail: () => void }) => {
+const TripRow = ({ trip, base, current, onPick, onDetail, onToggleEnded }: { trip: Trip; base: string; current: boolean; onPick: () => void; onDetail: () => void; onToggleEnded: () => void }) => {
   const { t } = useI18n()
   return (
     <div style={rowBox(current)}>
@@ -32,10 +33,13 @@ const TripRow = ({ trip, base, current, onPick, onDetail }: { trip: Trip; base: 
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
           <span style={{ display: 'block', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 1 }}>
-            {[`${trip.currency} → ${tripHome(trip, base)}`, tripMode(trip) === 'count' ? t('fx.trip.statsBadge') : null].filter(Boolean).join(' · ')}
+            {[`${trip.currency} → ${tripHome(trip, base)}`, tripMode(trip) === 'count' ? t('fx.trip.statsBadge') : null, trip.ended ? t('fx.trip.endedBadge') : null].filter(Boolean).join(' · ')}
           </span>
         </span>
         {current && <Check size={18} color="var(--cs-rc-stamp)" aria-label={t('fx.trips.current')} style={{ flexShrink: 0 }} />}
+      </button>
+      <button onClick={onToggleEnded} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 10px', color: 'var(--cs-text-sub)', cursor: 'pointer', fontSize: 13, whiteSpace: 'nowrap' }}>
+        {t(trip.ended ? 'fx.trips.reopen' : 'fx.trips.end')}
       </button>
       <button onClick={onDetail} aria-label={t('fx.calc.detail')} style={{ background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 10px 0 12px', color: 'var(--cs-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 2, fontSize: 13 }}>
         {t('fx.trips.detailLink')}
@@ -65,6 +69,7 @@ const TripListPage = () => {
     writeCurrentTripId(localStorage, uid, ledger.id, id)
     navigate(ROUTES.fx, { replace })
   }
+  const toggleEnded = (trip: Trip) => { setTripEnded(uid, ledger.id, trip.id, !trip.ended).catch((e) => console.error('Failed to toggle trip ended', e)) }
   const noneOn = !list.some((x) => x.id === currentId)
 
   return (
@@ -96,7 +101,7 @@ const TripListPage = () => {
           </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: ROW_GAP, ...(tripsReady && list.length > 0 && { minHeight: TRIP_PAGE_SIZE * ROW_H + (TRIP_PAGE_SIZE - 1) * ROW_GAP }) }}>
-        {pageSlice(list, shownPage).map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} />)}
+        {pageSlice(list, shownPage).map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} onToggleEnded={() => toggleEnded(trip)} />)}
         </div>
         {tripsReady && pages > 1 && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>

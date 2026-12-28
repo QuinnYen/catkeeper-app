@@ -135,6 +135,8 @@ export interface Trip {
   statsMode?: TripStatsMode
   countInStats?: boolean
   groupId?: string
+  /** 旅程已結束：記帳面板的旅程下拉不再列出（沒有這個欄位＝進行中） */
+  ended?: boolean
   /** 移到垃圾桶的時間（客戶端 Timestamp.now()） */
   deletedAt?: Stamp | undefined
   createdAt?: Stamp

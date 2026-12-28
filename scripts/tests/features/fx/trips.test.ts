@@ -100,3 +100,14 @@ test('分頁：每頁 5 趟，頁數至少 1、頁碼夾在範圍內、找得到
   assert.deepEqual(pageSlice(list, 9).map((x) => x.id), ['k', 'l']) // 超出範圍停在最後一頁
   assert.equal(list.length, 12)
 })
+
+test('旅程已結束：buildTripData 只在 ended 為 true 時寫欄位；記帳下拉不列已結束的旅程（原本歸的那個除外）', () => {
+  const ok = { name: '旅', currency: 'JPY', homeCurrency: 'TWD' }
+  assert.ok(!('ended' in loose(buildTripData({ ...ok, ended: false }))!.data!))
+  assert.equal(loose(buildTripData({ ...ok, ended: true }))!.data!.ended, true)
+  const trips = [{ id: 'a', name: 'A', currency: 'JPY' }, { id: 'b', name: 'B', currency: 'JPY', ended: true }, { id: 'c', name: 'C', currency: 'JPY', ended: true, deletedAt: {} }] as never[]
+  assert.deepEqual(selectableTrips(trips, null).list.map((t) => t.id).sort(), ['a'])
+  assert.deepEqual(selectableTrips(trips, 'b').list.map((t) => t.id).sort(), ['a', 'b'])
+  assert.equal(selectableTrips(trips, 'b').missingCurrent, false)
+  assert.equal(selectableTrips(trips, 'c').missingCurrent, true)
+})
