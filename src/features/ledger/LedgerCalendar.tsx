@@ -61,20 +61,22 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
     }, SLIDE_MS)
   }
 
-  const onTouchStart = (e: React.TouchEvent) => { if (!busy.current) touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
-  const onTouchMove = (e: React.TouchEvent) => {
+  // 手指與滑鼠共用同一套拖動邏輯；滑鼠按下後在 window 上追蹤，拖出日期列也不會中斷
+  const dragged = useRef(false)
+  const dragStart = (cx: number, cy: number) => { if (!busy.current) { touch.current = { x: cx, y: cy }; dragged.current = false } }
+  const dragMove = (cx: number, cy: number) => {
     const s = touch.current
     if (!s) return
-    const dx = e.touches[0].clientX - s.x
-    const dy = e.touches[0].clientY - s.y
-    if (Math.abs(dx) > Math.abs(dy) * 1.5) setX(dx)
+    const dx = cx - s.x
+    const dy = cy - s.y
+    if (Math.abs(dx) > Math.abs(dy) * 1.5) { setX(dx); if (Math.abs(dx) > 5) dragged.current = true }
   }
-  const onTouchEnd = (e: React.TouchEvent) => {
+  const dragEnd = (cx: number, cy: number) => {
     const s = touch.current
     touch.current = null
     if (!s) return
-    const dx = e.changedTouches[0].clientX - s.x
-    const dy = e.changedTouches[0].clientY - s.y
+    const dx = cx - s.x
+    const dy = cy - s.y
     if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5) {
       // 從目前拖到的位置接著滑出
       setAnimated(true)
@@ -84,6 +86,23 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
       setX(0)
       setTimeout(() => setAnimated(false), SLIDE_MS)
     }
+  }
+  const onTouchStart = (e: React.TouchEvent) => dragStart(e.touches[0].clientX, e.touches[0].clientY)
+  const onTouchMove = (e: React.TouchEvent) => dragMove(e.touches[0].clientX, e.touches[0].clientY)
+  const onTouchEnd = (e: React.TouchEvent) => dragEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY)
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return
+    dragStart(e.clientX, e.clientY)
+    const move = (ev: MouseEvent) => dragMove(ev.clientX, ev.clientY)
+    const up = (ev: MouseEvent) => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      dragEnd(ev.clientX, ev.clientY)
+      // 拖動結束後緊接著的 click 要忽略，下一輪事件再清掉旗標
+      setTimeout(() => { dragged.current = false }, 0)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
   }
 
   return (
@@ -111,7 +130,7 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
         {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} style={{ textAlign: 'center', fontSize: 11, color: 'var(--cs-text-mute)', padding: '2px 0 4px' }}>{t(`date.weekday.${(weekStartDay + i) % 7}`)}</span>)}
       </div>
       <div ref={wrap} style={{ overflow: 'hidden' }}>
-      <div onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', touchAction: 'pan-y', transform: `translateX(${x}px)`, transition: animated ? `transform ${SLIDE_MS}ms ease-out` : 'none' }}>
+      <div onMouseDown={onMouseDown} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', touchAction: 'pan-y', userSelect: 'none', transform: `translateX(${x}px)`, transition: animated ? `transform ${SLIDE_MS}ms ease-out` : 'none' }}>
         {cells.map((date, i) => {
           if (!date) return <span key={`b${i}`} />
           const selected = date === selectedDate
@@ -120,7 +139,7 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
           const big = !expanded && isToday
           return (
             <button
-              key={date} onClick={() => onSelect(date)} aria-pressed={selected}
+              key={date} onClick={() => { if (!dragged.current) onSelect(date) }} aria-pressed={selected}
               style={{ border: 'none', background: 'none', padding: '3px 0 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, minHeight: 40, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
             >
               <span style={{ width: big ? 30 : 26, height: big ? 30 : 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: big ? 16 : 13, fontVariantNumeric: 'tabular-nums', background: selected ? 'var(--cs-rc-stamp)' : 'transparent', color: selected ? 'var(--cs-rc-stamp-text)' : isHoliday(date) ? 'var(--cs-danger)' : 'var(--cs-text)', fontWeight: selected || big ? 700 : 400, opacity: inPeriod.has(date) ? 1 : 0.45, boxShadow: isToday && !selected ? 'inset 0 0 0 1.5px var(--cs-rc-stamp)' : 'none' }}>

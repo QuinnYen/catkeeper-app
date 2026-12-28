@@ -434,6 +434,7 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
   .cs-appnav-item[aria-current="page"] svg { color: var(--cs-rc-stamp); }
   .cs-appnav-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: auto; padding: 0 8px; font-size: 12px; }
   .cs-appnav-foot a { color: var(--cs-text-sub); }
+  .cs-appnav-ver { flex-basis: 100%; color: var(--cs-text-mute); font-variant-numeric: tabular-nums; }
   html.cs-has-sidenav { --sidenav-w: 232px; }
   .cs-with-sidenav { margin-left: var(--sidenav-w, 0px); }
   /* 有共用側欄時，右上角的功能切換鈕多餘，藏起來（側欄已有同樣的五項） */

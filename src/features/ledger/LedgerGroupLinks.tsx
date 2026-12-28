@@ -78,28 +78,31 @@ const LedgerGroupLinks = () => {
       <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.link.title')}</div>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, margin: '4px 0 12px' }}>{t('ledger.link.desc')}</div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {links.map((l) => (
-          <div key={l.id}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <select value={l.id} disabled aria-label={t('ledger.link.group')} style={{ ...selectStyle, opacity: 0.8 }}>
-                <option value={l.id}>{l.groupName}</option>
-              </select>
-              <Switch on label={t('ledger.link.switch', { name: l.groupName as string })} onChange={() => turnOff(l)} disabled={busy} />
-            </div>
-            <div style={{ fontSize: 11.5, marginTop: 4, color: unreadable.has(l.id) ? 'var(--cs-danger)' : 'var(--cs-text-sub)' }}>
-              {unreadable.has(l.id) ? t('ledger.link.unreadable') : syncedText(l)}
-            </div>
-          </div>
-        ))}
+      {/* 已連結：精簡清單（群組名＋同步狀態＋解除），超過約 5 個時清單自己捲動，不讓頁面無限變長 */}
+      {links.length > 0 && (
+        <ul style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, maxHeight: 5 * 52, overflowY: 'auto', border: '0.5px solid var(--cs-border)', borderRadius: 6 }}>
+          {links.map((l, i) => (
+            <li key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', minHeight: 36, borderTop: i === 0 ? 'none' : '0.5px solid var(--cs-border)' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.groupName}</div>
+                <div style={{ fontSize: 11.5, marginTop: 2, color: unreadable.has(l.id) ? 'var(--cs-danger)' : 'var(--cs-text-sub)' }}>
+                  {unreadable.has(l.id) ? t('ledger.link.unreadable') : syncedText(l)}
+                </div>
+              </div>
+              <button onClick={() => turnOff(l)} disabled={busy} aria-label={t('ledger.link.unlinkAria', { name: l.groupName as string })} style={{ flexShrink: 0, padding: '5px 12px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text-sub)', fontSize: 12.5, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}>
+                {t('ledger.link.unlink')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy} style={selectStyle}>
-            <option value="">{groupsLoaded && available.length === 0 ? t('ledger.link.noGroups') : t('ledger.link.choose')}</option>
-            {available.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
-          <Switch on={false} label={t('ledger.link.switchNew')} onChange={turnOn} disabled={busy} />
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy} style={selectStyle}>
+          <option value="">{groupsLoaded && available.length === 0 ? t('ledger.link.noGroups') : t('ledger.link.choose')}</option>
+          {available.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+        <Switch on={false} label={t('ledger.link.switchNew')} onChange={turnOn} disabled={busy} />
       </div>
 
       <div style={{ borderTop: '0.5px solid var(--cs-border)', marginTop: 14, paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>

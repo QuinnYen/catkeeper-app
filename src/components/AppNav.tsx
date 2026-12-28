@@ -8,6 +8,7 @@ import { CAT_LOGO } from '../utils/brand'
 import { useApp } from '../context/AppContext'
 import { prefetchHandlers } from '../features/home/prefetch.ts'
 import { NAV_ITEMS } from './navItems'
+import { BUILD_COMMIT } from '../utils/buildInfo'
 
 const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false }: { current?: string | null; onGo: (path: string) => void; guest?: boolean; onLocked?: () => void; desktopOnly?: boolean }) => {
   const { t, lang } = useI18n()
@@ -38,6 +39,7 @@ const AppNav = ({ current, onGo, guest = false, onLocked, desktopOnly = false }:
       <div className="cs-appnav-foot">
         <a href={lang === 'en' ? '/terms.html#english' : '/terms.html'}>{t('home.menu.terms')}</a>
         <a href={lang === 'en' ? '/privacy.html#english' : '/privacy.html'}>{t('home.menu.privacy')}</a>
+        {BUILD_COMMIT && <span className="cs-appnav-ver">{t('settings.version', { commit: BUILD_COMMIT })}</span>}
       </div>
     </nav>
   )

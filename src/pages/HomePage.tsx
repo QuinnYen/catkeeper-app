@@ -109,10 +109,10 @@ const HomePage = () => {
                     <div style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'linear-gradient(90deg, rgba(0,0,0,0.4), rgb(53 19 0) 100%)' }} />
                   </>
                 )}
-                <GroupIcon icon={group.icon} color={group.iconColor} size={48} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <GroupNameRow group={group} nameStyle={nameStyle} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: subColor }}>
+                    <GroupIcon icon={group.icon} color={group.iconColor} size={20} />
                     <div style={{ display: 'flex' }}>
                       {profiles.map((member, i) => (
                         <Avatar key={i} src={member.avatar} name={member.name} size={18} style={{ border: `1.5px solid ${hasCover ? 'var(--cs-on-brand)' : 'var(--cs-rc-card)'}`, marginLeft: i === 0 ? 0 : -5 }} />

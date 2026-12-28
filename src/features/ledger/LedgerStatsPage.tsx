@@ -67,8 +67,8 @@ const LedgerStatsPage = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <button onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32 }}>‹</button>
+        <div className="cs-header-row" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8 }}>
+          <button onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ ...navBtn, fontSize: 26, padding: 0, width: 32, justifySelf: 'start' }}>‹</button>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} style={navBtn}>‹</button>
             {yearly ? (
@@ -80,7 +80,7 @@ const LedgerStatsPage = () => {
             )}
             <button onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, 1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.nextYear' : 'month.next')} style={navBtn}>›</button>
           </div>
-          <HomeButton />
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><HomeButton /></div>
         </div>
         <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{yearly
           ? (monthStartDay !== 1 || yearStartMonth !== 1) && `${yearBounds(yearKey, monthStartDay, yearStartMonth).start.replace(/-/g, '/')}–${yearLastDay(yearKey, monthStartDay, yearStartMonth).replace(/-/g, '/')} · `
