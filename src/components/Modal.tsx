@@ -5,13 +5,12 @@
 // backClose=false（確認框）：Esc 交給 Radix，確認框一定在最上層。
 // backClose=false：不接手機返回鍵（確認框用：關掉後常接著換頁，多墊的一筆瀏覽記錄會變成殘留）。
 // busy：處理中不讓點遮罩關掉（Esc、返回鍵仍會關，與以前一致）。
+// 實際畫面（ModalView，含 Radix）按需載入：第一次開彈窗才下載。
 // 開啟時不自動把焦點移到第一個輸入框（手機會彈出鍵盤），改放在內容框本身，焦點仍被困在彈窗內。
+import { lazy, Suspense } from 'react'
 import type { CSSProperties, ReactNode, Ref } from 'react'
-import { Dialog as DialogPrimitive } from 'radix-ui'
-import BackClose from './BackClose'
-import { MODAL_ESC_FLAG } from '../hooks/useBackClose'
 
-interface ModalProps {
+export interface ModalProps {
   onClose: () => void
   label: string
   style?: CSSProperties
@@ -23,24 +22,9 @@ interface ModalProps {
   children: ReactNode
 }
 
-const Modal = ({ onClose, label, style, busy = false, zIndex = 200, autoFocusFirst = false, backClose = true, contentRef, children }: ModalProps) => (
-  <DialogPrimitive.Root open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
-    {backClose && <BackClose onClose={onClose} />}
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay style={{ position: 'fixed', inset: 0, zIndex, background: 'var(--cs-overlay)' }} />
-      <DialogPrimitive.Content
-        ref={contentRef}
-        onEscapeKeyDown={backClose ? (e) => { e.preventDefault(); (e as unknown as Record<string, unknown>)[MODAL_ESC_FLAG] = true } : undefined}
-        aria-describedby={undefined}
-        onOpenAutoFocus={autoFocusFirst ? undefined : (e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
-        style={{ zIndex: zIndex + 1, outline: 'none', ...style }}
-      >
-        <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
-        {children}
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
-  </DialogPrimitive.Root>
-)
+const ModalView = lazy(() => import('./ModalView'))
+
+const Modal = (props: ModalProps) => <Suspense fallback={null}><ModalView {...props} /></Suspense>
 
 export default Modal
 
