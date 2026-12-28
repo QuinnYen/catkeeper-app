@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { join, relative, sep, resolve } from 'node:path'
 import { execSync } from 'node:child_process'
 import { selectPrecache, precacheVersion, renderSw } from './scripts/build/swPrecache.ts'
 
@@ -49,6 +49,7 @@ const swPrecache = () => {
 }
 
 export default defineConfig({
+  resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
   define: { __BUILD_COMMIT__: JSON.stringify(buildCommit) },
   plugins: [
     react(),

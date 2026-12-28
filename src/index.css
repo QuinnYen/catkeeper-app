@@ -1,4 +1,35 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* shadcn/ui 語意色（--background 等）對應到本專案的 --cs-* 主題變數；深淺色隨 :root[data-theme] 自動切換 */
+@theme inline {
+  --color-background: var(--cs-bg);
+  --color-foreground: var(--cs-text);
+  --color-card: var(--cs-card);
+  --color-card-foreground: var(--cs-text);
+  --color-popover: var(--cs-card);
+  --color-popover-foreground: var(--cs-text);
+  --color-primary: var(--cs-rc-stamp);
+  --color-primary-foreground: var(--cs-rc-stamp-text);
+  --color-secondary: var(--cs-soft);
+  --color-secondary-foreground: var(--cs-text);
+  --color-muted: var(--cs-soft);
+  --color-muted-foreground: var(--cs-text-sub);
+  --color-accent: var(--cs-soft-2);
+  --color-accent-foreground: var(--cs-text);
+  --color-destructive: var(--cs-danger);
+  --color-border: var(--cs-border);
+  --color-input: var(--cs-border);
+  --color-ring: var(--cs-rc-stamp);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+/* shadcn 慣例：Tailwind v4 的 border 預設 currentColor，改回主題框線色 */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-border); }
+}
 
 /*
  * 網頁版版型（P2，置中版）：
