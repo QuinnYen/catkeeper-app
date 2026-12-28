@@ -34,7 +34,7 @@ import { recomputeGroupAggregates } from '../utils/groupAggregates'
 import { commitPendingEntryChange } from '../utils/groupEntryWrites'
 import { computeBudgetStatus, currentBudgetMonth, isMonthlyBudget, monthTotalsOf } from '../utils/budget'
 import { useBudgetTotals } from '../hooks/useBudgetTotals'
-import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
+import { toMonthKey, monthRange, shiftMonth, latestMonthKey, defaultMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../utils/monthRange'
 import { ROUTES } from '../routes'
 import type { QuerySnapshot } from 'firebase/firestore'
 import type { EntryDoc, Group, Income, MemberProfile, Settlement } from '../types/group'
@@ -153,7 +153,7 @@ const GroupPage = () => {
   useEffect(() => {
     if (!isMember) return
     let cancelled = false
-    // 各集合查最新與最舊各一筆（共 6 筆讀取），得到有帳的起訖月份；預設落在最晚的那個月
+    // 各集合查最新與最舊各一筆（共 6 筆讀取），得到有帳的起訖月份；預設是當前月份（限制在起訖月份內）
     const cols = ['expenses', 'incomes', 'settlements']
     const edge = (col: string, dir: 'asc' | 'desc') => getDocs(query(collection(db, 'groups', id, col), orderBy('createdAt', dir), limit(1)))
     Promise.all([...cols.map(c => edge(c, 'desc')), ...cols.map(c => edge(c, 'asc'))]).then(snaps => {
@@ -163,8 +163,9 @@ const GroupPage = () => {
       const millisOf = (list: QuerySnapshot[]) => list.flatMap(sn => sn.docs.map(d => d.data().createdAt?.toMillis?.() ?? 0)).filter(Boolean)
       const last = latestMonthKey(millisOf(newest), Date.now())
       setGroupHasItems(newest.some(sn => !sn.empty))
-      setMonthSpan({ first: earliestMonthKey(millisOf(oldest)) ?? last, last })
-      setMonthKey(prev => prev ?? last)
+      const first = earliestMonthKey(millisOf(oldest)) ?? last
+      setMonthSpan({ first, last })
+      setMonthKey(prev => prev ?? defaultMonthKey(first, last, Date.now()))
     }).catch(error => {
       console.error('Failed to find month range:', error)
       if (!cancelled) setMonthKey(prev => prev ?? toMonthKey(new Date()))

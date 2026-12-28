@@ -14,9 +14,15 @@ export const shiftMonth = (key: string, delta: number) => {
   return toMonthKey(new Date(y, m - 1 + delta, 1))
 }
 
-// 最近有帳的月份：傳入各筆帳的時間（毫秒），沒有任何帳就用 now 所在的月份
+// 最晚有帳的月份：傳入各筆帳的時間（毫秒），沒有任何帳就用 now 所在的月份
 export const latestMonthKey = (millisList: number[], nowMs: number) =>
   toMonthKey(new Date(millisList.length ? Math.max(...millisList) : nowMs))
+
+// 明細預設月份：當前月份，但限制在有帳的起訖月份內（未來月份有帳也不會把預設推過去；舊群組停在最後有帳的月份）
+export const defaultMonthKey = (first: string, last: string, nowMs: number) => {
+  const now = toMonthKey(new Date(nowMs))
+  return now < first ? first : now > last ? last : now
+}
 
 // 最早有帳的月份：傳入各筆帳的時間（毫秒），沒有帳回傳 null
 export const earliestMonthKey = (millisList: number[]) =>

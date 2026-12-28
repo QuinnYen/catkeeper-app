@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { toMonthKey, monthRange, shiftMonth, latestMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../../../src/utils/monthRange.ts'
+import { toMonthKey, monthRange, shiftMonth, latestMonthKey, defaultMonthKey, earliestMonthKey, isMonthInRange, summarizeLoaded } from '../../../src/utils/monthRange.ts'
 
 test('toMonthKey：月份補零', () => {
   assert.equal(toMonthKey(new Date(2026, 0, 31)), '2026-01')
@@ -54,4 +54,12 @@ test('isMonthInRange：含兩端，缺漏代表不限制', () => {
   assert.equal(isMonthInRange('2026-11', '2026-09', '2026-10'), false)
   assert.equal(isMonthInRange('2025-12', '2026-09', '2026-10'), false)
   assert.equal(isMonthInRange('2020-01', undefined, undefined), true)
+})
+
+test('defaultMonthKey：預設當前月份，限制在有帳的起訖月份內', () => {
+  const now = new Date(2026, 11, 28).getTime()
+  assert.equal(defaultMonthKey('2026-10', '2027-03', now), '2026-12') // 未來 3 月有帳，仍停在當前月份
+  assert.equal(defaultMonthKey('2026-12', '2026-12', now), '2026-12')
+  assert.equal(defaultMonthKey('2025-01', '2026-06', now), '2026-06') // 舊群組停在最後有帳的月份
+  assert.equal(defaultMonthKey('2027-02', '2027-03', now), '2027-02') // 帳都在未來
 })
