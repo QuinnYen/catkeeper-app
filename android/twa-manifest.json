@@ -1,6 +1,6 @@
 {
   "packageId": "org.catkeeper.app",
-  "host": "catkeeper.org",
+  "host": "catsplit-app--staging-yhf4ammu.web.app",
   "name": "貓掌櫃",
   "launcherName": "貓掌櫃",
   "display": "standalone",
@@ -27,7 +27,6 @@
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "fallbackType": "customtabs",
-  "features": { "playBilling": { "enabled": true } },
   "alphaDependencies": { "enabled": false },
   "isChromeOSOnly": false,
   "isMetaQuest": false,

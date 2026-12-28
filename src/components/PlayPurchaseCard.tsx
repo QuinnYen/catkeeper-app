@@ -1,76 +1,53 @@
-// 贊助頁在 Google Play（TWA）版的購買區：顯示 Play 上的價格與購買按鈕，買完由雲端函式驗證並升級（見 utils/playBilling.ts）。
-// 瀏覽器沒有 Digital Goods API、或 Play Console 還沒有商品時，只顯示說明文字。權限由 plans/{uid} 即時訂閱更新，不用在這裡處理。
-import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+// 贊助頁在 Google Play（TWA）版的購買區：按鈕叫起 App 的原生購買畫面，回來後用網址帶的購買代碼兌換（見 utils/playBilling.ts）。
+// 權限由 plans/{uid} 即時訂閱更新，不用在這裡處理。
+import { useCallback, useEffect, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import identityApi from '../utils/identityApi'
-import useToast from '../hooks/useToast'
+import useToast, { TOAST_MS } from '../hooks/useToast'
 import Toast from './Toast'
-import { isPlayBillingAvailable, getDigitalGoods, loadProduct, buyAndRedeem, formatPrice, playErrorKey, isUserCancel, PLAY_PRODUCT_ID } from '../utils/playBilling'
-import type { DigitalGoodsItem, DigitalGoodsService } from '../utils/playBilling'
+import { parsePlayReturn, playErrorKey, PLAY_PRODUCT_ID, PURCHASE_URL } from '../utils/playBilling'
 import { Button } from '@/components/ui/button'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, textAlign: 'center' as const }
-const note = { fontSize: 13, color: 'var(--cs-text-sub)', padding: '6px 0' }
 
 const PlayPurchaseCard = () => {
   const { getIdToken } = useApp()
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const { toast, showToast } = useToast()
-  const [state, setState] = useState<{ status: 'loading' | 'unavailable' | 'ready'; service?: DigitalGoodsService; product?: DigitalGoodsItem; reason?: string }>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    let alive = true
-    ;(async () => {
-      if (!isPlayBillingAvailable()) return setState({ status: 'unavailable', reason: 'no_api' })
-      try {
-        const service = await getDigitalGoods()
-        const product = await loadProduct(service)
-        if (alive) setState(product ? { status: 'ready', service, product } : { status: 'unavailable', reason: 'no_product' })
-      } catch (e) {
-        if (alive) setState({ status: 'unavailable', reason: `${(e as Error)?.name}: ${(e as Error)?.message}`.slice(0, 120) })
-      }
-    })()
-    return () => { alive = false }
-  }, [])
+  const showError = useCallback((code: string) => showToast(t(playErrorKey(code), { code }), TOAST_MS * 2), [showToast, t])
 
-  const handleBuy = async () => {
-    if (state.status !== 'ready' || busy) return
+  const handleReturn = useCallback(async () => {
+    const result = parsePlayReturn(window.location.hash)
+    if (!result) return
+    // 先清掉網址上的結果，重新整理或重複觸發時不會再處理一次
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    if ('error' in result) return showError(result.error)
     setBusy(true)
     try {
-      const idToken = (await getIdToken())!
-      await buyAndRedeem({
-        service: state.service!,
-        product: state.product!,
-        createRequest: (methods, details) => new PaymentRequest(methods, details) as never,
-        redeem: (purchaseToken) => identityApi.redeemPlayPurchase(idToken, PLAY_PRODUCT_ID, purchaseToken),
-      })
+      await identityApi.redeemPlayPurchase((await getIdToken())!, PLAY_PRODUCT_ID, result.token)
     } catch (e) {
-      if (!isUserCancel(e)) showToast(t(playErrorKey((e as { code?: string } | null)?.code ?? '')))
+      showError((e as { code?: string } | null)?.code ?? '')
     } finally {
       setBusy(false)
     }
-  }
+  }, [getIdToken, showError])
+
+  // App 回來時可能整頁重開（掛載時處理），也可能只換網址的 # 後面（hashchange）
+  useEffect(() => {
+    handleReturn()
+    window.addEventListener('hashchange', handleReturn)
+    return () => window.removeEventListener('hashchange', handleReturn)
+  }, [handleReturn])
 
   return (
     <section style={card}>
-      {state.status === 'loading' && <Loader2 size={20} className="cs-spin" aria-label={t('support.play.loading')} />}
-      {state.status === 'unavailable' && (
-        <div style={note}>
-          {t('support.play.unavailable')}
-          <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t('support.play.reason', { reason: state.reason ?? '' })}</div>
-        </div>
-      )}
-      {state.status === 'ready' && (
-        <>
-          <Button size="lg" className="px-7 text-base font-bold" onClick={handleBuy} disabled={busy}>
-            {busy ? t('support.play.buying') : t('support.play.button', { price: formatPrice(state.product!.price, lang) })}
-          </Button>
-          <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('support.play.note')}</div>
-        </>
-      )}
+      <Button size="lg" className="px-7 text-base font-bold" onClick={() => { window.location.href = PURCHASE_URL }} disabled={busy}>
+        {busy ? t('support.play.buying') : t('support.play.button')}
+      </Button>
+      <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('support.play.note')}</div>
       <Toast message={toast} />
     </section>
   )

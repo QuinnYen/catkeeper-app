@@ -72,7 +72,6 @@ jobs:
           aapt dump xmltree app-release-signed.apk AndroidManifest.xml > manifest.txt
           grep -q "ManageDataLauncherActivity" manifest.txt
           grep -q "DelegationService" manifest.txt
-          grep -q "PaymentActivity" manifest.txt
           grep -q "PurchaseActivity" manifest.txt
           aapt dump badging app-release-signed.apk | grep -E "^package:"
       - name: 顯示簽章指紋

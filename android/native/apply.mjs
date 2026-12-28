@@ -10,13 +10,21 @@ const source = fs.readFileSync('native/PurchaseActivity.java', 'utf8').replace('
 fs.mkdirSync(javaDir, { recursive: true })
 fs.writeFileSync(path.join(javaDir, 'PurchaseActivity.java'), source)
 
+// Google Play 結算元件（版本要求見 Google 的淘汰時程：8.x 到 2027-08-31）
+const gradlePath = 'app/build.gradle'
+const gradle = fs.readFileSync(gradlePath, 'utf8')
+const dependencies = /^dependencies \{$/m
+if (!dependencies.test(gradle)) throw new Error(`${gradlePath} 找不到 dependencies 區塊`)
+fs.writeFileSync(gradlePath, gradle.replace(dependencies, "dependencies {\n    implementation 'com.android.billingclient:billing:8.3.0'"))
+
 const manifestPath = 'app/src/main/AndroidManifest.xml'
 const manifest = fs.readFileSync(manifestPath, 'utf8')
 if (!manifest.includes('</application>')) throw new Error(`${manifestPath} 找不到 </application>`)
 if (manifest.includes('PurchaseActivity')) throw new Error(`${manifestPath} 已經套用過`)
 const activity = `    <activity android:name="${packageId}.PurchaseActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="keyboardHidden|keyboard|orientation|screenLayout|screenSize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
