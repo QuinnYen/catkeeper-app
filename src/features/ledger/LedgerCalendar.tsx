@@ -93,16 +93,24 @@ const LedgerCalendar = ({ selectedDate, today, year, month, monthStartDay, weekS
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return
     dragStart(e.clientX, e.clientY)
-    const move = (ev: MouseEvent) => dragMove(ev.clientX, ev.clientY)
-    const up = (ev: MouseEvent) => {
+    // 放開滑鼠的事件有可能收不到（在視窗外放開、切到別的視窗），所以再用「滑鼠沒按著了」「游標離開頁面」「視窗失焦」當結束訊號，否則日期列會卡在拖到一半
+    const finish = (cx: number, cy: number) => {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
-      dragEnd(ev.clientX, ev.clientY)
+      window.removeEventListener('blur', cancel)
+      document.removeEventListener('mouseleave', cancel)
+      dragEnd(cx, cy)
       // 拖動結束後緊接著的 click 要忽略，下一輪事件再清掉旗標
       setTimeout(() => { dragged.current = false }, 0)
     }
+    const move = (ev: MouseEvent) => { if (ev.buttons === 0) finish(ev.clientX, ev.clientY); else dragMove(ev.clientX, ev.clientY) }
+    const up = (ev: MouseEvent) => finish(ev.clientX, ev.clientY)
+    // 取消（收不到放開事件時）一律彈回原位
+    const cancel = () => { const s = touch.current; finish(s ? s.x : 0, s ? s.y : 0) }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
+    window.addEventListener('blur', cancel)
+    document.addEventListener('mouseleave', cancel)
   }
 
   return (
