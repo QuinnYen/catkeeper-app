@@ -1,5 +1,5 @@
-// 設定頁「連結分帳群組」：每一列左邊是群組下拉、右邊是開關。開啟後把連結之後「我的分攤」同步進快照帳戶；
-// 關閉會刪除快照帳戶與還沒匯入的帳目。底下分隔線後是「匯入到帳戶」。
+// 設定頁「分帳」分頁：頂部三個按鈕（新增分帳、匯入帳戶、重新整理），下面是已連結群組清單。
+// 新增分帳＝彈窗選群組後儲存，把連結之後「我的分攤」同步進快照帳戶；清單每列的「解除」會刪除快照帳戶與還沒匯入的帳目。
 import { useState, type CSSProperties } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import useMyGroups from '../../hooks/useMyGroups'
@@ -7,18 +7,10 @@ import { useLedger } from './LedgerContext'
 import { linkGroup, unlinkGroup } from './groupSync'
 import { snapshotAccountId } from './paths'
 import GroupImportDialog from './GroupImportDialog'
+import BackClose from '../../components/BackClose'
 import type { GroupLink } from '../../types/ledger'
 
 const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '9px 10px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none' }
-
-const Switch = ({ on, onChange, disabled, label }: { on: boolean; onChange: () => void; disabled: boolean; label: string }) => (
-  <button
-    role="switch" aria-checked={on} aria-label={label} onClick={onChange} disabled={disabled}
-    style={{ width: 46, height: 26, borderRadius: 13, border: 'none', background: on ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)', position: 'relative', cursor: disabled ? 'not-allowed' : 'pointer', flexShrink: 0, opacity: disabled ? 0.5 : 1, transition: 'background 0.15s' }}
-  >
-    <span style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 20, height: 20, borderRadius: '50%', background: 'var(--cs-card)', transition: 'left 0.15s' }} />
-  </button>
-)
 
 const LedgerGroupLinks = () => {
   const { uid, ledger, accounts, links, sync, showToast } = useLedger()
@@ -27,6 +19,7 @@ const LedgerGroupLinks = () => {
   const [pick, setPick] = useState('')
   const [busy, setBusy] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const linkedIds = new Set(links.map((l) => l.id))
   const available = groups.filter((g) => !linkedIds.has(g.id))
@@ -60,6 +53,7 @@ const LedgerGroupLinks = () => {
       await linkGroup(uid, ledger, { id: group.id, name: group.name })
       sync.forget(group.id)
       setPick('')
+      setAdding(false)
       showToast(t('ledger.link.linked', { name: group.name }))
     })
   }
@@ -73,14 +67,25 @@ const LedgerGroupLinks = () => {
     })
   }
 
+  const toolBtn = (disabled: boolean, primary = false): CSSProperties => ({ flex: 1, padding: '9px 6px', borderRadius: 6, border: primary ? 'none' : '1px solid var(--cs-border)', background: primary ? 'var(--cs-rc-stamp)' : 'transparent', color: primary ? 'var(--cs-rc-stamp-text)' : 'var(--cs-text)', fontSize: 13.5, fontWeight: primary ? 600 : 400, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1, whiteSpace: 'nowrap' })
+  const noLinks = links.length === 0
+
   return (
     <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
       <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.link.title')}</div>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, margin: '4px 0 12px' }}>{t('ledger.link.desc')}</div>
 
-      {/* 已連結：精簡清單（群組名＋同步狀態＋解除），超過約 5 個時清單自己捲動，不讓頁面無限變長 */}
-      {links.length > 0 && (
-        <ul style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, maxHeight: 5 * 52, overflowY: 'auto', border: '0.5px solid var(--cs-border)', borderRadius: 6 }}>
+      {/* 頂部三個按鈕：新增分帳（彈窗選群組）、匯入帳戶（彈窗）、重新整理 */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        <button onClick={() => setAdding(true)} disabled={busy || (groupsLoaded && available.length === 0)} style={toolBtn(busy || (groupsLoaded && available.length === 0), true)}>{t('ledger.link.add')}</button>
+        <button onClick={() => setImporting(true)} disabled={noLinks} style={toolBtn(noLinks)}>{t('ledger.import.btn')}</button>
+        <button onClick={sync.refresh} disabled={sync.syncing || noLinks} style={toolBtn(sync.syncing || noLinks)}>{sync.syncing ? t('ledger.link.syncing') : t('ledger.link.refresh')}</button>
+      </div>
+
+      {noLinks ? (
+        <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('ledger.link.empty')}</div>
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: 5 * 52, overflowY: 'auto', border: '0.5px solid var(--cs-border)', borderRadius: 6 }}>
           {links.map((l, i) => (
             <li key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', minHeight: 36, borderTop: i === 0 ? 'none' : '0.5px solid var(--cs-border)' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -96,24 +101,25 @@ const LedgerGroupLinks = () => {
           ))}
         </ul>
       )}
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy} style={selectStyle}>
-          <option value="">{groupsLoaded && available.length === 0 ? t('ledger.link.noGroups') : t('ledger.link.choose')}</option>
-          {available.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
-        <Switch on={false} label={t('ledger.link.switchNew')} onChange={turnOn} disabled={busy} />
-      </div>
-
-      <div style={{ borderTop: '0.5px solid var(--cs-border)', marginTop: 14, paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <button onClick={sync.refresh} disabled={sync.syncing || links.length === 0} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', fontSize: 13, cursor: 'pointer', padding: 0, opacity: links.length === 0 ? 0.4 : 1 }}>
-          {sync.syncing ? t('ledger.link.syncing') : t('ledger.link.refresh')}
-        </button>
-        <button onClick={() => setImporting(true)} disabled={links.length === 0} style={{ padding: '8px 14px', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 13.5, cursor: links.length === 0 ? 'not-allowed' : 'pointer', opacity: links.length === 0 ? 0.4 : 1 }}>
-          {t('ledger.link.import')}
-        </button>
-      </div>
       {sync.ratePending && <div style={{ fontSize: 11.5, color: 'var(--cs-danger)', marginTop: 8 }}>{t('ledger.link.ratePending')}</div>}
+
+      {adding && (
+        <>
+          <BackClose onClose={() => setAdding(false)} />
+          <div onClick={() => !busy && setAdding(false)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
+          <div role="dialog" aria-modal="true" aria-label={t('ledger.link.addTitle')} style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 'calc(100% - 32px)', maxWidth: 400, zIndex: 201, background: 'var(--cs-bg)', borderRadius: 12, padding: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.link.addTitle')}</div>
+            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={t('ledger.link.group')} disabled={busy} style={{ ...selectStyle, flex: 'none', padding: '11px 10px' }}>
+              <option value="">{t('ledger.link.choose')}</option>
+              {available.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setAdding(false)} disabled={busy} style={toolBtn(busy)}>{t('common.cancel')}</button>
+              <button onClick={turnOn} disabled={busy || !pick} style={toolBtn(busy || !pick, true)}>{t('common.save')}</button>
+            </div>
+          </div>
+        </>
+      )}
 
       {importing && <GroupImportDialog onClose={() => setImporting(false)} />}
     </div>
