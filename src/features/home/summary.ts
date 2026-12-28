@@ -36,18 +36,15 @@ export const todayTotals = (txs: Transaction[] | null | undefined, hiddenTrips: 
   return { expense, income, count: mine.length }
 }
 
-const createdMs = (g: Pick<SavingsGoal, 'createdAt'>) => g.createdAt?.toMillis?.() ?? Infinity
-
-// 目標：首頁當主角的目標＝最新建立的那一個（與目標頁清單的第一個相同）。沒有目標回 null
-export const featuredGoal = (goals: SavingsGoal[] | null | undefined) => {
-  if (!goals || goals.length === 0) return null
-  return [...goals].sort((a, b) => createdMs(b) - createdMs(a))[0]
-}
-
-// saved：已存金額（目標文件的 savedAmount，或舊資料補算的加總）。目標欄位叫 title（不是 name）
-export const goalProgress = (goal: Pick<SavingsGoal, 'targetAmount' | 'title' | 'currency'>, saved: number) => {
-  const target = goal.targetAmount
-  return { name: goal.title, currency: goal.currency, saved, target, ratio: progressRatio(saved, target), percent: progressPercent(saved, target), achieved: target > 0 && saved >= target }
+// 目標總覽：進行中與已達成的個數，以及進行中最接近達成的那一個（百分比最高）。saved 是目標的已存金額
+export const goalsOverview = (goals: (Pick<SavingsGoal, 'title' | 'targetAmount'> & { saved: number })[]) => {
+  const active = goals.filter((g) => !(g.targetAmount > 0 && g.saved >= g.targetAmount))
+  const nearest = [...active].sort((a, b) => progressRatio(b.saved, b.targetAmount) - progressRatio(a.saved, a.targetAmount))[0]
+  return {
+    active: active.length,
+    achieved: goals.length - active.length,
+    nearest: nearest ? { name: nearest.title, percent: progressPercent(nearest.saved, nearest.targetAmount) } : null,
+  }
 }
 
 // 匯率：目前旅程「旅行地貨幣 → 母國貨幣」的匯率（1 旅行地貨幣 = rate 母國貨幣）；rates 還沒有就 rate 是 null（只顯示旅程名稱）

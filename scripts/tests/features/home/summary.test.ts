@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from '../../../../src/features/home/summary.ts'
+import { splitCounts, todayTotals, goalsOverview, tripRate, lastCalcRate, currentTrip } from '../../../../src/features/home/summary.ts'
 
 const g = (o: Record<string, unknown>) => ({ baseCurrency: 'TWD', memberBalances: {}, ...o })
 const me = () => 'me'
@@ -41,21 +41,11 @@ test('todayTotals：看不到的旅程帳目被濾掉；沒有帳目是 0', () =
 })
 
 const ts = (ms: number) => ({ toMillis: () => ms })
-test('featuredGoal：最新建立的；剛寫入（createdAt 空）排最前；沒有回 null', () => {
-  assert.equal(featuredGoal([]), null)
-  assert.equal(featuredGoal(null), null)
-  assert.equal(featuredGoal([{ id: 'a', createdAt: ts(1) as never } as never, { id: 'b', createdAt: ts(5) as never } as never])!.id, 'b')
-  assert.equal(featuredGoal([{ id: 'a', createdAt: ts(9) as never } as never, { id: 'b', createdAt: null as never } as never])!.id, 'b')
-})
-test('goalProgress：已存金額、名稱用 title、百分比、達成', () => {
-  const goal = { title: '買相機', currency: 'TWD', targetAmount: 30000 }
-  const r = goalProgress(goal, 18600)
-  assert.equal(r.name, '買相機')
-  assert.equal(r.saved, 18600)
-  assert.equal(r.percent, 62)
-  assert.equal(r.achieved, false)
-  assert.equal(goalProgress(goal, 30000).achieved, true)
-  assert.equal(goalProgress(goal, 0).percent, 0)
+test('goalsOverview：分進行中與已達成；最接近達成取進行中百分比最高者', () => {
+  assert.deepEqual(goalsOverview([]), { active: 0, achieved: 0, nearest: null })
+  const g = (title: string, saved: number) => ({ title, targetAmount: 1000, saved })
+  assert.deepEqual(goalsOverview([g('a', 100), g('b', 1000), g('c', 720)]), { active: 2, achieved: 1, nearest: { name: 'c', percent: 72 } })
+  assert.equal(goalsOverview([g('b', 1200)]).nearest, null)
 })
 
 test('tripRate／lastCalcRate：有匯率、缺匯率、列數不足', () => {

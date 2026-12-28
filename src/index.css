@@ -393,7 +393,8 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 .cs-sum { display: block; min-height: 44px; margin-top: 4px; }
 .cs-sum > * { display: block; }
 .cs-sum-title { display: flex !important; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 700; }
-.cs-sum-title small { font-size: 12px; font-weight: 400; color: var(--cs-text-sub); }
+.cs-sum-title small { display: flex; gap: 4px; min-width: 0; font-size: 12px; font-weight: 400; color: var(--cs-text-sub); }
+.cs-sum-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-sum-sub { font-size: 12.5px; color: var(--cs-text-sub); margin-top: 1px; font-variant-numeric: tabular-nums; }
 .cs-sum-get { color: var(--cs-rc-get); font-weight: 600; }
 .cs-sum-owe { color: var(--cs-rc-owe); font-weight: 600; }
@@ -403,9 +404,6 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 .cs-sum-pair.cs-sum-money { gap: 14px; }
 .cs-sum-pair.cs-sum-money b { font-size: clamp(15px, 4.8vw, 19px); }
 .cs-sum-pair small { font-size: 13px; font-weight: 500; color: var(--cs-text-sub); }
-.cs-sum-goal { display: flex !important; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 700; }
-.cs-sum-goal > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-sum-goal > span:last-child { font-size: 13px; color: var(--cs-rc-stamp); flex-shrink: 0; }
 .cs-sum-fx { font-size: clamp(16px, 5.2vw, 19px); font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .cs-sum-empty { font-size: 13.5px; color: var(--cs-text-sub); border: 1.5px dashed var(--cs-border); border-radius: 6px; padding: 4px 10px; line-height: 1.45; }
 .cs-sum-fail { font-size: 12.5px; color: var(--cs-text-mute); }

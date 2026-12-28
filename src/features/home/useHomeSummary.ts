@@ -17,7 +17,7 @@ import { adjustRates } from '../fx/fxMath.ts'
 import { useFxRates } from '../fx/hooks.ts'
 import { resolveSaved } from '../../utils/savings.ts'
 import { backfillSavedAmount } from '../../utils/savingsData.ts'
-import { splitCounts, todayTotals, featuredGoal, goalProgress, tripRate, lastCalcRate, currentTrip } from './summary.ts'
+import { splitCounts, todayTotals, goalsOverview, tripRate, lastCalcRate, currentTrip } from './summary.ts'
 import type { Uid } from '../../types/group.ts'
 import type { Ledger, Transaction, Trip } from '../../types/ledger.ts'
 import type { SavingsGoal } from '../../types/savings.ts'
@@ -102,7 +102,7 @@ export const useLedgerSummary = () => {
   })
 }
 
-// 目標：最新建立的目標與進度；全部沒有目標是 empty。訪客 locked。
+// 目標：進行中／已達成個數與最接近達成的目標；全部沒有目標是 empty。訪客 locked。
 // P31：目標文件有 savedAmount 就直接用（不讀存提款）；舊目標沒有欄位，才讀該目標的存提款加總並補寫回去。
 export const useGoalSummary = () => {
   const { user } = useApp()
@@ -110,11 +110,8 @@ export const useGoalSummary = () => {
   const enabled = !!user && !!uid && !user.guest
   return useOnce(uid, enabled, () => cached(`${uid}/goal`, async () => {
     const goals = (await getDocs(collection(db, 'users', uid, 'savingsGoals'))).docs.map(withId<SavingsGoal>)
-    const goal = featuredGoal(goals)
-    if (!goal) return null
-    const stored = resolveSaved(goal)
-    const saved = stored ?? await backfillSavedAmount(uid, goal.id)
-    return { ...goalProgress(goal, saved), total: goals.length }
+    if (goals.length === 0) return null
+    return goalsOverview(await Promise.all(goals.map(async (g) => ({ ...g, saved: resolveSaved(g) ?? await backfillSavedAmount(uid, g.id) }))))
   }))
 }
 

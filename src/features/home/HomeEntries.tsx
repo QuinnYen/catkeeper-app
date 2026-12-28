@@ -4,7 +4,6 @@ import { NAV_ITEMS } from '../../components/navItems.ts'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useApp } from '../../context/AppContext'
 import { prefetchHandlers } from './prefetch.ts'
-import { getCurrency } from '../../config/currencies.ts'
 import type { TFn } from '../../types/i18n.ts'
 import type { useI18n as UseI18n } from '../../i18n/I18nProvider'
 import type { SummaryStatus, useLedgerSummary, useGoalSummary, useFxSummary } from './useHomeSummary.ts'
@@ -31,7 +30,10 @@ const subtitle = (id: string, s: Summ, t: TFn) => {
   if (s.status !== 'ready') return null
   if (id === 'ledger') return t('portal.ledger.today')
   if (id === 'split') return t('portal.split.groupsTotal', { n: (s.data as SplitData).total })
-  if (id === 'goals') return t('portal.goals.total', { n: (s.data as GoalData).total })
+  if (id === 'goals') {
+    const { nearest } = s.data as GoalData
+    return nearest && <><span className="cs-sum-name">{nearest.name}</span>{nearest.percent}%</>
+  }
   if (id === 'fx') return (s.data as FxData).name // 沒有旅程就不顯示副標
   return null
 }
@@ -64,11 +66,12 @@ const Ready = ({ id, data, t, fmt }: { id: string; data: unknown; t: TFn; fmt: F
   }
   if (id === 'goals') {
     const d = data as GoalData
-    const symbol = getCurrency(d.currency).symbol
     return (
       <span className="cs-sum">
-        <span className="cs-sum-goal"><span>{d.name}</span><span>{d.achieved ? t('savings.achieved') : `${d.percent}%`}</span></span>
-        <span className="cs-sum-sub">{symbol} {fmt.num(d.saved)} / {fmt.num(d.target)}</span>
+        <span className="cs-sum-pair">
+          <span><span>{t('portal.goals.active')}</span><b>{d.active}<small> {t('portal.goals.unit')}</small></b></span>
+          <span className="cs-sum-get"><span>{t('portal.goals.done')}</span><b>{d.achieved}<small> {t('portal.goals.unit')}</small></b></span>
+        </span>
       </span>
     )
   }
