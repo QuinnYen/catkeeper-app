@@ -121,7 +121,7 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
         <>
           <BackClose onClose={close} />
           <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,0.35)', touchAction: 'none' }} />
-          <div className="cs-sheet" style={{
+          <div style={{
             position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 71, maxHeight: '80vh', display: 'flex', flexDirection: 'column',
             background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 480, margin: '0 auto',
           }}>

@@ -2,7 +2,7 @@
 
 /*
  * 網頁版版型（P2，置中版）：
- *   寬度 > 480（含平板、桌機）時，橘色 header 漸層與頁面背景撐滿視窗，內容（.cs-body）限寬 720 置中、單欄；
+ *   寬度 > 480（含平板、桌機）時，橘色 header 漸層與頁面背景撐滿視窗，內容（.cs-body）限寬 720（--cs-col）置中、單欄；
  *   底部 TabBar 白底撐滿、按鈕群組置中限寬 480。
  *   480px 以下完全不命中任何規則，手機（LINE 內）的畫面與以前相同。
  *
@@ -194,8 +194,8 @@
 
 @media (min-width: 481px) {
   .cs-header {
-    padding-left: max(16px, calc((100% - 720px) / 2 + 16px)) !important;
-    padding-right: max(16px, calc((100% - 720px) / 2 + 16px)) !important;
+    padding-left: calc(max(var(--sidenav-w), (100% - var(--cs-col)) / 2) + 16px) !important;
+    padding-right: calc(max(var(--sidenav-w), (100% - var(--cs-col)) / 2) + 16px) !important;
   }
   /* 封面圖：清晰版只鋪在內容寬度（720）內，左右 80px 淡出到下層的模糊放大版（.cs-cover-bg） */
   .cs-cover-bg {
@@ -207,14 +207,14 @@
     overflow: clip;
   }
   .cs-cover {
-    left: max(0px, calc((100% - 720px) / 2)) !important;
-    right: max(0px, calc((100% - 720px) / 2)) !important;
+    left: max(var(--sidenav-w), (100% - var(--cs-col)) / 2) !important;
+    right: max(var(--sidenav-w), (100% - var(--cs-col)) / 2) !important;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 80px, #000 calc(100% - 80px), transparent);
     mask-image: linear-gradient(to right, transparent, #000 80px, #000 calc(100% - 80px), transparent);
   }
   .cs-body {
     width: 100%;
-    max-width: 720px;
+    max-width: min(var(--cs-col), calc(100% - 2 * var(--sidenav-w)));
     margin-left: auto;
     margin-right: auto;
   }
@@ -397,8 +397,11 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
 .cs-home-hello b { display: block; font-size: 17px; color: var(--cs-text); }
 @media (min-width: 1024px) { .cs-home-banner, .cs-home-hello { max-width: none; } }
 
-/* 232px（側欄寬）的同步點：:root 的 --sidenav-w（≥1024px 且有 AppShell 時）、.cs-appnav 的 width、固定定位的提示（Toast、UpdateBanner、BackGuard、SplitTabBar 提示）與 .cs-tabbar 的 left。 */
-:root { --sidenav-w: 0px; }
+/* 側欄（≥1024px）蓋在版面左側，不推開任何東西：整頁一律以視窗中線置中。
+   內容欄寬 --cs-col 左右各留至少一個側欄寬（--sidenav-w），視窗不夠寬時是欄寬變窄，不是偏移。
+   固定定位的元素（彈窗、提示、底部列）直接對視窗置中，不需要知道側欄。
+   232px 的同步點：html.cs-has-sidenav 的 --sidenav-w 與 .cs-appnav 的 width。 */
+:root { --sidenav-w: 0px; --cs-col: 720px; }
 /* 共用導覽（components/AppNav.jsx，P29）：手機底部五格，≥1024px 左側欄 */
 .cs-appnav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
@@ -422,6 +425,7 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
     display: flex; flex-direction: column; align-items: stretch; gap: 4px;
     left: 0; right: auto; top: 0; bottom: 0; width: 232px; height: auto;
     padding: 20px 14px; border-top: 0; border-right: 0.5px solid var(--cs-border);
+    z-index: 31; /* 高於固定的 header（30）與底部列（10），低於彈窗 */
   }
   .cs-appnav-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-size: 21px; font-weight: 900; letter-spacing: 0.12em; color: var(--cs-text); }
   .cs-appnav-brand img { border-radius: 9px; background: var(--cs-rc-bg); }
@@ -436,19 +440,8 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
   .cs-appnav-foot a { color: var(--cs-text-sub); }
   .cs-appnav-ver { flex-basis: 100%; color: var(--cs-text-mute); font-variant-numeric: tabular-nums; }
   html.cs-has-sidenav { --sidenav-w: 232px; }
-  .cs-with-sidenav { margin-left: var(--sidenav-w, 0px); }
   /* 有共用側欄時，右上角的功能切換鈕多餘，藏起來（側欄已有同樣的五項） */
   html.cs-has-sidenav .cs-homebtn { display: none !important; }
-  /* 底部列固定在視窗底部：左邊讓出側欄，內容區置中才會對準（沒有側欄時 --sidenav-w 是 0） */
-  .cs-tabbar { left: var(--sidenav-w, 0px) !important; }
-  /* 底部彈窗（加 className="cs-sheet"）跟著內容區置中，和底部列的新增鈕同一條中線；沒有側欄時 --sidenav-w 是 0，位置不變 */
-  html.cs-has-sidenav .cs-sheet { left: var(--sidenav-w, 0px) !important; }
-  /* 按鈕群組限寬 480 置中：padding 的百分比是以視窗寬算的，有側欄時要自己扣掉側欄寬 */
-  html.cs-has-sidenav .cs-tabbar {
-    padding-left: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;
-    padding-right: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;
-  }
-  .cs-home-page .cs-header { padding-left: max(16px, calc((100% - 880px) / 2 + 16px)) !important; padding-right: max(16px, calc((100% - 880px) / 2 + 16px)) !important; }
+  .cs-home-page { --cs-col: 880px; }
   .cs-home-legal { display: none !important; }
-  .cs-body.cs-home { max-width: 880px; }
 }

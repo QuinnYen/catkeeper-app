@@ -1,7 +1,7 @@
 // 共用導覽（P29）：同一個元件，手機（<1024px）是底部五格，桌機（≥1024px）是左側欄，用 CSS 變形（.cs-appnav，index.css）。
 // 五個大項：首頁、記帳、分帳、目標、匯率。純呈現：換頁由呼叫端傳 onGo（用 useGoRoot）。
 // desktopOnly：手機不顯示（首頁的入口票券本身就是導覽，手機不放底部列）；其他頁以後遷移進共用外殼時不帶這個參數。
-// 桌機版固定在視窗左側，頁面要在 ≥1024px 加 .cs-with-sidenav 讓出 232px。
+// 桌機版固定蓋在視窗左側，內容欄寬由 index.css 的 --sidenav-w 留出空間。
 // guest：訪客的記帳與目標灰色，點了呼叫 onLocked。
 import { useI18n } from '../i18n/I18nProvider'
 import { CAT_LOGO } from '../utils/brand'

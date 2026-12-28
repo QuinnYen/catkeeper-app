@@ -25,7 +25,7 @@ const CalculatorSheet = ({ initial, currency, onConfirm, onClose }: { initial?: 
       <BackClose onClose={onClose} />
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--cs-overlay)', zIndex: 100 }} />
       <div
-        ref={sheetRef} className="cs-sheet" role="dialog" aria-modal="true" aria-label={t('form.calculator')}
+        ref={sheetRef} role="dialog" aria-modal="true" aria-label={t('form.calculator')}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 101, maxWidth: 480, margin: '0 auto', background: 'var(--cs-soft)', borderRadius: '16px 16px 0 0', padding: '12px 12px calc(12px + env(safe-area-inset-bottom, 0px))', boxShadow: '0 -4px 20px rgba(255,140,66,0.2)' }}
       >
         <div style={{ background: 'var(--cs-bg)', border: '0.5px solid var(--cs-border)', borderRadius: 10, padding: '10px 14px', marginBottom: 10, textAlign: 'right' }}>

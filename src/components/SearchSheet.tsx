@@ -72,7 +72,7 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
     <>
       <BackClose onClose={onClose} />
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(0,0,0,0.35)', touchAction: 'none' }} />
-      <div className="cs-sheet" style={{
+      <div style={{
         position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61, maxHeight: '88vh', display: 'flex', flexDirection: 'column',
         background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 720, margin: '0 auto',
       }}>

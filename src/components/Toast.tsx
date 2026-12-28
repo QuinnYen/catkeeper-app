@@ -17,7 +17,7 @@ const Toast = ({ message, bottom = DEFAULT_BOTTOM }: { message: string; bottom?:
   }
   if (dismissed === message) return null
   return (
-    <div role="status" style={{ position: 'fixed', left: 'calc(var(--sidenav-w, 0px) + 16px)', right: 16, bottom, zIndex: 300, margin: '0 auto', maxWidth: 360, background: 'var(--cs-text)', color: 'var(--cs-bg)', borderRadius: 6, padding: '10px 8px 10px 14px', fontSize: 13, lineHeight: 1.5, boxShadow: '0 4px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div role="status" style={{ position: 'fixed', left: 16, right: 16, bottom, zIndex: 300, margin: '0 auto', maxWidth: 360, background: 'var(--cs-text)', color: 'var(--cs-bg)', borderRadius: 6, padding: '10px 8px 10px 14px', fontSize: 13, lineHeight: 1.5, boxShadow: '0 4px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', gap: 8 }}>
       <span style={{ flex: 1, textAlign: 'center' }}>{message}</span>
       <button onClick={() => setDismissed(message)} aria-label={t('toast.close')} style={{ flexShrink: 0, background: 'none', border: 'none', padding: 4, display: 'flex', cursor: 'pointer', color: 'inherit', opacity: 0.8 }}>
         <X size={16} />
