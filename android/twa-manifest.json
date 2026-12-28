@@ -1,6 +1,6 @@
 {
   "packageId": "org.catkeeper.app",
-  "host": "catsplit-app--staging-yhf4ammu.web.app",
+  "host": "catkeeper.org",
   "name": "貓掌櫃",
   "launcherName": "貓掌櫃",
   "display": "standalone",

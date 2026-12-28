@@ -1439,7 +1439,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'support.soon': 'Support options are coming soon',
   'support.csvOnly': 'Exporting CSV is for paid users. Open the support page to learn more?',
   'support.csvGuest': 'Exporting CSV is for paid users. Please sign in with an account first.',
-  'support.play.button': 'Support via Google Play',
+  'support.play.button': 'Buy for NT$100',
   'support.play.buying': 'Processing…',
   'support.play.note': 'One-time payment, permanent, billed by Google Play',
   'support.play.err.pending': 'Your payment is being processed. Your plan will update automatically once it completes.',

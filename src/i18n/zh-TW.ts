@@ -1429,7 +1429,7 @@ const zhTW = {
   'support.soon': '贊助管道即將開放',
   'support.csvOnly': '匯出 CSV 是付費用戶的功能。要前往贊助頁了解嗎？',
   'support.csvGuest': '匯出 CSV 是付費用戶的功能，需要先用帳號登入。',
-  'support.play.button': '前往 Google Play 贊助',
+  'support.play.button': '購買 100元',
   'support.play.buying': '處理中…',
   'support.play.note': '一次性付款，永久有效，由 Google Play 收款',
   'support.play.err.pending': '付款處理中，完成後權限會自動更新。',
