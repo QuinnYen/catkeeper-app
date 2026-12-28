@@ -17,6 +17,7 @@ import { shiftMonth, toMonthKey } from '../utils/monthRange'
 import BudgetRow from '../features/ledger/BudgetRow'
 import type { Expense, Group, Income } from '../types/group'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const TREND_MONTHS = 12
 
@@ -25,7 +26,6 @@ const tabButton = (active: boolean): CSSProperties => ({
   fontSize: 14, fontWeight: active ? 600 : 400, color: active ? 'var(--cs-text)' : 'var(--cs-text-sub)', cursor: 'pointer',
 })
 
-const cardStyle: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
 const titleStyle: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
 
 const MONTH_KEYS = ['stats.month.1', 'stats.month.2', 'stats.month.3', 'stats.month.4', 'stats.month.5', 'stats.month.6', 'stats.month.7', 'stats.month.8', 'stats.month.9', 'stats.month.10', 'stats.month.11', 'stats.month.12']
@@ -114,22 +114,22 @@ const StatsPage = () => {
   const incomeTotal = incomes.reduce((s, i) => s + i.amount, 0)
   const balance = incomeTotal - stats.total
   const statCard = (items: { label: string; value: string | number; color?: string }[]) => (
-    <div style={{ ...cardStyle, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
       {items.map(item => (
         <div key={item.label}>
           <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{item.label}</div>
           <div style={{ fontSize: 16, fontWeight: 600, color: item.color || 'var(--cs-rc-owe)' }}>{item.value}</div>
         </div>
       ))}
-    </div>
+    </Card>
   )
   const incomeItem = { label: t('stats.totalIncome'), value: fmt(incomeTotal), color: 'var(--cs-info)' }
   // 結餘（收入 − 支出）：標籤與金額同一行置中，負數轉紅
   const balanceCard = (
-    <div style={{ ...cardStyle, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 10 }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 10 }}>
       <span style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('stats.balance')}</span>
       <span style={{ fontSize: 24, fontWeight: 700, color: balance < 0 ? 'var(--cs-danger)' : 'var(--cs-info)' }}>{fmt(balance)}</span>
-    </div>
+    </Card>
   )
   const empty = count === 0
   const emptyState = (
@@ -205,7 +205,7 @@ const StatsPage = () => {
         <div role="tabpanel" style={{ display: tab === 'charts' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {empty ? emptyState : (<>
             {/* 類別佔比 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
               <div style={titleStyle}>{t('stats.byCategory')}</div>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
                 <DonutChart segments={segments.map(s => ({ key: s.name, color: s.color, pct: s.pct }))} />
@@ -220,10 +220,10 @@ const StatsPage = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
 
             {/* 每月趨勢 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
               <div style={titleStyle}>{t('stats.trend')}</div>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 140 }}>
                 {stats.months.map(m => (
@@ -240,7 +240,7 @@ const StatsPage = () => {
                   <div key={m.key} style={{ flex: 1, textAlign: 'center', fontSize: 11, color: 'var(--cs-text-sub)' }}>{t(m.label)}</div>
                 ))}
               </div>
-            </div>
+            </Card>
 
         </>)}
         </div>
@@ -248,7 +248,7 @@ const StatsPage = () => {
         <div role="tabpanel" style={{ display: tab === 'accounts' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {empty ? emptyState : (<>
             {/* 付款方式 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
               <div style={titleStyle}>{t('stats.byMethod')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {stats.methods.map(m => (
@@ -259,10 +259,10 @@ const StatsPage = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
 
             {/* 每人付款 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
               <div style={titleStyle}>{t('stats.byPayer')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {stats.payers.map(p => {
@@ -283,20 +283,20 @@ const StatsPage = () => {
                   )
                 })}
               </div>
-            </div>
+            </Card>
         </>)}
         </div>
 
         <div role="tabpanel" style={{ display: tab === 'budget' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
           {!budgetTotal ? (
-            <div style={{ ...cardStyle, textAlign: 'center' }}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 16, textAlign: 'center' }}>
               <div style={{ fontSize: 14, color: 'var(--cs-text-sub)' }}>{t('stats.budgetNone')}</div>
               <Button size="lg" style={{ marginTop: 12 }}
                 onClick={() => navigate(`${ROUTES.groupEdit(id)}?tab=budget`)}
               >
                 {t('stats.budgetSet')}
               </Button>
-            </div>
+            </Card>
           ) : (
             <>
               {monthlyBudget && (
@@ -316,12 +316,12 @@ const StatsPage = () => {
                   >›</button>
                 </div>
               )}
-              <div style={cardStyle}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
                 <div style={titleStyle}>{t('stats.budgetTotal')}</div>
                 <BudgetRow name={t('stats.budgetTotalName')} status={budgetTotal} currency={baseCode} strong />
                 <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t(monthlyBudget ? 'stats.budgetTotalHintMonthly' : 'stats.budgetTotalHint')}</div>
-              </div>
-              <div style={cardStyle}>
+              </Card>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
                 <div style={titleStyle}>{t('stats.budgetByCategory')}</div>
                 {budgetCategories.length === 0 ? (
                   <div style={{ fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('stats.budgetNoCategory')}</div>
@@ -333,7 +333,7 @@ const StatsPage = () => {
                   </div>
                 )}
                 {budgetCategories.length > 0 && <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 12 }}>{t('stats.budgetCategoryHint')}</div>}
-              </div>
+              </Card>
             </>
           )}
         </div>

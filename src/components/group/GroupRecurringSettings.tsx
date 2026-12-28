@@ -15,6 +15,7 @@ import type { TFn } from '../../types/i18n'
 import type { Group } from '../../types/group'
 import type { SessionUser } from '../../types/session'
 import type { GroupRecurringRule } from '../../types/recurring'
+import { Card } from '@/components/ui/card'
 
 const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
 
@@ -44,7 +45,7 @@ const GroupRecurringSettings = ({ group, user }: { group: Group & { id: string }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('groupRecurring.hint')}</div>
-      <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('groupRecurring.title')}</div>
           <button
@@ -73,7 +74,7 @@ const GroupRecurringSettings = ({ group, user }: { group: Group & { id: string }
             </button>
           )
         })}
-      </div>
+      </Card>
       {sheet && <GroupRecurringSheet key={sheet.rule?.id ?? 'new'} group={group} user={user} rule={sheet.rule} onClose={() => setSheet(null)} onDone={showToast} />}
       <Toast message={toast} />
     </div>

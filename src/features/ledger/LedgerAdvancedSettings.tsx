@@ -6,6 +6,7 @@ import { useLedger } from './LedgerContext'
 import { updateLedgerPeriod } from './data'
 import { periodSettings } from './dates'
 import { NativeSelect } from '@/components/ui/native-select'
+import { Card } from '@/components/ui/card'
 
 const WEEK_STARTS = [0, 1, 6]
 const MONTH_STARTS = [...Array.from({ length: 28 }, (_, i) => i + 1), 0] // 0 = 月末
@@ -29,7 +30,7 @@ const LedgerAdvancedSettings = () => {
   }
 
   return (
-    <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <label style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>
         {t('ledger.adv.weekStart')}
         <NativeSelect style={{ marginTop: 6 }} value={weekStartDay} disabled={busy} onChange={(e) => save({ weekStartDay: Number(e.target.value) })}>
@@ -59,7 +60,7 @@ const LedgerAdvancedSettings = () => {
         <div>{t('ledger.adv.hint')}</div>
         <div>{t('ledger.adv.example')}</div>
       </div>
-    </div>
+    </Card>
   )
 }
 

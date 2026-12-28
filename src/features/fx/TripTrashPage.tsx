@@ -17,6 +17,7 @@ import { TRASH_DAYS, trashedTrips, trashInfo, planTripPurge } from './trash'
 import { ROUTES } from '../../routes'
 import { confirmDialog } from '../../utils/dialogs'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 
 const TripTrashPage = () => {
@@ -75,7 +76,7 @@ const TripTrashPage = () => {
           const count = counts[trip.id]
           const busy = busyId === trip.id
           return (
-            <div key={trip.id} style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }} key={trip.id}>
               <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</div>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 4, lineHeight: 1.6 }}>
                 {[
@@ -89,7 +90,7 @@ const TripTrashPage = () => {
                 <Button variant="outline" style={{ flex: 1 }} onClick={() => restore(trip)} disabled={busy}>{busy ? t('common.processing') : t('fx.trash.restore')}</Button>
                 <Button variant="outline" className="border-destructive text-destructive hover:text-destructive" style={{ flex: 1 }} onClick={() => purge(trip)} disabled={busy}>{t('fx.trash.purge')}</Button>
               </div>
-            </div>
+            </Card>
           )
         })}
         <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('fx.trash.hint', { days: TRASH_DAYS })}</div>

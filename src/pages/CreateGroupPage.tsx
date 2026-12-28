@@ -16,6 +16,7 @@ import GroupIconPicker from '../components/GroupIconPicker'
 import { DEFAULT_GROUP_ICON, DEFAULT_GROUP_COLOR } from '../config/groupIcons'
 import { ROUTES } from '../routes'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 const CreateGroupPage = () => {
   const { user } = useApp()
@@ -78,12 +79,12 @@ const CreateGroupPage = () => {
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* 群組名稱 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('eg.name')}<RequiredMark /></div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-mute)' }}>{name.length} / 20</div>
           </div>
-          <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+          <Input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
@@ -91,10 +92,10 @@ const CreateGroupPage = () => {
             maxLength={20}
             aria-required="true"
           />
-        </div>
+        </Card>
 
         {/* 基準貨幣 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('cg.baseCurrency')}</div>
           <CurrencySelect
             value={baseCurrency}
@@ -104,10 +105,10 @@ const CreateGroupPage = () => {
           <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>
             {t('cg.baseCurrencyHint')}
           </div>
-        </div>
+        </Card>
 
         {/* 母國貨幣（選填，明細頁參考用） */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('cg.homeCurrency')}</div>
           <CurrencySelect
             value={homeCurrency}
@@ -119,20 +120,20 @@ const CreateGroupPage = () => {
           <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginTop: 8 }}>
             {t('cg.homeCurrencyHint')}
           </div>
-        </div>
+        </Card>
 
         {/* 群組圖示 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('eg.icon')}</div>
           <GroupIconPicker
             icon={icon}
             color={iconColor}
             onChange={patch => { if (patch.icon) setIcon(patch.icon); if (patch.iconColor) setIconColor(patch.iconColor) }}
           />
-        </div>
+        </Card>
 
         {/* 預覽卡片 */}
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('cg.preview')}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <GroupIcon icon={icon} color={iconColor} size={48} />
@@ -146,7 +147,7 @@ const CreateGroupPage = () => {
               </div>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
       <SplitTabBar active="create" createAction={{ onClick: handleCreate, disabled: !name.trim() || loading }} />
     </div>

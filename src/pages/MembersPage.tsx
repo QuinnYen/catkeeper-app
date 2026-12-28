@@ -12,6 +12,7 @@ import type { Group } from '../types/group'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
@@ -139,7 +140,7 @@ const MembersPage = () => {
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {group.members.map((uid, idx) => {
               const profile = group.memberProfiles?.[uid]
@@ -202,7 +203,7 @@ const MembersPage = () => {
                   {/* 改名 input */}
                   {isRenaming && (
                     <div style={{ display: 'flex', gap: 8, paddingLeft: 48 }}>
-                      <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-rc-stamp)', borderRadius: 6, padding: '9px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+                      <Input style={{ flex: 1, minWidth: 0, borderColor: 'var(--cs-rc-stamp)' }}
                         type="text"
                         value={renameInput}
                         onChange={e => setRenameInput(e.target.value)}
@@ -231,7 +232,7 @@ const MembersPage = () => {
           </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+            <Input style={{ flex: 1, minWidth: 0 }}
               type="text"
               value={placeholderName}
               onChange={e => setPlaceholderName(e.target.value)}
@@ -258,7 +259,7 @@ const MembersPage = () => {
               {t('eg.onlyCreatorRemove')}
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   )

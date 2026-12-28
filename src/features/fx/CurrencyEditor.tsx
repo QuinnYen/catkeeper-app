@@ -12,6 +12,7 @@ import { moveItem, dragTargetIndex } from './reorder'
 import { useFxRates } from './hooks'
 import type { CustomRates } from '../../types/fx'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 const MIN_ROWS = 2
 
@@ -32,7 +33,7 @@ const RateField = ({ code, base, initial, onSave }: { code: string; base: string
     <div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--cs-text-sub)' }}>
         <span style={{ whiteSpace: 'nowrap' }}>1 {code} =</span>
-        <Input style={{ width: 96, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '5px 8px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-bg)', outline: 'none', textAlign: 'right' }}
+        <Input style={{ width: 96, padding: '5px 8px', textAlign: 'right', height: 'auto' }}
           value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           inputMode="decimal" placeholder="—" aria-label={t('fx.cur.rateOf', { code, base })}
         />
@@ -90,7 +91,7 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
   const atMax = rows.length >= MAX_ROWS
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', overflow: 'hidden' }}>
+      <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
         {rows.map((code, i) => {
           const dragging = drag?.index === i
           const custom = editable ? customRateOf(customRates!, code, base) : null
@@ -146,7 +147,7 @@ const CurrencyEditor = ({ base, rows, onRowsChange, customRates, onCustomRatesCh
             </div>
           )
         })}
-      </div>
+      </Card>
 
       {atMax
         ? <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('fx.cur.max', { n: MAX_ROWS })}</div>

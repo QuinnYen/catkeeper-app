@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import type { TFn } from '../types/i18n.ts'
 import { confirmDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 const errorText = (t: TFn): Record<string, string> => ({
   guest_limit: t('guest.limit', { max: MAX_GUEST_NAMES }),
@@ -51,7 +52,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
   const submitName = () => name.trim() && run('new', () => joinAsGuest(groupId, name))
 
   return (
-    <div style={{ width: '100%', maxWidth: 320, background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, boxSizing: 'border-box' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ width: '100%', maxWidth: 320, padding: 14, boxSizing: 'border-box' }}>
       <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('guest.title')}</div>
 
       {guests.length > 0 && (
@@ -73,7 +74,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
       )}
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+        <Input style={{ flex: 1, minWidth: 0 }}
           value={name}
           onChange={e => setName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && submitName()}
@@ -95,7 +96,7 @@ const GuestJoin = ({ groupId, guests: guestsProp }: { groupId: string; guests?: 
         {t('guest.note1')}<br />
         {t('guest.note2', { max: MAX_GUEST_NAMES })}
       </div>
-    </div>
+    </Card>
   )
 }
 

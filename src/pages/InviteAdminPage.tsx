@@ -14,8 +14,8 @@ import type { TFn } from '../types/i18n'
 import { confirmDialog } from '../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 const primaryButton = (enabled: boolean): CSSProperties => ({ width: '100%', padding: '12px 0', borderRadius: 6, border: 'none', fontSize: 14, fontWeight: 500, color: 'var(--cs-rc-stamp-text)', cursor: enabled ? 'pointer' : 'not-allowed', background: enabled ? 'var(--cs-rc-stamp)' : 'var(--cs-line-soft)' })
 const iconButton: CSSProperties = { background: 'none', border: 'none', padding: 6, cursor: 'pointer', color: 'var(--cs-text-sub)', display: 'flex' }
@@ -117,7 +117,7 @@ const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
 
   return (
     <>
-      <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
           <div style={label}>{t('admin.role')}</div>
           <NativeSelect value={role} onChange={(e) => setRole(e.target.value)}>
@@ -145,10 +145,10 @@ const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
           <Input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={30} />
         </div>
         <button onClick={handleCreate} disabled={!valid || busy} style={primaryButton(valid && !busy)}>{busy ? t('admin.creating') : t('admin.create')}</button>
-      </div>
+      </Card>
 
       {created && (
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <div style={{ ...label, marginBottom: 0 }}>{t('admin.created', { n: created.codes.length })}</div>
             <button onClick={handleCopyAll} style={{ ...iconButton, fontSize: 12, gap: 4, alignItems: 'center' }}>
@@ -156,7 +156,7 @@ const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
             </button>
           </div>
           {created.codes.map((c) => <div key={c} style={{ fontFamily: 'monospace', fontSize: 15, letterSpacing: 1, color: 'var(--cs-text)', padding: '4px 0' }}>{c}</div>)}
-        </div>
+        </Card>
       )}
     </>
   )
@@ -202,8 +202,8 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
     }
   }
 
-  if (codes === null) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>
-  if (codes.length === 0) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.empty')}</div>
+  if (codes === null) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</Card>
+  if (codes.length === 0) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.empty')}</Card>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -211,7 +211,7 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
         const status = codeStatus(c, now)
         const isEditing = editing?.code === c.code
         return (
-          <div key={c.code} style={{ ...card, opacity: status === 'active' ? 1 : 0.6 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14, opacity: status === 'active' ? 1 : 0.6 }} key={c.code}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ fontFamily: 'monospace', fontSize: 15, letterSpacing: 1, color: 'var(--cs-text)' }}>{c.code}</div>
               <div style={{ display: 'flex' }}>
@@ -239,7 +239,7 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
                 <button onClick={() => setEditing(null)} aria-label={t('common.cancel')} style={{ ...iconButton, height: 40, alignItems: 'center' }}><X size={18} /></button>
               </div>
             )}
-          </div>
+          </Card>
         )
       })}
     </div>
@@ -265,13 +265,13 @@ const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
     if (await act({ action: 'setUserRole', uid: u.uid, role })) load()
   }
 
-  if (users === null) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>
-  if (users.length === 0) return <div style={{ ...card, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.users.empty')}</div>
+  if (users === null) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</Card>
+  if (users.length === 0) return <Card className="block flex-row gap-0 py-0" style={{ padding: 14, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('admin.users.empty')}</Card>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {users.map((u) => (
-        <div key={u.uid} style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} key={u.uid}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', wordBreak: 'break-word' }}>{u.name || t('admin.users.unnamed')}</div>
             <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', fontFamily: 'monospace', wordBreak: 'break-all' }}>{u.uid}</div>
@@ -283,7 +283,7 @@ const UsersTab = ({ act, t }: { act: Act; t: TFn }) => {
               {['vip', 'paid', 'free'].map((r) => <option key={r} value={r}>{t(`plan.role.${r}`)}</option>)}
             </NativeSelect>
           )}
-        </div>
+        </Card>
       ))}
     </div>
   )

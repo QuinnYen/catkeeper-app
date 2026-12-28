@@ -24,6 +24,7 @@ import { ROUTES } from '../routes'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
+import { Card } from '@/components/ui/card'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -124,7 +125,7 @@ const SettingsPage = () => {
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1, width: '100%', boxSizing: 'border-box' }}>
         {/* 頭像與名稱 */}
-        <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: 14 }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
           <Avatar src={user?.avatar} name={user?.name} size={56} style={{ background: 'var(--cs-soft-2)', border: '2px solid var(--cs-border)', flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--cs-text)', wordBreak: 'break-word' }}>
@@ -132,7 +133,7 @@ const SettingsPage = () => {
             </div>
             {canDelete && <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(`plan.role.${role}`)}</div>}
           </div>
-        </div>
+        </Card>
 
         {/* 分頁：兩個面板都保持掛載、只切換顯示，產生到一半的連結與輸入中的暱稱不會因為切換分頁而消失 */}
         {canDelete && (
@@ -148,10 +149,10 @@ const SettingsPage = () => {
         <div role="tabpanel" style={{ display: activeTab === 'appearance' ? 'flex' : 'none', flexDirection: 'column', gap: 12 }}>
         {/* 顯示名稱（全域暱稱）：訪客的名字屬於群組，不能在這裡改 */}
         {canDelete && (
-          <div style={card}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.nickname')}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <Input style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+              <Input style={{ flex: 1, minWidth: 0 }}
                 type="text"
                 value={nicknameInput ?? currentNickname}
                 onChange={e => setNicknameInput(e.target.value)}
@@ -169,25 +170,25 @@ const SettingsPage = () => {
             <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6, marginTop: 8 }}>
               {isGoogleUser ? t('settings.nicknameHintRequired') : t('settings.nicknameHint', { name: (user?.lineName ?? user?.name) as string })}
             </div>
-          </div>
+          </Card>
         )}
 
         {/* 語言：所有人都能手動切換；EN_READY 只影響「沒選過語言時」是否依瀏覽器語言自動判定 */}
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.language')}</div>
-            <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+            <NativeSelect
               value={lang}
               onChange={e => setLang(e.target.value as Lang)}
             >
               <option value="zh-TW">{t('lang.zh-TW')}</option>
               <option value="en">{t('lang.en')}</option>
             </NativeSelect>
-        </div>
+        </Card>
 
         {/* 外觀：跟隨系統／淺色／深色，只存在這台裝置 */}
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.theme')}</div>
-            <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+            <NativeSelect
               value={mode}
               onChange={e => setMode(e.target.value)}
             >
@@ -195,18 +196,18 @@ const SettingsPage = () => {
               <option value="light">{t('settings.theme.light')}</option>
               <option value="dark">{t('settings.theme.dark')}</option>
             </NativeSelect>
-        </div>
+        </Card>
 
         {/* 預設開啟頁面：開 App 時先到哪個功能，只存在這台裝置；訪客沒有記帳與目標 */}
-        {START_PAGE_ENABLED && <div style={card}>
+        {START_PAGE_ENABLED && <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }}>{t('settings.startPage')}</div>
-            <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+            <NativeSelect
               value={startPage}
               onChange={e => { setStartPage(e.target.value); setStartPageState(e.target.value) }}
             >
               {START_PAGES.map(p => <option key={p.id} value={p.id} disabled={!!user?.guest && !!p.needsAccount}>{t(p.label)}</option>)}
             </NativeSelect>
-        </div>}
+        </Card>}
         </div>
 
         {canDelete && (

@@ -27,8 +27,8 @@ const writeRecent = (code: string) => {
 
 const FIELD_STYLE: CSSProperties = {
   width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, textAlign: 'left',
-  border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14,
-  color: 'var(--cs-text)', background: 'var(--cs-bg)', cursor: 'pointer', outline: 'none',
+  height: 36, boxSizing: 'border-box', border: '1px solid var(--cs-border)', borderRadius: 6, padding: '4px 12px', fontSize: 14,
+  color: 'var(--cs-text)', background: 'transparent', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', cursor: 'pointer', outline: 'none',
 }
 
 // triggerLabel：有值時觸發鈕顯示這段文字（不顯示目前幣別與箭頭），當成「新增幣別」之類的純挑選入口；value 傳空字串
@@ -134,7 +134,7 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
             </div>
             <div style={{ padding: '0 18px 8px', position: 'relative' }}>
               <Search size={16} color="var(--cs-text-mute)" style={{ position: 'absolute', left: 30, top: 12 }} />
-              <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px 10px 34px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+              <Input style={{ paddingLeft: 34 }}
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}

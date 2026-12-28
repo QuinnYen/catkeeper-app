@@ -121,7 +121,7 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
           )}
 
           <div style={sectionTitle}>{t('search.text')}</div>
-          <Input style={{ border: '1px solid var(--cs-border)', borderRadius: 6, padding: '11px 12px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-bg)' }}
+          <Input
             value={f.text}
             onChange={e => patch({ text: e.target.value })}
             onKeyDown={e => e.key === 'Enter' && onApply(f)}

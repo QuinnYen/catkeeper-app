@@ -22,6 +22,7 @@ import { trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import { ROUTES } from '../../routes'
 import { confirmDialog } from '../../utils/dialogs'
+import { Card } from '@/components/ui/card'
 
 const TripDetailPage = () => {
   const { tripId } = useParams()
@@ -111,7 +112,7 @@ const TripDetailPage = () => {
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '0 2px -4px' }}>
           {trip.currency} → {home}{totals ? ` · ${t('fx.trip.count', { n: totals.count })}` : ''}
         </div>
-        <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6 }}>
+        <Card className="block flex-row gap-0 py-0">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }}>
             <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.trip.total')}</span>
             {trip.currency !== shownCurrency && totals && <span style={{ fontSize: 13, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>{fmt.money(totals.own, trip.currency)}</span>}
@@ -119,7 +120,7 @@ const TripDetailPage = () => {
           <div style={{ padding: '14px 14px 16px', fontFamily: 'var(--cs-rc-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 32, fontWeight: 700, color: 'var(--cs-text)', textAlign: 'right' }}>
             {totals ? `${k != null && home !== base ? '≈ ' : ''}${money(totals.base)}` : '…'}
           </div>
-        </div>
+        </Card>
 
         {/* 預算（選填，母國貨幣）：進度條與剩餘；超過預算用警示色 */}
         {(trip.budget ?? 0) > 0 && (() => {
@@ -128,7 +129,7 @@ const TripDetailPage = () => {
           const over = spent != null && spent > budget
           const pct = spent != null ? Math.min(100, Math.max(0, (spent / budget) * 100)) : 0
           return (
-            <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '12px 14px' }}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{t('fx.trip.budgetTitle')}</span>
                 <span style={{ fontSize: 13, color: 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>{fmt.money(budget, home)}</span>
@@ -139,7 +140,7 @@ const TripDetailPage = () => {
               <div style={{ fontSize: 12, color: over ? 'var(--cs-danger)' : 'var(--cs-text-sub)', fontVariantNumeric: 'tabular-nums' }}>
                 {spent == null ? '…' : over ? t('fx.trip.over', { amount: fmt.money(spent - budget, home) }) : t('fx.trip.remaining', { amount: fmt.money(budget - spent, home) })}
               </div>
-            </div>
+            </Card>
           )
         })()}
 

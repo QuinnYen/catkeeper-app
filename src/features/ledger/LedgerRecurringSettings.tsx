@@ -9,6 +9,7 @@ import { scheduledDates, addDays } from './recurring'
 import { todayStr, weekdayOf, shortDate } from './dates'
 import type { TFn } from '../../types/i18n'
 import type { LedgerRecurringRule } from '../../types/ledger'
+import { Card } from '@/components/ui/card'
 
 const freqText = (rule: LedgerRecurringRule, t: TFn) => {
   if (rule.frequency === 'weekly') return t('ledger.recurring.sumWeekly', { weekday: t(`date.weekday.${weekdayOf(rule.startDate)}`) })
@@ -28,7 +29,7 @@ const Section = ({ transfer }: { transfer: boolean }) => {
   const nextDate = (rule: LedgerRecurringRule) => (rule.enabled === false ? null : scheduledDates(rule, { after: rule.generatedThrough ?? addDays(rule.startDate, -1), upTo: addDays(today, 800), limit: 1 })[0] ?? null)
 
   return (
-    <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t(transfer ? 'ledger.recurring.titleTransfer' : 'ledger.recurring.titleEntry')}</div>
         <button onClick={() => setSheet({})} aria-label={t(transfer ? 'ledger.recurring.newTransfer' : 'ledger.recurring.newEntry')} style={{ background: 'none', border: '1px solid var(--cs-border)', borderRadius: '50%', width: 30, height: 30, display: 'grid', placeItems: 'center', color: 'var(--cs-text)', cursor: 'pointer' }}><Plus size={16} /></button>
@@ -51,7 +52,7 @@ const Section = ({ transfer }: { transfer: boolean }) => {
         )
       })}
       {sheet && <RecurringSheet key={sheet.rule?.id ?? 'new'} transfer={transfer} rule={sheet.rule} onClose={() => setSheet(null)} />}
-    </div>
+    </Card>
   )
 }
 

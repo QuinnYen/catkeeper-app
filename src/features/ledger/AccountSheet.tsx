@@ -13,11 +13,11 @@ import IconPicker from './IconPicker'
 import { accountIconKey } from './iconKeys'
 import type { Account } from '../../types/ledger'
 import { confirmDialog } from '../../utils/dialogs'
+import { inputStyle } from '../../components/formStyles'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 
-const inputStyle: CSSProperties = { display: 'block', width: '100%', marginTop: 6, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 12px', fontSize: 14, color: 'var(--cs-text)', background: 'var(--cs-card)', outline: 'none', boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const MAX_BALANCE = 1e11
 
@@ -125,7 +125,7 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
             <div>
               <div style={labelStyle}>{t('ledger.account.currency')}</div>
               {editing ? (
-                <div style={{ ...inputStyle, color: 'var(--cs-text-sub)', background: 'var(--cs-soft)' }}>{account.currency}</div>
+                <div style={{ ...inputStyle, display: 'flex', alignItems: 'center', marginTop: 6, color: 'var(--cs-text-sub)', background: 'var(--cs-soft)' }}>{account.currency}</div>
               ) : (
                 <div style={{ marginTop: 6 }}><CurrencySelect compact value={currency} onChange={setCurrency} pinned={[ledger.baseCurrency, ...PINNED_CURRENCIES]} style={{ width: '100%' }} /></div>
               )}

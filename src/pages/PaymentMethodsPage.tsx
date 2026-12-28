@@ -24,6 +24,7 @@ import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -49,25 +50,13 @@ const emptyForm: MethodForm = { regionId: 'tw', providerId: '', value: '', bankC
 const SortableCard = ({ id, children }: { id: string; children: ReactNode }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
-    <div
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 14, transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined, transition, opacity: isDragging ? 0.85 : 1, boxShadow: isDragging ? '0 6px 18px rgba(0,0,0,0.18)' : undefined, position: 'relative', zIndex: isDragging ? 10 : 'auto', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      style={{
-        ...card,
-        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined, // 只允許上下移動
-        transition,
-        opacity: isDragging ? 0.85 : 1,
-        boxShadow: isDragging ? '0 6px 18px rgba(0,0,0,0.18)' : undefined,
-        position: 'relative',
-        zIndex: isDragging ? 10 : 'auto',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        WebkitTouchCallout: 'none',
-      }}
     >
       {children}
-    </div>
+    </Card>
   )
 }
 

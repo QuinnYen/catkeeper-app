@@ -13,9 +13,9 @@ import type { FeeInput } from '../utils/expenseHelpers'
 import type { Uid } from '../types/group'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const fieldLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
-const cardStyle: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const labelStyle: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
 type FeeMode = NonNullable<FeeInput['mode']>
@@ -81,14 +81,14 @@ const ItemsEditorSheet = ({
         <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {notes.length > 0 && (
-              <div style={cardStyle}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
                 {notes.map((n, i) => (
                   <div key={i} style={{ fontSize: 12, color: 'var(--cs-text-2)', marginTop: i === 0 ? 0 : 6 }}>{n}</div>
                 ))}
-              </div>
+              </Card>
             )}
             {items.map((it, index) => (
-              <div key={it.id} style={cardStyle}>
+              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }} key={it.id}>
                 {/* 名稱與金額：寬度夠就並排，窄螢幕自動換行（金額掉到名稱下面），各自帶標題 */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ flex: '2 1 170px', minWidth: 0 }}>
@@ -162,7 +162,7 @@ const ItemsEditorSheet = ({
                     )
                   })}
                 </div>
-              </div>
+              </Card>
             ))}
 
             <button
@@ -177,7 +177,7 @@ const ItemsEditorSheet = ({
             </button>
 
             {/* 稅金與服務費 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
               <div style={labelStyle}>{t('items.fee')}</div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
@@ -209,10 +209,10 @@ const ItemsEditorSheet = ({
                   ))}
                 </div>
               </div>
-            </div>
+            </Card>
 
             {/* 每人應付 */}
-            <div style={cardStyle}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
               <div style={labelStyle}>{t('items.perPerson')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
@@ -223,7 +223,7 @@ const ItemsEditorSheet = ({
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           </div>
         </div>
 

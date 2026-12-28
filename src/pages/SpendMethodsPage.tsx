@@ -16,6 +16,7 @@ import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const NAME_MAX = 20
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
@@ -78,14 +79,14 @@ const SpendMethodsPage = () => {
         {methods === null && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
 
         {methods?.map(m => (
-          <div key={m.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 8 }} key={m.id}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>{spendTypeLabel(m.type, t)}</div>
             </div>
             <button onClick={() => { setForm({ id: m.id, name: m.name as string, type: normalizeSpendType(m.type) }); setError('') }} aria-label={t('common.edit')} style={iconBtn}><Pencil size={18} color="var(--cs-text-sub)" /></button>
             <button onClick={() => handleDelete(m)} aria-label={t('common.delete')} style={iconBtn}><Trash2 size={18} color="var(--cs-danger)" /></button>
-          </div>
+          </Card>
         ))}
 
         {form && (

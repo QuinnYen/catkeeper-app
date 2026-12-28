@@ -17,8 +17,8 @@ import useSavingsEntries from '../hooks/useSavingsEntries'
 import { sumSaved, resolveSaved, progressRatio } from '../utils/savings'
 import { ROUTES } from '../routes'
 import type { SavingsGoal } from '../types/savings'
+import { Card } from '@/components/ui/card'
 
-const rowBox: CSSProperties = { display: 'flex', alignItems: 'stretch', background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const mainBtn: CSSProperties = { flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 14, cursor: 'pointer', textAlign: 'left' }
 const editBtn: CSSProperties = { background: 'none', border: 'none', borderLeft: '0.5px solid var(--cs-border)', padding: '0 14px', color: 'var(--cs-text-sub)', cursor: 'pointer', display: 'flex', alignItems: 'center' }
 
@@ -40,7 +40,7 @@ const GoalCard = ({ goal, uid, onEdit }: { goal: SavingsGoal; uid: string; onEdi
   }, [stored, entries, saved, uid, goal.id])
   const symbol = getCurrency(goal.currency).symbol
   return (
-    <div style={rowBox}>
+    <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', alignItems: 'stretch' }}>
     <button onClick={() => navigate(ROUTES.savingsGoal(goal.id))} style={mainBtn}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--cs-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal.title}</div>
@@ -50,7 +50,7 @@ const GoalCard = ({ goal, uid, onEdit }: { goal: SavingsGoal; uid: string; onEdi
       <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', marginTop: 8 }}>{symbol} {fmt.num(saved)} / {fmt.num(goal.targetAmount)}</div>
     </button>
     <button onClick={onEdit} aria-label={t('common.edit')} style={editBtn}><Pencil size={18} /></button>
-    </div>
+    </Card>
   )
 }
 

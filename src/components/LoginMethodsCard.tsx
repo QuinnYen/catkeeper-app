@@ -200,7 +200,7 @@ const LoginMethodsCard = () => {
               <>
                 <div style={{ fontSize: 12, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('identity.linkReady')}</div>
                 <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('identity.linkManual')}</div>
-                <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 11, color: 'var(--cs-text-sub)', background: 'var(--cs-bg)', outline: 'none', minWidth: 0 }}
+                <Input style={{ padding: '8px 10px', fontSize: 11, color: 'var(--cs-text-sub)', minWidth: 0, height: 'auto' }}
                   readOnly
                   value={link.url}
                   onFocus={(e) => e.target.select()}

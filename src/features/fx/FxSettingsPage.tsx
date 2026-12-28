@@ -19,8 +19,8 @@ import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
 const labelStyle: CSSProperties = { fontSize: 14, color: 'var(--cs-text)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, marginTop: 2 }
@@ -204,7 +204,7 @@ const FxSettingsPage = () => {
             </div>
 
             {tab === 'basic' && (
-              <div style={{ ...card, overflow: 'hidden' }}>
+              <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                 <label style={rowStyle}>
                   <span style={labelStyle}>{t('fx.settings.decimals')}</span>
                   <NativeSelect style={{ textAlign: 'right' }} value={settings.decimals} onChange={(e) => save({ decimals: Number(e.target.value) })} aria-label={t('fx.settings.decimals')}>
@@ -224,12 +224,12 @@ const FxSettingsPage = () => {
                   <span style={labelStyle}>{t('fx.settings.showCurrencyName')}</span>
                   <input type="checkbox" role="switch" checked={settings.showCurrencyName} onChange={(e) => save({ showCurrencyName: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--cs-rc-stamp)', flexShrink: 0 }} />
                 </label>
-              </div>
+              </Card>
             )}
 
             {tab === 'shortcuts' && (
               <>
-                <div style={{ ...card, overflow: 'hidden' }}>
+                <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                   {([
                     ['cardFeePercent', 'card', 'fx.settings.cardFee', 'fx.settings.cardFeeHint'],
                     ['taxFreePercent', 'taxFree', 'fx.settings.taxFree', 'fx.settings.taxFreeHint'],
@@ -244,11 +244,11 @@ const FxSettingsPage = () => {
                       />
                     </div>
                   ))}
-                </div>
+                </Card>
 
                 <div style={hintStyle}>{t('fx.settings.showHint')}</div>
                 <div style={{ fontSize: 13, color: 'var(--cs-text-sub)', paddingLeft: 4 }}>{t('fx.settings.customShortcuts')}</div>
-                <div style={{ ...card, overflow: 'hidden' }}>
+                <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
                   {settings.customShortcuts.map((c) => (
                     <ShortcutRow
                       key={`${c.id}:${c.name}:${c.percent}:${c.kind}`} item={c}
@@ -260,7 +260,7 @@ const FxSettingsPage = () => {
                     disabled={settings.customShortcuts.length >= MAX_SHORTCUTS}
                     onAdd={(value) => saveShortcuts([...settings.customShortcuts, { id: Math.random().toString(36).slice(2, 10), ...value, visible: true }])}
                   />
-                </div>
+                </Card>
                 <div style={hintStyle}>{t('fx.settings.customShortcutsHint', { max: MAX_SHORTCUTS })}</div>
               </>
             )}

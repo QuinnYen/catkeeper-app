@@ -47,6 +47,7 @@ import { isRecurringEntry } from '../utils/groupRecurring'
 import { useEscClose } from '../hooks/useEscClose'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 type SettlementDoc = Settlement & { id: string; currency?: string; originalAmount?: number; paymentMethod?: string; note?: string; settledBy?: string; createdAt?: { toDate(): Date; toMillis?: () => number } }
 type Stamp = { _pending?: boolean; hasTime?: boolean; addedAt?: { toMillis?: () => number } | null; createdAt?: { toMillis?: () => number } }
@@ -396,7 +397,7 @@ const GroupPage = () => {
           </div>
         </div>
         <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
-          <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('group.currentMembers')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {profiles.slice(0, 3).map((member, i) => (
@@ -414,8 +415,8 @@ const GroupPage = () => {
                 </div>
               )}
             </div>
-          </div>
-          {!user!.guest && !choosingIdentity && <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+          </Card>
+          {!user!.guest && !choosingIdentity && <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }}>{t('group.joinAs')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--cs-soft)', borderRadius: 6, padding: '10px 12px' }}>
               <Avatar src={user?.avatar} name={user?.name} size={40} />
@@ -425,13 +426,13 @@ const GroupPage = () => {
               </div>
               <Check size={18} color="var(--cs-rc-stamp)" strokeWidth={3} style={{ marginLeft: 'auto', flexShrink: 0 }} />
             </div>
-          </div>}
+          </Card>}
           {/* 訪客（已在其他群組用訪客名字）：輸入新名字或選既有名字 */}
           {user!.guest && (
             <GuestJoin groupId={id} guests={placeholders.map(pid => ({ id: pid, name: group.memberProfiles![pid]!.name as string }))} />
           )}
           {choosingIdentity && (
-            <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
               <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{t('group.claimTitle')}</div>
               <div style={{ fontSize: 11, color: 'var(--cs-text-mute)', marginBottom: 10 }}>{t('group.claimHint')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -448,7 +449,7 @@ const GroupPage = () => {
                   </button>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
           <div style={{ flex: 1 }} />
           {joinError && (
@@ -501,10 +502,7 @@ const GroupPage = () => {
       {settingsPos && (
         <>
           <div onClick={() => setSettingsPos(null)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-          <div style={{
-            position: 'fixed', top: settingsPos.top, right: settingsPos.right, zIndex: 41, minWidth: 140, padding: 4,
-            background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', boxShadow: '0 4px 16px rgba(255,140,66,0.18)',
-          }}>
+          <Card className="block flex-row gap-0 py-0" style={{ position: 'fixed', top: settingsPos.top, right: settingsPos.right, zIndex: 41, minWidth: 140, padding: 4, boxShadow: '0 4px 16px rgba(255,140,66,0.18)' }}>
             {[
               { label: t('group.menu.edit'), Icon: Pencil, onClick: () => navigate(ROUTES.groupEdit(id)) },
               { label: t('eg.members'), Icon: Users, onClick: () => navigate(ROUTES.groupMembers(id)) },
@@ -524,7 +522,7 @@ const GroupPage = () => {
                 <Icon size={16} color="var(--cs-rc-stamp)" />{label}
               </button>
             ))}
-          </div>
+          </Card>
         </>
       )}
 
@@ -668,7 +666,7 @@ const GroupPage = () => {
       {/* 操作按鈕 */}
       <div className="cs-body" style={{ padding: '16px 16px 0' }}>
         {showOaBanner && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 8px 8px 12px', marginBottom: 12 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px 8px 12px', marginBottom: 12 }}>
             <LineIcon size={18} />
             <span style={{ flex: 1, fontSize: 12, color: 'var(--cs-text)' }}>{t('group.oaBanner')}</span>
             <Button style={{ flexShrink: 0 }}
@@ -679,7 +677,7 @@ const GroupPage = () => {
             <button onClick={hideOaBanner} aria-label={t('group.oaBannerClose')} style={{ border: 'none', background: 'none', padding: 4, cursor: 'pointer', display: 'flex', flexShrink: 0 }}>
               <X size={14} color="var(--cs-text-sub)" />
             </button>
-          </div>
+          </Card>
         )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)' }}>{t('group.listTitle')}</div>
@@ -710,13 +708,13 @@ const GroupPage = () => {
                 >
                   {t('month.thisMonth')}
                 </Button>
-                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
+                <Card className="block flex-row gap-0 py-0" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', opacity: allMode ? 0.5 : 1 }}>
                   <button onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')} style={arrow(canPrev)}>‹</button>
                   <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '6px 4px' }}>
                     {fmt.yearMonth(monthRange(monthKey).start)} ▾
                   </button>
                   <button onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')} style={arrow(canNext)}>›</button>
-                </div>
+                </Card>
                 <button
                   onClick={toggleAll}
                   style={{ padding: '10px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer', border: allMode ? '1.5px solid var(--cs-rc-stamp)' : '0.5px solid var(--cs-border)', background: allMode ? 'var(--cs-soft)' : 'var(--cs-card)', color: allMode ? 'var(--cs-rc-owe)' : 'var(--cs-text-sub)' }}

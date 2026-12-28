@@ -7,6 +7,7 @@ import { buildLineMessages } from '../utils/shareContent'
 import Modal from './Modal'
 import type { ShareContent } from '../utils/shareContent'
 import type liffType from '../config/liff'
+import { Card } from '@/components/ui/card'
 
 interface InviteModalProps {
   content: ShareContent
@@ -83,11 +84,11 @@ const InviteModal = ({ content, text, liff, onClose }: InviteModalProps) => {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 18 }}>
-          <div style={{ width: 200, height: 200, borderRadius: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <Card className="block flex-row gap-0 py-0" style={{ width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {qr
               ? <img src={qr} alt={t('invite.qrAlt')} style={{ width: '100%', height: '100%' }} />
               : <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('invite.generating')}</span>}
-          </div>
+          </Card>
           <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 8 }}>{t('invite.scanHint')}</div>
         </div>
 

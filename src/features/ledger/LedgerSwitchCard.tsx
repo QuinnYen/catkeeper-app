@@ -14,8 +14,8 @@ import { confirmDialog } from '../../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }
 const primary = (busy: boolean): CSSProperties => ({ flex: 1, padding: '10px 0', borderRadius: 6, border: 'none', background: 'var(--cs-rc-stamp)', color: 'var(--cs-rc-stamp-text)', fontSize: 14, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' })
 
 const LedgerSwitchCard = () => {
@@ -91,10 +91,10 @@ const LedgerSwitchCard = () => {
   }
 
   return (
-    <div style={card}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <label style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>
         {t('ledger.switch')}
-        <NativeSelect style={{ marginTop: 6, appearance: 'auto' }}
+        <NativeSelect style={{ marginTop: 6 }}
           value={ledger.id} onChange={(e) => { setMode(null); setError(''); setActiveLedger(e.target.value) }}
         >
           {ledgers.map((l) => <option key={l.id} value={l.id}>{l.name} · {t('ledger.baseCaption', { currency: l.baseCurrency })}</option>)}
@@ -141,7 +141,7 @@ const LedgerSwitchCard = () => {
               )}
             </Modal>
       )}
-    </div>
+    </Card>
   )
 }
 

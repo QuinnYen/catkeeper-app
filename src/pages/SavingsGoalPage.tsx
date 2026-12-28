@@ -1,6 +1,6 @@
 // /savings/:goalId — 儲蓄頁：頂部是使用者列（頭像＋招呼語，右上角首頁圓鈕），下面是返回鍵與目標標題；已存金額、進度條、目標日期，可新增紀錄（底部中間的凸起鈕）；紀錄清單在已存金額卡片下方，點一列可編輯或刪除。
 // 編輯與刪除目標在目標列表卡片最右邊的鉛筆（彈出視窗），這頁沒有編輯鈕。底部列同目標區，中間凸起鈕是「新增紀錄」。
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { db } from '../config/firebase'
@@ -20,8 +20,8 @@ import { addSavingsEntry, updateSavingsEntry, deleteSavingsEntry } from '../util
 import { todayStr } from '../utils/expenseHelpers'
 import { ROUTES } from '../routes'
 import type { SavingsEntry, SavingsEntryInput, SavingsGoal } from '../types/savings'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
 
 const SavingsGoalPage = () => {
   const { user } = useApp()
@@ -68,7 +68,7 @@ const SavingsGoalPage = () => {
         <PageTitle title={goal?.title ?? t('savings.title')} to={ROUTES.savings} backLabel={t('savings.back')} />
         {(!goal || entries === null) ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (
           <>
-            <div style={card}>
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
               <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{t('savings.saved')}</div>
               <div style={{ fontFamily: 'var(--cs-rc-mono)', fontVariantNumeric: 'tabular-nums', fontSize: 28, fontWeight: 700, color: 'var(--cs-rc-owe)', marginBottom: 12 }}>{symbol} {fmt.num(saved)}</div>
               <ProgressBar ratio={ratio} />
@@ -79,7 +79,7 @@ const SavingsGoalPage = () => {
               <div style={{ fontSize: 13, color: 'var(--cs-text)', marginTop: 12 }}>
                 {goal.targetDate ? `${fmt.date(`${goal.targetDate}T00:00`)}・` : ''}{dateText}
               </div>
-            </div>
+            </Card>
             <CollapsibleCard label={`${t('savings.entries')} (${sorted.length})`} hasContent={sorted.length > 0}>
               {sorted.length === 0 && <div style={{ textAlign: 'center', padding: '12px 0', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t('savings.entries.empty')}</div>}
               {sorted.map((e, i) => {

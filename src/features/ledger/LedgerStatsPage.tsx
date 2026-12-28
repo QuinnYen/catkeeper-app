@@ -19,9 +19,9 @@ import { todayStr, monthKeyOf, yearKeyOf, shiftMonthDate, shiftYearDate, dateFor
 import { summarizeEntries, sumByCategory, lastMonths, trendByMonth, groupByMonth } from './summary'
 import { budgetStatus } from './budget'
 import { ROUTES } from '../../routes'
+import { Card } from '@/components/ui/card'
 
 const TREND_MONTHS = 6
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 16 }
 const title: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
 const navBtn: CSSProperties = { background: 'none', border: 'none', color: 'inherit', fontSize: 22, lineHeight: 1, padding: '0 10px', cursor: 'pointer' }
 
@@ -88,14 +88,14 @@ const LedgerStatsPage = () => {
       </div>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ ...card, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
           {([['kind.expense', totals.expense, 'var(--cs-rc-owe)'], ['kind.income', totals.income, 'var(--cs-info)'], ['ledger.stat.balance', totals.balance, totals.balance < 0 ? 'var(--cs-danger)' : 'var(--cs-text)']] as [string, number, string][]).map(([k, v, color]) => (
             <div key={k}>
               <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', marginBottom: 4 }}>{t(k)}</div>
               <div style={{ fontSize: 16, fontWeight: 600, color }}>{fmt.money(v, base)}</div>
             </div>
           ))}
-        </div>
+        </Card>
 
         <div role="tablist" aria-label={t('ledger.stats.view.month')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
           {(['month', 'year'] as const).map((k) => (
@@ -112,14 +112,14 @@ const LedgerStatsPage = () => {
         {loading && <div style={{ textAlign: 'center', color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('common.loading')}</div>}
 
         {showBudgets && (
-          <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="budgets">
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="budgets">
             <div style={{ ...title, marginBottom: 0 }}>{t('ledger.stats.budgets')}</div>
             {totalBudget && <BudgetRow name={t('ledger.stats.budgetTotal')} status={totalBudget} currency={base} strong />}
             {categoryBudgets.map((c) => <BudgetRow key={c.key} name={catName('expense', c.key)} icon={categoryIconKey(ledgerCategories, 'expense', c.key)} status={c.status!} currency={base} />)}
-          </div>
+          </Card>
         )}
 
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
           <div style={title}>{t('ledger.stats.byCategory')}</div>
           {segments.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--cs-text-mute)', fontSize: 13 }}>
@@ -146,9 +146,9 @@ const LedgerStatsPage = () => {
               </div>
             </>
           )}
-        </div>
+        </Card>
 
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>
           <div style={title}>{yearly ? t('ledger.stats.trendYear') : t('ledger.stats.trend', { n: TREND_MONTHS })}</div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 140 }}>
             {trend.map((m) => (
@@ -163,7 +163,7 @@ const LedgerStatsPage = () => {
               <div key={m.key} style={{ flex: 1, textAlign: 'center', fontSize: 11, color: m.key === monthKey ? 'var(--cs-text)' : 'var(--cs-text-sub)' }}>{t(`stats.month.${Number(m.key.slice(5))}`)}</div>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
 
       {pickerOpen && <MonthPicker value={monthKey} onPick={(key) => { setPickerOpen(false); setSelectedDate(dateForMonth(key, todayStr(), monthStartDay)) }} onClose={() => setPickerOpen(false)} />}

@@ -25,6 +25,7 @@ import type { SplitType, Uid } from '../types/group'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SPONSOR_CATEGORIES, NOTE_MAX_LENGTH } from '../config/expenseForm'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 const CUSTOM_OPTION = '__custom'
 
@@ -207,12 +208,12 @@ const ExpenseForm = ({
       )}
 
       {/* 日期與時間 */}
-      <div style={cardStyle}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <DateTimeField value={expenseDate} onChange={setExpenseDate} />
-      </div>
+      </Card>
 
       {/* 名稱 / 類別 / 貨幣 / 金額 */}
-      <div style={cardStyle}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={{ display: 'flex', gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={labelStyle}>{t('form.category')}</div>
@@ -246,7 +247,7 @@ const ExpenseForm = ({
           </div>
         </div>
         {isEditingCategory && (
-          <Input style={{ border: '0.5px solid var(--cs-rc-stamp)', marginTop: 10 }}
+          <Input style={{ borderColor: 'var(--cs-rc-stamp)', marginTop: 10 }}
             type="text"
             value={customCategory}
             onChange={e => { setCustomCategory(e.target.value); setCategory(e.target.value) }}
@@ -267,7 +268,7 @@ const ExpenseForm = ({
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 13 }}>
                 {getCurrency(currency).symbol}
               </span>
-              <Input style={{ padding: '10px 40px 10px 44px', fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
+              <Input style={{ paddingLeft: 44, paddingRight: 40, fontSize: 20, fontWeight: 500, color: 'var(--cs-rc-owe)' }}
                 type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
@@ -355,7 +356,7 @@ const ExpenseForm = ({
               {rateLoading ? (
                 <span style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('form.rateLoading')}</span>
               ) : (
-                <Input style={{ width: 100, border: `0.5px solid ${rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'}`, borderRadius: 6, padding: '6px 8px', fontSize: 14, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
+                <Input style={{ width: 100, borderColor: (rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'), padding: '6px 8px', height: 'auto' }}
                   type="number"
                   step="any"
                   min="0"
@@ -379,14 +380,14 @@ const ExpenseForm = ({
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* 逐項分帳：合計、每人小計與編輯按鈕；品項在全螢幕編輯頁處理 */}
       {isItems && (() => {
         const effective = excludeFromItems(items, payerExcluded ? paidBy : undefined)
         const { splits } = computeItemSplits({ items: effective, fee: { amount: feeAmount, mode: feeMode }, memberOrder: members.map(([uid]) => uid) })
         return (
-          <div style={cardStyle}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
               <div style={{ ...labelStyle, marginBottom: 0 }}>{t('items.title')}<RequiredMark />{items.length > 0 && ` · ${t('items.count', { n: items.length })}`}</div>
               <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(amountNum, currency)}</div>
@@ -427,7 +428,7 @@ const ExpenseForm = ({
                 />
               )}
             </div>
-          </div>
+          </Card>
         )
       })()}
 

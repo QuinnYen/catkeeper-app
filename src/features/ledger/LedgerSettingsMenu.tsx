@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
 import { ROUTES } from '../../routes'
+import { Card } from '@/components/ui/card'
 
 const LedgerSettingsMenu = () => {
   const { ledger, recurringRules, categories } = useLedger()
@@ -22,7 +23,7 @@ const LedgerSettingsMenu = () => {
   ]
 
   return (
-    <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '0 14px' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: '0 14px' }}>
       {rows.map((r, i) => (
         <button
           key={r.to}
@@ -34,7 +35,7 @@ const LedgerSettingsMenu = () => {
           <ChevronRight size={18} color="var(--cs-text-mute)" style={{ flexShrink: 0 }} />
         </button>
       ))}
-    </div>
+    </Card>
   )
 }
 

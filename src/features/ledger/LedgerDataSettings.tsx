@@ -7,8 +7,8 @@ import { useLedger } from './LedgerContext'
 import { repairBalances } from './data'
 import { ROUTES } from '../../routes'
 import { confirmDialog } from '../../utils/dialogs'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const heading: CSSProperties = { fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }
 const hint: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, margin: '4px 0 12px' }
 const button = (busy: boolean): CSSProperties => ({ width: '100%', padding: '10px 0', borderRadius: 6, border: '1px solid var(--cs-border)', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer' })
@@ -35,17 +35,17 @@ const LedgerDataSettings = () => {
 
   return (
     <>
-      <div style={card}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={heading}>{t('tripCsv.title')}</div>
         <div style={hint}>{t('tripCsv.moved')}</div>
         <button onClick={() => navigate(`${ROUTES.settings}?tab=account`)} style={button(false)}>{t('tripCsv.goAccount')}</button>
-      </div>
+      </Card>
 
-      <div style={card}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
         <div style={heading}>{t('ledger.accounts.repair')}</div>
         <div style={hint}>{t('ledger.accounts.repairHint')}</div>
         <button onClick={repair} disabled={repairing} style={button(repairing)}>{repairing ? t('common.processing') : t('ledger.accounts.repair')}</button>
-      </div>
+      </Card>
     </>
   )
 }

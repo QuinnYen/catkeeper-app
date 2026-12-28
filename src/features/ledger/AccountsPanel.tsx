@@ -15,8 +15,8 @@ import LedgerIcon from './LedgerIcon'
 import { accountIconKey } from './iconKeys'
 import type { Account } from '../../types/ledger'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)' }
 const sectionTitle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', margin: '4px 2px 0' }
 
 // 外幣帳戶換成統計幣別用的匯率；抓不到的幣別不放進結果（淨資產會標註）
@@ -92,7 +92,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
 
   return (
     <>
-      <div style={{ ...card, padding: '16px 14px', textAlign: 'center' }}>
+      <Card className="block flex-row gap-0 py-0" style={{ padding: '16px 14px', textAlign: 'center' }}>
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('ledger.accounts.netWorth')}</div>
         <div style={{ fontSize: 28, fontWeight: 700, color: worth.total < 0 ? 'var(--cs-danger)' : 'var(--cs-text)', margin: '6px 0 4px', opacity: loading ? 0.5 : 1 }}>{fmt.money(worth.total, base)}</div>
         <div style={{ fontSize: 11.5, color: 'var(--cs-text-sub)', lineHeight: 1.5 }}>
@@ -102,7 +102,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
         {worth.missing.length > 0 && !loading && (
           <div role="status" style={{ fontSize: 11.5, color: 'var(--cs-danger)', marginTop: 6 }}>{t('ledger.accounts.missingRate', { currencies: worth.missing.join(', ') })}</div>
         )}
-      </div>
+      </Card>
 
       {inlineAdd && (
         <Button size="lg" onClick={add}>
@@ -110,19 +110,19 @@ const AccountsPanel = ({ inlineAdd = false }) => {
         </Button>
       )}
       <div style={sectionTitle}>{t('ledger.accounts.list')}</div>
-      <div style={{ ...card, overflow: 'hidden' }}>
+      <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
         {active.length === 0 && <div style={{ padding: 16, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.empty')}</div>}
         {active.map((a, i) => (
           <div key={a.id} style={i === 0 ? { marginTop: -0.5 } : undefined}>
             <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} onEdit={() => setSheet({ account: a })} />
           </div>
         ))}
-      </div>
+      </Card>
 
       {snapshots.length > 0 && (
         <>
           <div style={sectionTitle}>{t('ledger.accounts.snapshots')}</div>
-          <div style={{ ...card, overflow: 'hidden' }}>
+          <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
             {snapshots.map((a) => (
               <div key={a.id} style={{ padding: '12px 14px', borderTop: '0.5px solid var(--cs-border)', display: 'flex', justifyContent: 'space-between', gap: 10, color: 'var(--cs-text)' }}>
                 <span style={{ minWidth: 0 }}>
@@ -132,7 +132,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
                 <span style={{ fontSize: 14, fontWeight: 600 }}>{fmt.money(a.syncedNet ?? 0, a.currency)}</span>
               </div>
             ))}
-          </div>
+          </Card>
         </>
       )}
 
@@ -142,9 +142,9 @@ const AccountsPanel = ({ inlineAdd = false }) => {
             {showArchived ? '▾' : '▸'} {t('ledger.accounts.archived', { n: archived.length })}
           </button>
           {showArchived && (
-            <div style={{ ...card, overflow: 'hidden' }}>
+            <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
               {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} onEdit={() => setSheet({ account: a })} />)}
-            </div>
+            </Card>
           )}
         </>
       )}

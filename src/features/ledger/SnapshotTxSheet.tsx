@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 
@@ -55,13 +56,13 @@ const SnapshotTxSheet = ({ tx, onClose }: { tx: Transaction; onClose: () => void
           <button onClick={onClose} aria-label={t('ledger.entry.close')} style={{ background: 'none', border: 'none', color: 'var(--cs-text-sub)', cursor: 'pointer', padding: 4, display: 'flex' }}><X size={20} /></button>
         </div>
 
-        <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '6px 14px' }}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: '6px 14px' }}>
           {row(t('ledger.snapshot.group'), group)}
           {row(t('ledger.entry.date'), tx.date)}
           {tx.title && row(t('ledger.snapshot.itemTitle'), tx.title)}
           {row(t('ledger.snapshot.amount'), `${tx.type === 'income' ? '+' : '−'}${fmt.money(tx.amount, tx.currency)}`)}
           {tx.currency !== base && row(t('ledger.snapshot.base'), `≈ ${fmt.money(tx.baseAmount, base)}`)}
-        </div>
+        </Card>
         <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5, marginTop: -4 }}>{t('ledger.snapshot.readonly')}</div>
 
         <label style={labelStyle}>

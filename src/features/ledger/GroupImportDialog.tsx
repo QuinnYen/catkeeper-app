@@ -11,6 +11,7 @@ import Modal from '../../components/Modal'
 import { confirmDialog } from '../../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 
@@ -105,11 +106,11 @@ const GroupImportDialog = ({ onClose }: { onClose: () => void }) => {
 
         {rows === null && <div style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {plan && (
-          <div style={{ background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '10px 14px', fontSize: 13.5, lineHeight: 1.8, color: 'var(--cs-text)' }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: '10px 14px', fontSize: 13.5, lineHeight: 1.8, color: 'var(--cs-text)' }}>
             <div>{t('ledger.import.count', { n: rows!.length })}</div>
             {importable > 0 && <div>{t('ledger.import.effect', { amount: fmt.money(plan.balanceDelta, target!.currency), account: target!.name })}</div>}
             {rows!.length === 0 && <div style={{ color: 'var(--cs-text-mute)' }}>{t('ledger.import.empty')}</div>}
-          </div>
+          </Card>
         )}
         {foreign.map((cur) => {
           const key = `${cur}>${target!.currency}`

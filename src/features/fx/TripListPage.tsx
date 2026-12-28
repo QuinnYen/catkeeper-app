@@ -97,7 +97,7 @@ const TripListPage = () => {
             <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('fx.trips.listLabel', { n: list.length })}</span>
             <label style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center', gap: 6 }}>
               {t('fx.trips.sort')}
-              <NativeSelect style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '4px 6px', fontSize: 12, color: 'var(--cs-text)', background: 'var(--cs-card)' }} value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')}>
+              <NativeSelect style={{ padding: '4px 6px', fontSize: 12, height: 'auto' }} value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')}>
                 {TRIP_SORTS.map((k) => <option key={k} value={k}>{t(`fx.trips.sort.${k}`)}</option>)}
               </NativeSelect>
             </label>

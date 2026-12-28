@@ -20,7 +20,7 @@ const LedgerPicker = () => {
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--cs-text-sub)' }}>
       <span style={{ flexShrink: 0 }}>{t('tripCsv.ledger')}</span>
-      <NativeSelect style={{ flex: 1, minWidth: 0, border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '8px 10px', fontSize: 14, background: 'var(--cs-card)', color: 'var(--cs-text)' }} value={ledger.id} onChange={(e) => setActiveLedger(e.target.value)} aria-label={t('tripCsv.ledger')}>
+      <NativeSelect style={{ flex: 1, minWidth: 0, padding: '8px 10px', height: 'auto' }} value={ledger.id} onChange={(e) => setActiveLedger(e.target.value)} aria-label={t('tripCsv.ledger')}>
         {ledgers.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.baseCurrency})</option>)}
       </NativeSelect>
     </label>

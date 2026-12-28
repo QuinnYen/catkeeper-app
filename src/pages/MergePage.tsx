@@ -12,8 +12,8 @@ import {
 import { ROUTES } from '../routes'
 import { confirmDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
-const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
 
 const Header = ({ onBack, title, backLabel }: { onBack: () => void; title: string; backLabel: string }) => (
@@ -41,10 +41,10 @@ const MergePage = () => {
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)' }}>
         <Header onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
         <div className="cs-body" style={{ padding: 16 }}>
-          <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('merge.missing')}</div>
             <Button size="lg" onClick={backToSettings}>{t('merge.back')}</Button>
-          </div>
+          </Card>
         </div>
       </div>
     )
@@ -76,14 +76,14 @@ const MergePage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
       <Header onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.7 }}>{t('merge.intro', { provider: providerName })}</div>
           <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.7, marginTop: 8 }}>
             {preview.initiatorIsDropped ? t('merge.initiatorDropped') : t('merge.otherDropped')}
           </div>
-        </div>
+        </Card>
 
-        <div style={card}>
+        <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={sectionLabel}>{t('merge.summary')}</div>
           <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 13, color: 'var(--cs-text)', lineHeight: 1.8 }}>
             {sum.bothIn > 0 && <li>{t('merge.groupsBoth', { n: sum.bothIn })}</li>}
@@ -92,10 +92,10 @@ const MergePage = () => {
             {sum.selfTransfers > 0 && <li>{t('merge.selfTransfers', { n: sum.selfTransfers })}</li>}
             {sum.personalDocs > 0 && <li>{t('merge.personalDocs', { n: sum.personalDocs })}</li>}
           </ul>
-        </div>
+        </Card>
 
         {needsChoice.length > 0 && (
-          <div style={card}>
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
             <div style={sectionLabel}>{t('merge.conflicts')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {needsChoice.map((c) => {
@@ -125,7 +125,7 @@ const MergePage = () => {
                 )
               })}
             </div>
-          </div>
+          </Card>
         )}
 
         <div style={{ fontSize: 12, color: 'var(--cs-danger)', lineHeight: 1.7 }}>{t('merge.warning')}</div>

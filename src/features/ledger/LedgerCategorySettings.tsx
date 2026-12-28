@@ -17,6 +17,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyb
 import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const iconBtn = (disabled: boolean): CSSProperties => ({ background: 'none', border: 'none', padding: 6, display: 'flex', color: 'var(--cs-text-sub)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1 })
 
@@ -84,7 +85,7 @@ const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
   }
 
   return (
-    <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
       <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)', marginBottom: 6 }}>{t(kind === 'income' ? 'ledger.cat.income' : 'ledger.cat.expense')}</div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={list.map((c) => c.key)} strategy={verticalListSortingStrategy}>
@@ -131,7 +132,7 @@ const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
           {t('ledger.cat.add')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -140,7 +141,7 @@ const LedgerCategorySettings = () => {
   const [kind, setKind] = useState<CategoryDoc['kind']>('expense')
   return (
     <>
-      <div role="tablist" style={{ display: 'flex', background: 'var(--cs-card)', border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: 3, gap: 3 }}>
+      <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', padding: 3, gap: 3 }} role="tablist">
         {(['expense', 'income'] as const).map((k) => (
           <button
             key={k} role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
@@ -149,7 +150,7 @@ const LedgerCategorySettings = () => {
             {t(`kind.${k}`)}
           </button>
         ))}
-      </div>
+      </Card>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.7 }}>{t('ledger.cat.hint')}</div>
       <Section key={kind} kind={kind} />
     </>

@@ -25,10 +25,10 @@ import type { Account, Transaction, TxSource } from '../../types/ledger'
 import type { EntryPreset } from './entryDraft'
 import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 
+const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
 const accountLabel = (a: Account) => `${a.name} (${a.currency})`
 
 const fieldBox: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', borderRadius: 10, padding: '0 12px', minHeight: 44, minWidth: 0 }
@@ -77,7 +77,7 @@ const RateRow = ({ from, to, state }: { from: string; to: string; state: ReturnT
         {rateLoading ? (
           <span style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{t('form.rateLoading')}</span>
         ) : (
-          <Input style={{ border: `0.5px solid ${rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'}`, textAlign: 'left', width: 100 }}
+          <Input style={{ borderColor: (rateError ? 'var(--cs-danger)' : 'var(--cs-rc-stamp)'), textAlign: 'left', width: 100 }}
             type="number" step="any" min="0" value={exchangeRate ?? ''} onChange={(e) => setManualRate(parseFloat(e.target.value) || null)}
             placeholder={t('form.rateEnter')} aria-label={t('form.rate', { currency: from })}
           />
@@ -282,7 +282,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
           <label style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0 }}>
             <span style={fieldLabel}>{t('ledger.entry.date')}</span>
-            <Input style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 18, fontWeight: 600, outline: 'none', padding: 0 }}
+            <input style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 18, fontWeight: 600, outline: 'none', padding: 0 }}
               type="date" value={d.date} onChange={(e) => set({ date: e.target.value })}
             />
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>
@@ -295,17 +295,17 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.from')}</span>
                 {accountIcon(d.accountId)}
-                <NativeSelect style={{ flex: 1, minWidth: 0 }} value={d.accountId} onChange={(e) => pickAccount(e.target.value)}>
+                <select style={selectStyle} value={d.accountId} onChange={(e) => pickAccount(e.target.value)}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
-                </NativeSelect>
+                </select>
               </label>
               <button type="button" onClick={swapAccounts} aria-label={t('ledger.entry.swap')} style={{ alignSelf: 'center', width: 34, height: 34, borderRadius: '50%', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text-sub)', cursor: 'pointer' }}>⇄</button>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.to')}</span>
                 {accountIcon(d.toAccountId)}
-                <NativeSelect style={{ flex: 1, minWidth: 0 }} value={d.toAccountId} onChange={(e) => pickToAccount(e.target.value)}>
+                <select style={selectStyle} value={d.toAccountId} onChange={(e) => pickToAccount(e.target.value)}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
-                </NativeSelect>
+                </select>
               </label>
             </div>
           ) : (
@@ -313,16 +313,16 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.category')}</span>
                 <LedgerIcon name={categoryIconKey(ledgerCategories, d.kind, d.category)} size={16} style={iconInField} />
-                <NativeSelect style={{ flex: 1, minWidth: 0 }} value={d.category} onChange={(e) => set({ category: e.target.value })}>
+                <select style={selectStyle} value={d.category} onChange={(e) => set({ category: e.target.value })}>
                   {categoryOptions.map((c) => <option key={c} value={c}>{catName(d.kind, c)}</option>)}
-                </NativeSelect>
+                </select>
               </label>
               <label style={fieldBox}>
                 <span style={fieldLabel}>{t('ledger.entry.account')}</span>
                 {accountIcon(d.accountId)}
-                <NativeSelect style={{ flex: 1, minWidth: 0 }} value={d.accountId} onChange={(e) => pickAccount(e.target.value)}>
+                <select style={selectStyle} value={d.accountId} onChange={(e) => pickAccount(e.target.value)}>
                   {selectable.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
-                </NativeSelect>
+                </select>
               </label>
             </div>
           )}
@@ -333,11 +333,11 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               <div style={halfRow}>
                 <label style={fieldBox}>
                   <span style={fieldLabel}>{t('ledger.entry.trip')}</span>
-                  <NativeSelect style={{ flex: 1, minWidth: 0 }} value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)}>
+                  <select style={selectStyle} value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)}>
                     <option value="">{t('ledger.entry.tripNone')}</option>
                     {tripChoices.missingCurrent && <option value={d.tripId}>{t('ledger.entry.tripGone')}</option>}
                     {tripChoices.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                  </NativeSelect>
+                  </select>
                 </label>
                 <div aria-hidden="true" />
               </div>

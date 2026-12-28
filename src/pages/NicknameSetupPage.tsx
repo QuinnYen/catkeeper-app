@@ -34,7 +34,7 @@ const NicknameSetupPage = () => {
       <div style={{ fontSize: 14, color: 'var(--cs-text-sub)', marginBottom: 24, textAlign: 'center', lineHeight: 1.6, maxWidth: 320 }}>{t('nicknameSetup.hint')}</div>
 
       <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Input style={{ border: '0.5px solid var(--cs-border)', borderRadius: 6, padding: '12px 14px', fontSize: 15, color: 'var(--cs-text)', outline: 'none', background: 'var(--cs-card)' }}
+        <Input style={{ fontSize: 15 }}
           type="text"
           value={value}
           onChange={e => setValue(e.target.value)}

@@ -8,6 +8,7 @@ import { parseBudgetInput } from './budget'
 import LedgerIcon from './LedgerIcon'
 import { categoryIconKey } from './iconKeys'
 import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 
 
 // 輸入框：離開時才儲存；值沒變不寫入；無效的值提示並還原
@@ -58,14 +59,14 @@ const LedgerBudgetSettings = () => {
   )
 
   return (
-    <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: '12px 14px' }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: '12px 14px' }}>
       <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.budget.title')}</div>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, margin: '4px 0 6px' }}>{t('ledger.budget.desc', { currency: base })}</div>
       {row('m', t('ledger.budget.month'), <BudgetInput key={`m:${ledger.monthBudget ?? ''}`} label={t('ledger.budget.month')} value={ledger.monthBudget} onSave={saveLedger('monthBudget')} />)}
       {row('y', t('ledger.budget.year'), <BudgetInput key={`y:${ledger.yearBudget ?? ''}`} label={t('ledger.budget.year')} value={ledger.yearBudget} onSave={saveLedger('yearBudget')} />)}
       <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '14px 0 4px' }}>{t('ledger.budget.byCategory')}</div>
       {categories.expense.map((c) => row(c.key, catName('expense', c.key), <BudgetInput key={`${c.key}:${c.budget ?? ''}`} label={t('ledger.budget.categoryOf', { name: catName('expense', c.key) })} value={c.budget} onSave={saveCategory(c.key)} />, categoryIconKey(categories, 'expense', c.key)))}
-    </div>
+    </Card>
   )
 }
 

@@ -12,6 +12,7 @@ import type { GroupLink } from '../../types/ledger'
 import { confirmDialog } from '../../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { Card } from '@/components/ui/card'
 
 
 const LedgerGroupLinks = () => {
@@ -73,7 +74,7 @@ const LedgerGroupLinks = () => {
   const noLinks = links.length === 0
 
   return (
-    <div style={{ background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }}>
+    <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
       <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--cs-text)' }}>{t('ledger.link.title')}</div>
       <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.6, margin: '4px 0 12px' }}>{t('ledger.link.desc')}</div>
 
@@ -120,7 +121,7 @@ const LedgerGroupLinks = () => {
       )}
 
       {importing && <GroupImportDialog onClose={() => setImporting(false)} />}
-    </div>
+    </Card>
   )
 }
 
