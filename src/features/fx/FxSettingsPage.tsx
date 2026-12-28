@@ -98,12 +98,12 @@ const ShortcutRow = ({ item, onChange, onRemove }: { item: CustomShortcut; onCha
   return (
     <div style={{ ...rowStyle, alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-        <Input style={{ textAlign: 'left', width: 84 }} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} maxLength={SHORTCUT_NAME_MAX} aria-label={t('fx.settings.shortcut.name')} />
-        <NativeSelect style={{ textAlign: 'right' }} value={item.kind} onChange={(e) => commit({ kind: e.target.value as CustomShortcut['kind'] })} aria-label={t('fx.settings.shortcut.kind')}>
+        <Input className="shrink-0" style={{ textAlign: 'left', width: 84 }} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} maxLength={SHORTCUT_NAME_MAX} aria-label={t('fx.settings.shortcut.name')} />
+        <NativeSelect wrapperClassName="w-[84px] shrink-0" style={{ textAlign: 'right' }} value={item.kind} onChange={(e) => commit({ kind: e.target.value as CustomShortcut['kind'] })} aria-label={t('fx.settings.shortcut.kind')}>
           <option value="add">{t('fx.settings.shortcut.add')}</option>
           <option value="deduct">{t('fx.settings.shortcut.deduct')}</option>
         </NativeSelect>
-        <Input style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} inputMode="decimal" aria-label={t('fx.settings.shortcut.percent')} />
+        <Input className="shrink-0" style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onBlur={() => commit()} onKeyDown={blurOnEnter} inputMode="decimal" aria-label={t('fx.settings.shortcut.percent')} />
         <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>%</span>
       </div>
       <Switch className="mt-2" checked={item.visible as boolean} onCheckedChange={(v) => commit({ visible: v })} aria-label={t('fx.settings.shortcut.show', { name: item.name })} />
@@ -131,12 +131,12 @@ const NewShortcut = ({ disabled, onAdd }: { disabled: boolean; onAdd: (value: { 
   return (
     <div style={{ ...rowStyle, borderBottom: 'none', flexWrap: 'wrap', alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-        <Input style={{ textAlign: 'left', width: 84 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={SHORTCUT_NAME_MAX} placeholder={t('fx.settings.shortcut.name')} aria-label={t('fx.settings.shortcut.newName')} />
-        <NativeSelect style={{ textAlign: 'right' }} value={kind} onChange={(e) => setKind(e.target.value as CustomShortcut['kind'])} aria-label={t('fx.settings.shortcut.newKind')}>
+        <Input className="shrink-0" style={{ textAlign: 'left', width: 84 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={SHORTCUT_NAME_MAX} placeholder={t('fx.settings.shortcut.name')} aria-label={t('fx.settings.shortcut.newName')} />
+        <NativeSelect wrapperClassName="w-[84px] shrink-0" style={{ textAlign: 'right' }} value={kind} onChange={(e) => setKind(e.target.value as CustomShortcut['kind'])} aria-label={t('fx.settings.shortcut.newKind')}>
           <option value="add">{t('fx.settings.shortcut.add')}</option>
           <option value="deduct">{t('fx.settings.shortcut.deduct')}</option>
         </NativeSelect>
-        <Input style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} inputMode="decimal" placeholder="%" aria-label={t('fx.settings.shortcut.newPercent')} />
+        <Input className="shrink-0" style={{ textAlign: 'right', width: 52 }} value={percent} onChange={(e) => setPercent(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} inputMode="decimal" placeholder="%" aria-label={t('fx.settings.shortcut.newPercent')} />
         <span style={{ fontSize: 13, color: 'var(--cs-text-sub)' }}>%</span>
       </div>
       <Button onClick={submit} disabled={disabled}>{t('fx.settings.shortcut.addButton')}</Button>
