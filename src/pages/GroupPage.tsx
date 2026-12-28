@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useNavigationType, useParams } from 'react-ro
 import { useGoRoot } from '../hooks/useGoRoot'
 import { doc, collection, onSnapshot, orderBy, query, where, limit, getDocs, Timestamp, deleteDoc, updateDoc, arrayUnion } from 'firebase/firestore'
 
-import { Check, X, Receipt, Search, Trash2, Pencil, MoreVertical, ChevronRight, Settings, UserPlus, Download, Users } from 'lucide-react'
+import { Check, X, Receipt, Search, Trash2, Pencil, MoreVertical, ChevronLeft, ChevronRight, Settings, UserPlus, Download, Users } from 'lucide-react'
 import { db, auth } from '../config/firebase'
 import { OFFICIAL_ACCOUNT_URL } from '../config/liff'
 import { useApp } from '../context/AppContext'
@@ -704,11 +704,11 @@ const GroupPage = () => {
                   {t('month.thisMonth')}
                 </Button>
                 <Card className="block flex-row gap-0 overflow-hidden py-0" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 0, height: 36, opacity: allMode ? 0.5 : 1 }}>
-                  <IconButton className="h-full w-auto rounded-none px-1.5 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')}>‹</IconButton>
+                  <IconButton className="h-full w-auto rounded-none px-2.5" onClick={() => selectMonth(shiftMonth(monthKey, -1))} disabled={!canPrev} aria-label={t('month.prev')}><ChevronLeft size={18} /></IconButton>
                   <button onClick={() => setMonthPickerOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500, color: 'var(--cs-text)', padding: '0 2px', height: '100%', whiteSpace: 'nowrap' }}>
                     {fmt.yearMonth(monthRange(monthKey).start)} ▾
                   </button>
-                  <IconButton className="h-full w-auto rounded-none px-1.5 text-[22px] leading-none" onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')}>›</IconButton>
+                  <IconButton className="h-full w-auto rounded-none px-2.5" onClick={() => selectMonth(shiftMonth(monthKey, 1))} disabled={!canNext} aria-label={t('month.next')}><ChevronRight size={18} /></IconButton>
                 </Card>
                 <ToggleChip active={allMode} className="h-9 min-w-12 shrink-0 px-3"
                   onClick={toggleAll}
