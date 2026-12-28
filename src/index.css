@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* shadcn 的 dark: 變體跟著本專案的主題開關（:root[data-theme="dark"]），不看系統設定 */
+@custom-variant dark (&:is([data-theme="dark"] *));
+
 /* shadcn/ui 語意色（--background 等）對應到本專案的 --cs-* 主題變數；深淺色隨 :root[data-theme] 自動切換 */
 @theme inline {
   --color-background: var(--cs-bg);
