@@ -98,7 +98,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
       {/* z-index 要低於 CurrencySelect 的彈出清單（70） */}
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'var(--cs-overlay)' }} />
       <div
-        role="dialog" aria-modal="true" aria-label={title}
+        className="cs-sheet" role="dialog" aria-modal="true" aria-label={title}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 61, maxHeight: '92vh', overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '16px 16px calc(24px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', gap: 12 }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

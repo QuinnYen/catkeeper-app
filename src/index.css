@@ -441,6 +441,8 @@ button.cs-homebtn:focus-visible { outline: 2px solid currentColor; outline-offse
   html.cs-has-sidenav .cs-homebtn { display: none !important; }
   /* 底部列固定在視窗底部：左邊讓出側欄，內容區置中才會對準（沒有側欄時 --sidenav-w 是 0） */
   .cs-tabbar { left: var(--sidenav-w, 0px) !important; }
+  /* 底部彈窗（加 className="cs-sheet"）跟著內容區置中，和底部列的新增鈕同一條中線；沒有側欄時 --sidenav-w 是 0，位置不變 */
+  html.cs-has-sidenav .cs-sheet { left: var(--sidenav-w, 0px) !important; }
   /* 按鈕群組限寬 480 置中：padding 的百分比是以視窗寬算的，有側欄時要自己扣掉側欄寬 */
   html.cs-has-sidenav .cs-tabbar {
     padding-left: max(0px, calc((100vw - var(--sidenav-w, 0px) - 480px) / 2)) !important;

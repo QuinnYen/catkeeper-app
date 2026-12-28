@@ -266,7 +266,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
       <BackClose onClose={onClose} />
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cs-overlay)' }} />
       <div
-        ref={sheetRef} role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')}
+        ref={sheetRef} className="cs-sheet" role="dialog" aria-modal="true" aria-label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')}
         style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}
       >
         {/* 種類切換與關閉 */}
