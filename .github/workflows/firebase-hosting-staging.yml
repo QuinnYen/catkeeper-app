@@ -1,4 +1,5 @@
 # 固定網址的測試頻道（staging）：推到 claude/** 分支就自動部署，網址不變，Google 登入只需登記一次。
+# 測試網址固定是 https://catsplit-app--staging-yhf4ammu.web.app（同時取代原本每個 PR 一個網址的預覽流程）。
 # 注意：用的是正式 Firebase 專案與資料庫，測試時刪除會真的刪。
 # 頻道預設 30 天沒有新部署就過期；網址在這次執行的 Summary 與 deploy 步驟的輸出裡。
 name: Deploy staging preview
@@ -35,4 +36,4 @@ jobs:
           projectId: catsplit-app
           channelId: staging
           expires: 30d
-      - run: echo "測試網址：${{ steps.deploy.outputs.details_url }}" >> "$GITHUB_STEP_SUMMARY"
+      - run: echo "測試網址：${{ steps.deploy.outputs.details_url }}（分支 ${{ github.ref_name }}，提交 ${{ github.sha }}）" >> "$GITHUB_STEP_SUMMARY"
