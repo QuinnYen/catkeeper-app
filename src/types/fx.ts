@@ -35,11 +35,13 @@ export interface FxSettings {
   customShortcuts: CustomShortcut[]
   customRates: CustomRates
   rowsByBase: Record<string, string[]>
+  /** 每個帳本目前選的旅程：{ [帳本 id]: 旅程 id }（匯率頁的「目前旅程」，跨裝置同步） */
+  currentTripByLedger: Record<string, string>
   /** 舊版全域的換算列（沒存過是 null） */
   legacyRows: string[] | null
 }
 
-export type SettingField = Exclude<keyof FxSettings, 'rows' | 'showShortcuts' | 'customShortcuts' | 'customRates' | 'rowsByBase' | 'legacyRows'>
+export type SettingField = Exclude<keyof FxSettings, 'rows' | 'showShortcuts' | 'customShortcuts' | 'customRates' | 'rowsByBase' | 'currentTripByLedger' | 'legacyRows'>
 
 /** 計算機捷徑清單的一項 */
 export interface ShortcutItem {

@@ -34,6 +34,8 @@ test('本人可寫入、讀取、更新、刪除自己的設定；空文件也�
   await assertSucceeds(getDoc(fxDoc(db, 'u1')))
   await assertSucceeds(updateDoc(fxDoc(db, 'u1'), { decimals: 2 }))
   await assertSucceeds(setDoc(fxDoc(db, 'u1'), { cardFeePercent: 2 }, { merge: true })) // 設定頁用 merge 存單一欄位
+  await assertSucceeds(setDoc(fxDoc(db, 'u1'), { currentTripByLedger: { l1: 'tp1' } }, { merge: true })) // 目前旅程
+  await assertFails(setDoc(fxDoc(db, 'u1'), { currentTripByLedger: 'tp1' }, { merge: true }))
   await assertSucceeds(deleteDoc(fxDoc(db, 'u1')))
 })
 

@@ -9,7 +9,6 @@ import { pickRates, type RateTable } from '../../config/rateStore.ts'
 import { fxSettingsPath } from './paths.ts'
 import { mergeFxSettings } from './fxSettings.ts'
 import { useLedger } from '../ledger/LedgerContext'
-import { readCurrentTripId } from './fxLocalPrefs.ts'
 import { ROUTES } from '../../routes'
 import type { Uid } from '../../types/group.ts'
 import type { Transaction } from '../../types/ledger.ts'
@@ -19,7 +18,8 @@ import type { Rates } from '../../types/fx.ts'
 export const useFxMemberNav = () => {
   const navigate = useNavigate()
   const { uid, ledger, trips } = useLedger()
-  const currentId = readCurrentTripId(localStorage, uid, ledger.id)
+  const { settings } = useFxSettings(uid)
+  const currentId = settings.currentTripByLedger[ledger.id]
   const current = trips.find((x) => x.id === currentId && !x.deletedAt)
   return {
     onDetail: () => navigate(current ? ROUTES.fxTrip(current.id) : ROUTES.fxTrips, { replace: true }),

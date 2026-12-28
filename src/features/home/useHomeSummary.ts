@@ -11,7 +11,6 @@ import { ledgersPath, transactionsPath, tripsPath } from '../ledger/paths.ts'
 import { readActiveLedgerId, pickActiveLedgerId } from '../ledger/prefs.ts'
 import { hiddenTripIds } from '../ledger/summary.ts'
 import { todayStr } from '../ledger/dates.ts'
-import { readCurrentTripId } from '../fx/fxLocalPrefs.ts'
 import { fxSettingsPath } from '../fx/paths.ts'
 import { mergeFxSettings, resolveRows } from '../fx/fxSettings.ts'
 import { adjustRates } from '../fx/fxMath.ts'
@@ -119,7 +118,7 @@ export const useGoalSummary = () => {
   }))
 }
 
-// 匯率：目前旅程（本機偏好）的匯率；沒選旅程用計算機最上面兩列；都沒有是 empty。訪客沒有旅程與雲端設定，是 empty。
+// 匯率：目前旅程（匯率設定）的匯率；沒選旅程用計算機最上面兩列；都沒有是 empty。訪客沒有旅程與雲端設定，是 empty。
 // 匯率表用 useFxRates（第一幀用本機上次存的表，網路結果回來再換）；表還沒有時 rate 是 null，畫面只顯示名稱。
 export const useFxSummary = () => {
   const { user } = useApp()
@@ -129,10 +128,10 @@ export const useFxSummary = () => {
     const ledger = await loadLedger(uid)
     if (!ledger) return null
     const trips = await loadTrips(uid, ledger.id)
-    const trip = currentTrip(trips, readCurrentTripId(localStorage, uid, ledger.id))
-    if (trip) return { kind: 'trip', trip }
     const snap = await getDoc(doc(db, ...fxSettingsPath(uid)))
     const settings = mergeFxSettings(snap.exists() ? snap.data() : {})
+    const trip = currentTrip(trips, settings.currentTripByLedger[ledger.id])
+    if (trip) return { kind: 'trip', trip }
     return { kind: 'calc', rows: resolveRows(settings, ledger.baseCurrency), customRates: settings.customRates, base: ledger.baseCurrency }
   }))
   const d = base.data

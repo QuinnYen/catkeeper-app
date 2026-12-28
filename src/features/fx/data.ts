@@ -43,6 +43,10 @@ export const setTripEnded = (uid: Uid, ledgerId: string, tripId: string, ended: 
 // 只寫有改的欄位（merge）；patch 的欄位與驗證見 fxSettings.ts 的 parseSetting
 export const saveFxSettings = (uid: Uid, patch: Partial<Pick<FxSettings, 'decimals' | 'defaultAmount' | 'showSymbol' | 'showCurrencyName' | 'keepAmountOnSwitch' | 'taxFreePercent' | 'cardFeePercent' | 'serviceFeePercent' | 'addTaxPercent' | 'tipPercent' | 'showShortcuts' | 'rows'>> & { rowsByBase?: Record<string, string[]> }) => setDoc(doc(db, ...fxSettingsPath(uid)), patch, { merge: true })
 
+// 設定目前旅程（null＝不選旅程）：只動這個帳本那一項，其他帳本的不受影響
+export const setCurrentTrip = (uid: Uid, ledgerId: string, tripId: string | null) =>
+  setDoc(doc(db, ...fxSettingsPath(uid)), { currentTripByLedger: { [ledgerId]: tripId ?? deleteField() } }, { merge: true })
+
 // 自訂匯率：整個 customRates 欄位一起寫（mergeFields 會取代整個欄位，單純 merge 會留下已刪除的鍵）
 export const saveCustomRates = (uid: Uid, customRates: CustomRates) => setDoc(doc(db, ...fxSettingsPath(uid)), { customRates }, { mergeFields: ['customRates'] })
 

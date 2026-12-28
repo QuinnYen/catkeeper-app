@@ -1,24 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readCurrentTripId, writeCurrentTripId, readLocalCalc, writeLocalCalc, readTripSort, writeTripSort } from '../../../../src/features/fx/fxLocalPrefs.ts'
+import { readLocalCalc, writeLocalCalc, readTripSort, writeTripSort } from '../../../../src/features/fx/fxLocalPrefs.ts'
 
 const memory = () => {
   const m = new Map()
   return { getItem: (k: string) => (m.has(k) ? m.get(k) : null), setItem: (k: string, v: unknown) => m.set(k, String(v)), removeItem: (k: string) => m.delete(k) }
 }
 const broken = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') }, removeItem: () => { throw new Error('denied') } }
-
-test('目前旅程：每個使用者與帳本各一份，null 代表不選旅程', () => {
-  const s = memory()
-  assert.equal(readCurrentTripId(s, 'u1', 'l1'), null)
-  writeCurrentTripId(s, 'u1', 'l1', 'tp1')
-  writeCurrentTripId(s, 'u1', 'l2', 'tp9')
-  assert.equal(readCurrentTripId(s, 'u1', 'l1'), 'tp1')
-  assert.equal(readCurrentTripId(s, 'u1', 'l2'), 'tp9')
-  assert.equal(readCurrentTripId(s, 'u2', 'l1'), null)
-  writeCurrentTripId(s, 'u1', 'l1', null)
-  assert.equal(readCurrentTripId(s, 'u1', 'l1'), null)
-})
 
 test('沒選旅程時的換算列與實付幣別：部分更新、壞內容回空物件', () => {
   const s = memory()
@@ -33,9 +21,6 @@ test('沒選旅程時的換算列與實付幣別：部分更新、壞內容回�
 })
 
 test('localStorage 不能用（無痕模式、容量滿）時不丟錯', () => {
-  assert.equal(readCurrentTripId(broken, 'u1', 'l1'), null)
-  assert.doesNotThrow(() => writeCurrentTripId(broken, 'u1', 'l1', 'tp1'))
-  assert.doesNotThrow(() => writeCurrentTripId(broken, 'u1', 'l1', null))
   assert.deepEqual(readLocalCalc(broken, 'u1'), {})
   assert.doesNotThrow(() => writeLocalCalc(broken, 'u1', { pay: 'JPY' }))
 })

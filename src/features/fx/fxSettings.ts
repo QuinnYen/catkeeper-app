@@ -96,6 +96,7 @@ export const mergeFxSettings = (stored: unknown): FxSettings => {
     customRates: cleanCustomRates(s.customRates),
     rows: sanitizeRows(s.rows) ?? DEFAULT_FX_SETTINGS.rows,
     rowsByBase: cleanRowsByBase(s.rowsByBase),
+    currentTripByLedger: cleanCurrentTrips(s.currentTripByLedger),
     legacyRows: sanitizeRows(s.rows),
   }
 }
@@ -113,6 +114,16 @@ const cleanRowsByBase = (v: unknown): Record<string, string[]> => {
     if (Object.keys(out).length >= MAX_ROWS_BASES) break
   }
   return out
+}
+
+// ---------- 目前旅程：每個帳本各一份 ----------
+export const MAX_CURRENT_TRIPS = 50
+
+// currentTripByLedger：{ [帳本 id]: 旅程 id }，只留兩邊都是 1–128 字的字串，最多 50 個帳本
+const cleanCurrentTrips = (v: unknown): Record<string, string> => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+  const entries = (Object.entries(v) as [string, unknown][]).filter((e): e is [string, string] => e[0].length <= 128 && typeof e[1] === 'string' && e[1].length >= 1 && e[1].length <= 128)
+  return Object.fromEntries(entries.slice(0, MAX_CURRENT_TRIPS))
 }
 
 // 沒有設定時的預設換算列：第一列是帳本統計幣別，其餘用 JPY、USD、TWD 補到 3 列（去掉重複）

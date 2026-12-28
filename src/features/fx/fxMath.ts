@@ -26,6 +26,7 @@ export const DEFAULT_FX_SETTINGS: FxSettings = {
   customShortcuts: [], // 自訂捷徑：[{ id, name, percent, kind: 'add' | 'deduct', visible }]，visible 沒寫就是顯示
   customRates: {}, // { 'JPY_TWD': 0.2 }：1 JPY = 0.2 TWD，優先於 API 匯率
   rowsByBase: {}, // 每種統計幣別各一份換算列：{ USD: ['USD', 'JPY', 'TWD'] }；沒有那一份就由 resolveRows 推導
+  currentTripByLedger: {}, // 每個帳本目前選的旅程：{ [帳本 id]: 旅程 id }
   legacyRows: null, // 舊版全域的換算列（沒存過是 null）：當作統計幣別 TWD 那一份保留
 }
 

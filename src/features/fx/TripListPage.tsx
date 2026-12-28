@@ -10,10 +10,11 @@ import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
 import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
-import { setTripEnded } from './data'
+import { setTripEnded, setCurrentTrip } from './data'
+import { useFxSettings } from './hooks'
 import { liveTrips, tripHome, sortTrips, normalizeTripSort, TRIP_SORTS, TRIP_PAGE_SIZE, pageCount, clampPage, pageOfId, pageSlice } from './trips'
 import { tripMode } from '../ledger/summary'
-import { readCurrentTripId, writeCurrentTripId, readTripSort, writeTripSort } from './fxLocalPrefs'
+import { readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 import type { Trip } from '../../types/ledger'
 
@@ -56,7 +57,8 @@ const TripListPage = () => {
   const [sheet, setSheet] = useState(false)
   const [sort, setSort] = useState(() => normalizeTripSort(readTripSort(localStorage, uid)))
   const list = sortTrips(liveTrips(trips), sort)
-  const currentId = readCurrentTripId(localStorage, uid, ledger.id)
+  const { settings } = useFxSettings(uid)
+  const currentId = settings.currentTripByLedger[ledger.id]
   // 分頁：每頁 3 趟。page 是 null 時（剛進來）停在目前旅程所在頁；翻頁或換排序後用明確的頁碼（換排序回第 1 頁）
   const [page, setPage] = useState<number | null>(null)
   const pages = pageCount(list.length)
@@ -66,7 +68,7 @@ const TripListPage = () => {
   // 設成目前旅程（null＝無旅程，只換算）後回計算機
   // replace：從新增旅程面板來的時候，用「取代」換頁，蓋掉面板為了手機返回鍵多推的那一筆記錄（見 hooks/useBackClose.ts）
   const pick = (id: string | null, replace = false) => {
-    writeCurrentTripId(localStorage, uid, ledger.id, id)
+    setCurrentTrip(uid, ledger.id, id).catch((e) => console.error('Failed to save current trip', e))
     navigate(ROUTES.fx, { replace })
   }
   const toggleEnded = (trip: Trip) => { setTripEnded(uid, ledger.id, trip.id, !trip.ended).catch((e) => console.error('Failed to toggle trip ended', e)) }

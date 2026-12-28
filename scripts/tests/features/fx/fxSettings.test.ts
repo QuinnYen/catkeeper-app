@@ -40,7 +40,7 @@ test('mergeFxSettings：沒有文件或空文件用預設值', () => {
 
 test('mergeFxSettings：有的欄位用存的值，壞掉的欄位退回預設值', () => {
   const m = mergeFxSettings({ decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 999 })
-  assert.deepEqual(m, { decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rows: ['TWD', 'JPY', 'USD'], rowsByBase: {}, legacyRows: null, showCurrencyName: false, keepAmountOnSwitch: true })
+  assert.deepEqual(m, { decimals: 2, defaultAmount: 100, showSymbol: false, taxFreePercent: 8, cardFeePercent: 1.5, serviceFeePercent: 10, addTaxPercent: 8, tipPercent: 15, showShortcuts: { card: true, taxFree: true, service: false, addTax: false, tip: false }, customShortcuts: [], customRates: {}, rows: ['TWD', 'JPY', 'USD'], rowsByBase: {}, currentTripByLedger: {}, legacyRows: null, showCurrencyName: false, keepAmountOnSwitch: true })
   assert.equal(mergeFxSettings({ decimals: '2' }).decimals, DEFAULT_FX_SETTINGS.decimals) // 型別不對
   assert.equal(mergeFxSettings({ decimals: 9 }).decimals, DEFAULT_FX_SETTINGS.decimals)
   assert.equal(mergeFxSettings({ showSymbol: 'no' }).showSymbol, true)
@@ -174,4 +174,10 @@ test('keepAmountOnSwitch：預設打開，布林才收', () => {
   assert.equal(mergeFxSettings({}).keepAmountOnSwitch, true)
   assert.equal(mergeFxSettings({ keepAmountOnSwitch: false }).keepAmountOnSwitch, false)
   assert.equal(mergeFxSettings({ keepAmountOnSwitch: 0 }).keepAmountOnSwitch, true)
+})
+
+test('mergeFxSettings：currentTripByLedger 只留字串對字串的項目，壞內容回空物件', () => {
+  assert.deepEqual(mergeFxSettings({ currentTripByLedger: { l1: 'tp1', l2: 5, l3: '' } }).currentTripByLedger, { l1: 'tp1' })
+  assert.deepEqual(mergeFxSettings({ currentTripByLedger: ['x'] }).currentTripByLedger, {})
+  assert.deepEqual(mergeFxSettings({}).currentTripByLedger, {})
 })
