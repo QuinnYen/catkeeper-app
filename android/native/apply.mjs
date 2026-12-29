@@ -44,6 +44,7 @@ const activity = `    <activity android:name="${packageId}.PurchaseActivity"
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="catkeeper" android:host="purchase" />
+                <data android:scheme="catkeeper" android:host="restore" />
             </intent-filter>
         </activity>
     </application>`

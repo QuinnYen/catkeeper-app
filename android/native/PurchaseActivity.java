@@ -19,7 +19,7 @@ import com.android.billingclient.api.QueryPurchasesParams;
 import java.util.Collections;
 import java.util.List;
 
-// 原生購買畫面（本身透明，只看得到 Google Play 的付款視窗）：贊助頁用 catkeeper://purchase 叫起，
+// 原生購買畫面（本身透明，只看得到 Google Play 的付款視窗）：贊助頁用 catkeeper://purchase（購買）或 catkeeper://restore（恢復購買，只查不扣款）叫起，
 // 買到的購買代碼帶回 /support#playToken=…，由網頁送雲端函式驗證、升級並確認購買（這裡不做 acknowledge）。
 // 失敗帶 #playError=…；使用者自己取消就直接關閉，露出原本的贊助頁。
 // 先查 Play 上是否已經買過（換手機、重新安裝、上次兌換沒成功），買過就直接回傳舊代碼，不再扣款。
@@ -72,8 +72,15 @@ public class PurchaseActivity extends Activity implements PurchasesUpdatedListen
                 .build();
         client.queryPurchasesAsync(params, (result, purchases) -> runOnUiThread(() -> {
             if (!isOk(result)) fail(result);
-            else if (!returnPurchase(purchases) && !launched) startPayment();
+            else if (returnPurchase(purchases)) return;
+            else if (isRestore()) returnToWeb("playError=not_owned");
+            else if (!launched) startPayment();
         }));
+    }
+
+    private boolean isRestore() {
+        Uri data = getIntent().getData();
+        return data != null && "restore".equals(data.getHost());
     }
 
     static QueryProductDetailsParams productQuery() {

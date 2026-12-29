@@ -5,6 +5,8 @@
 export const PLAY_PRODUCT_ID = 'pro_unlock_100'
 /** 叫起原生購買畫面；指定套件名稱，只有貓掌櫃 App 會接。要在使用者點按時前往 */
 export const PURCHASE_URL = 'intent://purchase#Intent;scheme=catkeeper;package=org.catkeeper.app;end'
+/** 恢復購買：同一個原生畫面，只查 Play 上有沒有買過，不會跳付款 */
+export const RESTORE_URL = 'intent://restore#Intent;scheme=catkeeper;package=org.catkeeper.app;end'
 
 const PRICE_KEY = 'cs-play-price'
 type PriceStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -33,6 +35,7 @@ export const parsePlayReturn = (hash: string): { token: string } | { error: stri
 // 錯誤代碼（伺服器的，或原生畫面的 billing_N、no_product、disconnected）→ i18n 後綴（support.play.err.<kind>）
 const KIND_BY_CODE: Record<string, string> = {
   purchase_pending: 'pending',
+  not_owned: 'notOwned',
   purchase_already_used: 'used',
   rate_limited: 'rate',
   network: 'network',

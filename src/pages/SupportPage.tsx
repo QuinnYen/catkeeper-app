@@ -49,7 +49,7 @@ const SupportPage = () => {
   const role = usePlan(user?.uid, !!user && !user.guest)
   const twa = isTwa()
   const supporter = role !== 'free'
-  // Play 購買區：已經是 paid／vip 就不再買；admin 仍顯示，方便維運者驗證付款流程（admin 買了不會降級，只會記錄購買）
+  // Play 購買區：paid／vip 顯示「購買完成」；admin 仍顯示按鈕，方便維運者驗證付款流程（admin 買了不會降級，只會記錄購買）
   const paidByPurchase = role === 'paid' || role === 'vip'
 
   return (
@@ -104,9 +104,9 @@ const SupportPage = () => {
           <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 12, lineHeight: 1.6 }}>{t('support.coreFree')} {t('support.benefit.more')}</div>
         </section>
 
-        {/* 贊助入口與流程。Google Play 版（TWA）只能用 Play 內購，不能出現 Ko-fi 與邀請碼（Play 付款政策，見 私有文件（project-notes））；已是贊助用戶就不再顯示購買 */}
+        {/* 贊助入口與流程。Google Play 版（TWA）只能用 Play 內購，不能出現 Ko-fi 與邀請碼（Play 付款政策，見 私有文件（project-notes））；已是贊助用戶顯示「購買完成」 */}
         {twa ? (
-          !paidByPurchase && <PlayPurchaseCard />
+          <PlayPurchaseCard owned={paidByPurchase} />
         ) : (
           <section style={{ ...card, textAlign: 'center' }}>
             {!SUPPORT_URL ? (

@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { capturePlayPrice, getPlayPrice, parsePlayReturn, playErrorKey, PURCHASE_URL } from '../../../src/utils/playBilling.ts'
+import { capturePlayPrice, getPlayPrice, parsePlayReturn, playErrorKey, PURCHASE_URL, RESTORE_URL } from '../../../src/utils/playBilling.ts'
 
 test('PURCHASE_URL：指定套件，只叫起貓掌櫃 App', () => {
   assert.match(PURCHASE_URL, /^intent:\/\/purchase#Intent;scheme=catkeeper;package=org\.catkeeper\.app;end$/)
+  assert.match(RESTORE_URL, /^intent:\/\/restore#Intent;scheme=catkeeper;package=org\.catkeeper\.app;end$/)
 })
 
 test('parsePlayReturn：購買代碼（含編碼字元）、錯誤代碼、其他網址', () => {
@@ -16,6 +17,7 @@ test('parsePlayReturn：購買代碼（含編碼字元）、錯誤代碼、其�
 
 test('playErrorKey：伺服器與原生畫面的代碼對應訊息', () => {
   assert.equal(playErrorKey('purchase_pending'), 'support.play.err.pending')
+  assert.equal(playErrorKey('not_owned'), 'support.play.err.notOwned')
   assert.equal(playErrorKey('purchase_already_used'), 'support.play.err.used')
   assert.equal(playErrorKey('timeout'), 'support.play.err.network')
   assert.equal(playErrorKey('billing_3'), 'support.play.err.billing')
