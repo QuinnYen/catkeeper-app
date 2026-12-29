@@ -76,6 +76,17 @@ jobs:
           aapt dump badging app-release-signed.apk | grep -E "^package:"
       - name: 顯示簽章指紋
         run: keytool -list -v -keystore signing.keystore -alias catkeeper -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep "SHA256"
+      - name: 列出 Play 版本資訊（到這次執行的摘要頁複製，貼到 Play Console）
+        run: |
+          {
+            echo '### Play 版本資訊'
+            echo '```'
+            node --input-type=module -e "
+              import { CHANGELOG } from '../src/i18n/changelog.ts'
+              console.log(['<zh-TW>', ...CHANGELOG.slice(0, 5).map(([, text]) => '・' + text), '</zh-TW>'].join('\n'))
+            "
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: catkeeper-aab

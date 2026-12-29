@@ -1,4 +1,5 @@
 // App 內的更新公告（點版本號打開，見 components/LegalLinks.tsx）。只寫中文，英文介面也顯示同一份。
+// 打包 aab 的 workflow 也讀這份當 Play 版本資訊。
 // 使用者感受得到的改動上線時，在最上面加一行：[日期, 一句白話]。
 export const CHANGELOG: readonly (readonly [date: string, text: string])[] = [
   ['2026-12-29', 'Android App 的贊助改用 Google Play 付款，也能恢復購買'],
