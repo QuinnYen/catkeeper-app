@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePlayReturn, playErrorKey, PURCHASE_URL } from '../../../src/utils/playBilling.ts'
+import { capturePlayPrice, getPlayPrice, parsePlayReturn, playErrorKey, PURCHASE_URL } from '../../../src/utils/playBilling.ts'
 
 test('PURCHASE_URL：指定套件，只叫起貓掌櫃 App', () => {
   assert.match(PURCHASE_URL, /^intent:\/\/purchase#Intent;scheme=catkeeper;package=org\.catkeeper\.app;end$/)
@@ -21,4 +21,14 @@ test('playErrorKey：伺服器與原生畫面的代碼對應訊息', () => {
   assert.equal(playErrorKey('billing_3'), 'support.play.err.billing')
   assert.equal(playErrorKey('no_product'), 'support.play.err.billing')
   assert.equal(playErrorKey('anything'), 'support.play.err.generic')
+})
+
+test('Play 價格：從啟動網址收下（含幣別符號與空白），沒帶參數時保留上次的', () => {
+  const data = new Map<string, string>()
+  const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v) } }
+  assert.equal(getPlayPrice(storage), null)
+  capturePlayPrice(`?playPrice=${encodeURIComponent('US$ 3.19')}`, storage)
+  assert.equal(getPlayPrice(storage), 'US$ 3.19')
+  capturePlayPrice('?other=1', storage)
+  assert.equal(getPlayPrice(storage), 'US$ 3.19')
 })

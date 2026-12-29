@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import identityApi from '../utils/identityApi'
 import useToast, { TOAST_MS } from '../hooks/useToast'
 import Toast from './Toast'
-import { parsePlayReturn, playErrorKey, PLAY_PRODUCT_ID, PURCHASE_URL } from '../utils/playBilling'
+import { getPlayPrice, parsePlayReturn, playErrorKey, PLAY_PRODUCT_ID, PURCHASE_URL } from '../utils/playBilling'
 import { Button } from '@/components/ui/button'
 
 const card = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14, textAlign: 'center' as const }
@@ -16,6 +16,7 @@ const PlayPurchaseCard = () => {
   const { t } = useI18n()
   const { toast, showToast } = useToast()
   const [busy, setBusy] = useState(false)
+  const price = getPlayPrice()
 
   const showError = useCallback((code: string) => showToast(t(playErrorKey(code), { code }), TOAST_MS * 2), [showToast, t])
 
@@ -45,7 +46,7 @@ const PlayPurchaseCard = () => {
   return (
     <section style={card}>
       <Button size="lg" className="px-7 text-base font-bold" onClick={() => { window.location.href = PURCHASE_URL }} disabled={busy}>
-        {busy ? t('support.play.buying') : t('support.play.button')}
+        {busy ? t('support.play.buying') : price ? t('support.play.buttonPrice', { price }) : t('support.play.button')}
       </Button>
       <div style={{ fontSize: 12, color: 'var(--cs-text-mute)', marginTop: 8 }}>{t('support.play.note')}</div>
       <Toast message={toast} />

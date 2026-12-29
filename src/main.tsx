@@ -6,6 +6,7 @@ import { AppProvider } from './context/AppContext'
 import App from './App.tsx'
 import './index.css'
 import { launchRedirect } from './utils/startPage'
+import { capturePlayPrice } from './utils/playBilling'
 import { registerServiceWorker } from './utils/swRegister'
 import { installGlobalErrorReport } from './utils/errorReport'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -22,6 +23,9 @@ if (window.location.pathname === '/' && liffState?.startsWith('/') && !liffState
   const qs = merged.toString()
   window.history.replaceState(null, '', path + (qs ? `?${qs}` : '') + window.location.hash)
 }
+
+// Google Play 版啟動網址帶的價格，要在下面的轉址把參數丟掉之前收下
+capturePlayPrice(window.location.search)
 
 // 開 App 時依「預設開啟頁面」先把網址換好（React 與登入都還沒啟動，第一個畫面就是目標頁，不會先閃出分帳列表）
 const launchPath = launchRedirect(window.location)

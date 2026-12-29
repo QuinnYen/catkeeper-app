@@ -25,7 +25,7 @@ import java.util.List;
 // 先查 Play 上是否已經買過（換手機、重新安裝、上次兌換沒成功），買過就直接回傳舊代碼，不再扣款。
 // 由 android/native/apply.mjs 在打包時放進 Bubblewrap 產生的專案。
 public class PurchaseActivity extends Activity implements PurchasesUpdatedListener {
-    private static final String PRODUCT_ID = "pro_unlock_100"; // 與 src/utils/playBilling.ts、functions/playBilling.ts 一致
+    static final String PRODUCT_ID = "pro_unlock_100"; // 與 src/utils/playBilling.ts、functions/playBilling.ts 一致
 
     private BillingClient client;
     private boolean launched; // 付款視窗已開過；畫面被系統重建時不要再開一次
@@ -76,14 +76,17 @@ public class PurchaseActivity extends Activity implements PurchasesUpdatedListen
         }));
     }
 
-    private void startPayment() {
-        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+    static QueryProductDetailsParams productQuery() {
+        return QueryProductDetailsParams.newBuilder()
                 .setProductList(Collections.singletonList(QueryProductDetailsParams.Product.newBuilder()
                         .setProductId(PRODUCT_ID)
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()))
                 .build();
-        client.queryProductDetailsAsync(params, (result, details) -> runOnUiThread(() -> {
+    }
+
+    private void startPayment() {
+        client.queryProductDetailsAsync(productQuery(), (result, details) -> runOnUiThread(() -> {
             if (done) return;
             if (!isOk(result)) {
                 fail(result);

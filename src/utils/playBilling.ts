@@ -6,6 +6,21 @@ export const PLAY_PRODUCT_ID = 'pro_unlock_100'
 /** 叫起原生購買畫面；指定套件名稱，只有貓掌櫃 App 會接。要在使用者點按時前往 */
 export const PURCHASE_URL = 'intent://purchase#Intent;scheme=catkeeper;package=org.catkeeper.app;end'
 
+const PRICE_KEY = 'cs-play-price'
+type PriceStorage = Pick<Storage, 'getItem' | 'setItem'>
+
+/** App 啟動網址帶的 Play 價格（?playPrice=，見 android/native/PriceCache.java）記下來，站內導覽後網址上就沒有了。要在任何改網址的動作之前呼叫 */
+export const capturePlayPrice = (search: string, storage?: PriceStorage) => {
+  const price = new URLSearchParams(search).get('playPrice')
+  if (!price) return
+  try { (storage ?? localStorage).setItem(PRICE_KEY, price) } catch { /* 存不了就只是按鈕不顯示金額 */ }
+}
+
+/** 按鈕要顯示的價格（含幣別符號）；App 還沒查到（剛安裝第一次開啟、舊版 App）回 null */
+export const getPlayPrice = (storage?: PriceStorage) => {
+  try { return (storage ?? localStorage).getItem(PRICE_KEY) } catch { return null }
+}
+
 /** 讀原生畫面帶回來的結果（location.hash）；不是購買結果就回 null */
 export const parsePlayReturn = (hash: string): { token: string } | { error: string } | null => {
   const params = new URLSearchParams(hash.replace(/^#/, ''))

@@ -6,9 +6,23 @@ import path from 'node:path'
 const { packageId } = JSON.parse(fs.readFileSync('twa-manifest.json', 'utf8'))
 
 const javaDir = path.join('app/src/main/java', ...packageId.split('.'))
-const source = fs.readFileSync('native/PurchaseActivity.java', 'utf8').replace('__PACKAGE_ID__', packageId)
 fs.mkdirSync(javaDir, { recursive: true })
-fs.writeFileSync(path.join(javaDir, 'PurchaseActivity.java'), source)
+for (const file of ['PurchaseActivity.java', 'PriceCache.java']) {
+  const source = fs.readFileSync(path.join('native', file), 'utf8').replace('__PACKAGE_ID__', packageId)
+  fs.writeFileSync(path.join(javaDir, file), source)
+}
+
+// 啟動時在背景查價，並把上次查到的價格帶在開啟的網址上
+const launcherPath = path.join(javaDir, 'LauncherActivity.java')
+let launcher = fs.readFileSync(launcherPath, 'utf8')
+for (const [from, to] of [
+  ['super.onCreate(savedInstanceState);', 'super.onCreate(savedInstanceState);\n        PriceCache.refresh(this);'],
+  ['return uri;', 'return PriceCache.addTo(this, uri);'],
+]) {
+  if (launcher.split(from).length !== 2) throw new Error(`${launcherPath} 的插入點不是剛好一處：${from}`)
+  launcher = launcher.replace(from, to)
+}
+fs.writeFileSync(launcherPath, launcher)
 
 // Google Play 結算元件（版本要求見 Google 的淘汰時程：8.x 到 2027-08-31）
 const gradlePath = 'app/build.gradle'
@@ -34,4 +48,4 @@ const activity = `    <activity android:name="${packageId}.PurchaseActivity"
         </activity>
     </application>`
 fs.writeFileSync(manifestPath, manifest.replace('</application>', activity))
-console.log('已放入 PurchaseActivity')
+console.log('已放入 PurchaseActivity 與 PriceCache')
