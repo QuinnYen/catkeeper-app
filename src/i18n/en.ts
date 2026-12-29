@@ -1082,6 +1082,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'bank.none': 'No matching bank found',
   'picker.color': 'Color',
   'picker.icon': 'Icon',
+  'crop.title': 'Crop image',
   'crop.zoom': 'Zoom',
   'cg.title': 'Create a new group',
   'cg.namePlaceholder': 'e.g. Beach trip, weekly dinner...',

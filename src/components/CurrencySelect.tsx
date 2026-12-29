@@ -1,10 +1,10 @@
 // 選貨幣：點開後底部彈出可搜尋的清單（代碼、名稱、符號都能搜），常用的（呼叫端指定 + 最近選過的）排在最前面。
 // compact 只顯示代碼，給金額欄旁邊這類窄位置用；noneLabel 有值時多一個「不選」選項（value 為空字串）。
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider'
 import { CURRENCIES, getCurrency, currencyName, type Currency } from '../config/currencies'
-import BackClose from './BackClose'
+import Modal from './Modal'
 import CurrencyFlag from './CurrencyFlag'
 import { Input } from '@/components/ui/input'
 import { IconButton } from '@/components/ui/icon-button'
@@ -50,14 +50,6 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
   const { t, lang } = useI18n()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-
-  // 選單開著時鎖住背景捲動，關閉後還原
-  useEffect(() => {
-    if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [open])
 
   const available = useMemo(() => CURRENCIES.filter(c => !exclude.includes(c.code)), [exclude])
   const q = query.trim().toLowerCase()
@@ -120,36 +112,32 @@ const CurrencySelect = ({ value, onChange, exclude = [], pinned = [], noneLabel,
       </button>
 
       {open && (
-        <>
-          <BackClose onClose={close} />
-          <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,0.35)', touchAction: 'none' }} />
-          <div style={{
-            position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 71, maxHeight: '80vh', display: 'flex', flexDirection: 'column',
-            background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 480, margin: '0 auto',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 8px' }}>
-              <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cur.title')}</div>
-              <IconButton type="button" onClick={close} aria-label={t('common.cancel')}>
-                <X size={22} />
-              </IconButton>
-            </div>
-            <div style={{ padding: '0 18px 8px', position: 'relative' }}>
-              <Search size={16} color="var(--cs-text-mute)" style={{ position: 'absolute', left: 30, top: 12 }} />
-              <Input style={{ paddingLeft: 34 }}
-                type="text"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder={t('cur.search')}
-              />
-            </div>
-            <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 18px 24px' }}>
-              {noneLabel && !q && row('none', noneLabel, !value, () => pick(''))}
-              {favorites.length > 0 && <>{sectionTitle(t('cur.recent'))}{favorites.map(currencyRow)}</>}
-              {others.length > 0 && <>{favorites.length > 0 && sectionTitle(t('cur.all'))}{others.map(currencyRow)}</>}
-              {shown.length === 0 && <div style={{ textAlign: 'center', padding: '28px 0', fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('cur.none')}</div>}
-            </div>
+        <Modal onClose={close} label={t('cur.title')} zIndex={260} style={{
+          position: 'fixed', left: 0, right: 0, bottom: 0, maxHeight: '80vh', display: 'flex', flexDirection: 'column',
+          background: 'var(--cs-card)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 480, margin: '0 auto',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px 8px' }}>
+            <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('cur.title')}</div>
+            <IconButton type="button" onClick={close} aria-label={t('common.cancel')}>
+              <X size={22} />
+            </IconButton>
           </div>
-        </>
+          <div style={{ padding: '0 18px 8px', position: 'relative' }}>
+            <Search size={16} color="var(--cs-text-mute)" style={{ position: 'absolute', left: 30, top: 12 }} />
+            <Input style={{ paddingLeft: 34 }}
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder={t('cur.search')}
+            />
+          </div>
+          <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 18px 24px' }}>
+            {noneLabel && !q && row('none', noneLabel, !value, () => pick(''))}
+            {favorites.length > 0 && <>{sectionTitle(t('cur.recent'))}{favorites.map(currencyRow)}</>}
+            {others.length > 0 && <>{favorites.length > 0 && sectionTitle(t('cur.all'))}{others.map(currencyRow)}</>}
+            {shown.length === 0 && <div style={{ textAlign: 'center', padding: '28px 0', fontSize: 13, color: 'var(--cs-text-mute)' }}>{t('cur.none')}</div>}
+          </div>
+        </Modal>
       )}
     </>
   )

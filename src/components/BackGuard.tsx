@@ -17,6 +17,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { backTarget } from '../utils/backRules'
 import { isBackGuardSuppressed } from '../utils/backGuardSuppress'
 import { Button } from '@/components/ui/button'
+import Modal, { centerStyle } from './Modal'
 
 const HINT_MS = 2000
 
@@ -96,15 +97,14 @@ const BackGuard = () => {
   }
   if (!asking) return null
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 500, display: 'grid', placeItems: 'center', padding: 24, background: 'rgba(0,0,0,0.45)' }}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="back-guard-title" style={{ width: '100%', maxWidth: 320, background: 'var(--cs-card)', borderRadius: 10, padding: '20px 18px 14px', boxShadow: '0 8px 32px rgba(0,0,0,0.3)' }}>
-        <div id="back-guard-title" style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)', textAlign: 'center', padding: '4px 0 18px' }}>{t('backGuard.title')}</div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setAsking(false)} autoFocus>{t('backGuard.stay')}</Button>
-          <Button size="lg" style={{ flex: 1 }} onClick={leave}>{t('backGuard.leave')}</Button>
-        </div>
+    // busy：只能按按鈕回答；backClose=false：這裡本身就在處理返回鍵
+    <Modal onClose={() => setAsking(false)} label={t('backGuard.title')} busy backClose={false} zIndex={500} style={{ ...centerStyle(320), width: 'calc(100% - 48px)', background: 'var(--cs-card)', borderRadius: 10, padding: '20px 18px 14px', boxShadow: '0 8px 32px rgba(0,0,0,0.3)' }}>
+      <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)', textAlign: 'center', padding: '4px 0 18px' }}>{t('backGuard.title')}</div>
+      <div style={{ display: 'flex', gap: 10 }}>
+        <Button variant="outline" size="lg" style={{ flex: 1 }} onClick={() => setAsking(false)} autoFocus>{t('backGuard.stay')}</Button>
+        <Button size="lg" style={{ flex: 1 }} onClick={leave}>{t('backGuard.leave')}</Button>
       </div>
-    </div>
+    </Modal>
   )
 }
 

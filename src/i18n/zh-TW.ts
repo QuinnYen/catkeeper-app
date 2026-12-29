@@ -1074,6 +1074,7 @@ const zhTW = {
   'bank.none': '找不到符合的銀行',
   'picker.color': '顏色',
   'picker.icon': '圖示',
+  'crop.title': '裁切圖片',
   'crop.zoom': '縮放',
   'cg.title': '建立新群組',
   'cg.namePlaceholder': '例如：墾丁之旅、每週聚餐...',

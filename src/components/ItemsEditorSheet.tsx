@@ -1,9 +1,9 @@
 // 逐項分帳的全螢幕品項編輯頁：一項一張卡（名稱、金額、點頭像切換誰分攤），底部顯示合計與每人應付。
-// 狀態由父層（新增／編輯支出頁）持有，這裡直接改動；返回鍵只關這一頁（BackClose）。
-import { useEffect, type CSSProperties, type Dispatch, type SetStateAction } from 'react'
+// 狀態由父層（新增／編輯支出頁）持有，這裡直接改動；返回鍵只關這一頁（Modal）。
+import { type CSSProperties, type Dispatch, type SetStateAction } from 'react'
 import { X, Trash2, Plus } from 'lucide-react'
 import Avatar from './Avatar'
-import BackClose from './BackClose'
+import Modal from './Modal'
 import RequiredMark from './RequiredMark'
 import { getCurrency } from '../config/currencies'
 import { useI18n } from '../i18n/I18nProvider'
@@ -47,13 +47,6 @@ const ItemsEditorSheet = ({
   const memberOrder = members.map(([uid]) => uid)
   const selectable = memberOrder.filter(uid => uid !== excludedUid)
 
-  // 開著時鎖住背景捲動，關閉後還原
-  useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
-
   const patchItem = (id: string, patch: Partial<FormItem>) => setItems(prev => prev.map(it => (it.id === id ? { ...it, ...patch } : it)))
   const toggleUid = (id: string, uid: Uid) => setItems(prev => prev.map(it => {
     if (it.id !== id) return it
@@ -68,189 +61,186 @@ const ItemsEditorSheet = ({
   const errorText = items.length > 0 && error ? t(`items.err.${error}`, { max: error === 'tooMany' ? ITEMS_MAX : ITEM_NAME_MAX }) : ''
 
   return (
-    <>
-      <BackClose onClose={onClose} />
-      <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
-        {/* 標題列與底部列撐滿視窗，內容限寬 720 置中，與其他頁一致 */}
-        <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('items.title')} · {t('items.count', { n: items.length })}</div>
-            <IconButton className="text-[color:var(--cs-on-brand)]/90 hover:bg-transparent" onClick={onClose} aria-label={t('items.done')}>
-              <X size={22} />
-            </IconButton>
-        </div>
+    <Modal onClose={onClose} label={t('items.title')} zIndex={70} style={{ position: 'fixed', inset: 0, background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
+      {/* 標題列與底部列撐滿視窗，內容限寬 720 置中，與其他頁一致 */}
+      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', padding: '16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('items.title')} · {t('items.count', { n: items.length })}</div>
+          <IconButton className="text-[color:var(--cs-on-brand)]/90 hover:bg-transparent" onClick={onClose} aria-label={t('items.done')}>
+            <X size={22} />
+          </IconButton>
+      </div>
 
-        <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {notes.length > 0 && (
-              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
-                {notes.map((n, i) => (
-                  <div key={i} style={{ fontSize: 12, color: 'var(--cs-text-2)', marginTop: i === 0 ? 0 : 6 }}>{n}</div>
-                ))}
-              </Card>
-            )}
-            {items.map((it, index) => (
-              <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }} key={it.id}>
-                {/* 名稱與金額：寬度夠就並排，窄螢幕自動換行（金額掉到名稱下面），各自帶標題 */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  <div style={{ flex: '2 1 170px', minWidth: 0 }}>
-                    <div style={fieldLabel}>{t('items.nameLabel')}<RequiredMark /></div>
-                    <Input
-                      type="text"
-                      value={it.name}
-                      onChange={e => patchItem(it.id, { name: e.target.value })}
-                      placeholder={t('items.namePlaceholder')}
-                      maxLength={ITEM_NAME_MAX}
-                      aria-required="true"
-                      autoFocus={index === items.length - 1 && !it.name && !it.amount}
-                    />
-                  </div>
-                  <div style={{ flex: '1 1 130px', minWidth: 0 }}>
-                    <div style={fieldLabel}>{t('items.amountPlaceholder')}<RequiredMark /></div>
-                    <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
-                      <Input style={{ padding: `10px 8px 10px ${symbolPad}px`, color: 'var(--cs-rc-owe)', fontWeight: 500 }}
-                        type="number"
-                        inputMode="decimal"
-                        step="any"
-                        min="0"
-                        value={it.amount}
-                        onChange={e => patchItem(it.id, { amount: e.target.value })}
-                        aria-label={t('items.amountPlaceholder')}
-                        aria-required="true"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 8px' }}>
-                  <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}<RequiredMark /></span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <Button variant="link" className="h-auto p-0"
-                      onClick={() => patchItem(it.id, { uids: selectable })} style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500 }}
-                    >
-                      {t('items.selectAll')}
-                    </Button>
-                    <IconButton
-                      onClick={() => setItems(prev => prev.filter(x => x.id !== it.id))}
-                      aria-label={t('items.remove')}
-                    >
-                      <Trash2 size={18} />
-                    </IconButton>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  {members.map(([uid, profile]) => {
-                    const disabled = uid === excludedUid
-                    const on = !disabled && it.uids.includes(uid)
-                    return (
-                      <button
-                        key={uid}
-                        disabled={disabled}
-                        onClick={() => toggleUid(it.id, uid)}
-                        aria-pressed={on}
-                        aria-label={profile.name}
-                        title={disabled ? t('items.payerExcluded') : profile.name}
-                        style={{
-                          border: 'none', background: 'none', padding: 0, cursor: disabled ? 'not-allowed' : 'pointer', borderRadius: '50%',
-                          opacity: on ? 1 : disabled ? 0.25 : 0.4, filter: on ? 'none' : 'grayscale(1)',
-                          outline: on ? '2px solid var(--cs-rc-stamp)' : '1px solid var(--cs-border)', outlineOffset: 2,
-                        }}
-                      >
-                        <Avatar src={profile.avatar} name={profile.name} size={36} />
-                      </button>
-                    )
-                  })}
-                </div>
-              </Card>
-            ))}
-
-            <button
-              onClick={() => items.length < ITEMS_MAX && setItems(prev => [...prev, makeItem({ uids: selectable })])}
-              disabled={items.length >= ITEMS_MAX}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '12px 0', borderRadius: 6, cursor: 'pointer',
-                border: '1px dashed var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
-              }}
-            >
-              <Plus size={16} /> {t('items.add')}
-            </button>
-
-            {/* 稅金與服務費 */}
+      <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {notes.length > 0 && (
             <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
-              <div style={labelStyle}>{t('items.fee')}</div>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
-                  <Input style={{ padding: `10px 8px 10px ${symbolPad}px` }}
-                    type="number"
-                    inputMode="decimal"
-                    step="any"
-                    value={feeAmount}
-                    onChange={e => setFeeAmount(e.target.value)}
-                    placeholder="0"
-                    aria-label={t('items.feeAmount')}
+              {notes.map((n, i) => (
+                <div key={i} style={{ fontSize: 12, color: 'var(--cs-text-2)', marginTop: i === 0 ? 0 : 6 }}>{n}</div>
+              ))}
+            </Card>
+          )}
+          {items.map((it, index) => (
+            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }} key={it.id}>
+              {/* 名稱與金額：寬度夠就並排，窄螢幕自動換行（金額掉到名稱下面），各自帶標題 */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                <div style={{ flex: '2 1 170px', minWidth: 0 }}>
+                  <div style={fieldLabel}>{t('items.nameLabel')}<RequiredMark /></div>
+                  <Input
+                    type="text"
+                    value={it.name}
+                    onChange={e => patchItem(it.id, { name: e.target.value })}
+                    placeholder={t('items.namePlaceholder')}
+                    maxLength={ITEM_NAME_MAX}
+                    aria-required="true"
+                    autoFocus={index === items.length - 1 && !it.name && !it.amount}
                   />
                 </div>
-                <div style={{ display: 'flex', border: '1px solid var(--cs-border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
-                  {([['proportional', 'items.feeProportional'], ['equal', 'items.feeEqual']] as [FeeMode, string][]).map(([key, labelKey], i) => (
-                    <button
-                      key={key}
-                      onClick={() => setFeeMode(key)}
-                      style={{
-                        padding: '10px 12px', fontSize: 12, border: 'none', cursor: 'pointer',
-                        borderLeft: i === 0 ? 'none' : '1px solid var(--cs-border)',
-                        background: feeMode === key ? 'var(--cs-soft)' : 'var(--cs-card)',
-                        color: feeMode === key ? 'var(--cs-rc-owe)' : 'var(--cs-text-2)', fontWeight: feeMode === key ? 600 : 400,
-                      }}
-                    >
-                      {t(labelKey)}
-                    </button>
-                  ))}
+                <div style={{ flex: '1 1 130px', minWidth: 0 }}>
+                  <div style={fieldLabel}>{t('items.amountPlaceholder')}<RequiredMark /></div>
+                  <div style={{ position: 'relative' }}>
+                    <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                    <Input style={{ padding: `10px 8px 10px ${symbolPad}px`, color: 'var(--cs-rc-owe)', fontWeight: 500 }}
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      value={it.amount}
+                      onChange={e => patchItem(it.id, { amount: e.target.value })}
+                      aria-label={t('items.amountPlaceholder')}
+                      aria-required="true"
+                    />
+                  </div>
                 </div>
               </div>
-            </Card>
 
-            {/* 每人應付 */}
-            <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
-              <div style={labelStyle}>{t('items.perPerson')}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
-                  <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Avatar src={profile.avatar} name={profile.name} size={24} />
-                    <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
-                    <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{fmt.money(splits[uid], currency)}</span>
-                  </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '12px 0 8px' }}>
+                <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('items.who')}<RequiredMark /></span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <Button variant="link" className="h-auto p-0"
+                    onClick={() => patchItem(it.id, { uids: selectable })} style={{ fontSize: 12, color: 'var(--cs-rc-stamp)', fontWeight: 500 }}
+                  >
+                    {t('items.selectAll')}
+                  </Button>
+                  <IconButton
+                    onClick={() => setItems(prev => prev.filter(x => x.id !== it.id))}
+                    aria-label={t('items.remove')}
+                  >
+                    <Trash2 size={18} />
+                  </IconButton>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {members.map(([uid, profile]) => {
+                  const disabled = uid === excludedUid
+                  const on = !disabled && it.uids.includes(uid)
+                  return (
+                    <button
+                      key={uid}
+                      disabled={disabled}
+                      onClick={() => toggleUid(it.id, uid)}
+                      aria-pressed={on}
+                      aria-label={profile.name}
+                      title={disabled ? t('items.payerExcluded') : profile.name}
+                      style={{
+                        border: 'none', background: 'none', padding: 0, cursor: disabled ? 'not-allowed' : 'pointer', borderRadius: '50%',
+                        opacity: on ? 1 : disabled ? 0.25 : 0.4, filter: on ? 'none' : 'grayscale(1)',
+                        outline: on ? '2px solid var(--cs-rc-stamp)' : '1px solid var(--cs-border)', outlineOffset: 2,
+                      }}
+                    >
+                      <Avatar src={profile.avatar} name={profile.name} size={36} />
+                    </button>
+                  )
+                })}
+              </div>
+            </Card>
+          ))}
+
+          <button
+            onClick={() => items.length < ITEMS_MAX && setItems(prev => [...prev, makeItem({ uids: selectable })])}
+            disabled={items.length >= ITEMS_MAX}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '12px 0', borderRadius: 6, cursor: 'pointer',
+              border: '1px dashed var(--cs-rc-stamp)', background: 'var(--cs-card)', color: 'var(--cs-rc-stamp)', fontSize: 14, fontWeight: 500,
+            }}
+          >
+            <Plus size={16} /> {t('items.add')}
+          </button>
+
+          {/* 稅金與服務費 */}
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
+            <div style={labelStyle}>{t('items.fee')}</div>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--cs-text-sub)', fontSize: 12 }}>{symbol}</span>
+                <Input style={{ padding: `10px 8px 10px ${symbolPad}px` }}
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  value={feeAmount}
+                  onChange={e => setFeeAmount(e.target.value)}
+                  placeholder="0"
+                  aria-label={t('items.feeAmount')}
+                />
+              </div>
+              <div style={{ display: 'flex', border: '1px solid var(--cs-border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
+                {([['proportional', 'items.feeProportional'], ['equal', 'items.feeEqual']] as [FeeMode, string][]).map(([key, labelKey], i) => (
+                  <button
+                    key={key}
+                    onClick={() => setFeeMode(key)}
+                    style={{
+                      padding: '10px 12px', fontSize: 12, border: 'none', cursor: 'pointer',
+                      borderLeft: i === 0 ? 'none' : '1px solid var(--cs-border)',
+                      background: feeMode === key ? 'var(--cs-soft)' : 'var(--cs-card)',
+                      color: feeMode === key ? 'var(--cs-rc-owe)' : 'var(--cs-text-2)', fontWeight: feeMode === key ? 600 : 400,
+                    }}
+                  >
+                    {t(labelKey)}
+                  </button>
                 ))}
               </div>
-            </Card>
-          </div>
-        </div>
+            </div>
+          </Card>
 
-        {/* 固定在底部的合計與完成 */}
-        <div style={{ background: 'var(--cs-card)', borderTop: '0.5px solid var(--cs-border)' }}>
-          <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', padding: '12px 16px calc(12px + env(safe-area-inset-bottom))' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)' }}>
-              <span>{t('items.subtotal')}</span><span>{fmt.money(itemsTotal, currency)}</span>
+          {/* 每人應付 */}
+          <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
+            <div style={labelStyle}>{t('items.perPerson')}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {members.filter(([uid]) => uid in splits).map(([uid, profile]) => (
+                <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Avatar src={profile.avatar} name={profile.name} size={24} />
+                  <span style={{ flex: 1, fontSize: 13, color: 'var(--cs-text)' }}>{profile.name}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-rc-owe)' }}>{fmt.money(splits[uid], currency)}</span>
+                </div>
+              ))}
             </div>
-            {feeTotal !== 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>
-                <span>{t('items.fee')}</span><span>{fmt.money(feeTotal, currency)}</span>
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)' }}>{t('items.total')}</span>
-              <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(total, currency)}</span>
-            </div>
-            {errorText && <div role="alert" style={{ marginTop: 6, fontSize: 12, color: 'var(--cs-danger)' }}>{errorText}</div>}
-            <Button size="lg" className="w-full" style={{ marginTop: 10 }}
-              onClick={onClose}
-            >
-              {t('items.done')}
-            </Button>
-          </div>
+          </Card>
         </div>
       </div>
-    </>
+
+      {/* 固定在底部的合計與完成 */}
+      <div style={{ background: 'var(--cs-card)', borderTop: '0.5px solid var(--cs-border)' }}>
+        <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', padding: '12px 16px calc(12px + env(safe-area-inset-bottom))' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)' }}>
+            <span>{t('items.subtotal')}</span><span>{fmt.money(itemsTotal, currency)}</span>
+          </div>
+          {feeTotal !== 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cs-text-sub)', marginTop: 2 }}>
+              <span>{t('items.fee')}</span><span>{fmt.money(feeTotal, currency)}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--cs-text)' }}>{t('items.total')}</span>
+            <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--cs-rc-owe)' }}>{fmt.money(total, currency)}</span>
+          </div>
+          {errorText && <div role="alert" style={{ marginTop: 6, fontSize: 12, color: 'var(--cs-danger)' }}>{errorText}</div>}
+          <Button size="lg" className="w-full" style={{ marginTop: 10 }}
+            onClick={onClose}
+          >
+            {t('items.done')}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 

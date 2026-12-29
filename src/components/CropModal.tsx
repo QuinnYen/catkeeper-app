@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Cropper, { type Area } from 'react-easy-crop'
 import { getCroppedBlob } from '../utils/cropImage'
 import { useI18n } from '../i18n/I18nProvider'
-import BackClose from './BackClose'
+import Modal from './Modal'
 
 export const COVER_ASPECT = 1.6
 
@@ -12,12 +12,6 @@ const CropModal = ({ imageSrc, aspect = COVER_ASPECT, onCancel, onConfirm }: { i
   const [zoom, setZoom] = useState(1)
   const [pixelCrop, setPixelCrop] = useState<Area | null>(null)
   const [working, setWorking] = useState(false)
-
-  useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
 
   const handleConfirm = async () => {
     if (!pixelCrop || working) return
@@ -31,8 +25,7 @@ const CropModal = ({ imageSrc, aspect = COVER_ASPECT, onCancel, onConfirm }: { i
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#1a1a1a', display: 'flex', flexDirection: 'column' }}>
-      <BackClose onClose={onCancel} />
+    <Modal onClose={onCancel} label={t('crop.title')} busy={working} zIndex={1000} style={{ position: 'fixed', inset: 0, background: '#1a1a1a', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'relative', flex: 1 }}>
         <Cropper
           image={imageSrc}
@@ -73,7 +66,7 @@ const CropModal = ({ imageSrc, aspect = COVER_ASPECT, onCancel, onConfirm }: { i
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 
