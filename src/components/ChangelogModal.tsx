@@ -1,4 +1,4 @@
-// 更新公告彈窗：列出 i18n/changelog.ts 累積的每一行，新的在上面。
+// 更新公告彈窗：列出 i18n/changelog.ts 最新的五行，新的在上面；日期和說明分兩欄，說明換行不會跑到日期下面。
 import { X } from 'lucide-react'
 import { CHANGELOG } from '../i18n/changelog'
 import { useI18n } from '../i18n/I18nProvider'
@@ -14,10 +14,10 @@ const ChangelogModal = ({ onClose }: { onClose: () => void }) => {
         <IconButton onClick={onClose} aria-label={t('toast.close')}><X /></IconButton>
       </div>
       <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, overflowY: 'auto' }}>
-        {CHANGELOG.map(([date, text]) => (
-          <li key={date + text} style={{ padding: '8px 0', borderTop: '0.5px solid var(--cs-border)', fontSize: 14, lineHeight: 1.6, color: 'var(--cs-text)' }}>
-            <span style={{ marginRight: 8, fontSize: 12, color: 'var(--cs-text-mute)', fontVariantNumeric: 'tabular-nums' }}>{date.replaceAll('-', '/')}</span>
-            {text}
+        {CHANGELOG.slice(0, 5).map(([date, text]) => (
+          <li key={date + text} style={{ display: 'flex', gap: 10, padding: '8px 0', borderTop: '0.5px solid var(--cs-border)', fontSize: 14, lineHeight: 1.6, color: 'var(--cs-text)' }}>
+            <span style={{ flexShrink: 0, fontSize: 12, color: 'var(--cs-text-mute)', fontVariantNumeric: 'tabular-nums' }}>{date.replaceAll('-', '/')}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{text}</span>
           </li>
         ))}
       </ul>
