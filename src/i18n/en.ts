@@ -45,6 +45,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'update.versionLine': 'Current {current} → latest {latest}',
   'update.versionCurrent': 'Current {current}',
   'settings.version': 'Version {commit}',
+  'changelog.title': "What's new",
   'update.reload': 'Update now',
   'toast.close': 'Close',
   'update.updating': 'Updating…',

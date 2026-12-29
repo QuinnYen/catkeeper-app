@@ -42,6 +42,7 @@ const zhTW = {
   'update.versionLine': '目前 {current} → 最新 {latest}',
   'update.versionCurrent': '目前 {current}',
   'settings.version': '版本 {commit}',
+  'changelog.title': '更新內容',
   'update.reload': '立即更新',
   'toast.close': '關閉',
   'update.updating': '更新中…',
