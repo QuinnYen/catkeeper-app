@@ -15,6 +15,7 @@ import { getBalanceStatus } from '../utils/balanceStatus'
 import { ROUTES } from '../routes'
 import type { Group, MemberProfile, MemberProfiles } from '../types/group'
 import { Button } from '@/components/ui/button'
+import RowsSkeleton from '../components/RowsSkeleton'
 
 type GroupDoc = Group & { id: string }
 
@@ -65,7 +66,7 @@ const HomePage = () => {
 
         {/* 載入中 */}
         {loading && (
-          <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--cs-rc-sub)' }}>{t('common.loading')}</div>
+          <RowsSkeleton rows={3} height={76} gap={10} />
         )}
 
         {/* 空狀態 */}

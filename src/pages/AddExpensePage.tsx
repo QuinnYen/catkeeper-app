@@ -31,6 +31,7 @@ import type { MemberEntry } from '../components/PayerSplitFields'
 import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 import { alertDialog } from '../utils/dialogs'
 import { BackButton } from '@/components/ui/icon-button'
+import PageSkeleton from '../components/PageSkeleton'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -295,11 +296,7 @@ const AddExpensePage = () => {
   }
 
   if (!group) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={kind === 'sponsorship' ? t('add.sponsorship') : kind === 'income' ? t('add.income') : t('add.expense')} onBack={() => navigate(ROUTES.group(id))} headerRows={kind === 'expense' ? [32, 44] : [32]} blocks={[74, 248, 160]} tabBar={<GroupTabBar groupId={id} active="add" action={{ label: t('add.submit'), onClick: () => {}, disabled: true }} />} />
   }
 
   return (

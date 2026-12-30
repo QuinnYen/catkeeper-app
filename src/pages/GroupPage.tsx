@@ -40,6 +40,7 @@ import type { EntryDoc, Group, Income, MemberProfile, Settlement } from '../type
 import useGroupRecurringRun from '../hooks/useGroupRecurringRun'
 import useToast from '../hooks/useToast'
 import RowsSkeleton from '../components/RowsSkeleton'
+import GroupPageSkeleton from '../components/group/GroupPageSkeleton'
 import Toast from '../components/Toast'
 import RecurringTag from '../components/group/RecurringTag'
 import { isRecurringEntry } from '../utils/groupRecurring'
@@ -374,11 +375,7 @@ const GroupPage = () => {
   }
 
   if (!group) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <GroupPageSkeleton groupId={id} onBack={() => goRoot(ROUTES.split)} />
   }
 
   // 未加入成員 → 顯示加入畫面

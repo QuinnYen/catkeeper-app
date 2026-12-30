@@ -26,6 +26,7 @@ import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
 import { TabButton } from '@/components/ui/tab-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
+import PageSkeleton from '../components/PageSkeleton'
 
 // 裁圖元件（含 react-easy-crop）選了圖片才需要
 const CropModal = lazy(() => import('../components/CropModal'))
@@ -260,11 +261,7 @@ const EditGroupPage = () => {
   }
 
   if (!group) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={t('group.menu.edit')} onBack={() => navigate(ROUTES.group(id))} blocks={[40, 140, 132]} />
   }
 
   const isCreator = user?.uid === group.createdBy

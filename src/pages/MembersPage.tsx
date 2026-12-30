@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
+import PageSkeleton from '../components/PageSkeleton'
 
 const REMOVE_MEMBER_URL = import.meta.env.VITE_TOKEN_EXCHANGE_URL?.replace('/lineLogin', '/removeMember')
 
@@ -115,11 +116,7 @@ const MembersPage = () => {
   }
 
   if (!group) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={t('eg.members')} onBack={() => navigate(ROUTES.group(id))} blocks={[190]} />
   }
 
   const isCreator = user?.uid === group.createdBy

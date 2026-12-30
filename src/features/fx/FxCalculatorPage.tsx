@@ -6,7 +6,10 @@ import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from '../ledger/LedgerContext'
 import FxCalculator from './FxCalculator'
-import FxTabBar from './FxTabBar'
+import UserHeader from '../../components/UserHeader'
+import HomeButton from '../../components/HomeButton'
+import { SkeletonBlock } from '../../components/PageSkeleton'
+import FxTabBar, { FX_TABBAR_HEIGHT } from './FxTabBar'
 import { DEFAULT_FX_SETTINGS, sanitizeRows } from './fxMath'
 import { defaultRowsFor } from './fxSettings'
 import { detectCurrencyHere } from '../ledger/detectCurrency'
@@ -23,9 +26,17 @@ const FxCalculatorPage = () => {
   // 預設金額只在計算機一開始帶入，所以要等設定載入完才顯示
   // 載入中也放底部列（格子和載入完後一樣，明細要等目前旅程載入才能點），畫面不會整片空白、底部列也不會消失再出現
   if (!calc.tripsReady || !calc.ready) {
+    // 版面比照 FxCalculator：三列換算列撐滿、鍵盤貼在底部列上方
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'grid', placeItems: 'center', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
+      <div aria-busy="true" style={{ height: '100dvh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: 'var(--cs-bg)', paddingBottom: `calc(${FX_TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}>
+        <span className="sr-only" role="status">{t('common.loading')}</span>
+        <UserHeader right={<HomeButton />}>
+          <div aria-hidden="true" style={{ width: '40%', margin: '7px auto 0' }}><SkeletonBlock height={16} onHeader /></div>
+        </UserHeader>
+        <div className="cs-body" aria-hidden="true" style={{ flex: 1, minHeight: 0, width: '100%', boxSizing: 'border-box', padding: '4px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {[0, 1, 2].map((i) => <div key={i} style={{ flex: 1, maxHeight: 92, display: 'flex' }}><span className="cs-sk" style={{ width: '100%', height: 'auto', margin: 0, borderRadius: 8 }} /></div>)}
+          <div style={{ marginTop: 'auto' }}><SkeletonBlock height={282} /></div>
+        </div>
         <FxTabBar onDetail={() => {}} onCurrencies={() => navigate(ROUTES.fxCurrencies)} onSettings={() => navigate(ROUTES.fxSettings)} />
       </div>
     )

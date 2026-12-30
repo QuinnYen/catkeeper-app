@@ -21,6 +21,7 @@ import { ROUTES } from '../routes'
 import type { EntryDoc, Expense, Group } from '../types/group'
 import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
+import PageSkeleton from '../components/PageSkeleton'
 
 const SPLIT_LABEL: Record<string, string> = {
   equal: 'detail.split.equal',
@@ -71,11 +72,7 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
   }, [id, expenseId, col])
 
   if (!group || !expense) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={isIncome ? t('detail.incomeTitle') : t('detail.expenseTitle')} onBack={() => navigate(ROUTES.group(id), { state: { restoreList: true } })} blocks={[250, 94, 72]} tabBar={<GroupTabBar groupId={id} active={null} action={{ label: t('common.edit'), Icon: Pencil, tone: 'stamp', onClick: () => {}, disabled: true }} />} />
   }
 
   const baseCurr = getCurrency(group.baseCurrency || 'TWD')

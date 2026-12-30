@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
+import PageSkeleton from '../components/PageSkeleton'
 
 // 代碼與 paymentProviders 的 id 一致的項目，會自動帶出收款人對應的收款方式
 const PAYMENT_METHODS = PAYMENT_METHOD_CODES
@@ -138,11 +139,7 @@ const TransferPage = () => {
   }
 
   if (!group) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={t('transfer.title')} onBack={() => navigate(ROUTES.groupSettle(id))} blocks={[139, 48, 178]} tabBar={<GroupTabBar groupId={id} active="settle" />} />
   }
 
   const fromProfile = group.memberProfiles?.[fromUid]

@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
 import { TabButton } from '@/components/ui/tab-button'
+import PageSkeleton from '../components/PageSkeleton'
 
 const TREND_MONTHS = 12
 
@@ -98,11 +99,7 @@ const StatsPage = () => {
   }, [expenses])
 
   if (!group || !stats) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={t('stats.title')} onBack={() => navigate(ROUTES.group(id))} blocks={[80, 40, 260]} tabBar={<GroupTabBar groupId={id} active={null} />} />
   }
 
   const baseCode = group.baseCurrency || 'TWD'

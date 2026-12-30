@@ -35,6 +35,7 @@ import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 import { confirmDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { BackButton } from '@/components/ui/icon-button'
+import PageSkeleton from '../components/PageSkeleton'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -361,11 +362,7 @@ const EditExpensePage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }) 
   if (blocked) return <NeedNetwork />
 
   if (!group || !originalExpense) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--cs-bg)', color: 'var(--cs-text-sub)' }}>
-        {t('common.loading')}
-      </div>
-    )
+    return <PageSkeleton title={isIncome ? t('edit.income') : t('edit.expense')} onBack={() => navigate(detailPath)} headerRows={isIncome ? [] : [44]} blocks={[74, 248, 160]} tabBar={<GroupTabBar groupId={id} active={null} action={{ label: t('edit.save'), onClick: () => {}, disabled: true }} />} />
   }
 
   return (
