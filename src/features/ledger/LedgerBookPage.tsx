@@ -117,6 +117,12 @@ const LedgerBookPage = () => {
             ) : t('ledger.baseCaption', { currency: base })}
           </>
         )}
+        leftExtra={(
+        <button onClick={() => navigate(ROUTES.ledgerSearch)} aria-label={t('ledger.search.open')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
+          <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
+          <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>
+        </button>
+        )}
         extra={(
         <>
           {invoices && (
@@ -125,10 +131,6 @@ const LedgerBookPage = () => {
               <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('invoice.page')}</span>
             </button>
           )}
-          <button onClick={() => navigate(ROUTES.ledgerSearch)} aria-label={t('ledger.search.open')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
-            <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
-            <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>
-          </button>
         </>
       )}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 10, fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>

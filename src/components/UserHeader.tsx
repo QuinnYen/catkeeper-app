@@ -1,5 +1,5 @@
 // 全站唯一的頁首（群組內頁除外，它們有自己的封面／返回列）。捲動時固定在最上方。
-// 一列三欄：左側「返回」鈕（有 onBack）或「首頁」鈕（功能根頁；入口頁 /home 本身不放）；中間是 title（可加一行 subtitle），在左右按鈕之間置中；右側是 extra（該頁的按鈕）和「菜單」鈕。
+// 一列三欄：左側「返回」鈕（有 onBack）或「首頁」鈕（功能根頁；入口頁 /home 與分帳根頁不放），leftExtra 接在旁邊；中間是 title（可加一行 subtitle），在左右按鈕之間置中；右側是 extra（該頁的按鈕）和「菜單」鈕。
 // 左右按鈕同一款外框＋文字，一看就知道可以點。children 接在下面（例如帳本的收支、旅程總額）。
 // 入口頁與分帳根頁不放標題，改在左側顯示頭像＋招呼語＋姓名，點了展開帳號選單（說明、官方帳號、贊助、登出；帳號設定在「菜單」裡）。
 // 其他頁離線時在中間欄顯示離線說明。
@@ -19,6 +19,7 @@ import useOnlineStatus from '../hooks/useOnlineStatus'
 import { usePendingCount } from '../hooks/useOutbox'
 
 interface Props {
+  leftExtra?: ReactNode
   extra?: ReactNode
   title?: ReactNode
   subtitle?: ReactNode
@@ -26,14 +27,14 @@ interface Props {
   children?: ReactNode
 }
 
-const UserHeader = ({ extra, title, subtitle, onBack, children }: Props) => {
+const UserHeader = ({ leftExtra, extra, title, subtitle, onBack, children }: Props) => {
   const { user } = useApp()
   const { t } = useI18n()
   const goRoot = useGoRoot()
   const { pathname } = useLocation()
   const nav = onBack
     ? { Icon: ChevronLeft, label: t('common.back'), onClick: onBack }
-    : pathname === ROUTES.home ? null : { Icon: House, label: t('tab.home'), onClick: () => goRoot(ROUTES.home) }
+    : pathname === ROUTES.home || pathname === ROUTES.split ? null : { Icon: House, label: t('tab.home'), onClick: () => goRoot(ROUTES.home) }
   const [{ Icon: GreetingIcon, key: greetingKey }] = useState(getGreeting)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const btn = useRef<HTMLButtonElement>(null)
@@ -54,7 +55,7 @@ const UserHeader = ({ extra, title, subtitle, onBack, children }: Props) => {
     <>
     <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
       <div className="cs-header-row" style={{ display: 'grid', gridTemplateColumns: showUser ? 'minmax(0, 1fr) auto' : 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         {nav && (
           <button
             className="cs-homebtn"
@@ -65,6 +66,7 @@ const UserHeader = ({ extra, title, subtitle, onBack, children }: Props) => {
             <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{nav.label}</span>
           </button>
         )}
+        {leftExtra}
         {showUser && (
           <button
             ref={btn}
