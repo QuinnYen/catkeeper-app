@@ -32,7 +32,7 @@ const MergePage = () => {
   if (!preview) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)' }}>
-        <UserHeader onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
+        <UserHeader onBack={backToSettings} title={t('merge.title')} />
         <div className="cs-body" style={{ padding: 16 }}>
           <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('merge.missing')}</div>
@@ -67,7 +67,7 @@ const MergePage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <UserHeader onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
+      <UserHeader onBack={backToSettings} title={t('merge.title')} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.7 }}>{t('merge.intro', { provider: providerName })}</div>

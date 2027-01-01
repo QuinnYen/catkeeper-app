@@ -63,7 +63,7 @@ const LedgerSearchPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader title={`${t('ledger.search.title')} · ${ledger.name}`} onBack={back} backLabel={t('ledger.search.back')} />
+      <UserHeader title={`${t('ledger.search.title')} · ${ledger.name}`} onBack={back} />
 
       <div className="cs-body" style={{ padding: '4px 16px 0' }}>
         <div style={label}>{t('ledger.search.text')}</div>

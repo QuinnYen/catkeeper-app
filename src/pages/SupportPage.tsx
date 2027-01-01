@@ -1,5 +1,5 @@
 // /support — 贊助與付費方案：說明付費用戶得到什麼、贊助入口（網頁版：Ko-fi 連結；Google Play 版：Play 內購，見 utils/playBilling.ts）、
-// 以及邀請碼兌換（Play 版不顯示）。入口在頭像選單（components/useAccountMenu.ts）。權限與額度見 私有文件（project-notes）。
+// 以及邀請碼兌換（Play 版不顯示）。入口在右上角「菜單」（components/useAccountMenu.ts）。權限與額度見 私有文件（project-notes）。
 import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, Minus } from 'lucide-react'
@@ -54,7 +54,7 @@ const SupportPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <UserHeader title={t('support.title')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} backLabel={t('support.back')} />
+      <UserHeader title={t('support.title')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* 開場：貓咪、一句話說明贊助是什麼，已贊助的人顯示感謝與目前身分 */}

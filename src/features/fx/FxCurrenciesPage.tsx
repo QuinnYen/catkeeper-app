@@ -24,9 +24,7 @@ const Shell = ({ title, subtitle, tabBar, children }: { title: string; subtitle?
   const back = useBackTo(ROUTES.fx)
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader title={title} onBack={back} backLabel={t('tab.fx')}>
-        {subtitle && <div style={{ fontSize: 12, opacity: 0.8, marginTop: 10 }}>{subtitle}</div>}
-      </UserHeader>
+      <UserHeader title={title} subtitle={subtitle} onBack={back} />
       <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {children}
       </div>

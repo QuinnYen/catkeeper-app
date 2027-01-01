@@ -145,7 +145,7 @@ const PaymentMethodsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader title={t('pay.title')} onBack={() => goRoot(ROUTES.split)} backLabel={t('pay.back')} />
+      <UserHeader title={t('pay.title')} onBack={() => goRoot(ROUTES.split)} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

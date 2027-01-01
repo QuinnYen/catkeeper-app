@@ -167,20 +167,16 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
 
   return (
     <div style={{ height: '100dvh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: 'var(--cs-bg)', paddingBottom: `calc(${FX_TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}>
-      {/* 頂部藍色條是全站共用的 UserHeader（頭像、招呼語、帳號選單）；下方是目前旅程的連結文字（字級 16px、行高 1，header 總高 117px，和記帳統計頁同高），點了進「管理旅程」 */}
-      <UserHeader>
-        {onManageTrips && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 7 }}>
-            <button
-              onClick={onManageTrips} aria-label={t('fx.calc.pickTrip')}
-              style={{ display: 'flex', alignItems: 'center', gap: 2, maxWidth: '100%', background: 'none', border: 'none', padding: '0 2px', color: 'var(--cs-rc-head-text)', fontSize: 16, lineHeight: 1, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
-            >
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTrip?.name ?? t('fx.calc.pickTrip')}</span>
-              <ChevronRight size="1em" style={{ flexShrink: 0 }} />
-            </button>
-          </div>
-        )}
-      </UserHeader>
+      {/* 頂部藍色條是全站共用的 UserHeader；中間是目前旅程的連結文字，點了進「管理旅程」 */}
+      <UserHeader title={onManageTrips && (
+        <button
+          onClick={onManageTrips} aria-label={t('fx.calc.pickTrip')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 2, maxWidth: '100%', background: 'none', border: 'none', padding: '0 2px', color: 'var(--cs-rc-head-text)', fontSize: 16, lineHeight: 1, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
+        >
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTrip?.name ?? t('fx.calc.pickTrip')}</span>
+          <ChevronRight size="1em" style={{ flexShrink: 0 }} />
+        </button>
+      )} />
 
       {/* 匯率區：撐滿剩下的高度，實付資訊貼在鍵盤上方 */}
       <div className="cs-body" style={{ maxWidth: CALC_MAX_WIDTH, flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', padding: '4px 16px 4px', boxSizing: 'border-box' }}>

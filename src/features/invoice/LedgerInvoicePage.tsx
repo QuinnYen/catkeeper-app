@@ -162,8 +162,8 @@ const LedgerInvoicePage = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <UserHeader
-        onBack={() => navigate(ROUTES.ledger)} backLabel={t('invoice.back')}
-        title={<>{t('invoice.page')}<span style={{ fontSize: 11, fontWeight: 400, opacity: 0.75, marginLeft: 8 }}>{t('invoice.notice')}</span></>}
+        onBack={() => navigate(ROUTES.ledger)}
+        title={t('invoice.page')} subtitle={t('invoice.notice')}
       />
       <Invoices />
     </div>

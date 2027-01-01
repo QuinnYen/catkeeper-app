@@ -112,7 +112,7 @@ const SettingsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
-      <UserHeader title={t('group.settings')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} backLabel={t('pay.back')} />
+      <UserHeader title={t('account.settings')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1, width: '100%', boxSizing: 'border-box' }}>
         {/* 頭像與名稱 */}

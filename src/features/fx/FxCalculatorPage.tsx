@@ -29,9 +29,7 @@ const FxCalculatorPage = () => {
     return (
       <div aria-busy="true" style={{ height: '100dvh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: 'var(--cs-bg)', paddingBottom: `calc(${FX_TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}>
         <span className="sr-only" role="status">{t('common.loading')}</span>
-        <UserHeader>
-          <div aria-hidden="true" style={{ width: '40%', margin: '7px auto 0' }}><SkeletonBlock height={16} onHeader /></div>
-        </UserHeader>
+        <UserHeader title={<span aria-hidden="true" style={{ display: 'block', width: 96 }}><SkeletonBlock height={16} onHeader /></span>} />
         <div className="cs-body" aria-hidden="true" style={{ flex: 1, minHeight: 0, width: '100%', boxSizing: 'border-box', padding: '4px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
           {[0, 1, 2].map((i) => <div key={i} style={{ flex: 1, maxHeight: 92, display: 'flex' }}><span className="cs-sk" style={{ width: '100%', height: 'auto', margin: 0, borderRadius: 8 }} /></div>)}
           <div style={{ marginTop: 'auto' }}><SkeletonBlock height={282} /></div>

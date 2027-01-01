@@ -62,7 +62,7 @@ const SavingsGoalPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader title={goal?.title ?? t('savings.title')} onBack={back} backLabel={t('savings.back')} />
+      <UserHeader title={goal?.title ?? t('savings.title')} onBack={back} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {(!goal || entries === null) ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (

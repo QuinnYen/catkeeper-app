@@ -41,8 +41,8 @@ const LedgerTripDetailPage = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <UserHeader
-        title={trip.name} onBack={back} backLabel={t('ledger.trip.detail.back')}
-        actions={<IconButton className="text-inherit" onClick={() => setSheet(true)} aria-label={t('ledger.accounts.trips.editTrip')} style={{ margin: '-10px 0' }}><Pencil size={18} /></IconButton>}
+        title={trip.name} onBack={back}
+        extra={<IconButton className="text-inherit" onClick={() => setSheet(true)} aria-label={t('ledger.accounts.trips.editTrip')}><Pencil size={18} /></IconButton>}
       >
         <div style={{ textAlign: 'center', marginTop: 14 }}>
           <div style={{ fontSize: 12, opacity: 0.8 }}>{t('ledger.trips.total')} · {trip.currency} → {tripHome(trip, ledger.baseCurrency)}{totals ? ` · ${t('ledger.accounts.trips.entries', { n: totals.count })}` : ''}</div>

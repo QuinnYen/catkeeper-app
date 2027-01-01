@@ -57,7 +57,7 @@ const TripDetailPage = () => {
   if (!tripsReady || !trip) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-        <UserHeader title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fxTrips)} backLabel={t('fx.trip.back')} />
+        <UserHeader title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fxTrips)} />
         <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t(tripsReady ? 'fx.trip.notFound' : 'common.loading')}</div>
         <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} />
       </div>
@@ -94,7 +94,7 @@ const TripDetailPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader title={trip.name} onBack={() => navigate(ROUTES.fxTrips)} backLabel={t('fx.trip.back')} />
+      <UserHeader title={trip.name} onBack={() => navigate(ROUTES.fxTrips)} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '0 2px -4px' }}>

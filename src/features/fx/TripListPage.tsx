@@ -77,9 +77,9 @@ const TripListPage = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <UserHeader
-        title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fx)} backLabel={t('tab.fx')}
-        actions={tripsReady && (
-          <ToggleChip solid active={noneOn} onClick={() => pick(null)} style={{ height: 28, minHeight: 0, margin: '-6px 0' }}>
+        title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fx)}
+        extra={tripsReady && (
+          <ToggleChip solid active={noneOn} onClick={() => pick(null)}>
             {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
           </ToggleChip>
         )}

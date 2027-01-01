@@ -1,4 +1,4 @@
-// /home — 入口頁：頂部使用者列（右上角是和其他頁相同的「菜單」鈕 HomeButton）加四張功能票券（記帳、分帳、目標、匯率），票券裡放摘要（features/home，P29），沒有底部列。
+// /home — 入口頁：頂部使用者列（UserHeader）加四張功能票券（記帳、分帳、目標、匯率），票券裡放摘要（features/home，P29），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
 // 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；（Google 品牌驗證看的是未登入的介紹頁 LoginScreen，不是這一頁。）
 import { useEffect } from 'react'
@@ -6,7 +6,6 @@ import LegalLinks from '../components/LegalLinks'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import UserHeader from '../components/UserHeader'
-import HomeButton from '../components/HomeButton'
 import HomeEntries, { type Summ } from '../features/home/HomeEntries'
 import { useSplitSummary, useLedgerSummary, useGoalSummary, useFxSummary } from '../features/home/useHomeSummary'
 import { useGoRoot } from '../hooks/useGoRoot'

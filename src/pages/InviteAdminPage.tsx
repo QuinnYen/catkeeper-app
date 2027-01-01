@@ -59,7 +59,7 @@ const InviteAdminPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <UserHeader title={t('admin.title')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} backLabel={t('pay.back')} />
+      <UserHeader title={t('admin.title')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>

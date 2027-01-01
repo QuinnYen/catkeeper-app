@@ -46,13 +46,8 @@ const LedgerAccountDetailPage = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <UserHeader
-        title={account.name} onBack={back} backLabel={t('ledger.account.detail.back')}
-        actions={(
-          <div style={{ flexShrink: 0, height: 16, display: 'flex', alignItems: 'baseline', gap: 6, lineHeight: '16px' }}>
-            <span style={{ fontSize: 12, opacity: 0.8 }}>{t('ledger.account.detail.balance')}</span>
-            <span style={{ fontSize: 16, fontWeight: 700 }}>{fmt.money(account.balance ?? 0, account.currency)}</span>
-          </div>
-        )}
+        title={account.name} onBack={back}
+        subtitle={<>{t('ledger.account.detail.balance')} <b style={{ fontSize: 13 }}>{fmt.money(account.balance ?? 0, account.currency)}</b></>}
       />
 
       <div className="cs-body" style={{ padding: '8px 0 0' }}>
