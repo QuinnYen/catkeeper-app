@@ -124,7 +124,7 @@ const LedgerCategorySettings = () => {
     <>
       <Card className="block flex-row gap-0 py-0" style={{ display: 'flex', padding: 3, gap: 3 }} role="tablist">
         {(['expense', 'income'] as const).map((k) => (
-          <ToggleChip solid active={kind === k} className="rounded-sm"
+          <ToggleChip solid active={kind === k} tone={k} className="rounded-sm"
             key={k} role="tab" aria-selected={kind === k} onClick={() => setKind(k)} style={{ flex: 1 }}
           >
             {t(`kind.${k}`)}

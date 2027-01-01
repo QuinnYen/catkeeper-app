@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import RequiredMark from '../../components/RequiredMark'
+import { DateField } from '../../components/DateTimeField'
 import { fetchExchangeRate, formatRate } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import { createRecurring, updateRecurring, deleteRecurring } from './data'
@@ -19,9 +20,10 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { SegmentButton } from '@/components/ui/toggle-chip'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
+const pairStyle: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00`).getTime())
 
 const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?: LedgerRecurringRule; onClose: () => void }) => {
@@ -115,6 +117,11 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
   }
 
   const accountOptions = (list: Account[]) => list.map((a) => <option key={a.id} value={a.id}>{`${a.name} (${a.currency})`}</option>)
+  const amountField = (
+    <label style={labelStyle}>{t('ledger.recurring.amount', { currency: account?.currency ?? '' })}<RequiredMark />
+      <Input style={{ marginTop: 6 }} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-required="true" />
+    </label>
+  )
   const title = t(editing ? 'ledger.recurring.editTitle' : transfer ? 'ledger.recurring.newTransfer' : 'ledger.recurring.newEntry')
 
   return (
@@ -127,7 +134,7 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
         {!transfer && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
             {(['expense', 'income'] as const).map((k) => (
-              <SegmentButton active={kind === k} key={k} onClick={() => setKind(k)}>{t(`kind.${k}`)}</SegmentButton>
+              <SegmentButton active={kind === k} tone={k} key={k} onClick={() => setKind(k)}>{t(`kind.${k}`)}</SegmentButton>
             ))}
           </div>
         )}
@@ -136,77 +143,94 @@ const RecurringSheet = ({ transfer, rule, onClose }: { transfer?: boolean; rule?
           <Input style={{ marginTop: 6 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('ledger.recurring.namePlaceholder')} aria-required="true" />
         </label>
 
-        <label style={labelStyle}>{t(transfer ? 'ledger.entry.from' : 'ledger.entry.account')}
-          <NativeSelect style={{ marginTop: 6 }} value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accountOptions(usable)}</NativeSelect>
-        </label>
-        {transfer && (
-          <label style={labelStyle}>{t('ledger.entry.to')}
-            <NativeSelect style={{ marginTop: 6 }} value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>{accountOptions(usable.filter((a) => a.id !== accountId))}</NativeSelect>
-          </label>
+        {transfer ? (
+          <>
+            <div style={pairStyle}>
+              <label style={labelStyle}>{t('ledger.entry.from')}
+                <NativeSelect style={{ marginTop: 6 }} value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accountOptions(usable)}</NativeSelect>
+              </label>
+              <label style={labelStyle}>{t('ledger.entry.to')}
+                <NativeSelect style={{ marginTop: 6 }} value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>{accountOptions(usable.filter((a) => a.id !== accountId))}</NativeSelect>
+              </label>
+            </div>
+            {amountField}
+          </>
+        ) : (
+          <>
+            <div style={pairStyle}>
+              {amountField}
+              <label style={labelStyle}>{t('ledger.entry.category')}
+                <NativeSelect style={{ marginTop: 6 }} value={categoryValue} onChange={(e) => setCategory(e.target.value)}>
+                  {categoryKeys.map((c) => <option key={c} value={c}>{catName(kind, c)}</option>)}
+                </NativeSelect>
+              </label>
+            </div>
+            <label style={labelStyle}>{t('ledger.entry.account')}
+              <NativeSelect style={{ marginTop: 6 }} value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accountOptions(usable)}</NativeSelect>
+            </label>
+          </>
         )}
-
-        <label style={labelStyle}>{t('ledger.recurring.amount', { currency: account?.currency ?? '' })}<RequiredMark />
-          <Input style={{ marginTop: 6 }} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-required="true" />
-        </label>
 
         {needsRate && (
           <label style={labelStyle}>{t('ledger.recurring.rate', { from: account.currency, to: ledger.baseCurrency })}<RequiredMark />
             <Input style={{ marginTop: 6 }} value={rateText} onChange={(e) => setRateText(e.target.value)} inputMode="decimal" aria-required="true" />
-            <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4 }}>{t('ledger.recurring.rateHint')}</span>
           </label>
         )}
 
-        {!transfer && (
-          <label style={labelStyle}>{t('ledger.entry.category')}
-            <NativeSelect style={{ marginTop: 6 }} value={categoryValue} onChange={(e) => setCategory(e.target.value)}>
-              {categoryKeys.map((c) => <option key={c} value={c}>{catName(kind, c)}</option>)}
+        <div style={pairStyle}>
+          <label style={labelStyle}>{t('ledger.recurring.frequency')}
+            <NativeSelect style={{ marginTop: 6 }} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+              {FREQUENCIES.map((f) => <option key={f} value={f}>{t(`ledger.recurring.freq.${f}`)}</option>)}
             </NativeSelect>
           </label>
-        )}
+          {frequency === 'monthly' && (
+            <label style={labelStyle}>{t('ledger.recurring.dayOfMonth')}
+              <NativeSelect style={{ marginTop: 6 }} value={dayOfMonth} onChange={(e) => setDayOfMonth(Number(e.target.value))}>
+                {[...Array.from({ length: 28 }, (_, i) => i + 1), 0].map((d) => <option key={d} value={d}>{d === 0 ? t('ledger.adv.monthEnd') : t('ledger.adv.day', { n: d })}</option>)}
+              </NativeSelect>
+            </label>
+          )}
+          {/* 每週、每年的執行日由開始日期決定，這裡只顯示 */}
+          {(frequency === 'weekly' || frequency === 'yearly') && isDate(startDate) && (
+            <div style={{ alignSelf: 'end', height: 36, display: 'flex', alignItems: 'center', fontSize: 14, color: 'var(--cs-text-sub)' }}>
+              {frequency === 'weekly'
+                ? t('ledger.recurring.weeklyOn', { weekday: t(`date.weekday.${weekdayOf(startDate)}`) })
+                : t('ledger.recurring.yearlyOn', { date: `${Number(startDate.slice(5, 7))}/${Number(startDate.slice(8))}` })}
+            </div>
+          )}
+        </div>
 
-        <label style={labelStyle}>{t('ledger.recurring.frequency')}
-          <NativeSelect style={{ marginTop: 6 }} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
-            {FREQUENCIES.map((f) => <option key={f} value={f}>{t(`ledger.recurring.freq.${f}`)}</option>)}
-          </NativeSelect>
-        </label>
-        {frequency === 'monthly' && (
-          <label style={labelStyle}>{t('ledger.recurring.dayOfMonth')}
-            <NativeSelect style={{ marginTop: 6 }} value={dayOfMonth} onChange={(e) => setDayOfMonth(Number(e.target.value))}>
-              {[...Array.from({ length: 28 }, (_, i) => i + 1), 0].map((d) => <option key={d} value={d}>{d === 0 ? t('ledger.adv.monthEnd') : t('ledger.adv.day', { n: d })}</option>)}
-            </NativeSelect>
-          </label>
-        )}
-
-        <label style={labelStyle}>{t('ledger.recurring.startDate')}<RequiredMark />
-          <Input style={{ marginTop: 6, opacity: editing ? 0.6 : 1 }} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={editing} aria-required="true" />
-          {frequency === 'weekly' && isDate(startDate) && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4 }}>{t('ledger.recurring.weeklyOn', { weekday: t(`date.weekday.${weekdayOf(startDate)}`) })}</span>}
-          {frequency === 'yearly' && isDate(startDate) && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4 }}>{t('ledger.recurring.yearlyOn', { date: `${Number(startDate.slice(5, 7))}/${Number(startDate.slice(8))}` })}</span>}
-        </label>
+        <div style={pairStyle}>
+          <div>
+            <div style={labelStyle}>{t('ledger.recurring.startDate')}<RequiredMark /></div>
+            <div style={{ marginTop: 6 }}><DateField label={t('ledger.recurring.startDate')} value={startDate} onChange={setStartDate} disabled={editing} /></div>
+          </div>
+          <div>
+            <div style={labelStyle}>{t('ledger.recurring.endDate')}</div>
+            <div style={{ marginTop: 6 }}><DateField label={t('ledger.recurring.endDate')} value={endDate} onChange={setEndDate} clearable /></div>
+          </div>
+        </div>
         {backfill > 0 && <div role="status" style={{ fontSize: 12, color: 'var(--cs-warn)', lineHeight: 1.6 }}>{t('ledger.recurring.backfill', { n: Math.min(backfill, MAX_PER_RUN), more: backfill > MAX_PER_RUN ? t('ledger.recurring.backfillMore') : '' })}</div>}
-
-        <label style={labelStyle}>{t('ledger.recurring.endDate')}
-          <Input style={{ marginTop: 6 }} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-        </label>
 
         <label style={labelStyle}>{t('ledger.entry.note')}
           <Input style={{ marginTop: 6 }} value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} />
         </label>
 
         {editing && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--cs-text)' }}>
-            <Checkbox checked={enabled} onCheckedChange={(v) => setEnabled(v === true)} />
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
             {t('ledger.recurring.enabled')}
+            <Switch checked={enabled} onCheckedChange={setEnabled} />
           </label>
         )}
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
-        <Button size="lg" className="w-full" onClick={save} disabled={busy}>
-          {busy ? t('common.processing') : t('common.save')}
-        </Button>
-        {editing && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5 }}>{t('ledger.recurring.editHint')}</div>}
-        {editing && (
-          <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={remove} disabled={busy}>{t('ledger.recurring.delete')}</Button>
-        )}
+        {/* 編輯時：刪除在左（20%）、儲存在右（80%）；新增只有儲存（整列） */}
+        <div style={{ display: 'grid', gridTemplateColumns: editing ? 'minmax(0, 1fr) minmax(0, 4fr)' : '1fr', gap: 8 }}>
+          {editing && <Button variant="outline" size="lg" className="w-full border-destructive px-1 text-destructive hover:text-destructive" onClick={remove} disabled={busy}>{t('ledger.recurring.delete')}</Button>}
+          <Button size="lg" className="w-full" onClick={save} disabled={busy}>
+            {busy ? t('common.processing') : t('common.save')}
+          </Button>
+        </div>
       </Modal>
   )
 }

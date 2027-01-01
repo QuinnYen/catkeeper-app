@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react'
 import { toLocalDateStr } from '../utils/expenseHelpers'
 import { useI18n } from '../i18n/I18nProvider'
 import { IconButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
+import { inputStyle } from './formStyles'
 
 const WEEKDAY_KEYS = ['date.weekday.0', 'date.weekday.1', 'date.weekday.2', 'date.weekday.3', 'date.weekday.4', 'date.weekday.5', 'date.weekday.6']
 const MONTH_KEYS = ['date.month.1', 'date.month.2', 'date.month.3', 'date.month.4', 'date.month.5', 'date.month.6', 'date.month.7', 'date.month.8', 'date.month.9', 'date.month.10', 'date.month.11', 'date.month.12']
@@ -163,6 +165,32 @@ const ClockPopup = ({ hour, minute, onChange, onDone }: { hour: number; minute: 
         })}
         {mode === 'minute' && minute % 5 !== 0 && <circle cx={hx} cy={hy} r={3} fill="var(--cs-on-brand)" />}
       </svg>
+    </>
+  )
+}
+
+// 只選日期的欄位：固定顯示 yyyy/mm/dd（原生 date 輸入框的格式跟著瀏覽器語系，改不了）。value / onChange 是 YYYY-MM-DD，空字串＝沒選；
+// clearable 時日曆下方有「清除」。
+export const DateField = ({ value, onChange, label, disabled = false, clearable = false }: { value: string; onChange: (value: string) => void; label: string; disabled?: boolean; clearable?: boolean }) => {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return (
+    <>
+      <button
+        type="button" disabled={disabled} onClick={() => setOpen(true)} aria-label={`${label} ${value.replaceAll('-', '/')}`}
+        style={{ ...inputStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1, color: value ? 'var(--cs-text)' : 'var(--cs-text-mute)' }}
+      >
+        {value ? value.replaceAll('-', '/') : 'yyyy/mm/dd'}<CalendarDays size={16} color="var(--cs-text-sub)" />
+      </button>
+      {open && (
+        <Modal onClose={close} label={t('modal.pickDate')} zIndex={250} style={{ ...centerStyle(320), background: 'var(--cs-card)', borderRadius: 6, padding: 14 }}>
+          <CalendarPopup datePart={value || toLocalDateStr(new Date())} onPick={(d) => { onChange(d); close() }} />
+          {clearable && value && (
+            <Button variant="link" className="mt-2 w-full" onClick={() => { onChange(''); close() }}>{t('date.clear')}</Button>
+          )}
+        </Modal>
+      )}
     </>
   )
 }

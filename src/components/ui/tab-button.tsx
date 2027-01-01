@@ -1,13 +1,17 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { KIND_TONE } from "@/components/ui/kind-tone"
 
 // 底線式頁籤（設定、統計、編輯群組…）：外層自己排版，這裡只管單顆的外觀
 function TabButton({
   active,
+  tone,
   className,
+  style,
   ...props
-}: React.ComponentProps<"button"> & { active: boolean }) {
+}: React.ComponentProps<"button"> & { active: boolean; tone?: string }) {
+  const bg = active && tone ? KIND_TONE[tone] : undefined
   return (
     <button
       type="button"
@@ -20,6 +24,7 @@ function TabButton({
           : "border-b-transparent font-normal text-[var(--cs-text-sub)]",
         className
       )}
+      style={bg ? { ...style, background: bg } : style}
       {...props}
     />
   )

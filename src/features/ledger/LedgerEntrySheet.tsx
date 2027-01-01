@@ -271,7 +271,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 8px', flexShrink: 0 }}>
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
             {[['expense', t('kind.expense')], ['income', t('kind.income')], ['transfer', t('ledger.kind.transfer')]].map(([k, label]) => (
-              <SegmentButton active={d.kind === k}
+              <SegmentButton active={d.kind === k} tone={k}
                 key={k} type="button" onClick={() => switchKind(k)} disabled={k === 'transfer' && selectable.length < 2}
               >{label}</SegmentButton>
             ))}

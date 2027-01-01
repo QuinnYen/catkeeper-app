@@ -105,7 +105,7 @@ const LedgerStatsPage = () => {
 
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>
           {(['expense', 'income'] as const).map((k) => (
-            <TabButton key={k} active={type === k} className="py-[9px]" onClick={() => setType(k)}>{t(`kind.${k}`)}</TabButton>
+            <TabButton key={k} tone={k} active={type === k} className="py-[9px]" onClick={() => setType(k)}>{t(`kind.${k}`)}</TabButton>
           ))}
         </div>
 

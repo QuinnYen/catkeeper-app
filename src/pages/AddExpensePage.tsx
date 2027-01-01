@@ -32,6 +32,7 @@ import type { FormItem, FeeInput } from '../utils/expenseHelpers'
 import { alertDialog } from '../utils/dialogs'
 import { BackButton } from '@/components/ui/icon-button'
 import PageSkeleton from '../components/PageSkeleton'
+import { KIND_TONE } from '@/components/ui/kind-tone'
 
 // 收據檔名用的時間戳記；放在元件外，避免被當成 render 期間的不純呼叫
 const receiptStamp = () => Date.now()
@@ -315,8 +316,8 @@ const AddExpensePage = () => {
               onClick={() => switchKind(k)}
               style={{
                 padding: '5px 18px', borderRadius: 6, fontSize: 13, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.4)',
-                background: kind === k ? 'var(--cs-on-brand)' : 'rgba(255,255,255,0.25)',
-                color: kind === k ? 'var(--cs-rc-owe)' : '#fff', fontWeight: kind === k ? 500 : 400,
+                background: kind === k ? (KIND_TONE[k] ?? 'var(--cs-on-brand)') : 'rgba(255,255,255,0.25)',
+                color: kind === k ? (KIND_TONE[k] ? 'var(--cs-text)' : 'var(--cs-rc-owe)') : 'var(--cs-on-brand)', fontWeight: kind === k ? 500 : 400,
               }}
             >{label}</button>
           ))}

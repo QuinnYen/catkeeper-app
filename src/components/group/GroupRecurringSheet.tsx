@@ -111,7 +111,7 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
           {(['expense', 'income'] as const).map((k) => (
-            <SegmentButton active={form.kind === k} key={k} onClick={() => setKind(k)}>
+            <SegmentButton active={form.kind === k} tone={k} key={k} onClick={() => setKind(k)}>
               {t(`groupRecurring.kind.${k}`)}
             </SegmentButton>
           ))}
