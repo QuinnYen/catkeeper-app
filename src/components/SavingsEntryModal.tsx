@@ -8,6 +8,7 @@ import type { SavingsEntry, SavingsEntryInput } from '../types/savings'
 import { confirmDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { DateField } from './DateTimeField'
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 
@@ -80,7 +81,7 @@ const SavingsEntryModal = ({ entry, onClose, onSubmit, onDelete }: SavingsEntryM
         </div>
         <div>
           <div style={label}>{t('savings.entry.date')}<RequiredMark /></div>
-          <Input type="date" value={date} onChange={e => setDate(e.target.value)} aria-required="true" />
+          <DateField label={t('savings.entry.date')} value={date} onChange={setDate} />
         </div>
         {error && <div style={{ fontSize: 13, color: 'var(--cs-danger)' }}>{error}</div>}
         <div style={{ display: 'flex', gap: 8 }}>

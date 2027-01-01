@@ -5,11 +5,11 @@ import Modal from '../../../components/Modal'
 import { useI18n } from '../../../i18n/I18nProvider'
 import { todayStr } from '../../ledger/dates'
 import { RANGE_KEYS } from './exportRange'
-import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { DateField } from '../../../components/DateTimeField'
 
 const label: CSSProperties = { fontSize: 13, color: 'var(--cs-text-sub)' }
 
@@ -43,8 +43,8 @@ const ExportDialog = ({ trips, busy, error, onExport, onClose }: { trips: { id: 
           </fieldset>
           {key === 'custom' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-              <label style={label}>{t('tripCsv.from')}<Input style={{ marginTop: 4 }} type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-required="true" /></label>
-              <label style={label}>{t('tripCsv.to')}<Input style={{ marginTop: 4 }} type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-required="true" /></label>
+              <div style={label}>{t('tripCsv.from')}<div style={{ marginTop: 4 }}><DateField label={t('tripCsv.from')} value={from} onChange={setFrom} /></div></div>
+              <div style={label}>{t('tripCsv.to')}<div style={{ marginTop: 4 }}><DateField label={t('tripCsv.to')} value={to} onChange={setTo} /></div></div>
             </div>
           )}
           {trips.length > 0 && (

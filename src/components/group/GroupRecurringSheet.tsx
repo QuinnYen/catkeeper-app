@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { SegmentButton } from '@/components/ui/toggle-chip'
 import { Checkbox } from '@/components/ui/checkbox'
+import { DateField } from '../DateTimeField'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 4, lineHeight: 1.5 }
@@ -173,11 +174,11 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
           </label>
         )}
 
-        <label style={labelStyle}>{t('ledger.recurring.startDate')}<RequiredMark />
-          <Input style={{ marginTop: 6, opacity: editing ? 0.6 : 1 }} type="date" value={form.startDate} onChange={(e) => { const d = e.target.value; setForm((f) => ({ ...f, startDate: d, ...(!editing && /^\d{4}-\d{2}-\d{2}$/.test(d) && { monthDay: Math.min(Number(d.slice(8)), 28) }) })) }} disabled={editing} aria-required="true" />
+        <div style={labelStyle}>{t('ledger.recurring.startDate')}<RequiredMark />
+          <div style={{ marginTop: 6 }}><DateField label={t('ledger.recurring.startDate')} value={form.startDate} onChange={(d) => setForm((f) => ({ ...f, startDate: d, ...(!editing && { monthDay: Math.min(Number(d.slice(8)), 28) }) }))} disabled={editing} /></div>
           {form.frequency === 'weekly' && <span style={hintStyle}>{t('ledger.recurring.weeklyOn', { weekday: t(`date.weekday.${weekday}`) })}</span>}
           {form.frequency === 'yearly' && form.startDate && <span style={hintStyle}>{t('ledger.recurring.yearlyOn', { date: `${Number(form.startDate.slice(5, 7))}/${Number(form.startDate.slice(8, 10))}` })}</span>}
-        </label>
+        </div>
         {backfill > 0 && (
           <div role="status" style={{ fontSize: 12, color: 'var(--cs-warn)', lineHeight: 1.6 }}>
             {t('groupRecurring.backfill', { n: Math.min(backfill, RUN_CAP), more: backfill > RUN_CAP ? t('groupRecurring.backfillMore') : '' })}
@@ -190,9 +191,9 @@ const GroupRecurringSheet = ({ group, user, rule, onClose, onDone }: GroupRecurr
           </NativeSelect>
         </label>
         {form.endMode === 'date' && (
-          <label style={labelStyle}>{t('groupRecurring.end.dateLabel')}<RequiredMark />
-            <Input style={{ marginTop: 6 }} type="date" value={form.endDate} onChange={(e) => set('endDate')(e.target.value)} aria-required="true" />
-          </label>
+          <div style={labelStyle}>{t('groupRecurring.end.dateLabel')}<RequiredMark />
+            <div style={{ marginTop: 6 }}><DateField label={t('groupRecurring.end.dateLabel')} value={form.endDate} onChange={set('endDate')} /></div>
+          </div>
         )}
         {form.endMode === 'count' && (
           <label style={labelStyle}>{t('groupRecurring.end.countLabel')}<RequiredMark />

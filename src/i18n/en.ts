@@ -1353,7 +1353,6 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'savings.form.currency': 'Currency',
   'savings.form.currencyLocked': 'Currency cannot be changed after creation',
   'savings.form.targetDate': 'Target date (optional)',
-  'savings.form.clearDate': 'Clear date',
   'savings.confirmDeleteGoal': 'Delete "{name}" and all its entries?',
   'savings.confirmDeleteEntry': 'Delete this entry?',
   'savings.saveFailed': 'Could not save. Please try again later.',

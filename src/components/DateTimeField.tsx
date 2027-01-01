@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import Modal, { centerStyle } from './Modal'
 import { ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react'
 import { toLocalDateStr } from '../utils/expenseHelpers'
@@ -170,8 +170,8 @@ const ClockPopup = ({ hour, minute, onChange, onDone }: { hour: number; minute: 
 }
 
 // 只選日期的欄位：固定顯示 yyyy/mm/dd（原生 date 輸入框的格式跟著瀏覽器語系，改不了）。value / onChange 是 YYYY-MM-DD，空字串＝沒選；
-// clearable 時日曆下方有「清除」。
-export const DateField = ({ value, onChange, label, disabled = false, clearable = false }: { value: string; onChange: (value: string) => void; label: string; disabled?: boolean; clearable?: boolean }) => {
+// clearable 時日曆下方有「清除」。給 children 時按鈕內容換成它（記帳面板的整列日期），外觀用 style 指定。
+export const DateField = ({ value, onChange, label, disabled = false, clearable = false, style, children }: { value: string; onChange: (value: string) => void; label: string; disabled?: boolean; clearable?: boolean; style?: CSSProperties; children?: ReactNode }) => {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
@@ -179,9 +179,11 @@ export const DateField = ({ value, onChange, label, disabled = false, clearable 
     <>
       <button
         type="button" disabled={disabled} onClick={() => setOpen(true)} aria-label={`${label} ${value.replaceAll('-', '/')}`}
-        style={{ ...inputStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1, color: value ? 'var(--cs-text)' : 'var(--cs-text-mute)' }}
+        style={children
+          ? { ...style, cursor: 'pointer', textAlign: 'left' }
+          : { ...inputStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1, color: value ? 'var(--cs-text)' : 'var(--cs-text-mute)', ...style }}
       >
-        {value ? value.replaceAll('-', '/') : 'yyyy/mm/dd'}<CalendarDays size={16} color="var(--cs-text-sub)" />
+        {children ?? <>{value ? value.replaceAll('-', '/') : 'yyyy/mm/dd'}<CalendarDays size={16} color="var(--cs-text-sub)" style={{ flexShrink: 0 }} /></>}
       </button>
       {open && (
         <Modal onClose={close} label={t('modal.pickDate')} zIndex={250} style={{ ...centerStyle(320), background: 'var(--cs-card)', borderRadius: 6, padding: 14 }}>

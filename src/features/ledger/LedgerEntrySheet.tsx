@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { SegmentButton } from '@/components/ui/toggle-chip'
 import { IconButton } from '@/components/ui/icon-button'
+import { DateField } from '../../components/DateTimeField'
 
 const selectStyle: CSSProperties = { flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 14, padding: '10px 0', outline: 'none' }
 const accountLabel = (a: Account) => `${a.name} (${a.currency})`
@@ -281,15 +282,13 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
-          <label style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0 }}>
+          <DateField label={t('ledger.entry.date')} value={d.date} onChange={(date) => set({ date })} style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0, width: '100%' }}>
             <span style={fieldLabel}>{t('ledger.entry.date')}</span>
-            <input style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'var(--cs-text)', fontSize: 18, fontWeight: 600, outline: 'none', padding: 0 }}
-              type="date" value={d.date} onChange={(e) => set({ date: e.target.value })}
-            />
+            <span style={{ flex: 1, minWidth: 0, color: 'var(--cs-text)', fontSize: 18, fontWeight: 600 }}>{d.date.replaceAll('-', '/')}</span>
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>
               {d.date === todayStr() ? t('ledger.entry.today') : weekday}
             </span>
-          </label>
+          </DateField>
 
           {transfer ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>

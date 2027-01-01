@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
+import { DateField } from './DateTimeField'
 
 const RANGES = [
   ['all', 'search.range.all'], ['days30', 'search.range.days30'], ['days45', 'search.range.days45'],
@@ -78,9 +79,9 @@ const SearchSheet = ({ initial, categories, currencies, onApply, onClose }: Sear
         </div>
         {f.range === 'custom' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <Input style={{ flex: 1, minWidth: 0 }} type="date" value={f.from} onChange={e => patch({ from: e.target.value })} aria-label={t('search.from')} />
+            <DateField style={{ flex: 1, minWidth: 0 }} label={t('search.from')} value={f.from} onChange={(v) => patch({ from: v })} clearable />
             <span style={{ color: 'var(--cs-text-sub)' }}>–</span>
-            <Input style={{ flex: 1, minWidth: 0 }} type="date" value={f.to} onChange={e => patch({ to: e.target.value })} aria-label={t('search.to')} />
+            <DateField style={{ flex: 1, minWidth: 0 }} label={t('search.to')} value={f.to} onChange={(v) => patch({ to: v })} clearable />
           </div>
         )}
 

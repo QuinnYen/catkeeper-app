@@ -15,6 +15,7 @@ import type { SavingsGoal } from '../types/savings'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { DateField } from './DateTimeField'
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 
@@ -79,10 +80,7 @@ const SavingsGoalModal = ({ goal, onClose }: { goal?: SavingsGoal | null; onClos
           </div>
           <div>
             <div style={label}>{t('savings.form.targetDate')}</div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Input type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} />
-              {targetDate && <Button variant="link" className="h-auto p-0" type="button" onClick={() => setTargetDate('')} style={{ flexShrink: 0, color: 'var(--cs-text-sub)', fontSize: 13 }}>{t('savings.form.clearDate')}</Button>}
-            </div>
+            <DateField label={t('savings.form.targetDate')} value={targetDate} onChange={setTargetDate} clearable />
           </div>
           {error && <div role="alert" style={{ fontSize: 13, color: 'var(--cs-danger)' }}>{error}</div>}
           <div style={{ display: 'flex', gap: 8 }}>

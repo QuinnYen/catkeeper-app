@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { BackButton, IconButton } from '@/components/ui/icon-button'
 import { TabButton } from '@/components/ui/tab-button'
 import { Button } from '@/components/ui/button'
+import { DateField } from '../components/DateTimeField'
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 const copyText = async (text: string) => {
@@ -133,7 +134,7 @@ const CreateTab = ({ act, t }: { act: Act; t: TFn }) => {
         </div>
         <div>
           <div style={label}>{t('admin.expire')}</div>
-          <Input type="date" value={expire} onChange={(e) => setExpire(e.target.value)} />
+          <DateField label={t('admin.expire')} value={expire} onChange={setExpire} clearable />
           <div style={{ fontSize: 11, color: 'var(--cs-text-sub)', marginTop: 6 }}>{t('admin.expireHint')}</div>
         </div>
         <div>
@@ -225,7 +226,7 @@ const ManageTab = ({ act, t, fmt }: { act: Act; t: TFn; fmt: Fmt }) => {
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 10 }}>
                 <div style={{ flex: 1 }}>
                   <div style={label}>{t('admin.expire')}</div>
-                  <Input type="date" value={editing!.expire} onChange={(e) => setEditing({ ...editing!, expire: e.target.value })} />
+                  <DateField label={t('admin.expire')} value={editing!.expire} onChange={(v) => setEditing({ ...editing!, expire: v })} clearable />
                 </div>
                 <div style={{ width: 90 }}>
                   <div style={label}>{t('admin.maxUses')}<RequiredMark /></div>

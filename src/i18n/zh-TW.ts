@@ -1343,7 +1343,6 @@ const zhTW = {
   'savings.form.currency': '貨幣',
   'savings.form.currencyLocked': '建立後無法更改貨幣',
   'savings.form.targetDate': '目標日期（選填）',
-  'savings.form.clearDate': '清除日期',
   'savings.confirmDeleteGoal': '確定要刪除「{name}」及其所有紀錄嗎？',
   'savings.confirmDeleteEntry': '確定要刪除這筆紀錄嗎？',
   'savings.saveFailed': '儲存失敗，請稍後再試',

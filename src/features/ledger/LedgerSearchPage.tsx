@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { BackButton } from '@/components/ui/icon-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Button } from '@/components/ui/button'
+import { DateField } from '../../components/DateTimeField'
 
 const PAGE_SIZE = 100
 const KINDS: [SearchKind, string][] = [['all', 'group.filterAll'], ['expense', 'kind.expense'], ['income', 'kind.income'], ['transfer', 'ledger.kind.transfer']]
@@ -86,9 +87,9 @@ const LedgerSearchPage = () => {
         </div>
         {preset === 'custom' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <Input type="date" value={custom.from} onChange={(e) => setCustom((p) => ({ ...p, from: e.target.value }))} aria-label={t('search.from')} />
+            <DateField label={t('search.from')} value={custom.from} onChange={(v) => setCustom((p) => ({ ...p, from: v }))} clearable />
             <span style={{ color: 'var(--cs-text-sub)' }}>–</span>
-            <Input type="date" value={custom.to} onChange={(e) => setCustom((p) => ({ ...p, to: e.target.value }))} aria-label={t('search.to')} />
+            <DateField label={t('search.to')} value={custom.to} onChange={(v) => setCustom((p) => ({ ...p, to: v }))} clearable />
           </div>
         )}
         {preset === 'all' && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6 }}>{t('ledger.search.allHint')}</div>}
