@@ -3,7 +3,7 @@ import { isSnapshotTx } from '../ledger/source.ts'
 import { NOTE_MAX } from '../ledger/constants.ts'
 import type { Transaction, TxData } from '../../types/ledger.ts'
 
-export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; items: string[]; keyName: string }
+export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; items: string[] }
 
 const TITLE_MAX = 50 // 與 firestore.rules 的 title 上限一致
 export const invoiceTitle = (i: Pick<Invoice, 'seller'>) => i.seller.slice(0, TITLE_MAX)

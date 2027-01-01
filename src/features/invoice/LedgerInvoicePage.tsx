@@ -39,6 +39,8 @@ const Invoices = () => {
   const [tab, setTab] = useState<'open' | 'done'>('open')
   const [loaded, setLoaded] = useState<(InvoiceList & { month: string }) | null>(null)
   const [error, setError] = useState('')
+  const [noKey, setNoKey] = useState(false)
+  const navigate = useNavigate()
   const [recorded, setRecorded] = useState<{ key: string; ids: Set<string> } | null>(null)
   const [asking, setAsking] = useState<{ invoice: Invoice; matches: Transaction[] } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -47,9 +49,14 @@ const Invoices = () => {
   useEffect(() => {
     let alive = true
     setError('')
+    setNoKey(false)
     listInvoices(month)
       .then((r) => alive && setLoaded({ ...r, month }))
-      .catch((e) => alive && setError(isOfflineError(e) ? t('offline.needNetwork') : t((e as Error).message === 'no_key' ? 'invoice.noKey' : 'invoice.errRead')))
+      .catch((e) => {
+        if (!alive) return
+        if ((e as Error).message === 'no_key') setNoKey(true)
+        else setError(isOfflineError(e) ? t('offline.needNetwork') : t((e as Error).message === 'key_invalid' ? 'invoice.errKey' : 'invoice.errRead'))
+      })
     return () => { alive = false }
   }, [month, t])
 
@@ -108,10 +115,12 @@ const Invoices = () => {
           <TabButton key={k} active={tab === k} onClick={() => setTab(k)}>{t(`invoice.tab.${k}`)}{ready ? ` ${groups[k].length}` : ''}</TabButton>
         ))}
       </div>
-      {loaded?.month === month && loaded.failures.map((f) => (
-        <div key={f.name} role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)', padding: '8px 6px 0' }}>{t(f.error === 'key_invalid' ? 'invoice.keyFailed' : 'invoice.readFailed', { name: f.name })}</div>
-      ))}
-      {error ? <div role="alert" style={hint}>{error}</div>
+      {noKey ? (
+        <div style={{ ...hint, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+          {t('invoice.noKey')}
+          <Button type="button" onClick={() => navigate(`${ROUTES.settings}?tab=account&open=invoice`)}>{t('invoice.goSettings')}</Button>
+        </div>
+      ) : error ? <div role="alert" style={hint}>{error}</div>
         : !ready ? <div style={{ padding: '10px 6px' }}><RowsSkeleton rows={4} height={48} gap={10} /></div>
           : list.length === 0 ? <div style={hint}>{t('invoice.empty')}</div>
             : list.map((i) => {
@@ -124,7 +133,7 @@ const Invoices = () => {
                   <span style={{ fontSize: 12.5, color: 'var(--cs-text-sub)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{shortDate(i.date)}</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ ...ellipsis, fontSize: 14, fontWeight: 500, color: 'var(--cs-text)' }}>{i.seller || t('invoice.noSeller')}</span>
-                    <span style={{ ...ellipsis, fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{[i.keyName, i.items.join(', ')].filter(Boolean).join(' · ')}</span>
+                    <span style={{ ...ellipsis, fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{i.items.join(', ')}</span>
                     {maybe && <span style={{ fontSize: 11, color: 'var(--cs-rc-stamp)', fontWeight: 600 }}>{t('invoice.maybeRecorded')}</span>}
                   </span>
                   <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--cs-rc-owe)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt.money(i.amount, i.currency)}</span>

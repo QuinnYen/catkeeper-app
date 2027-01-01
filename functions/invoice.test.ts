@@ -22,24 +22,24 @@ test('只有管理員能用', async () => {
   for (const role of [null, 'paid', 'vip']) await assert.rejects(act(mkDb(role).db, { action: 'status' }), code('forbidden'))
 })
 
-const save = (db: Firestore, name: string, key: string, now = 1) => runInvoiceAction(db, { callerUid: 'u1', body: { action: 'save', name, key, days: 30 }, now })
+const save = (db: Firestore, key: string) => runInvoiceAction(db, { callerUid: 'u1', body: { action: 'save', key, days: 30 }, now: 1 })
 
-test('儲存最多兩把、刪除；只回名稱、末 4 碼與到期時間', async () => {
-  const { db } = mkDb('admin')
-  assert.deepEqual(await save(db, ' 我 ', '  inv_abcdWXYZ '), { keys: [{ id: 'k1', name: '我', last4: 'WXYZ', expiresAt: 1 + 30 * 86_400_000 }] })
-  await save(db, '家人', 'inv_q', 2)
-  await assert.rejects(save(db, '第三把', 'inv_r', 3), code('key_limit'))
-  const after = await act(db, { action: 'delete', id: 'k1' }) as { keys: { id: string }[] }
-  assert.deepEqual(after.keys.map((k) => k.id), ['k2'])
-  await assert.rejects(act(db, { action: 'delete', id: 'k1' }), code('no_key'))
+test('儲存、狀態、刪除；只回末 4 碼與到期時間，再存一次是取代', async () => {
+  const { db, data } = mkDb('admin')
+  const expiresAt = 1 + 30 * 86_400_000
+  assert.deepEqual(await save(db, '  inv_abcdWXYZ '), { key: { last4: 'WXYZ', expiresAt } })
+  await save(db, 'inv_next')
+  assert.deepEqual(data['invoiceKeys/u1'], { key: 'inv_next', savedAt: 1, expiresAt })
+  assert.deepEqual(await act(db, { action: 'status' }), { key: { last4: 'next', expiresAt } })
+  assert.deepEqual(await act(db, { action: 'delete' }), { key: null })
+  assert.deepEqual(await act(db, { action: 'status' }), { key: null })
 })
 
-test('金鑰格式、名稱、時效不對，或沒存金鑰', async () => {
+test('金鑰格式、時效不對，或沒存金鑰', async () => {
   const { db } = mkDb('admin')
-  for (const key of ['', 'abc', 'inv_a b', 'inv_a\nx']) await assert.rejects(save(db, '我', key), code('key_format'))
-  await assert.rejects(save(db, ' ', 'inv_x'), code('invalid_request'))
-  await assert.rejects(act(db, { action: 'save', name: '我', key: 'inv_x', days: 7 }), code('invalid_request'))
-  await assert.rejects(act(db, { action: 'test', id: 'k1' }), code('no_key'))
+  for (const key of ['', 'abc', 'inv_a b', 'inv_a\nx']) await assert.rejects(save(db, key), code('key_format'))
+  await assert.rejects(act(db, { action: 'save', key: 'inv_x', days: 7 }), code('invalid_request'))
+  await assert.rejects(act(db, { action: 'test' }), code('no_key'))
   await assert.rejects(act(db, { action: 'list', month: '2026-12' }), code('no_key'))
 })
 
@@ -84,19 +84,20 @@ test('月份對期別', () => {
   assert.equal(periodOfMonth('2027-01'), '11602')
 })
 
-test('清單：只留該月、金額大於 0；一把金鑰失敗不擋另一把', async () => {
+test('清單：只留該月、金額大於 0', async () => {
   const pages = { '11512': [
     { invoice_number: 'AB1', invoice_datetime: '2026-12-31 09:00:00 +0800', price: 65, seller: { name: '超商' }, items: [{ name: '飲料' }] },
     { invoice_number: 'AB2', invoice_datetime: '2026-11-30 09:00:00 +0800', price: 10 },
     { invoice_number: 'AB3', invoice_datetime: '2026-12-01 09:00:00 +0800', price: 0 },
   ] }
   const { db } = mkDb('admin')
-  await save(db, '我', 'inv_ok', 1)
-  await save(db, '家人', 'inv_old', 2)
-  const ok = mcp(pages)
-  const fetchFn = ((url: string, init: RequestInit) => ((init.headers as Record<string, string>).Authorization === 'Bearer inv_old' ? Promise.resolve(new Response('', { status: 401 })) : ok(url, init))) as typeof fetch
-  assert.deepEqual(await act(db, { action: 'list', month: '2026-12' }, fetchFn), {
-    invoices: [{ id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', items: ['飲料'], keyName: '我' }],
-    failures: [{ name: '家人', error: 'key_invalid' }],
+  await save(db, 'inv_ok')
+  assert.deepEqual(await act(db, { action: 'list', month: '2026-12' }, mcp(pages)), {
+    invoices: [{ id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', items: ['飲料'] }],
   })
+})
+
+test('測試讀取列出出現過的店家類別', async () => {
+  const pages = { '11512': [{ seller: { category: 'B' } }, { seller: { category: 'A' } }, { seller: { category: 'A' } }, { seller: {} }] }
+  assert.deepEqual((await testInvoiceRead('inv_x', mcp(pages))).categories, ['A', 'B'])
 })

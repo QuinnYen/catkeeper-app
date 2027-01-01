@@ -1,16 +1,14 @@
 // 發票存摺 MCP（唯讀，https://github.com/mdata-group/invoice-mcp）的金鑰保存、「測試讀取」與某個月的發票清單。目前只開給管理員。
-// 金鑰存在 invoiceKeys/{uid}（客戶端禁讀寫，見 firestore.rules），最多 MAX_KEYS 把，前端只拿得到名稱、末 4 碼與到期時間。
+// 金鑰存在 invoiceKeys/{uid}（客戶端禁讀寫，見 firestore.rules），每人一把，前端只拿得到末 4 碼與到期時間。
 // 端點寫死：官方說明所有使用者同一個網址，不接受使用者輸入（避免伺服器被指去打任意網址）。
-// 測試讀取只回傳期別、張數、最新開立時間與欄位名稱，不回傳任何發票內容。清單（list）只回傳給本人，伺服器不保存。
+// 測試讀取只回傳期別、張數、最新開立時間、欄位名稱與出現過的店家類別，不回傳任何發票內容。清單（list）只回傳給本人，伺服器不保存。
 import type { Firestore } from 'firebase-admin/firestore'
 import { MergeError } from './bind.ts'
 import { getRole } from './plan.ts'
 
 export const INVOICE_MCP_URL = 'https://mdata-mcp.invos.com.tw/invoice/mcp'
 const MAX_PAGES = 50
-export const MAX_KEYS = 2
 const KEY_DAYS = [30, 90, 180]
-const NAME_MAX = 10
 const TIMEOUT_MS = 15_000
 // 金鑰會放進 HTTP 標頭：只收 inv_ 開頭、不含空白的可列印 ASCII
 const KEY_RE = /^inv_[\x21-\x7e]{1,200}$/
@@ -90,7 +88,7 @@ const fieldPaths = (value: unknown, prefix: string, out: Set<string>) => {
 }
 
 // 一個期別：逐頁讀完（最多 MAX_PAGES 頁）
-const readPeriod = async (call: Awaited<ReturnType<typeof openInvoiceMcp>>, period: string, fields: Set<string>) => {
+const readPeriod = async (call: Awaited<ReturnType<typeof openInvoiceMcp>>, period: string, fields: Set<string>, categories: Set<string>) => {
   let page = 1
   let totalPages = 1
   let total: number | null = null
@@ -106,6 +104,7 @@ const readPeriod = async (call: Awaited<ReturnType<typeof openInvoiceMcp>>, peri
     read += list.length
     for (const invoice of list) {
       if (!isObject(invoice)) continue
+      if (isObject(invoice.seller) && invoice.seller.category) categories.add(String(invoice.seller.category))
       for (const v of Object.values(invoice)) if (typeof v === 'string' && DATE_RE.test(v) && (latest === null || v > latest)) latest = v
     }
   } while (++page <= Math.min(totalPages, MAX_PAGES))
@@ -118,8 +117,9 @@ export const testInvoiceRead = async (key: string, fetchFn: Fetch = fetch) => {
     const { period } = await call('get_current_invoice_period')
     if (typeof period !== 'string' || !/^\d{5}$/.test(period)) throw failed()
     const fields = new Set<string>()
-    const periods = [await readPeriod(call, period, fields), await readPeriod(call, previousPeriod(period), fields)]
-    return { periods, fields: [...fields].sort() }
+    const categories = new Set<string>()
+    const periods = [await readPeriod(call, period, fields, categories), await readPeriod(call, previousPeriod(period), fields, categories)]
+    return { periods, fields: [...fields].sort(), categories: [...categories].sort() }
   } catch (e) {
     // 逾時、連不上、回應不是 JSON 都回同一個錯誤碼
     throw e instanceof MergeError ? e : failed()
@@ -174,60 +174,44 @@ const readMonth = async (key: string, month: string, fetchFn: Fetch) => {
   }
 }
 
-interface StoredKey { id: string; name: string; key: string; savedAt: number; expiresAt: number }
+interface StoredKey { key: string; savedAt: number; expiresAt: number }
 
 const keyRef = (db: Firestore, uid: string) => db.doc(`invoiceKeys/${uid}`)
-const readKeys = async (db: Firestore, uid: string) => ((await keyRef(db, uid).get()).data()?.keys ?? []) as StoredKey[]
-const publicKeys = (keys: StoredKey[]) => ({ keys: keys.map((k) => ({ id: k.id, name: k.name, last4: k.key.slice(-4), expiresAt: k.expiresAt })) })
+const publicKey = (k: StoredKey | null) => ({ key: k ? { last4: k.key.slice(-4), expiresAt: k.expiresAt } : null })
 
 export const deleteInvoiceKeyOf = async (db: Firestore, uid: string) => { await keyRef(db, uid).delete() }
 
-// body.action：status | save（name、key、days）| delete（id）| test（id）| list（month 'YYYY-MM'）
+// body.action：status | save（key、days）| delete | test | list（month 'YYYY-MM'）
 export const runInvoiceAction = async (db: Firestore, { callerUid, body, fetchFn = fetch, now = Date.now() }: { callerUid: string; body: Record<string, unknown> | null | undefined; fetchFn?: Fetch; now?: number }) => {
   if ((await getRole(db, callerUid)) !== 'admin') throw new MergeError('forbidden', 403)
-  const keys = await readKeys(db, callerUid)
-  const pickKey = () => {
-    const found = keys.find((k) => k.id === body?.id)
-    if (!found) throw new MergeError('no_key', 404)
-    return found
+  const data = (await keyRef(db, callerUid).get()).data()
+  const stored = data?.key ? (data as StoredKey) : null
+  const requireKey = () => {
+    if (!stored) throw new MergeError('no_key', 404)
+    return stored.key
   }
   switch (body?.action) {
     case 'status':
-      return publicKeys(keys)
+      return publicKey(stored)
     case 'save': {
       const key = typeof body.key === 'string' ? body.key.trim() : ''
-      const name = typeof body.name === 'string' ? body.name.trim().slice(0, NAME_MAX) : ''
       const days = Number(body.days)
-      if (!name || !KEY_DAYS.includes(days)) throw new MergeError('invalid_request', 400)
+      if (!KEY_DAYS.includes(days)) throw new MergeError('invalid_request', 400)
       if (!KEY_RE.test(key)) throw new MergeError('key_format', 400)
-      if (keys.length >= MAX_KEYS) throw new MergeError('key_limit', 400)
-      const next = [...keys, { id: `k${now}`, name, key, savedAt: now, expiresAt: now + days * 86_400_000 }]
-      await keyRef(db, callerUid).set({ keys: next })
-      return publicKeys(next)
+      const next = { key, savedAt: now, expiresAt: now + days * 86_400_000 }
+      await keyRef(db, callerUid).set(next)
+      return publicKey(next)
     }
-    case 'delete': {
-      const target = pickKey()
-      const next = keys.filter((k) => k !== target)
-      await keyRef(db, callerUid).set({ keys: next })
-      return publicKeys(next)
-    }
+    case 'delete':
+      await keyRef(db, callerUid).delete()
+      return publicKey(null)
     case 'test':
-      return testInvoiceRead(pickKey().key, fetchFn)
+      return testInvoiceRead(requireKey(), fetchFn)
     case 'list': {
       const month = String(body.month ?? '')
       if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) throw new MergeError('invalid_request', 400)
-      if (keys.length === 0) throw new MergeError('no_key', 404)
-      const byId = new Map<string, Invoice & { keyName: string }>()
-      // 一把金鑰失敗（例如過期）不擋另一把，回報是哪一把
-      const failures: { name: string; error: string }[] = []
-      for (const k of keys) {
-        try {
-          for (const invoice of await readMonth(k.key, month, fetchFn)) byId.set(invoice.id, { ...invoice, keyName: k.name })
-        } catch (e) {
-          failures.push({ name: k.name, error: (e as MergeError).code })
-        }
-      }
-      return { invoices: [...byId.values()].sort((a, b) => b.id.localeCompare(a.id)), failures }
+      const byId = new Map((await readMonth(requireKey(), month, fetchFn)).map((i) => [i.id, i]))
+      return { invoices: [...byId.values()].sort((a, b) => b.id.localeCompare(a.id)) }
     }
     default:
       throw new MergeError('invalid_request', 400)

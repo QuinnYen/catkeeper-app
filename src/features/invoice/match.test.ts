@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { duplicatesOf, mergedData, monthIdRange, type Invoice } from './match.ts'
 import type { Transaction } from '../../types/ledger.ts'
 
-const invoice: Invoice = { id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', items: ['飲料', '麵包'], keyName: '我' }
+const invoice: Invoice = { id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', items: ['飲料', '麵包'] }
 const tx = (patch: Partial<Transaction>): Transaction => ({ id: 't1', type: 'expense', date: '2026-12-31', amount: 65, currency: 'TWD', baseAmount: 65, exchangeRate: 1, accountId: 'cash', category: 'food', note: '午餐', source: { type: 'manual' }, ...patch })
 
 test('只有手動記的同日同額支出算可能重複', () => {
