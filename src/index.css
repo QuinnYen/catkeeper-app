@@ -221,6 +221,11 @@
 .cs-header.cs-header-static { position: relative; z-index: auto; }
 .cs-header-row { min-height: 52px; box-sizing: border-box; }
 
+/* 電腦瀏覽器：捲軸位置固定保留，長短頁面切換時底部列和內容不左右移（手機的捲軸不佔寬度，不受影響） */
+html { scrollbar-gutter: stable; }
+/* 捲軸位置已保留，彈窗鎖捲動時不需要再補右邊距（不蓋掉的話，長頁面開彈窗內容會左移） */
+html body[data-scroll-locked] { margin-right: 0 !important; }
+
 /* 原生下拉的彈出清單：底色和文字跟著 color-scheme，否則深色模式在 Windows 會白底白字 */
 option, optgroup {
   background-color: Canvas;
