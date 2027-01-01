@@ -1,12 +1,13 @@
-// 新增／編輯帳戶的底部面板。幣別建立後不可改；有帳目的帳戶不能刪除，只能封存。
-import { useState, type CSSProperties } from 'react'
+// 新增／編輯帳戶的底部面板。幣別建立後不可改。
+// 儲存鈕左邊那顆依狀態切換：沒被帳目或固定收支用到＝刪除；用過（或最後一個可用帳戶）＝封存；已封存＝取消封存。
+import { useEffect, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import RequiredMark from '../../components/RequiredMark'
 import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, roundToCurrency } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
-import { createAccount, updateAccount, setAccountArchived, deleteAccount, accountHasTransactions } from './data'
+import { createAccount, updateAccount, setAccountArchived, deleteAccount, accountInUse } from './data'
 import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX } from './constants'
 import Modal from '../../components/Modal'
 import IconPicker from './IconPicker'
@@ -44,6 +45,22 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
   const [error, setError] = useState('')
   // 最後一個可用的帳戶不能封存或刪除，否則無法記帳
   const isLastActive = editing && !account!.archived && activeNormalCount <= 1
+  const checkId = editing && !account!.archived && !isLastActive ? account!.id : null
+  const [inUse, setInUse] = useState<boolean | null>(null) // null：查詢中
+  const checking = checkId !== null && inUse === null
+  const canDelete = checkId !== null && inUse === false
+
+  useEffect(() => {
+    if (!checkId) return undefined
+    let cancelled = false
+    accountInUse(uid, ledger.id, checkId)
+      .then((used) => { if (!cancelled) setInUse(used) })
+      .catch((e) => {
+        console.error('Failed to check account usage', e)
+        if (!cancelled) setInUse(true) // 查不到就當作用過，只給封存
+      })
+    return () => { cancelled = true }
+  }, [uid, ledger.id, checkId])
 
   const run = async (fn: () => Promise<unknown>, doneKey?: string) => {
     setBusy(true)
@@ -73,31 +90,14 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
   }
 
   const toggleArchive = () => {
-    if (!account!.archived && isLastActive) return setError(t('ledger.account!.lastOne'))
-    run(() => setAccountArchived(uid, ledger.id, account!.id, !account!.archived), account!.archived ? 'ledger.account!.unarchived' : 'ledger.account!.archived')
+    if (isLastActive) return setError(t('ledger.account.lastOne'))
+    run(() => setAccountArchived(uid, ledger.id, account!.id, !account!.archived), account!.archived ? 'ledger.account.unarchived' : 'ledger.account.archived')
   }
 
   const remove = async () => {
-    if (isLastActive) return setError(t('ledger.account!.lastOne'))
-    setBusy(true)
-    setError('')
-    try {
-      if (await accountHasTransactions(uid, ledger.id, account!.id)) {
-        setError(t('ledger.account!.hasTx'))
-        setBusy(false)
-        return
-      }
-    } catch (e) {
-      console.error('Failed to check account transactions', e)
-      setError(t('ledger.account!.failed'))
-      setBusy(false)
-      return
-    }
-    setBusy(false)
     if (!await confirmDialog(t('ledger.account.deleteConfirm', { name: account!.name }), { danger: true })) return
-    run(() => deleteAccount(uid, ledger.id, account!.id), 'ledger.account!.deleted')
+    run(() => deleteAccount(uid, ledger.id, account!.id), 'ledger.account.deleted')
   }
-
 
   return (
     <Modal onClose={onClose} label={t(editing ? 'ledger.account.editTitle' : 'ledger.account.newTitle')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -145,20 +145,17 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
-        {/* 編輯時：封存在左、儲存在右並排；新增只有儲存（整列） */}
+        {/* 編輯時：刪除／封存在左、儲存在右並排；新增只有儲存（整列） */}
         <div style={{ display: 'grid', gridTemplateColumns: editing ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr', gap: 8 }}>
-          {editing && <Button variant="outline" size="lg" className="w-full" onClick={toggleArchive} disabled={busy}>{t(account.archived ? 'ledger.account.unarchive' : 'ledger.account.archive')}</Button>}
+          {editing && (canDelete
+            ? <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={remove} disabled={busy}>{t('ledger.account.delete')}</Button>
+            : <Button variant="outline" size="lg" className="w-full" onClick={toggleArchive} disabled={busy || checking}>{t(account.archived ? 'ledger.account.unarchive' : 'ledger.account.archive')}</Button>)}
           <Button size="lg" onClick={save} disabled={busy}>
             {busy ? t('common.processing') : t('common.save')}
           </Button>
         </div>
 
-        {editing && (
-          <>
-            <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5, marginTop: -6 }}>{t('ledger.account.archiveHint')}</div>
-            <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={remove} disabled={busy}>{t('ledger.account.delete')}</Button>
-          </>
-        )}
+        {editing && !canDelete && <div style={{ fontSize: 11.5, color: 'var(--cs-text-mute)', lineHeight: 1.5, marginTop: -6 }}>{t('ledger.account.archiveHint')}</div>}
       </Modal>
   )
 }

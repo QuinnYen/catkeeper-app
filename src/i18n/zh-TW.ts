@@ -379,7 +379,6 @@ const zhTW = {
   'ledger.account.delete': '刪除帳戶',
   'ledger.account.deleteConfirm': '確定刪除帳戶「{name}」？',
   'ledger.account.deleted': '已刪除帳戶',
-  'ledger.account.hasTx': '這個帳戶有帳目，不能刪除，請改用封存。',
   'ledger.account.lastOne': '至少要保留一個可用的帳戶',
   'ledger.account.limit': '最多只能建立 {n} 個帳戶',
   'ledger.accountType.cash': '現金',

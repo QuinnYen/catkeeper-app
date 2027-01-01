@@ -48,9 +48,9 @@ export const checkForWorkerUpdate = () => {
 
 const APPLY_TIMEOUT_MS = 8000
 
-// 沒有等待中的新版（提示是「入口 JS 檔名不同」觸發的）時，請瀏覽器現在就檢查並裝好新版 Service Worker；
+// 請瀏覽器現在就檢查並裝好新版 Service Worker（版本檢查發現新版時，裝好才跳提示，按下去不用再等下載）；
 // 沒有註冊、沒有新版或裝失敗回傳 null
-const installNewWorker = async (): Promise<ServiceWorker | null> => {
+export const installNewWorker = async (): Promise<ServiceWorker | null> => {
   const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined)
   if (!reg) return null
   await reg.update().catch(() => {})

@@ -384,7 +384,6 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'ledger.account.delete': 'Delete account',
   'ledger.account.deleteConfirm': 'Delete the account "{name}"?',
   'ledger.account.deleted': 'Account deleted',
-  'ledger.account.hasTx': 'This account has entries and cannot be deleted. Archive it instead.',
   'ledger.account.lastOne': 'Keep at least one usable account',
   'ledger.account.limit': 'You can have at most {n} accounts',
   'ledger.accountType.cash': 'Cash',

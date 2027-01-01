@@ -123,11 +123,13 @@ export const setAccountArchived = (uid: Uid, ledgerId: string, accountId: string
 }
 
 // 帳戶是否有帳目（記在這個帳戶，或轉帳轉入這個帳戶）；有帳目的帳戶不能刪除，只能封存
-export const accountHasTransactions = async (uid: Uid, ledgerId: string, accountId: string) => {
-  const col = collection(db, ...transactionsPath(uid, ledgerId))
-  for (const field of ['accountId', 'toAccountId']) {
-    const snap = await getDocs(query(col, where(field, '==', accountId), limit(1)))
-    if (!snap.empty) return true
+// 帳戶有沒有被帳目或固定收支用到（含轉帳的轉入方）：用過的帳戶只能封存，不能刪除
+export const accountInUse = async (uid: Uid, ledgerId: string, accountId: string) => {
+  for (const path of [transactionsPath(uid, ledgerId), recurringPath(uid, ledgerId)]) {
+    for (const field of ['accountId', 'toAccountId']) {
+      const snap = await getDocs(query(collection(db, ...path), where(field, '==', accountId), limit(1)))
+      if (!snap.empty) return true
+    }
   }
   return false
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
 import { currentEntryScript, findNewVersion, fetchLatestBuild, isSameBuild } from '../utils/versionCheck'
 import { BUILD_COMMIT } from '../utils/buildInfo'
-import { onWaitingWorker, checkForWorkerUpdate, applyUpdate, prepareUpdateInBackground } from '../utils/swRegister'
+import { onWaitingWorker, checkForWorkerUpdate, applyUpdate, prepareUpdateInBackground, installNewWorker } from '../utils/swRegister'
 import { Button } from '@/components/ui/button'
 
 const MIN_GAP_MS = 5 * 60 * 1000 // 回到前景的檢查最少間隔
@@ -43,7 +43,10 @@ const UpdateBanner = () => {
       lastCheck.current = Date.now()
       checkForWorkerUpdate() // 離線外殼版：請瀏覽器檢查新版 sw-app.js（沒有註冊就什麼都不做）
       const found = await findNewVersion(current)
-      if (found && !isSameBuild(BUILD_COMMIT, found.commit)) { setLatest(found.entry); if (found.commit) setLatestCommit(found.commit) }
+      if (!found || isSameBuild(BUILD_COMMIT, found.commit)) return
+      if ('serviceWorker' in navigator) await installNewWorker() // 新版下載完才提示
+      setLatest(found.entry)
+      if (found.commit) setLatestCommit(found.commit)
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastCheck.current >= MIN_GAP_MS) check()
