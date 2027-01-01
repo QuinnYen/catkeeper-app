@@ -1653,6 +1653,8 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'invoice.resultTitle': 'Test result',
   'invoice.categories': 'Store categories in these two periods:',
   'invoice.close': 'Close',
+  'invoice.applyLink': 'How to apply (official)',
+  'invoice.notice': 'This feature may be removed at any time; the official terms apply',
   'invoice.title': 'Invoice passbook',
   'invoice.desc': 'Create a key in the invos app (Personal settings › Privacy & notifications › My keys) and paste it below.',
   'invoice.loading': 'Loading…',

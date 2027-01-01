@@ -15,7 +15,7 @@ import { todayStr, shortDate, addDays } from '../ledger/dates'
 import { useMonthTransactions } from '../ledger/hooks'
 import { listInvoices, canUseInvoice, type InvoiceList } from '../../utils/invoiceApi'
 import { isOfflineError } from '../../utils/apiFetch'
-import { duplicatesOf, mergedData, invoiceTitle, invoiceNote, type Invoice } from './match'
+import { duplicatesOf, invoiceCategory, mergedData, invoiceTitle, invoiceNote, type Invoice } from './match'
 import { ROUTES } from '../../routes'
 import type { Transaction } from '../../types/ledger'
 import { Button } from '@/components/ui/button'
@@ -69,13 +69,13 @@ const Invoices = () => {
     return { open: all.filter((i) => !recorded!.ids.has(i.id)), done: all.filter((i) => recorded!.ids.has(i.id)) }
   }, [ready, loaded, recorded])
 
-  // 另外新增：開記帳面板。類別用同一店名上次選的，沒有就是「其他」
+  // 另外新增：開記帳面板，類別依 invoiceCategory
   const add = useCallback(async (invoice: Invoice) => {
     setAsking(null)
     const title = invoiceTitle(invoice)
     const keys = categories.expense.map((c) => c.key)
     const last = title ? await fetchCategoryByTitle(uid, ledger.id, title).catch(() => undefined) : undefined
-    const category = last && keys.includes(last) ? last : keys.includes('other') ? 'other' : undefined
+    const category = invoiceCategory(invoice, last, keys)
     openEntry(undefined, { id: invoice.id, title, note: invoiceNote(invoice), category, date: invoice.date, currency: invoice.currency, expr: String(invoice.amount) })
   }, [uid, ledger.id, categories, openEntry])
 
@@ -168,7 +168,10 @@ const LedgerInvoicePage = () => {
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
         <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <BackButton onClick={() => navigate(ROUTES.ledger)} aria-label={t('invoice.back')} style={{ flexShrink: 0 }}>‹</BackButton>
-          <div style={{ fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('invoice.page')}</div>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 500 }}>{t('invoice.page')}</span>
+            <span style={{ fontSize: 11, opacity: 0.75 }}>{t('invoice.notice')}</span>
+          </div>
           <HomeButton />
         </div>
       </div>

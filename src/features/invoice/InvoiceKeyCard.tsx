@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { SegmentButton } from '@/components/ui/toggle-chip'
 
 const DAYS = [30, 90, 180]
+const APPLY_URL = 'https://invos.com.tw/what-is-mcp/' // 發票存摺官方的 MCP 說明與金鑰申請
 const hint: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', lineHeight: 1.6 }
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8 }
 const button: CSSProperties = { width: 68, flexShrink: 0 } // 儲存、測試、刪除一樣寬
@@ -51,7 +52,10 @@ const Panel = () => {
 
   return (
     <>
-      <div style={hint}>{t('invoice.desc')}</div>
+      <div style={hint}>
+        {t('invoice.desc')}{' '}
+        <a href={APPLY_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cs-rc-stamp)', textDecoration: 'underline' }}>{t('invoice.applyLink')}</a>
+      </div>
       {saved === undefined && !error && <div style={hint}>{t('invoice.loading')}</div>}
       {saved && (
         <div style={row}>

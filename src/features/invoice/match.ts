@@ -3,11 +3,18 @@ import { isSnapshotTx } from '../ledger/source.ts'
 import { NOTE_MAX } from '../ledger/constants.ts'
 import type { Transaction, TxData } from '../../types/ledger.ts'
 
-export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; items: string[] }
+export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; sellerCategory: string; items: string[] }
 
 const TITLE_MAX = 50 // 與 firestore.rules 的 title 上限一致
 export const invoiceTitle = (i: Pick<Invoice, 'seller'>) => i.seller.slice(0, TITLE_MAX)
 export const invoiceNote = (i: Pick<Invoice, 'items'>) => i.items.join(', ').slice(0, NOTE_MAX)
+
+// 發票存摺的店家類別 → 記帳的預設類別 key。unknown 與沒列到的值歸「其他」
+const STORE_CATEGORY: Record<string, string> = { restaurant: 'food', grocery: 'food', transport: 'transport', entertainment: 'entertainment', home: 'daily' }
+
+// 帶入的支出類別：同一店名上次選的 → 店家類別對照 → 「其他」；帳本裡已刪掉的類別跳過，都沒有回傳 undefined（用記帳面板的預設）
+export const invoiceCategory = (invoice: Pick<Invoice, 'sellerCategory'>, last: string | undefined, keys: string[]) =>
+  [last, STORE_CATEGORY[invoice.sellerCategory], 'other'].find((c) => c !== undefined && keys.includes(c))
 
 // 'YYYY-MM' 這個月的發票帳目 id 範圍（開頭含、結尾不含）
 export const monthIdRange = (month: string) => { const p = `einv_${month.replace('-', '')}`; return [p, `${p}~`] as const }

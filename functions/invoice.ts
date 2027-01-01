@@ -132,7 +132,7 @@ export const periodOfMonth = (month: string) => {
   return `${y - 1911}${String(m + (m % 2)).padStart(2, '0')}`
 }
 
-export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; items: string[] }
+export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; sellerCategory: string; items: string[] }
 
 // MCP 回傳的一張發票 → 清單要的欄位。invoice_datetime 是台灣時間（'2027-01-01 21:14:31 +0800'），日期直接取前 10 碼。
 // id 以開立日期開頭，前端才能用文件 id 範圍查「這個月記過哪些發票」。缺號碼、日期，或金額不大於 0 的回傳 null。
@@ -149,6 +149,7 @@ export const toInvoice = (raw: unknown): Invoice | null => {
     amount,
     currency: /^[A-Z]{3}$/.test(currency) ? currency : 'TWD',
     seller: String((isObject(raw.seller) && raw.seller.name) || ''),
+    sellerCategory: String((isObject(raw.seller) && raw.seller.category) || ''),
     items: (Array.isArray(raw.items) ? raw.items : []).map((i) => String((isObject(i) && i.name) || '')).filter(Boolean),
   }
 }

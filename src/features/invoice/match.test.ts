@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duplicatesOf, mergedData, monthIdRange, type Invoice } from './match.ts'
+import { duplicatesOf, invoiceCategory, mergedData, monthIdRange, type Invoice } from './match.ts'
 import type { Transaction } from '../../types/ledger.ts'
 
-const invoice: Invoice = { id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', items: ['飲料', '麵包'] }
+const invoice: Invoice = { id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', sellerCategory: 'grocery', items: ['飲料', '麵包'] }
 const tx = (patch: Partial<Transaction>): Transaction => ({ id: 't1', type: 'expense', date: '2026-12-31', amount: 65, currency: 'TWD', baseAmount: 65, exchangeRate: 1, accountId: 'cash', category: 'food', note: '午餐', source: { type: 'manual' }, ...patch })
 
 test('只有手動記的同日同額支出算可能重複', () => {
@@ -27,4 +27,14 @@ test('合併：沿用帳戶、類別、旅程，標題備註換成發票的', ()
 test('月份的 id 範圍', () => {
   const [from, to] = monthIdRange('2026-12')
   assert.ok(invoice.id >= from && invoice.id < to)
+})
+
+test('類別：上次選的 → 店家類別 → 其他', () => {
+  const keys = ['food', 'daily', 'other']
+  assert.equal(invoiceCategory(invoice, 'daily', keys), 'daily')
+  assert.equal(invoiceCategory(invoice, undefined, keys), 'food')
+  assert.equal(invoiceCategory(invoice, 'gone', keys), 'food')
+  assert.equal(invoiceCategory({ sellerCategory: 'unknown' }, undefined, keys), 'other')
+  assert.equal(invoiceCategory({ sellerCategory: 'transport' }, undefined, keys), 'other')
+  assert.equal(invoiceCategory({ sellerCategory: 'unknown' }, undefined, ['food']), undefined)
 })

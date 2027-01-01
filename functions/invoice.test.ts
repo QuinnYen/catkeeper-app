@@ -86,14 +86,14 @@ test('月份對期別', () => {
 
 test('清單：只留該月、金額大於 0', async () => {
   const pages = { '11512': [
-    { invoice_number: 'AB1', invoice_datetime: '2026-12-31 09:00:00 +0800', price: 65, seller: { name: '超商' }, items: [{ name: '飲料' }] },
+    { invoice_number: 'AB1', invoice_datetime: '2026-12-31 09:00:00 +0800', price: 65, seller: { name: '超商', category: 'grocery' }, items: [{ name: '飲料' }] },
     { invoice_number: 'AB2', invoice_datetime: '2026-11-30 09:00:00 +0800', price: 10 },
     { invoice_number: 'AB3', invoice_datetime: '2026-12-01 09:00:00 +0800', price: 0 },
   ] }
   const { db } = mkDb('admin')
   await save(db, 'inv_ok')
   assert.deepEqual(await act(db, { action: 'list', month: '2026-12' }, mcp(pages)), {
-    invoices: [{ id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', items: ['飲料'] }],
+    invoices: [{ id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', sellerCategory: 'grocery', items: ['飲料'] }],
   })
 })
 

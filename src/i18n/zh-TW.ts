@@ -1640,6 +1640,8 @@ const zhTW = {
   'invoice.resultTitle': '測試結果',
   'invoice.categories': '這兩期出現過的店家類別：',
   'invoice.close': '關閉',
+  'invoice.applyLink': '官方申請說明',
+  'invoice.notice': '此功能隨時可能取消，依官方說明為準',
   'invoice.title': '發票存摺',
   'invoice.desc': '在發票存摺 App 的「個人設定 › 隱私與通知 › 我的金鑰」建立金鑰，貼到下面。',
   'invoice.loading': '讀取中…',
