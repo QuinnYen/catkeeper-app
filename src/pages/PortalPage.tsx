@@ -1,5 +1,6 @@
 // /home — 入口頁：頂部使用者列（UserHeader）加四張功能票券（記帳、分帳、目標、匯率），票券裡放摘要（features/home，P29），沒有底部列。
 // 訪客只能用分帳與匯率，記帳與目標灰色，點了跳提示。
+// 高度用 100dvh：手機瀏覽器的 100vh 含網址列後面那段，footer 下面會多出空白。
 // 頁面最底下放使用條款與隱私權政策連結，英文版寫在這兩頁的下半部；（Google 品牌驗證看的是未登入的介紹頁 LoginScreen，不是這一頁。）
 import { useEffect } from 'react'
 import LegalLinks from '../components/LegalLinks'
@@ -27,7 +28,7 @@ const PortalPage = () => {
   const showNotice = () => showToast(t('tab.guestLocked'))
 
   return (
-    <div className="cs-home-page" style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
+    <div className="cs-home-page" style={{ minHeight: '100dvh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
       <UserHeader />
 
       <div className="cs-body cs-home" style={{ padding: 16, flex: 1 }}>

@@ -78,27 +78,26 @@ const TripListPage = () => {
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <UserHeader
         title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fx)}
-        extra={tripsReady && (
-          <ToggleChip solid active={noneOn} onClick={() => pick(null)}>
-            {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
-          </ToggleChip>
-        )}
       />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {tripsReady && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, margin: '0 2px -4px' }}>
+            {list.length > 0 && <span style={{ fontSize: 12, color: 'var(--cs-text-sub)', marginRight: 'auto', whiteSpace: 'nowrap' }}>{t('fx.trips.listLabel', { n: list.length })}</span>}
+            <ToggleChip solid active={noneOn} onClick={() => pick(null)}>
+              {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
+            </ToggleChip>
+            {list.length > 0 && (
+              <div style={{ display: 'flex' }}>
+                <NativeSelect style={{ padding: '4px 6px', fontSize: 12, height: 'auto' }} value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')}>
+                  {TRIP_SORTS.map((k) => <option key={k} value={k}>{t(`fx.trips.sort.${k}`)}</option>)}
+                </NativeSelect>
+              </div>
+            )}
+          </div>
+        )}
         {!tripsReady && <RowsSkeleton rows={4} height={ROW_H} gap={ROW_GAP} />}
         {tripsReady && list.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trips.empty')}</div>
-        )}
-        {tripsReady && list.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '8px 2px -4px' }}>
-            <span style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('fx.trips.listLabel', { n: list.length })}</span>
-            <label style={{ fontSize: 12, color: 'var(--cs-text-sub)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              {t('fx.trips.sort')}
-              <NativeSelect style={{ padding: '4px 6px', fontSize: 12, height: 'auto' }} value={sort} onChange={(e) => pickSort(e.target.value)} aria-label={t('fx.trips.sort')}>
-                {TRIP_SORTS.map((k) => <option key={k} value={k}>{t(`fx.trips.sort.${k}`)}</option>)}
-              </NativeSelect>
-            </label>
-          </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: ROW_GAP, ...(tripsReady && list.length > 0 && { minHeight: TRIP_PAGE_SIZE * ROW_H + (TRIP_PAGE_SIZE - 1) * ROW_GAP }) }}>
         {pageSlice(list, shownPage).map((trip) => <TripRow key={trip.id} trip={trip} base={ledger.baseCurrency} current={trip.id === currentId} onPick={() => pick(trip.id)} onDetail={() => detail(trip.id)} onToggleEnded={() => toggleEnded(trip)} />)}
