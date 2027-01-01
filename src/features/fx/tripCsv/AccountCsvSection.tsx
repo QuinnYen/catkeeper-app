@@ -10,6 +10,7 @@ import useCsvAccessStatus from '../../../hooks/useCsvAccessStatus'
 import { useI18n } from '../../../i18n/I18nProvider'
 import TripCsvPanel from './TripCsvPanel'
 import CloudBackupCard from '../../cloudBackup/CloudBackupCard'
+import InvoiceKeyCard from '../../invoice/InvoiceKeyCard'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 
@@ -41,6 +42,7 @@ const AccountCsvSection = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <CloudBackupCard />
+      <InvoiceKeyCard />
       <PaidSection title={t('tripCsv.title')} status={accessStatus}>
         <div style={hint}>{t('tripCsv.desc')}</div>
         <LedgerProvider lite embedded fallback={placeholder}>

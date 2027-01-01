@@ -30,6 +30,7 @@ import { verifyToken, parseBody, parseEvent, handleDonation, sendWithResend } fr
 import { redeemInviteCode as redeemInvite } from './inviteCode.ts'
 import { redeemPlayPurchase as redeemPlay, sweepVoidedPurchases, PLAY_SCOPE } from './playBilling.ts'
 import { runAdminAction } from './adminOps.ts'
+import { runInvoiceAction, deleteInvoiceKeyOf } from './invoice.ts'
 import { summarizeCspReport } from './cspReport.ts'
 import { summarizeClientError } from './clientError.ts'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
@@ -433,6 +434,7 @@ export const executeMerge = onRequest(
       }),
       createToken: (uid) => getAuth().createCustomToken(uid),
       deleteDriveBackup: (uid) => deleteDriveBackupOf(db, uid),
+      deleteInvoiceKey: (uid) => deleteInvoiceKeyOf(db, uid),
     }, { mergeId, callerUid: caller.uid, userChoices: resolutions, runId: randomBytes(8).toString('hex') })
     // 順便清掉過期的合併紀錄與備份（沒有排程時的備援，失敗不影響合併結果）
     purgeExpired(db, Date.now(), 5).catch((e) => console.error('purgeExpired error', e))
@@ -1135,6 +1137,13 @@ export const detachMember = onRequest(
           console.error('detachMember delete drive backup error', e)
           failed.push('driveBackup')
         }
+        // 發票存摺金鑰
+        try {
+          await deleteInvoiceKeyOf(getFirestore(), caller.uid)
+        } catch (e) {
+          console.error('detachMember delete invoice key error', e)
+          failed.push('invoiceKey')
+        }
         // 牽涉到這個 uid 的合併紀錄與備份（備份裡有被併入帳號的資料）也一併刪除
         try {
           await deleteMergeDataOf(getFirestore(), caller.uid)
@@ -1357,6 +1366,12 @@ export const readDriveBackups = onRequest(
       return { files: await readSettingsFiles({ accessToken }) }
     } catch (e) { return driveErrorStatus(e) }
   })
+)
+
+// ---------- 發票存摺（只開給管理員，見 functions/invoice.ts）----------
+export const invoiceAction = onRequest(
+  { cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
+  authedPost(async ({ req, caller }) => runInvoiceAction(getFirestore(), { callerUid: caller.uid, body: req.body }))
 )
 
 // 每天 05:00（台北）讀 Google Play 的已撤銷購買（退款、拒付），把對應帳號從 paid 降回 free（見 playBilling.ts）

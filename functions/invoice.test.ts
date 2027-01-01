@@ -1,0 +1,73 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Firestore } from 'firebase-admin/firestore'
+import { runInvoiceAction, testInvoiceRead, previousPeriod, INVOICE_MCP_URL } from './invoice.ts'
+
+const mkDb = (role: string | null, store: Record<string, Record<string, unknown>> = {}) => {
+  const data: Record<string, Record<string, unknown>> = { ...(role && { 'plans/u1': { role } }), ...store }
+  const db = {
+    doc: (p: string) => ({
+      get: async () => ({ exists: p in data, data: () => data[p] }),
+      set: async (v: Record<string, unknown>) => { data[p] = v },
+      delete: async () => { delete data[p] },
+    }),
+  }
+  return { db: db as unknown as Firestore, data }
+}
+
+const act = (db: Firestore, body: Record<string, unknown>, fetchFn?: typeof fetch) => runInvoiceAction(db, { callerUid: 'u1', body, fetchFn, now: 1 })
+const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c
+
+test('只有管理員能用', async () => {
+  for (const role of [null, 'paid', 'vip']) await assert.rejects(act(mkDb(role).db, { action: 'status' }), code('forbidden'))
+})
+
+test('儲存、狀態、刪除：只回末 4 碼', async () => {
+  const { db, data } = mkDb('admin')
+  assert.deepEqual(await act(db, { action: 'save', key: '  inv_abcdWXYZ ' }), { saved: true, last4: 'WXYZ' })
+  assert.deepEqual(data['invoiceKeys/u1'], { key: 'inv_abcdWXYZ', savedAt: 1 })
+  assert.deepEqual(await act(db, { action: 'status' }), { saved: true, last4: 'WXYZ' })
+  assert.deepEqual(await act(db, { action: 'delete' }), { saved: false })
+  assert.deepEqual(await act(db, { action: 'status' }), { saved: false })
+})
+
+test('金鑰格式不對、沒存金鑰就測試', async () => {
+  const { db } = mkDb('admin')
+  for (const key of ['', 'abc', 'inv_a b', 'inv_a\nx']) await assert.rejects(act(db, { action: 'save', key }), code('key_format'))
+  await assert.rejects(act(db, { action: 'test' }), code('no_key'))
+})
+
+// 假的 MCP 伺服器：initialize 回 session id，工具呼叫用 SSE 回
+const mcp = (pages: Record<string, unknown[]>) => (async (url: string, init: RequestInit) => {
+  assert.equal(url, INVOICE_MCP_URL)
+  const req = JSON.parse(String(init.body))
+  if (req.method === 'notifications/initialized') return new Response(null, { status: 202 })
+  if (req.method === 'initialize') return Response.json({ jsonrpc: '2.0', id: req.id, result: {} }, { headers: { 'mcp-session-id': 's1' } })
+  assert.equal((init.headers as Record<string, string>)['Mcp-Session-Id'], 's1')
+  const { name, arguments: args } = req.params
+  const list = pages[args.period] ?? []
+  const data = name === 'get_current_invoice_period'
+    ? { period: '11602' }
+    : { invoices: list.slice(args.page - 1, args.page), paging: { current_page: args.page, total_pages: list.length || 1, total_count: list.length } }
+  const msg = { jsonrpc: '2.0', id: req.id, result: { content: [{ type: 'text', text: JSON.stringify(data) }] } }
+  return new Response(`event: message\ndata: ${JSON.stringify(msg)}\n\n`, { headers: { 'content-type': 'text/event-stream' } })
+}) as unknown as typeof fetch
+
+test('測試讀取：本期與上期，跨頁找最新時間，只回欄位名稱', async () => {
+  const pages = { '11512': [{ number: 'AB1', issued_at: '2026-12-30 10:00:00' }, { number: 'AB2', issued_at: '2026-12-31 09:00:00' }] }
+  const r = await testInvoiceRead('inv_x', mcp(pages))
+  assert.deepEqual(r.periods, [{ period: '11602', count: 0, latest: null }, { period: '11512', count: 2, latest: '2026-12-31 09:00:00' }])
+  assert.ok(r.fields.includes('invoices[].issued_at'))
+  assert.ok(!JSON.stringify(r).includes('AB1'))
+})
+
+test('401 是金鑰問題，其他錯誤是讀取失敗', async () => {
+  await assert.rejects(testInvoiceRead('inv_x', (async () => new Response('', { status: 401 })) as typeof fetch), code('key_invalid'))
+  await assert.rejects(testInvoiceRead('inv_x', (async () => { throw new Error('network') }) as typeof fetch), code('invoice_failed'))
+  await assert.rejects(testInvoiceRead('inv_x', (async () => new Response('<html>')) as typeof fetch), code('invoice_failed'))
+})
+
+test('上一期別跨年', () => {
+  assert.equal(previousPeriod('11602'), '11512')
+  assert.equal(previousPeriod('11512'), '11510')
+})

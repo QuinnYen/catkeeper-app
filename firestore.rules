@@ -54,6 +54,10 @@ service cloud.firestore {
     match /driveBackups/{uid} {
       allow read, write: if false;
     }
+    // 發票存摺金鑰（見 functions/invoice.ts）：只有雲端函式讀寫，客戶端連本人都不能讀
+    match /invoiceKeys/{uid} {
+      allow read, write: if false;
+    }
     // 收據辨識的用量計數（個人每日／每月與全站每日，見 functions/receiptScan.js）。客戶端不能讀寫：能改就能繞過額度
     match /aiUsage/{id} {
       allow read, write: if false;

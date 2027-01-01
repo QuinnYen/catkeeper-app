@@ -29,6 +29,7 @@ export interface MergeDeps {
   deleteAuthUser: (uid: string) => Promise<unknown>
   createToken: (uid: string) => Promise<string>
   deleteDriveBackup?: (uid: string) => Promise<unknown>
+  deleteInvoiceKey?: (uid: string) => Promise<unknown>
   nowMs?: () => number
   hook?: (stage: string) => Promise<unknown> | unknown
 }
@@ -202,6 +203,8 @@ const finalizeMerge = async (db: Db, deps: MergeDeps, merge: MergeDoc) => {
   } catch (e) {
     console.error('merge: delete drive backup of dropped account failed', e)
   }
+  // 被併入帳號的發票存摺金鑰。失敗就讓合併重試：金鑰不能留在沒有主人的文件裡
+  await deps.deleteInvoiceKey?.(dropUid)
   await db.doc(`users/${dropUid}`).delete()
   await deps.deleteAuthUser(dropUid)
 }
