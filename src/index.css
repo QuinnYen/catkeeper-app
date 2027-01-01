@@ -221,6 +221,12 @@
 .cs-header.cs-header-static { position: relative; z-index: auto; }
 .cs-header-row { min-height: 52px; box-sizing: border-box; }
 
+/* 原生下拉的彈出清單：底色和文字跟著 color-scheme，否則深色模式在 Windows 會白底白字 */
+option, optgroup {
+  background-color: Canvas;
+  color: CanvasText;
+}
+
 /* 只有深色才動 body 底色（過度捲動時露出的區域）；淺色維持原狀 */
 :root[data-theme="dark"] body {
   background: var(--cs-bg);
