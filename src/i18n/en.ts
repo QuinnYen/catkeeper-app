@@ -327,6 +327,8 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'ledger.accounts.list': 'Accounts',
   'ledger.accounts.tab.accounts': 'Accounts',
   'ledger.accounts.tab.trips': 'Trips',
+  'ledger.accounts.tab.group': 'Group sync',
+  'ledger.accounts.group.empty': 'No synced groups yet. Link a group under the Split groups tab in ledger settings and it will appear here.',
   'ledger.accounts.trips.empty': 'No trips yet. Trips you add on the FX page show up here.',
   'ledger.accounts.trips.entries': '{n} entries',
   'ledger.accounts.trips.total': 'Total {amount}',

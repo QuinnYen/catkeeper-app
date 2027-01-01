@@ -1,4 +1,4 @@
-// 帳戶清單（淨資產、帳戶、快照帳戶、封存區、新增與編輯面板）。個人記帳的「帳戶」分頁與匯率設定的「帳戶」分頁共用，讀寫同一份帳本資料。
+// 帳戶清單（淨資產、帳戶、封存區、新增與編輯面板）。個人記帳的「帳戶」分頁與匯率設定的「帳戶」分頁共用，讀寫同一份帳本資料。
 // inlineAdd：true 時在清單上方放「新增帳戶」按鈕（匯率頁沒有帳本底部列）；否則把底部列中間鈕換成「新增帳戶」（LedgerFabContext，離開時登記回 null）。
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ChevronRight, Pencil, Plus } from 'lucide-react'
@@ -69,7 +69,6 @@ const AccountsPanel = ({ inlineAdd = false }) => {
   const normal = useMemo(() => accounts.filter((a) => a.kind !== 'group'), [accounts])
   const active = normal.filter((a) => !a.archived)
   const archived = normal.filter((a) => a.archived)
-  const snapshots = accounts.filter((a) => a.kind === 'group')
 
   const currencies = useMemo(() => netWorthCurrencies(accounts, base), [accounts, base])
   const { rates, loading } = useBaseRates(currencies, base)
@@ -118,23 +117,6 @@ const AccountsPanel = ({ inlineAdd = false }) => {
           </div>
         ))}
       </Card>
-
-      {snapshots.length > 0 && (
-        <>
-          <div style={sectionTitle}>{t('ledger.accounts.snapshots')}</div>
-          <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
-            {snapshots.map((a) => (
-              <div key={a.id} style={{ padding: '12px 14px', borderTop: '0.5px solid var(--cs-border)', display: 'flex', justifyContent: 'space-between', gap: 10, color: 'var(--cs-text)' }}>
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
-                  <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t('ledger.accounts.snapshotNote', { n: a.syncedCount ?? 0 })}</span>
-                </span>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{fmt.money(a.syncedNet ?? 0, a.currency)}</span>
-              </div>
-            ))}
-          </Card>
-        </>
-      )}
 
       {archived.length > 0 && (
         <>

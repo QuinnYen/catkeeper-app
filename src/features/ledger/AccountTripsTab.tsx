@@ -14,9 +14,8 @@ import type { Trip, TripStatsMode } from '../../types/ledger'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
 import { IconButton } from '@/components/ui/icon-button'
-import { Button } from '@/components/ui/button'
+import Pager, { PAGE_SIZE } from './Pager'
 
-const PAGE_SIZE = 5
 const ROW_H = 64
 
 const AccountTripsTab = () => {
@@ -66,15 +65,7 @@ const AccountTripsTab = () => {
         ))}
         {pages > 1 && Array.from({ length: PAGE_SIZE - shown.length }, (_, i) => <div key={`pad${i}`} aria-hidden="true" style={{ height: ROW_H }} />)}
       </div>
-      {pages > 1 && (
-        <nav aria-label={t('ledger.trips.page', { n: page })} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 14 }}>
-          <Button variant="outline" size="icon-sm" onClick={() => goPage(page - 1)} disabled={page === 1} aria-label={t('ledger.trips.prevPage')}>‹</Button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-            <Button key={n} variant={n === page ? 'default' : 'outline'} size="icon-sm" onClick={() => goPage(n)} aria-current={n === page ? 'page' : undefined} aria-label={t('ledger.trips.page', { n })}>{n}</Button>
-          ))}
-          <Button variant="outline" size="icon-sm" onClick={() => goPage(page + 1)} disabled={page === pages} aria-label={t('ledger.trips.nextPage')}>›</Button>
-        </nav>
-      )}
+      {pages > 1 && <Pager page={page} pages={pages} onChange={goPage} />}
       {sheet && <TripSheet key={sheet.id} trip={sheet} onClose={() => setSheet(null)} onTrashed={() => setSheet(null)} />}
     </>
   )

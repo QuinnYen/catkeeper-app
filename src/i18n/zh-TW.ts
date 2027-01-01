@@ -322,6 +322,8 @@ const zhTW = {
   'ledger.accounts.list': '帳戶',
   'ledger.accounts.tab.accounts': '帳戶',
   'ledger.accounts.tab.trips': '旅程',
+  'ledger.accounts.tab.group': '群組同步',
+  'ledger.accounts.group.empty': '還沒有同步的群組。到記帳設定的「分帳」分頁連結群組後，會出現在這裡。',
   'ledger.accounts.trips.empty': '還沒有旅程。在匯率頁新增旅程後，會出現在這裡。',
   'ledger.accounts.trips.entries': '{n} 筆',
   'ledger.accounts.trips.total': '總花費 {amount}',
