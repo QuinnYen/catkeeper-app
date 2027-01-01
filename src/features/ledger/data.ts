@@ -1,10 +1,11 @@
 // 個人帳本的 Firestore 讀寫（資料存取層）：畫面與 hooks 不直接組路徑或寫 batch，一律經過這裡。
 // 餘額（accounts.balance）在記帳、編輯、刪除時於同一個 batch 用 increment 更新，增量由 balance.ts 算。
-import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, getDocs, query, where, limit } from 'firebase/firestore'
+import { deleteField, collection, doc, writeBatch, increment, serverTimestamp, getDoc, getDocs, query, where, limit, onSnapshot, documentId } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { invalidateMonthCache } from './monthCache.ts'
 import { commitBatch } from './writeSync.ts'
 import { ledgersPath, ledgerPath, accountsPath, transactionsPath, categoriesPath, recurringPath } from './paths.ts'
+import { monthIdRange } from '../invoice/match.ts'
 import { planCategoryChange, type CategoryChange } from './categories.ts'
 import { deltasForChange, planBalanceRepair } from './balance.ts'
 import { roundMoney } from './money.ts'
@@ -68,6 +69,33 @@ export const saveTransaction = async (uid: Uid, ledgerId: string, { id, data, ol
   await commitBatch(batch, id ? [] : [{ path: ref.path, op: 'create' }]) // 新增才檢查（編輯是覆寫既有文件，離線被拒絕無法從「存在與否」判斷）
   invalidateMonthCache(uid, ledgerId)
   return ref.id
+}
+
+/**
+ * 把 oldTx 換成另一個文件 id 的帳目（發票合併覆蓋手動帳目）。帳戶與金額必須和原本相同，所以餘額不用動。
+ */
+export const replaceTransaction = async (uid: Uid, ledgerId: string, { oldTx, id, data }: { oldTx: Transaction; id: string; data: TxData }) => {
+  const ref = doc(db, ...transactionsPath(uid, ledgerId), id)
+  const batch = writeBatch(db)
+  batch.delete(doc(db, ...transactionsPath(uid, ledgerId), oldTx.id))
+  batch.set(ref, { ...data, createdAt: oldTx.createdAt ?? serverTimestamp() })
+  await commitBatch(batch, [{ path: ref.path, op: 'create' }])
+  invalidateMonthCache(uid, ledgerId)
+}
+
+// 訂閱某個月已記進帳本的發票帳目 id（文件 id 是 einv_YYYYMMDD_號碼，帳目日期之後被改過也算得到）
+export const subscribeInvoiceIds = (uid: Uid, ledgerId: string, month: string, onIds: (ids: Set<string>) => void) => {
+  const [from, to] = monthIdRange(month)
+  return onSnapshot(query(collection(db, ...transactionsPath(uid, ledgerId)), where(documentId(), '>=', from), where(documentId(), '<', to)),
+    (snap) => onIds(new Set(snap.docs.map((d) => d.id))),
+    (e) => console.error('Failed to load invoice transactions', e))
+}
+
+// 同一個標題（店名）最近一次記帳用的類別
+export const fetchCategoryByTitle = async (uid: Uid, ledgerId: string, title: string): Promise<string | undefined> => {
+  const snap = await getDocs(query(collection(db, ...transactionsPath(uid, ledgerId)), where('title', '==', title), limit(20)))
+  const txs = snap.docs.map((d) => d.data() as Transaction).filter((tx) => tx.type === 'expense')
+  return txs.sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))[0]?.category
 }
 
 // 刪除一筆帳目，並把它對帳戶餘額的影響退回去

@@ -16,6 +16,7 @@ import { ROUTES } from '../../routes'
 const LedgerStatsPage = lazy(loadStats)
 const LedgerSettingsPage = lazy(loadSettings)
 const LedgerSettingsSubPage = lazy(loadSettingsSub)
+const LedgerInvoicePage = lazy(() => import('../invoice/LedgerInvoicePage'))
 
 // 主頁畫面出來、瀏覽器閒下來之後，把統計與設定頁先下載好（不搶主頁的頻寬），第一次點底部導覽列時不用再等
 const preloadWhenIdle = () => {
@@ -42,6 +43,7 @@ const LedgerRoutes = () => {
         <Route path="accounts/trips/:tripId" element={<LedgerTripDetailPage />} />
         <Route path="stats" element={<LedgerStatsPage />} />
         <Route path="search" element={<LedgerSearchPage />} />
+        <Route path="invoices" element={<LedgerInvoicePage />} />
         <Route path="settings" element={<LedgerSettingsPage />} />
         <Route path="settings/:section" element={<LedgerSettingsSubPage />} />
         <Route path="*" element={<Navigate to={ROUTES.ledger} replace />} />

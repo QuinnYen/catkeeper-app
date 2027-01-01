@@ -40,7 +40,7 @@ const fieldLabel: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-sub)',
 const halfRow: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, flexShrink: 0 }
 const iconInField = { flexShrink: 0, color: 'var(--cs-text-sub)' }
 
-// preset（新增時預填，匯率頁用）：{ tripId?, currency?, date?, sourceType?, expr?, baseRate?（1 currency = ? 統計幣別）, onSaved?（儲存成功後呼叫）}
+// preset（新增時預填，匯率頁與發票頁用）：{ id?（指定帳目文件 id）, title?, note?, category?, tripId?, currency?, date?, sourceType?, expr?, baseRate?（1 currency = ? 統計幣別）, onSaved?（儲存成功後呼叫）}
 interface Draft {
   kind: string; expr: string; currency: string | undefined; accountId: string; category: string; note: string; date: string
   toAccountId: string; accountAmount: string; toAmount: string; sourceType: string; currencyTouched: boolean
@@ -64,6 +64,9 @@ const initialDraft = ({ editing, preset, uid, ledgerId, selectable, selectedDate
     ...(preset.date && { date: preset.date }),
     ...(preset.sourceType && { sourceType: preset.sourceType }),
     ...(preset.expr && { expr: String(preset.expr) }),
+    ...(preset.title && { title: preset.title }),
+    ...(preset.note && { note: preset.note }),
+    ...(preset.category && { category: preset.category }),
   }
 }
 
@@ -196,7 +199,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
     setBusy(true)
     setError('')
     try {
-      await saveTransaction(uid, ledger.id, { id: editing?.id, data: built.data, oldTx: editing ?? undefined })
+      await saveTransaction(uid, ledger.id, { id: editing?.id ?? preset?.id, data: built.data, oldTx: editing ?? undefined })
       if (!editing) preset?.onSaved?.() // 匯率頁：記完清空計算機
       if (!transfer) writeLastUsed(localStorage, uid, ledger.id, { accountId: d.accountId, [d.kind === 'income' ? 'incomeCategory' : 'expenseCategory']: d.category })
       else writeLastUsed(localStorage, uid, ledger.id, { accountId: d.accountId })
@@ -289,6 +292,9 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
               {d.date === todayStr() ? t('ledger.entry.today') : weekday}
             </span>
           </DateField>
+
+          {/* 發票帶進來的店名：面板沒有標題欄位，顯示出來讓使用者知道記的是哪一張 */}
+          {!editing && d.title && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--cs-text)', flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.title}</div>}
 
           {transfer ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
@@ -420,7 +426,8 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
             <Button variant="outline" size="lg" style={{ flex: '0 0 38%' }} type="button" onClick={remove} disabled={busy} aria-label={t('ledger.entry.delete')}>
               <Trash2 size={16} />{t('ledger.entry.delete')}
             </Button>
-          ) : (
+          ) : !preset?.id && (
+            // 指定了文件 id（發票）時只能存一筆，再記一筆會覆蓋掉上一筆
             <Button variant="outline" size="lg" style={{ flex: '0 0 38%' }} type="button" onClick={() => submit(true)} disabled={!canSave || op}>
               {t('ledger.entry.saveNext')}
             </Button>

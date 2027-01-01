@@ -1,13 +1,16 @@
-// 發票存摺 MCP（唯讀，https://github.com/mdata-group/invoice-mcp）的金鑰保存與「測試讀取」。目前只開給管理員。
-// 金鑰存在 invoiceKeys/{uid}（客戶端禁讀寫，見 firestore.rules），前端只拿得到末 4 碼。
+// 發票存摺 MCP（唯讀，https://github.com/mdata-group/invoice-mcp）的金鑰保存、「測試讀取」與某個月的發票清單。目前只開給管理員。
+// 金鑰存在 invoiceKeys/{uid}（客戶端禁讀寫，見 firestore.rules），最多 MAX_KEYS 把，前端只拿得到名稱、末 4 碼與到期時間。
 // 端點寫死：官方說明所有使用者同一個網址，不接受使用者輸入（避免伺服器被指去打任意網址）。
-// 測試讀取只回傳期別、張數、最新開立時間與欄位名稱，不回傳任何發票內容。
+// 測試讀取只回傳期別、張數、最新開立時間與欄位名稱，不回傳任何發票內容。清單（list）只回傳給本人，伺服器不保存。
 import type { Firestore } from 'firebase-admin/firestore'
 import { MergeError } from './bind.ts'
 import { getRole } from './plan.ts'
 
 export const INVOICE_MCP_URL = 'https://mdata-mcp.invos.com.tw/invoice/mcp'
-const MAX_PAGES = 10
+const MAX_PAGES = 50
+export const MAX_KEYS = 2
+const KEY_DAYS = [30, 90, 180]
+const NAME_MAX = 10
 const TIMEOUT_MS = 15_000
 // 金鑰會放進 HTTP 標頭：只收 inv_ 開頭、不含空白的可列印 ASCII
 const KEY_RE = /^inv_[\x21-\x7e]{1,200}$/
@@ -123,32 +126,108 @@ export const testInvoiceRead = async (key: string, fetchFn: Fetch = fetch) => {
   }
 }
 
+// 'YYYY-MM' → 期別（民國年 3 碼 + 該雙月的偶數月）
+export const periodOfMonth = (month: string) => {
+  const [y, m] = month.split('-').map(Number)
+  return `${y - 1911}${String(m + (m % 2)).padStart(2, '0')}`
+}
+
+export interface Invoice { id: string; date: string; amount: number; currency: string; seller: string; items: string[] }
+
+// MCP 回傳的一張發票 → 清單要的欄位。invoice_datetime 是台灣時間（'2027-01-01 21:14:31 +0800'），日期直接取前 10 碼。
+// id 以開立日期開頭，前端才能用文件 id 範圍查「這個月記過哪些發票」。缺號碼、日期，或金額不大於 0 的回傳 null。
+export const toInvoice = (raw: unknown): Invoice | null => {
+  if (!isObject(raw)) return null
+  const date = String(raw.invoice_datetime ?? '').slice(0, 10)
+  const number = String(raw.invoice_number ?? '').replace(/[^A-Za-z0-9]/g, '')
+  const amount = Number(raw.price)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !number || !(amount > 0)) return null
+  const currency = String(raw.currency ?? '')
+  return {
+    id: `einv_${date.replaceAll('-', '')}_${number.slice(0, 20)}`,
+    date,
+    amount,
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : 'TWD',
+    seller: String((isObject(raw.seller) && raw.seller.name) || ''),
+    items: (Array.isArray(raw.items) ? raw.items : []).map((i) => String((isObject(i) && i.name) || '')).filter(Boolean),
+  }
+}
+
+const readMonth = async (key: string, month: string, fetchFn: Fetch) => {
+  try {
+    const call = await openInvoiceMcp(key, fetchFn)
+    const out: Invoice[] = []
+    let page = 1
+    let totalPages = 1
+    do {
+      const data = await call('list_invoices', { period: periodOfMonth(month), page })
+      if (!Array.isArray(data.invoices)) throw failed()
+      totalPages = Number(isObject(data.paging) ? data.paging.total_pages : 1) || 1
+      for (const raw of data.invoices) {
+        const invoice = toInvoice(raw)
+        if (invoice?.date.startsWith(month)) out.push(invoice)
+      }
+    } while (++page <= Math.min(totalPages, MAX_PAGES))
+    return out
+  } catch (e) {
+    throw e instanceof MergeError ? e : failed()
+  }
+}
+
+interface StoredKey { id: string; name: string; key: string; savedAt: number; expiresAt: number }
+
 const keyRef = (db: Firestore, uid: string) => db.doc(`invoiceKeys/${uid}`)
+const readKeys = async (db: Firestore, uid: string) => ((await keyRef(db, uid).get()).data()?.keys ?? []) as StoredKey[]
+const publicKeys = (keys: StoredKey[]) => ({ keys: keys.map((k) => ({ id: k.id, name: k.name, last4: k.key.slice(-4), expiresAt: k.expiresAt })) })
 
 export const deleteInvoiceKeyOf = async (db: Firestore, uid: string) => { await keyRef(db, uid).delete() }
 
-// body.action：status | save（帶 key）| delete | test
+// body.action：status | save（name、key、days）| delete（id）| test（id）| list（month 'YYYY-MM'）
 export const runInvoiceAction = async (db: Firestore, { callerUid, body, fetchFn = fetch, now = Date.now() }: { callerUid: string; body: Record<string, unknown> | null | undefined; fetchFn?: Fetch; now?: number }) => {
   if ((await getRole(db, callerUid)) !== 'admin') throw new MergeError('forbidden', 403)
-  const ref = keyRef(db, callerUid)
+  const keys = await readKeys(db, callerUid)
+  const pickKey = () => {
+    const found = keys.find((k) => k.id === body?.id)
+    if (!found) throw new MergeError('no_key', 404)
+    return found
+  }
   switch (body?.action) {
-    case 'status': {
-      const snap = await ref.get()
-      return snap.exists ? { saved: true, last4: String(snap.data()!.key).slice(-4) } : { saved: false }
-    }
+    case 'status':
+      return publicKeys(keys)
     case 'save': {
       const key = typeof body.key === 'string' ? body.key.trim() : ''
+      const name = typeof body.name === 'string' ? body.name.trim().slice(0, NAME_MAX) : ''
+      const days = Number(body.days)
+      if (!name || !KEY_DAYS.includes(days)) throw new MergeError('invalid_request', 400)
       if (!KEY_RE.test(key)) throw new MergeError('key_format', 400)
-      await ref.set({ key, savedAt: now })
-      return { saved: true, last4: key.slice(-4) }
+      if (keys.length >= MAX_KEYS) throw new MergeError('key_limit', 400)
+      const next = [...keys, { id: `k${now}`, name, key, savedAt: now, expiresAt: now + days * 86_400_000 }]
+      await keyRef(db, callerUid).set({ keys: next })
+      return publicKeys(next)
     }
-    case 'delete':
-      await ref.delete()
-      return { saved: false }
-    case 'test': {
-      const snap = await ref.get()
-      if (!snap.exists) throw new MergeError('no_key', 404)
-      return testInvoiceRead(String(snap.data()!.key), fetchFn)
+    case 'delete': {
+      const target = pickKey()
+      const next = keys.filter((k) => k !== target)
+      await keyRef(db, callerUid).set({ keys: next })
+      return publicKeys(next)
+    }
+    case 'test':
+      return testInvoiceRead(pickKey().key, fetchFn)
+    case 'list': {
+      const month = String(body.month ?? '')
+      if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) throw new MergeError('invalid_request', 400)
+      if (keys.length === 0) throw new MergeError('no_key', 404)
+      const byId = new Map<string, Invoice & { keyName: string }>()
+      // 一把金鑰失敗（例如過期）不擋另一把，回報是哪一把
+      const failures: { name: string; error: string }[] = []
+      for (const k of keys) {
+        try {
+          for (const invoice of await readMonth(k.key, month, fetchFn)) byId.set(invoice.id, { ...invoice, keyName: k.name })
+        } catch (e) {
+          failures.push({ name: k.name, error: (e as MergeError).code })
+        }
+      }
+      return { invoices: [...byId.values()].sort((a, b) => b.id.localeCompare(a.id)), failures }
     }
     default:
       throw new MergeError('invalid_request', 400)

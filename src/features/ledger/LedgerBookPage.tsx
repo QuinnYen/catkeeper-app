@@ -2,7 +2,10 @@
 import RowsSkeleton from '../../components/RowsSkeleton'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, Receipt } from 'lucide-react'
+import { useApp } from '../../context/AppContext'
+import usePlan from '../../hooks/usePlan'
+import { canUseInvoice } from '../../utils/invoiceApi'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import UserHeader from '../../components/UserHeader'
@@ -25,6 +28,8 @@ const LedgerBookPage = () => {
   const { t, fmt } = useI18n()
   const [pickerOpen, setPickerOpen] = useState(false)
   const navigate = useNavigate()
+  const { user } = useApp()
+  const invoices = usePlan(user?.uid) === 'admin' && canUseInvoice()
 
   const { monthStartDay, weekStartDay } = periodSettings(ledger)
   const monthKey = monthKeyOf(selectedDate, monthStartDay)
@@ -105,6 +110,12 @@ const LedgerBookPage = () => {
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-bg)' }}>
       <UserHeader right={(
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          {invoices && (
+            <button onClick={() => navigate(ROUTES.ledgerInvoices)} aria-label={t('invoice.page')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
+              <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Receipt size={20} strokeWidth={2} /></span>
+              <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('invoice.page')}</span>
+            </button>
+          )}
           <button onClick={() => navigate(ROUTES.ledgerSearch)} aria-label={t('ledger.search.open')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
             <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
             <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>

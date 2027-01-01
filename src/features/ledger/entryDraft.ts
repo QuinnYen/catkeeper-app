@@ -26,8 +26,8 @@ export interface TxDraft {
   tripId?: string
 }
 
-/** 新增時預填（匯率頁用）：記帳草稿欄位，加上算式 expr 與儲存成功後的 onSaved */
-export type EntryPreset = Partial<TxDraft> & { expr?: string; onSaved?: () => void }
+/** 新增時預填（匯率頁、發票頁用）：記帳草稿欄位，加上指定的帳目文件 id、算式 expr 與儲存成功後的 onSaved */
+export type EntryPreset = Partial<TxDraft> & { id?: string; expr?: string; onSaved?: () => void }
 
 export type BuildResult = { ok: true; data: TxData } | { ok: false; reason: string }
 
