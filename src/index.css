@@ -227,9 +227,10 @@ option, optgroup {
   color: CanvasText;
 }
 
-/* 只有深色才動 body 底色（過度捲動時露出的區域）；淺色維持原狀 */
+/* 只有深色才動 body 底色（過度捲動時露出的區域）與預設文字色（沒自己指定顏色的元件不靠瀏覽器預設）；淺色維持原狀 */
 :root[data-theme="dark"] body {
   background: var(--cs-bg);
+  color: var(--cs-text);
 }
 
 @media (min-width: 481px) {
