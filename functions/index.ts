@@ -51,6 +51,8 @@ const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
 // 雲端備份（Drive appDataFolder）用的 OAuth 用戶端密鑰，與登入用同一個用戶端（GOOGLE_CLIENT_ID）。
 // 設定：firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_SECRET --project catsplit-app
 const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET')
+// 發票存摺金鑰的加密密鑰（invoice.ts）。換掉它，已存的金鑰就解不開，使用者要重貼
+const INVOICE_KEY_SECRET = defineSecret('INVOICE_KEY_SECRET')
 const MAIL_FROM = 'CatKeeper <noreply@catkeeper.org>'
 
 // catsplit-app.firebaseapp.com 是 Firebase Auth 的登入網域（VITE_FIREBASE_AUTH_DOMAIN），不能刪；localhost 給本機模擬器（同一份函式程式碼）用。
@@ -1368,10 +1370,10 @@ export const readDriveBackups = onRequest(
   })
 )
 
-// ---------- 發票存摺（只開給管理員，見 functions/invoice.ts）----------
+// ---------- 發票存摺（見 functions/invoice.ts）----------
 export const invoiceAction = onRequest(
-  { cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
-  authedPost(async ({ req, caller }) => runInvoiceAction(getFirestore(), { callerUid: caller.uid, body: req.body }))
+  { secrets: [INVOICE_KEY_SECRET], cors: false, region: 'asia-east1', maxInstances: 3, timeoutSeconds: 120 },
+  authedPost(async ({ req, caller }) => runInvoiceAction(getFirestore(), { callerUid: caller.uid, body: req.body, secret: INVOICE_KEY_SECRET.value() }))
 )
 
 // 每天 05:00（台北）讀 Google Play 的已撤銷購買（退款、拒付），把對應帳號從 paid 降回 free（見 playBilling.ts）

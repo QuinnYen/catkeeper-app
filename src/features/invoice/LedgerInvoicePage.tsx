@@ -1,11 +1,9 @@
-// /ledger/invoices — 發票（目前只有管理員）：依月份列出發票存摺的發票，分「未歸戶」「已歸戶」。
+// /ledger/invoices — 發票：依月份列出發票存摺的發票，分「未歸戶」「已歸戶」。
 // 點未歸戶的發票開記帳面板（金額、日期、店名、品項先帶好）；同一天有手動記的同金額支出時，先問要合併覆蓋還是另外新增。
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
-import { usePlanState } from '../../hooks/usePlan'
 import HomeButton from '../../components/HomeButton'
 import Modal from '../../components/Modal'
 import RowsSkeleton from '../../components/RowsSkeleton'
@@ -158,11 +156,9 @@ const Invoices = () => {
 }
 
 const LedgerInvoicePage = () => {
-  const { user } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
-  const { role, ready } = usePlanState(user?.uid, !!user && !user.guest)
-  if (ready && (role !== 'admin' || !canUseInvoice())) return <Navigate to={ROUTES.ledger} replace />
+  if (!canUseInvoice()) return <Navigate to={ROUTES.ledger} replace />
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
       <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
@@ -175,7 +171,7 @@ const LedgerInvoicePage = () => {
           <HomeButton />
         </div>
       </div>
-      {ready && <Invoices />}
+      <Invoices />
     </div>
   )
 }

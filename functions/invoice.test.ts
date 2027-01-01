@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import type { Firestore } from 'firebase-admin/firestore'
 import { runInvoiceAction, testInvoiceRead, previousPeriod, periodOfMonth, INVOICE_MCP_URL } from './invoice.ts'
 
-const mkDb = (role: string | null, store: Record<string, Record<string, unknown>> = {}) => {
-  const data: Record<string, Record<string, unknown>> = { ...(role && { 'plans/u1': { role } }), ...store }
+const mkDb = (store: Record<string, Record<string, unknown>> = {}) => {
+  const data: Record<string, Record<string, unknown>> = { ...store }
   const db = {
     doc: (p: string) => ({
       get: async () => ({ exists: p in data, data: () => data[p] }),
@@ -15,32 +15,44 @@ const mkDb = (role: string | null, store: Record<string, Record<string, unknown>
   return { db: db as unknown as Firestore, data }
 }
 
-const act = (db: Firestore, body: Record<string, unknown>, fetchFn?: typeof fetch) => runInvoiceAction(db, { callerUid: 'u1', body, fetchFn, now: 1 })
+const act = (db: Firestore, body: Record<string, unknown>, fetchFn?: typeof fetch) => runInvoiceAction(db, { callerUid: 'u1', body, secret: 's', fetchFn, now: 1 })
 const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c
 
-test('只有管理員能用', async () => {
-  for (const role of [null, 'paid', 'vip']) await assert.rejects(act(mkDb(role).db, { action: 'status' }), code('forbidden'))
-})
-
-const save = (db: Firestore, key: string) => runInvoiceAction(db, { callerUid: 'u1', body: { action: 'save', key, days: 30 }, now: 1 })
+const save = (db: Firestore, key: string) => act(db, { action: 'save', key, days: 30 })
 
 test('儲存、狀態、刪除；只回末 4 碼與到期時間，再存一次是取代', async () => {
-  const { db, data } = mkDb('admin')
+  const { db, data } = mkDb()
   const expiresAt = 1 + 30 * 86_400_000
   assert.deepEqual(await save(db, '  inv_abcdWXYZ '), { key: { last4: 'WXYZ', expiresAt } })
   await save(db, 'inv_next')
-  assert.deepEqual(data['invoiceKeys/u1'], { key: 'inv_next', savedAt: 1, expiresAt })
+  assert.deepEqual(Object.keys(data['invoiceKeys/u1']).sort(), ['enc', 'expiresAt', 'iv', 'last4', 'savedAt', 'tag'])
+  assert.ok(!JSON.stringify(data['invoiceKeys/u1']).includes('inv_'))
   assert.deepEqual(await act(db, { action: 'status' }), { key: { last4: 'next', expiresAt } })
   assert.deepEqual(await act(db, { action: 'delete' }), { key: null })
   assert.deepEqual(await act(db, { action: 'status' }), { key: null })
 })
 
 test('金鑰格式、時效不對，或沒存金鑰', async () => {
-  const { db } = mkDb('admin')
+  const { db } = mkDb()
   for (const key of ['', 'abc', 'inv_a b', 'inv_a\nx']) await assert.rejects(save(db, key), code('key_format'))
   await assert.rejects(act(db, { action: 'save', key: 'inv_x', days: 7 }), code('invalid_request'))
   await assert.rejects(act(db, { action: 'test' }), code('no_key'))
   await assert.rejects(act(db, { action: 'list', month: '2026-12' }), code('no_key'))
+})
+
+test('金鑰加密保存：送出時解回原值；密鑰不對或密文搬給別人都解不開', async () => {
+  const { db, data } = mkDb()
+  await save(db, 'inv_secretABCD')
+  let sent = ''
+  const spy = (async (_url: string, init: RequestInit) => {
+    sent = (init.headers as Record<string, string>).Authorization
+    return new Response('', { status: 401 })
+  }) as unknown as typeof fetch
+  await assert.rejects(act(db, { action: 'test' }, spy), code('key_invalid'))
+  assert.equal(sent, 'Bearer inv_secretABCD')
+  await assert.rejects(runInvoiceAction(db, { callerUid: 'u1', body: { action: 'test' }, secret: 'other', fetchFn: spy }))
+  data['invoiceKeys/u2'] = data['invoiceKeys/u1']
+  await assert.rejects(runInvoiceAction(db, { callerUid: 'u2', body: { action: 'test' }, secret: 's', fetchFn: spy }))
 })
 
 // 假的 MCP 伺服器：initialize 回 session id，工具呼叫用 SSE 回
@@ -90,7 +102,7 @@ test('清單：只留該月、金額大於 0', async () => {
     { invoice_number: 'AB2', invoice_datetime: '2026-11-30 09:00:00 +0800', price: 10 },
     { invoice_number: 'AB3', invoice_datetime: '2026-12-01 09:00:00 +0800', price: 0 },
   ] }
-  const { db } = mkDb('admin')
+  const { db } = mkDb()
   await save(db, 'inv_ok')
   assert.deepEqual(await act(db, { action: 'list', month: '2026-12' }, mcp(pages)), {
     invoices: [{ id: 'einv_20261231_AB1', date: '2026-12-31', amount: 65, currency: 'TWD', seller: '超商', sellerCategory: 'grocery', items: ['飲料'] }],

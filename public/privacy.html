@@ -21,7 +21,7 @@
 <body>
 <main>
 <h1>隱私權政策</h1>
-<p class="meta">貓掌櫃 CatKeeper ｜ 最後更新：2026 年 12 月 11 日 ｜ <a href="#english">English ↓</a></p>
+<p class="meta">貓掌櫃 CatKeeper ｜ 最後更新：2027 年 1 月 2 日 ｜ <a href="#english">English ↓</a></p>
 
 <p>貓掌櫃（以下簡稱「本服務」）是由 Quinn Yen（以下簡稱「我」）個人經營的免費分帳工具。本政策說明本服務會收集哪些資料、如何使用，以及你可以怎麼處理自己的資料。</p>
 
@@ -36,6 +36,7 @@
   <li><strong>你建立的內容：</strong>群組名稱與圖示、成員清單、支出與轉帳紀錄（金額、幣別、類別、日期、備註、分帳方式）。</li>
   <li><strong>收款方式：</strong>你自行在 App 內填寫的收款資訊（例如銀行帳號、手機號碼），可選擇是否公開顯示。</li>
   <li><strong>個人帳本：</strong>你自行建立的帳本、帳戶（名稱、幣別、餘額）與收入、支出、轉帳紀錄（金額、幣別、匯率、類別、日期、備註）；你設定的類別、預算與固定收支規則；若你在帳本中連結分帳群組，系統會把你在該群組的分攤金額、標題、類別、日期複製一份存進你的帳本，取消連結時一併刪除。你也可以下載帳本的備份檔（JSON）自行保存，備份檔由你保管，不會上傳到我們的伺服器；在 LINE 內下載時，檔案會暫存在伺服器 1 天後自動刪除。</li>
+  <li><strong>發票存摺金鑰（選用）：</strong>你在設定頁自行貼上發票存摺的金鑰後，我們會<strong>加密保存</strong>該金鑰與你選的時效，只用來讀取你自己的發票。你可以隨時在設定頁刪除；刪除帳號時會一併刪除。</li>
   <li><strong>你上傳的圖片：</strong>群組封面，以及支出收據照片。收據可能含有店家、品項或其他個人資訊，請自行留意是否上傳。</li>
 </ul>
 
@@ -68,6 +69,7 @@
   <li><strong>Google 登入（Google Identity Services）：</strong>提供 Google 登入，適用 Google 的隱私權政策。</li>
   <li><strong>Google Firebase / Google Cloud：</strong>用於身分驗證、資料庫、檔案儲存、網站與後端函式（主機位於 Google 的雲端資料中心）。</li>
   <li><strong>Google Gemini API（收據辨識）：</strong>只有在你主動按「拍收據帶入」時，才會把你選的那張收據照片（縮小後）傳送給 Google 的 Gemini API 辨識品項與金額。照片只在辨識當下經過我們的後端，不會儲存在我們的資料庫或檔案儲存；辨識結果只會填入表單，由你確認後才成為帳目。我們使用付費服務，依 Google 的付費服務條款，這些內容不會用於改進 Google 的產品與模型；Google 可能依其條款為偵測濫用而短期保留。請避免拍攝含有與帳務無關的個人資料的畫面。此功能僅限已登入（非訪客）的使用者，並有每日與每月次數限制。</li>
+  <li><strong>發票存摺（選用）：</strong>設定金鑰後，開啟發票頁或按「測試」時，我們的後端會用你的金鑰向發票存摺讀取你的發票（日期、金額、店家、品項等）。我們不會把讀到的發票存到資料庫；只有你按「儲存」記帳的那幾筆，其日期、金額、店名與品項會寫進你的帳本。適用發票存摺自己的服務條款與隱私權政策。</li>
   <li><strong>匯率服務 open.er-api.com：</strong>選擇外幣時，你的裝置會向該服務查詢匯率，查詢內容只有幣別代碼。</li>
   <li><strong>假日資料（jsDelivr、GitHub）：</strong>使用個人帳本時，你的裝置會向 jsDelivr 或 GitHub 取得公開的台灣國定假日資料（開源資料集 ruyut/TaiwanCalendar），請求內容只有年份，不含你的任何資料；這些服務會依其隱私權政策看到你的 IP 位址。</li>
 </ul>
@@ -100,7 +102,7 @@
 <hr style="border:0;border-top:1px solid #f1dccd;margin:48px 0 8px" />
 <section id="english" lang="en">
 <h1>Privacy Policy (English)</h1>
-<p class="meta">CatKeeper | Last updated: December 11, 2026 | This is an English translation of the Chinese text above. If the two differ, the Chinese version prevails.</p>
+<p class="meta">CatKeeper | Last updated: January 2, 2027 | This is an English translation of the Chinese text above. If the two differ, the Chinese version prevails.</p>
 
 <p>CatKeeper (the "Service") is a free expense-splitting tool run personally by Quinn Yen ("I" or "me"). This policy explains what data the Service collects, how it is used, and what you can do with your own data.</p>
 
@@ -115,6 +117,7 @@
   <li><strong>Content you create:</strong> group names and icons, member lists, and expense and transfer records (amount, currency, category, date, note, split method).</li>
   <li><strong>Payment methods:</strong> payment details you enter yourself in the app (for example a bank account or phone number), which you can choose to make public or not.</li>
   <li><strong>Personal ledgers:</strong> the ledgers and accounts you create (name, currency, balance) and your income, expense and transfer records (amount, currency, exchange rate, category, date, note). If you link a split-bill group to a ledger, a copy of your share of that group's entries (amount, title, category, date) is stored in your ledger and deleted when you unlink. Your category, budget and recurring-item settings are stored with the ledger. You can also download a backup file (JSON) of a ledger and keep it yourself; the backup file is held by you and is not uploaded to our servers, except that when downloaded inside LINE it is stored temporarily and deleted automatically after 1 day.</li>
+  <li><strong>Invoice Passbook (發票存摺) key, optional:</strong> if you paste your Invoice Passbook key in Settings, we store the key <strong>encrypted</strong> together with the validity period you pick, and use it only to read your own invoices. You can delete it in Settings at any time; it is also deleted with your account.</li>
   <li><strong>Images you upload:</strong> group covers and receipt photos. Receipts may contain store, item or other personal information, so please be careful about what you upload.</li>
 </ul>
 
@@ -147,6 +150,7 @@
   <li><strong>Google sign-in (Google Identity Services):</strong> provides Google sign-in. Google's privacy policy applies.</li>
   <li><strong>Google Firebase / Google Cloud:</strong> used for authentication, the database, file storage, the website and backend functions (hosted in Google's cloud data centers).</li>
   <li><strong>Google Gemini API (receipt scanning):</strong> only when you tap &ldquo;Scan a receipt&rdquo;, the receipt photo you choose (downscaled) is sent to Google's Gemini API to read the items and amounts. The photo passes through our backend only during recognition and is not saved in our database or file storage; the result only fills in the form, and becomes an expense only after you confirm it. We use the paid service, under which Google's terms state that the content is not used to improve Google's products and models; Google may briefly retain it for abuse detection under its terms. Please avoid photographing personal information unrelated to the bill. This feature is for signed-in (non-guest) users only and has daily and monthly limits.</li>
+  <li><strong>Invoice Passbook (發票存摺), optional:</strong> once a key is set, opening the invoice page or pressing Test makes our backend read your invoices (date, amount, store, items and so on) from Invoice Passbook with your key. We do not save what is read in our database; only the entries you choose to record have their date, amount, store name and items written to your ledger. Invoice Passbook's own terms and privacy policy apply.</li>
   <li><strong>Exchange rate service open.er-api.com:</strong> when you choose a foreign currency, your device asks this service for the rate. The request contains only currency codes.</li>
   <li><strong>Holiday data (jsDelivr, GitHub):</strong> when you use the personal ledger, your device fetches public Taiwan public-holiday data (the open-source dataset ruyut/TaiwanCalendar) from jsDelivr or GitHub. The request contains only the year and none of your data; these services see your IP address under their own privacy policies.</li>
 </ul>

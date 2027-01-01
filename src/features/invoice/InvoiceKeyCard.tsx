@@ -1,4 +1,4 @@
-// 「設定 → 帳號」的發票存摺區塊（預設收合，目前只有管理員看得到）：一把金鑰，顯示到期日，可測試與刪除。從發票頁按「前往設定」進來時預設展開。
+// 「設定 → 帳號」的發票存摺區塊（預設收合，訪客看不到）：一把金鑰，顯示到期日，可測試與刪除。從發票頁按「前往設定」進來時預設展開。
 // 金鑰只送到後端保存，畫面只顯示末 4 碼。測試結果用彈窗顯示期別、張數、最新開立時間、店家類別與欄位名稱。
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -6,7 +6,6 @@ import PaidSection from '../../components/PaidSection'
 import Modal from '../../components/Modal'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
-import usePlan from '../../hooks/usePlan'
 import { canUseInvoice, invoiceStatus, saveInvoiceKey, deleteInvoiceKey, testInvoice, type InvoiceKey, type InvoiceTestResult } from '../../utils/invoiceApi'
 import { isOfflineError } from '../../utils/apiFetch'
 import { confirmDialog } from '../../utils/dialogs'
@@ -101,9 +100,8 @@ const Panel = () => {
 const InvoiceKeyCard = () => {
   const { t } = useI18n()
   const { user } = useApp()
-  const role = usePlan(user?.uid, !!user && !user.guest)
   const [params] = useSearchParams()
-  if (role !== 'admin' || !canUseInvoice()) return null
+  if (!user || user.guest || !canUseInvoice()) return null
   return (
     <PaidSection title={t('invoice.title')} status="free" defaultOpen={params.get('open') === 'invoice'}>
       <Panel />

@@ -1,10 +1,11 @@
-// 發票存摺 MCP（唯讀，https://github.com/mdata-group/invoice-mcp）的金鑰保存、「測試讀取」與某個月的發票清單。目前只開給管理員。
-// 金鑰存在 invoiceKeys/{uid}（客戶端禁讀寫，見 firestore.rules），每人一把，前端只拿得到末 4 碼與到期時間。
+// 發票存摺 MCP（唯讀，https://github.com/mdata-group/invoice-mcp）的金鑰保存、「測試讀取」與某個月的發票清單。登入的使用者都能用（訪客在 index.ts 的 authedPost 就擋掉）。
+// 金鑰以 AES-256-GCM 加密後存在 invoiceKeys/{uid}（客戶端禁讀寫，見 firestore.rules），加密密鑰在 Secret Manager（INVOICE_KEY_SECRET）。
+// 每人一把，前端只拿得到末 4 碼與到期時間。
 // 端點寫死：官方說明所有使用者同一個網址，不接受使用者輸入（避免伺服器被指去打任意網址）。
 // 測試讀取只回傳期別、張數、最新開立時間、欄位名稱與出現過的店家類別，不回傳任何發票內容。清單（list）只回傳給本人，伺服器不保存。
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import type { Firestore } from 'firebase-admin/firestore'
 import { MergeError } from './bind.ts'
-import { getRole } from './plan.ts'
 
 export const INVOICE_MCP_URL = 'https://mdata-mcp.invos.com.tw/invoice/mcp'
 const MAX_PAGES = 50
@@ -175,21 +176,35 @@ const readMonth = async (key: string, month: string, fetchFn: Fetch) => {
   }
 }
 
-interface StoredKey { key: string; savedAt: number; expiresAt: number }
+interface StoredKey { enc: string; iv: string; tag: string; last4: string; savedAt: number; expiresAt: number }
+
+const aesKey = (secret: string) => createHash('sha256').update(secret).digest()
+// uid 當 AAD：密文搬到別人的文件就解不開
+const encrypt = (key: string, secret: string, uid: string) => {
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', aesKey(secret), iv).setAAD(Buffer.from(uid))
+  const enc = Buffer.concat([cipher.update(key, 'utf8'), cipher.final()])
+  return { enc: enc.toString('base64'), iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64') }
+}
+const decrypt = (k: StoredKey, secret: string, uid: string) => {
+  const decipher = createDecipheriv('aes-256-gcm', aesKey(secret), Buffer.from(k.iv, 'base64'), { authTagLength: 16 })
+    .setAAD(Buffer.from(uid))
+    .setAuthTag(Buffer.from(k.tag, 'base64'))
+  return Buffer.concat([decipher.update(Buffer.from(k.enc, 'base64')), decipher.final()]).toString('utf8')
+}
 
 const keyRef = (db: Firestore, uid: string) => db.doc(`invoiceKeys/${uid}`)
-const publicKey = (k: StoredKey | null) => ({ key: k ? { last4: k.key.slice(-4), expiresAt: k.expiresAt } : null })
+const publicKey = (k: StoredKey | null) => ({ key: k ? { last4: k.last4, expiresAt: k.expiresAt } : null })
 
 export const deleteInvoiceKeyOf = async (db: Firestore, uid: string) => { await keyRef(db, uid).delete() }
 
 // body.action：status | save（key、days）| delete | test | list（month 'YYYY-MM'）
-export const runInvoiceAction = async (db: Firestore, { callerUid, body, fetchFn = fetch, now = Date.now() }: { callerUid: string; body: Record<string, unknown> | null | undefined; fetchFn?: Fetch; now?: number }) => {
-  if ((await getRole(db, callerUid)) !== 'admin') throw new MergeError('forbidden', 403)
+export const runInvoiceAction = async (db: Firestore, { callerUid, body, secret, fetchFn = fetch, now = Date.now() }: { callerUid: string; secret: string; body: Record<string, unknown> | null | undefined; fetchFn?: Fetch; now?: number }) => {
   const data = (await keyRef(db, callerUid).get()).data()
-  const stored = data?.key ? (data as StoredKey) : null
+  const stored = data?.enc ? (data as StoredKey) : null
   const requireKey = () => {
     if (!stored) throw new MergeError('no_key', 404)
-    return stored.key
+    return decrypt(stored, secret, callerUid)
   }
   switch (body?.action) {
     case 'status':
@@ -199,7 +214,7 @@ export const runInvoiceAction = async (db: Firestore, { callerUid, body, fetchFn
       const days = Number(body.days)
       if (!KEY_DAYS.includes(days)) throw new MergeError('invalid_request', 400)
       if (!KEY_RE.test(key)) throw new MergeError('key_format', 400)
-      const next = { key, savedAt: now, expiresAt: now + days * 86_400_000 }
+      const next = { ...encrypt(key, secret, callerUid), last4: key.slice(-4), savedAt: now, expiresAt: now + days * 86_400_000 }
       await keyRef(db, callerUid).set(next)
       return publicKey(next)
     }

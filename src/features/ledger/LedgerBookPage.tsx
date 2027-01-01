@@ -3,8 +3,6 @@ import RowsSkeleton from '../../components/RowsSkeleton'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Receipt } from 'lucide-react'
-import { useApp } from '../../context/AppContext'
-import usePlan from '../../hooks/usePlan'
 import { canUseInvoice } from '../../utils/invoiceApi'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
@@ -28,8 +26,7 @@ const LedgerBookPage = () => {
   const { t, fmt } = useI18n()
   const [pickerOpen, setPickerOpen] = useState(false)
   const navigate = useNavigate()
-  const { user } = useApp()
-  const invoices = usePlan(user?.uid) === 'admin' && canUseInvoice()
+  const invoices = canUseInvoice()
 
   const { monthStartDay, weekStartDay } = periodSettings(ledger)
   const monthKey = monthKeyOf(selectedDate, monthStartDay)
