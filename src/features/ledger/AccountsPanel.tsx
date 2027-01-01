@@ -1,6 +1,6 @@
 // 帳戶清單（淨資產、帳戶、封存區、新增與編輯面板）。個人記帳的「帳戶」分頁與匯率設定的「帳戶」分頁共用，讀寫同一份帳本資料。
 // inlineAdd：true 時在清單上方放「新增帳戶」按鈕（匯率頁沒有帳本底部列）；否則把底部列中間鈕換成「新增帳戶」（LedgerFabContext，離開時登記回 null）。
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
@@ -16,6 +16,8 @@ import { accountIconKey } from './iconKeys'
 import type { Account } from '../../types/ledger'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+
+const AccountSortList = lazy(() => import('./AccountSortList'))
 
 const sectionTitle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)', margin: '4px 2px 0' }
 
@@ -65,6 +67,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
   const navigate = useNavigate()
   const [sheet, setSheet] = useState<{ account?: Account } | null>(null) // 新增或編輯帳戶：null＝關閉、{}＝新增、{ account }＝編輯
   const [showArchived, setShowArchived] = useState(false)
+  const [sorting, setSorting] = useState(false)
 
   const normal = useMemo(() => accounts.filter((a) => a.kind !== 'group'), [accounts])
   const active = normal.filter((a) => !a.archived)
@@ -108,7 +111,15 @@ const AccountsPanel = ({ inlineAdd = false }) => {
           <Plus size={16} />{t('ledger.account.newTitle')}
         </Button>
       )}
-      <div style={sectionTitle}>{t('ledger.accounts.list')}</div>
+      <div style={{ ...sectionTitle, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span>{t('ledger.accounts.list')}</span>
+        {active.length > 1 && (
+          <Button variant="link" className="h-auto p-0" onClick={() => setSorting((v) => !v)}>{t(sorting ? 'ledger.accounts.sortDone' : 'ledger.accounts.sort')}</Button>
+        )}
+      </div>
+      {sorting ? (
+        <Suspense fallback={null}><AccountSortList accounts={active} /></Suspense>
+      ) : (
       <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
         {active.length === 0 && <div style={{ padding: 16, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.empty')}</div>}
         {active.map((a, i) => (
@@ -117,6 +128,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
           </div>
         ))}
       </Card>
+      )}
 
       {archived.length > 0 && (
         <>

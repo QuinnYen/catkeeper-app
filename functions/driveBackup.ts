@@ -83,7 +83,7 @@ export const revokeToken = async (token: string, fetchFn: Fetch = fetch) => {
 const ms = (v: unknown): number | null => (typeof (v as { toMillis?: unknown } | null)?.toMillis === 'function' ? (v as { toMillis: () => number }).toMillis() : typeof v === 'number' ? v : null)
 const pick = (obj: Doc, fields: string[]) => Object.fromEntries(fields.filter((k) => obj[k] !== undefined && obj[k] !== null).map((k) => [k, obj[k]]))
 const LEDGER_FIELDS = ['name', 'baseCurrency', 'icon', 'color', 'monthStartDay', 'weekStartDay', 'yearStartMonth', 'monthBudget', 'yearBudget', 'holidayAdjust']
-const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived', 'icon']
+const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived', 'icon', 'order']
 const TRIP_FIELDS = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId']
 const CATEGORY_FIELDS = ['kind', 'key', 'name', 'order', 'budget', 'icon']
 const RULE_FIELDS = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'endCount', 'rate', 'enabled', 'generatedThrough']

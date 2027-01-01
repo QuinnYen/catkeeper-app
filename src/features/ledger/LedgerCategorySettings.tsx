@@ -1,7 +1,7 @@
 // 設定的「類別」內頁：支出類別與收入類別（每個帳本各一份），用「支出／收入」切換。新增、改名、選圖示、拖曳排序（每列最右邊的把手，
 // 用 dnd-kit，和付款方式頁同一套；把手聚焦後按空白鍵、方向鍵也能排）、刪除。
 // 刪除的類別，舊帳目顯示為「其他」；每種至少保留一個。沒有編輯過的帳本用預設清單，第一次編輯才寫入。
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Menu, Pencil, Trash2, Check } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
@@ -13,7 +13,8 @@ import type { DragEndEvent } from '@dnd-kit/core'
 import type { CategoryDoc } from '../../types/ledger'
 import type { CategoryChange } from './categories'
 import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import SortableRow from './SortableRow'
 import { confirmDialog } from '../../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -21,27 +22,6 @@ import { Card } from '@/components/ui/card'
 import { IconButton } from '@/components/ui/icon-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 
-
-// 可拖曳排序的一列：只有把手（handleProps）能拖，列本身照常可點。只允許上下移動
-const SortableRow = ({ id, children }: { id: string; children: (args: { handleRef: (el: HTMLElement | null) => void; handleProps: Record<string, unknown> }) => ReactNode }) => {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        borderTop: '0.5px solid var(--cs-border)',
-        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
-        transition,
-        position: 'relative',
-        zIndex: isDragging ? 10 : 'auto',
-        background: isDragging ? 'var(--cs-card)' : undefined,
-        boxShadow: isDragging ? '0 4px 14px rgba(0,0,0,0.25)' : undefined,
-      }}
-    >
-      {children({ handleRef: setActivatorNodeRef, handleProps: { ...attributes, ...listeners } })}
-    </div>
-  )
-}
 
 const Section = ({ kind }: { kind: CategoryDoc['kind'] }) => {
   const { uid, ledger, categories, categoryDocs, catName, showToast } = useLedger()

@@ -69,6 +69,7 @@ export interface Account {
   kind?: 'normal' | 'group'
   icon?: string
   archived?: boolean
+  order?: number
   syncedCount?: number
   syncedNet?: number
   createdAt?: Stamp

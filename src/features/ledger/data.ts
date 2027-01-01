@@ -116,6 +116,13 @@ export const updateAccount = (uid: Uid, ledgerId: string, account: Account, { na
   return commitBatch(batch)
 }
 
+// 拖曳排序：照傳入的順序寫 order
+export const saveAccountOrder = (uid: Uid, ledgerId: string, accountIds: string[]) => {
+  const batch = writeBatch(db)
+  accountIds.forEach((id, order) => batch.update(accountRefOf(uid, ledgerId, id), { order }))
+  return commitBatch(batch)
+}
+
 export const setAccountArchived = (uid: Uid, ledgerId: string, accountId: string, archived: boolean) => {
   const batch = writeBatch(db)
   batch.update(accountRefOf(uid, ledgerId, accountId), { archived })

@@ -6,6 +6,7 @@ import { ledgersPath, accountsPath, transactionsPath, groupLinksPath, categories
 import { monthDateBounds, isPersonalTx } from './summary.ts'
 import { yearBounds } from './dates.ts'
 import { pickActiveLedgerId, readActiveLedgerId, writeActiveLedgerId } from './prefs.ts'
+import { sortAccounts } from './accountOrder.ts'
 import { monthCacheKey, getCachedMonth, setCachedMonth } from './monthCache.ts'
 import type { Uid } from '../../types/group.ts'
 import type { Account, CategoryDoc, GroupLink, Ledger, LedgerRecurringRule, Stamp, Transaction, Trip } from '../../types/ledger.ts'
@@ -33,7 +34,7 @@ export const useAccounts = (uid: Uid, ledgerId: string | undefined) => {
   useEffect(() => {
     if (!ledgerId) return
     return onSnapshot(collection(db, ...accountsPath(uid, ledgerId)), (snap) => {
-      setState({ key, list: snap.docs.map(withId<Account>).sort((a, b) => createdMs(a) - createdMs(b)) })
+      setState({ key, list: sortAccounts(snap.docs.map(withId<Account>)) })
     }, (err) => {
       console.error('Failed to load accounts', err)
       setState({ key, list: [] })

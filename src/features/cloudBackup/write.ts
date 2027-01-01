@@ -39,7 +39,7 @@ const stamp = (v: number | null | undefined) => (typeof v === 'number' ? Timesta
 const strip = (o: object, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k, v]) => keys.includes(k) && v !== undefined && v !== null))
 const CAT = ['kind', 'key', 'name', 'order', 'budget', 'icon']
 const TRIP = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId', 'ended']
-const ACC = ['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'archived', 'icon']
+const ACC = ['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'archived', 'icon', 'order']
 const RULE = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'endCount', 'rate', 'enabled', 'generatedThrough']
 
 // plan：planSettingsMerge 的結果。每批最多 400 個操作；順序類別 → 旅程 → 帳戶 → 固定項目（固定項目引用帳戶）。回傳寫入數量
