@@ -146,10 +146,10 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
         {/* 編輯時：刪除／封存在左、儲存在右並排；新增只有儲存（整列） */}
-        <div style={{ display: 'grid', gridTemplateColumns: editing ? 'minmax(0, 1fr) minmax(0, 1fr)' : '1fr', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: editing ? 'minmax(0, 1fr) minmax(0, 4fr)' : '1fr', gap: 8 }}>
           {editing && (canDelete
-            ? <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={remove} disabled={busy}>{t('ledger.account.delete')}</Button>
-            : <Button variant="outline" size="lg" className="w-full" onClick={toggleArchive} disabled={busy || checking}>{t(account.archived ? 'ledger.account.unarchive' : 'ledger.account.archive')}</Button>)}
+            ? <Button variant="outline" size="lg" className="w-full border-destructive px-1 text-destructive hover:text-destructive" onClick={remove} disabled={busy}>{t('ledger.account.delete')}</Button>
+            : <Button variant="outline" size="lg" className="w-full px-1" onClick={toggleArchive} disabled={busy || checking}>{t(account.archived ? 'ledger.account.unarchive' : 'ledger.account.archive')}</Button>)}
           <Button size="lg" onClick={save} disabled={busy}>
             {busy ? t('common.processing') : t('common.save')}
           </Button>

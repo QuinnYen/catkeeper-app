@@ -21,8 +21,8 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Switch } from '@/components/ui/switch'
+import { SegmentButton } from '@/components/ui/toggle-chip'
 
 const labelStyle: CSSProperties = { fontSize: 12, color: 'var(--cs-text-sub)' }
 const hintStyle: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }
@@ -130,10 +130,12 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
   const groupChoices = (links ?? []).filter((l) => !takenGroups.has(l.id))
 
   const title = t(editing ? 'fx.trip.edit' : 'fx.trip.new')
+  const saveState = status === 'saving' ? t('fx.trip.saving') : status === 'saved' && !error ? t('fx.trip.saved') : ''
   return (
     <Modal onClose={close} label={title} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, maxHeight: '92vh', overflowY: 'auto', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', padding: '14px 16px calc(env(safe-area-inset-bottom, 0px) + 16px)', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ flex: 1, fontSize: 16, fontWeight: 600, color: 'var(--cs-text)' }}>{title}</div>
+          {editing && <div role="status" style={{ fontSize: 12, color: 'var(--cs-text-mute)' }}>{saveState}</div>}
           <IconButton onClick={close} aria-label={t('ledger.entry.close')}><X size={20} /></IconButton>
         </div>
 
@@ -142,42 +144,31 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
           <Input style={{ marginTop: 6 }} value={name} onChange={(e) => setName(e.target.value)} maxLength={TRIP_NAME_MAX} placeholder={t('fx.trip.namePlaceholder')} autoFocus={!editing} aria-required="true" />
         </label>
 
-        <div>
-          <div style={labelStyle}>{t('fx.trip.currency')}<RequiredMark /></div>
-          <div style={{ marginTop: 6 }}><CurrencySelect value={currency} onChange={setCurrency} exclude={[homeCurrency]} pinned={PINNED_CURRENCIES} /></div>
-          <div style={hintStyle}>{t('fx.trip.currencyHint')}</div>
-        </div>
-
-        <div>
-          <div style={labelStyle}>{t('fx.trip.home')}<RequiredMark /></div>
-          <div style={{ marginTop: 6 }}><CurrencySelect value={homeCurrency} onChange={setHomeCurrency} exclude={[currency]} pinned={PINNED_CURRENCIES} /></div>
-          <div style={hintStyle}>{t('fx.trip.homeHint')}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
+          <div>
+            <div style={labelStyle}>{t('fx.trip.currency')}<RequiredMark /></div>
+            <div style={{ marginTop: 6 }}><CurrencySelect compact value={currency} onChange={setCurrency} exclude={[homeCurrency]} pinned={PINNED_CURRENCIES} style={{ width: '100%' }} /></div>
+          </div>
+          <div>
+            <div style={labelStyle}>{t('fx.trip.home')}<RequiredMark /></div>
+            <div style={{ marginTop: 6 }}><CurrencySelect compact value={homeCurrency} onChange={setHomeCurrency} exclude={[currency]} pinned={PINNED_CURRENCIES} style={{ width: '100%' }} /></div>
+          </div>
         </div>
 
         <label style={labelStyle}>
           {t('fx.trip.budget', { currency: homeCurrency })}
           <Input style={{ marginTop: 6 }} value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" placeholder={t('fx.trip.budgetPlaceholder')} />
-          <div style={hintStyle}>{t('fx.trip.budgetHint')}</div>
         </label>
 
-        <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
-          <legend style={{ ...labelStyle, padding: 0 }}>{t('fx.trip.mode')}</legend>
-          <RadioGroup className="mt-1.5 gap-1.5" value={statsMode} onValueChange={(v) => setStatsMode(v as typeof statsMode)}>
+        <div>
+          <div style={labelStyle} id="trip-mode-label">{t('fx.trip.mode')}</div>
+          <div role="group" aria-labelledby="trip-mode-label" style={{ display: 'flex', gap: 4, padding: 3, marginTop: 6, background: 'var(--cs-soft)', borderRadius: 8 }}>
             {TRIP_MODES.slice().reverse().map((m) => (
-              <label key={m} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-                <RadioGroupItem value={m} />
-                {t(`trip.mode.${m}`)}
-              </label>
+              <SegmentButton key={m} active={statsMode === m} onClick={() => setStatsMode(m)} style={{ flex: 1 }}>{t(`trip.mode.${m}.short`)}</SegmentButton>
             ))}
-          </RadioGroup>
+          </div>
           <div style={hintStyle}>{t(`trip.mode.${statsMode}.hint`)}</div>
-        </fieldset>
-
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
-          <Checkbox checked={ended} onCheckedChange={(v) => setEnded(v === true)} />
-          {t('fx.trip.ended')}
-        </label>
-        <div style={{ ...hintStyle, marginTop: -8 }}>{t('fx.trip.endedHint')}</div>
+        </div>
 
         <div>
           <label style={labelStyle} htmlFor="trip-group">{t('fx.trip.group')}</label>
@@ -186,26 +177,26 @@ const TripSheet = ({ trip, onClose, onTrashed }: { trip?: Trip; onClose: (newTri
             {groupChoices.map((g) => <option key={g.id} value={g.id}>{g.groupName}</option>)}
             {groupId && !groupChoices.some((g) => g.id === groupId) && <option value={groupId}>{t('fx.trip.groupUnlinked')}</option>}
           </NativeSelect>
-          <div style={hintStyle}>{t(links && links.length === 0 ? 'fx.trip.groupNoLinks' : 'fx.trip.groupHint')}</div>
+          {(groupId || links?.length === 0) && <div style={hintStyle}>{t(groupId ? 'fx.trip.groupHint' : 'fx.trip.groupNoLinks')}</div>}
         </div>
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}
 
-        {editing ? (
-          <div role="status" style={{ fontSize: 12, color: 'var(--cs-text-mute)', textAlign: 'center', minHeight: 16 }}>
-            {status === 'saving' ? t('fx.trip.saving') : status === 'saved' && !error ? t('fx.trip.saved') : t('fx.trip.autosaveHint')}
-          </div>
-        ) : (
+        {/* 底部一列：左 20% 刪除（有給 onTrashed 才有）、右邊「旅程已結束」開關 */}
+        <div style={{ display: 'grid', gridTemplateColumns: editing && onTrashed ? 'minmax(0, 1fr) minmax(0, 4fr)' : '1fr', gap: 8, alignItems: 'center' }}>
+          {editing && onTrashed && (
+            <Button variant="outline" size="lg" className="w-full border-destructive px-0 text-destructive hover:text-destructive" onClick={moveToTrash} disabled={busy}>{t('fx.trip.delete')}</Button>
+          )}
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, fontSize: 14, color: 'var(--cs-text)', cursor: 'pointer' }}>
+            {t('fx.trip.ended')}
+            <Switch checked={ended} onCheckedChange={setEnded} />
+          </label>
+        </div>
+
+        {!editing && (
           <Button size="lg" className="w-full" onClick={save} disabled={busy}>
             {busy ? t('common.processing') : t('common.save')}
           </Button>
-        )}
-
-        {editing && onTrashed && (
-          <>
-            <Button variant="outline" size="lg" className="w-full border-destructive text-destructive hover:text-destructive" onClick={moveToTrash} disabled={busy}>{t('fx.trip.delete')}</Button>
-            <div style={{ ...hintStyle, marginTop: -6 }}>{t('fx.trip.deleteHint', { days: TRASH_DAYS })}</div>
-          </>
         )}
       </Modal>
   )
