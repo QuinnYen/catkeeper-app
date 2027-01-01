@@ -7,7 +7,6 @@ import { canUseInvoice } from '../../utils/invoiceApi'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import UserHeader from '../../components/UserHeader'
-import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
 import { useMonthTransactions } from './hooks'
 import { monthGrid, summarizeEntries, datesWithEntries, entriesOfDate, isPersonalTx } from './summary'
@@ -105,8 +104,8 @@ const LedgerBookPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-bg)' }}>
-      <UserHeader right={(
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+      <UserHeader extra={(
+        <>
           {invoices && (
             <button onClick={() => navigate(ROUTES.ledgerInvoices)} aria-label={t('invoice.page')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
               <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Receipt size={20} strokeWidth={2} /></span>
@@ -117,20 +116,17 @@ const LedgerBookPage = () => {
             <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
             <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>
           </button>
-          <HomeButton />
-        </div>
+        </>
       )}>
-        <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}{ledger.name} · {t('ledger.baseCaption', { currency: base })}</div>
-        {monthBudget && (
-          <div data-budget-level={monthBudget.level} style={{ marginTop: 10 }}>
-            <div style={{ height: 4, background: 'rgba(255,255,255,0.25)', borderRadius: 2 }}>
-              <div style={{ width: `${Math.min(monthBudget.ratio, 1) * 100}%`, height: '100%', borderRadius: 2, background: { ok: 'var(--cs-on-brand)', warn: 'var(--cs-on-brand-warn)', over: 'var(--cs-on-brand-over)' }[monthBudget.level] }} />
-            </div>
-            <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.85, marginTop: 4 }}>
-              {monthBudget.level === 'over' ? t('ledger.book.budgetOver', { amount: fmt.money(-monthBudget.remaining, base) }) : t('ledger.book.budgetUsed', { pct: Math.floor(monthBudget.ratio * 100) })}
-            </div>
-          </div>
-        )}
+        {/* 一行：期間與帳本名稱，有月預算時接預算百分比（超支顯示金額），沒有才顯示統計幣別。頁首和統計頁同高 */}
+        <div style={{ display: 'flex', justifyContent: 'center', fontSize: 11, marginTop: 6, whiteSpace: 'nowrap' }}>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', opacity: 0.75 }}>{monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}{ledger.name}{!monthBudget && ` · ${t('ledger.baseCaption', { currency: base })}`}</span>
+          {monthBudget && (
+            <span data-budget-level={monthBudget.level} style={{ flexShrink: 0, fontWeight: 700, color: { ok: 'var(--cs-on-brand)', warn: 'var(--cs-on-brand-warn)', over: 'var(--cs-on-brand-over)' }[monthBudget.level] }}>
+              &nbsp;·&nbsp;{monthBudget.level === 'over' ? t('ledger.book.budgetOver', { amount: fmt.money(-monthBudget.remaining, base) }) : t('ledger.book.budgetUsed', { pct: Math.floor(monthBudget.ratio * 100) })}
+            </span>
+          )}
+        </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 10, fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
           {stat(t('kind.expense'), totals.expense)}
           {stat(t('kind.income'), totals.income)}

@@ -29,7 +29,7 @@ const PortalPage = () => {
 
   return (
     <div className="cs-home-page" style={{ minHeight: '100vh', background: 'var(--cs-rc-bg)', display: 'flex', flexDirection: 'column' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader />
 
       <div className="cs-body cs-home" style={{ padding: 16, flex: 1 }}>
         {anyError && (

@@ -14,7 +14,6 @@ import { useFxRates } from './hooks'
 import Keypad from '../../components/calculator/Keypad'
 import { useCalcKeyboard } from '../../components/calculator/useCalcKeyboard'
 import FxTabBar, { FX_TABBAR_HEIGHT } from './FxTabBar'
-import HomeButton from '../../components/HomeButton'
 import type { FxSettings, ShortcutItem } from '../../types/fx'
 import type { Trip } from '../../types/ledger'
 import type { EntryPreset } from '../ledger/entryDraft'
@@ -169,7 +168,7 @@ const FxCalculator = ({ base, settings = DEFAULT_FX_SETTINGS, currentTrip, rows,
   return (
     <div style={{ height: '100dvh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: 'var(--cs-bg)', paddingBottom: `calc(${FX_TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}>
       {/* 頂部藍色條是全站共用的 UserHeader（頭像、招呼語、帳號選單）；下方是目前旅程的連結文字（字級 16px、行高 1，header 總高 117px，和記帳統計頁同高），點了進「管理旅程」 */}
-      <UserHeader right={<HomeButton />}>
+      <UserHeader>
         {onManageTrips && (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 7 }}>
             <button

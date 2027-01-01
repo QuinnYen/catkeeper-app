@@ -8,7 +8,6 @@ import { useI18n } from '../../i18n/I18nProvider'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
-import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
 import { setTripEnded, setCurrentTrip } from './data'
 import { useFxSettings } from './hooks'
@@ -18,7 +17,6 @@ import { readTripSort, writeTripSort } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
 import type { Trip } from '../../types/ledger'
 import { NativeSelect } from '@/components/ui/native-select'
-import { BackButton } from '@/components/ui/icon-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Button } from '@/components/ui/button'
 
@@ -78,17 +76,15 @@ const TripListPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader
+        title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fx)} backLabel={t('tab.fx')}
+        actions={tripsReady && (
+          <ToggleChip solid active={noneOn} onClick={() => pick(null)} style={{ height: 28, minHeight: 0, margin: '-6px 0' }}>
+            {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
+          </ToggleChip>
+        )}
+      />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <BackButton tone="text" onClick={() => navigate(ROUTES.fx)} aria-label={t('tab.fx')}>‹</BackButton>
-          <div style={{ flex: 1, fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('fx.trips.title')}</div>
-          {tripsReady && (
-            <ToggleChip solid active={noneOn} onClick={() => pick(null)}>
-              {noneOn && <Check size={14} aria-hidden="true" />}{t('fx.trips.none')}
-            </ToggleChip>
-          )}
-        </div>
         {!tripsReady && <RowsSkeleton rows={4} height={ROW_H} gap={ROW_GAP} />}
         {tripsReady && list.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trips.empty')}</div>

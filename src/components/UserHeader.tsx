@@ -1,17 +1,30 @@
-// 一級頁面（入口、分帳列表、目標、匯率、記帳）共用的頂部使用者列：頭像（38px）＋招呼語＋姓名＋小箭頭，
-// 點了往下展開帳號選單（設定、官方帳號、登出）。right：右側的按鈕（例如記帳頁的帳本切換與圖表）。
+// 全站唯一的頁首（群組內頁除外，它們有自己的封面／返回列）。捲動時固定在最上方。
+// 第一列：頭像（38px）＋招呼語＋姓名＋小箭頭（點了展開帳號選單：設定、官方帳號、登出），右側是「菜單」鈕；extra 放在「菜單」左邊（例如記帳頁的發票、搜尋）。
+// 第二列（有 title／onBack／actions 才出現）：返回鍵、標題、該頁的按鈕。children 接在下面（月份切換、餘額等）。
+// 第二列高 16px、上距 7px，按鈕用負邊距放大可點範圍，和匯率計算機的旅程連結列同高，互切不跳動。
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, CloudOff } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useI18n } from '../i18n/I18nProvider'
 import Avatar from './Avatar'
+import HomeButton from './HomeButton'
+import { BackButton } from '@/components/ui/icon-button'
 import { getGreeting } from '../utils/greeting'
 import { useAccountMenu, menuItemStyle } from './useAccountMenu'
 import useOnlineStatus from '../hooks/useOnlineStatus'
 import { usePendingCount } from '../hooks/useOutbox'
 import { useEscClose } from '../hooks/useEscClose'
 
-const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNode }) => {
+interface Props {
+  extra?: ReactNode
+  title?: ReactNode
+  onBack?: () => void
+  backLabel?: string
+  actions?: ReactNode
+  children?: ReactNode
+}
+
+const UserHeader = ({ extra, title, onBack, backLabel, actions, children }: Props) => {
   const { user } = useApp()
   const { t } = useI18n()
   const [{ Icon: GreetingIcon, key: greetingKey }] = useState(getGreeting)
@@ -55,8 +68,18 @@ const UserHeader = ({ right, children }: { right?: ReactNode; children?: ReactNo
             </div>
           </div>
         </button>
-        {right}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          {extra}
+          <HomeButton />
+        </div>
       </div>
+      {(title || onBack || actions) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 16, marginTop: 7 }}>
+          {onBack && <BackButton onClick={onBack} aria-label={backLabel ?? t('common.back')} style={{ width: 32, height: 36, margin: '-10px 0 -10px -6px' }}>‹</BackButton>}
+          <div style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: '16px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+          {actions}
+        </div>
+      )}
       {children}
     </div>
 

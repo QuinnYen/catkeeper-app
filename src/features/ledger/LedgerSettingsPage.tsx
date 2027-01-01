@@ -5,13 +5,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
 import LedgerSwitchCard from './LedgerSwitchCard'
 import LedgerSettingsMenu from './LedgerSettingsMenu'
-import HomeButton from '../../components/HomeButton'
 import { ROUTES } from '../../routes'
 import LedgerAdvancedSettings from './LedgerAdvancedSettings'
 import LedgerGroupLinks from './LedgerGroupLinks'
 import LedgerDataSettings from './LedgerDataSettings'
 import { TabButton } from '@/components/ui/tab-button'
-import { BackButton } from '@/components/ui/icon-button'
+import UserHeader from '../../components/UserHeader'
+import { useBackTo } from '../../hooks/useBackTo'
 
 const TABS = [
   { key: 'basic', label: 'ledger.settings.tab.basic', render: () => <><LedgerSwitchCard /><LedgerSettingsMenu /></> },
@@ -21,6 +21,7 @@ const TABS = [
 ]
 
 const LedgerSettingsPage = () => {
+  const back = useBackTo(ROUTES.ledger)
   const { t } = useI18n()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -28,13 +29,7 @@ const LedgerSettingsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton className="text-[var(--cs-rc-head-text)]" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.ledger))} aria-label={t('pay.back')}>‹</BackButton>
-          <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('ledger.settings.title')}</div>
-          <HomeButton />
-        </div>
-      </div>
+      <UserHeader title={t('ledger.settings.title')} onBack={back} backLabel={t('ledger.tab.book')} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {TABS.length > 1 && (
           <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>

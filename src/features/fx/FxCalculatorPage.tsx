@@ -7,7 +7,6 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from '../ledger/LedgerContext'
 import FxCalculator from './FxCalculator'
 import UserHeader from '../../components/UserHeader'
-import HomeButton from '../../components/HomeButton'
 import { SkeletonBlock } from '../../components/PageSkeleton'
 import FxTabBar, { FX_TABBAR_HEIGHT } from './FxTabBar'
 import { DEFAULT_FX_SETTINGS, sanitizeRows } from './fxMath'
@@ -30,7 +29,7 @@ const FxCalculatorPage = () => {
     return (
       <div aria-busy="true" style={{ height: '100dvh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', background: 'var(--cs-bg)', paddingBottom: `calc(${FX_TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))` }}>
         <span className="sr-only" role="status">{t('common.loading')}</span>
-        <UserHeader right={<HomeButton />}>
+        <UserHeader>
           <div aria-hidden="true" style={{ width: '40%', margin: '7px auto 0' }}><SkeletonBlock height={16} onHeader /></div>
         </UserHeader>
         <div className="cs-body" aria-hidden="true" style={{ flex: 1, minHeight: 0, width: '100%', boxSizing: 'border-box', padding: '4px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>

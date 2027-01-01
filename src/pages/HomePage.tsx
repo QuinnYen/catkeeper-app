@@ -7,7 +7,6 @@ import { useI18n } from '../i18n/I18nProvider'
 import useMyGroups from '../hooks/useMyGroups'
 import Avatar from '../components/Avatar'
 import UserHeader from '../components/UserHeader'
-import HomeButton from '../components/HomeButton'
 import GroupIcon from '../components/GroupIcon'
 import SplitTabBar from '../components/SplitTabBar'
 import GroupNameRow from '../components/GroupNameRow'
@@ -44,7 +43,7 @@ const HomePage = () => {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-rc-bg)' }}>
 
-      <UserHeader right={<HomeButton />} />
+      <UserHeader />
 
       {/* 內容 */}
       <div className="cs-body" style={{ padding: '16px', flex: 1, paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column' }}>

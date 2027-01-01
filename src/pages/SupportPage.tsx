@@ -14,7 +14,7 @@ import { ROUTES } from '../routes'
 import { CAT_LOGO } from '../utils/brand'
 import kofiButton from '../assets/kofi-support-button.webp'
 import { Button } from '@/components/ui/button'
-import { BackButton } from '@/components/ui/icon-button'
+import UserHeader from '../components/UserHeader'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const heading: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 10 }
@@ -54,15 +54,7 @@ const SupportPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton
-            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))}
-            aria-label={t('support.back')} tone="onBrand"
-          >‹</BackButton>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('support.title')}</div>
-        </div>
-      </div>
+      <UserHeader title={t('support.title')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} backLabel={t('support.back')} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* 開場：貓咪、一句話說明贊助是什麼，已贊助的人顯示感謝與目前身分 */}

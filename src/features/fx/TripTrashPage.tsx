@@ -4,8 +4,6 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
-import HomeButton from '../../components/HomeButton'
-import PageTitle from '../../components/PageTitle'
 import FeatureTabBar from '../../components/FeatureTabBar'
 import UserHeader from '../../components/UserHeader'
 import { useLedger } from '../ledger/LedgerContext'
@@ -18,11 +16,13 @@ import { ROUTES } from '../../routes'
 import { confirmDialog } from '../../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useBackTo } from '../../hooks/useBackTo'
 
 
 const TripTrashPage = () => {
   const { uid, ledger, accounts, trips, tripsReady, showToast } = useLedger()
   const { t, fmt } = useI18n()
+  const back = useBackTo(ROUTES.fxTrips)
   const navigate = useNavigate()
   const list = useMemo(() => trashedTrips(trips), [trips])
   const counts = useTripTxCounts(uid, ledger.id, useMemo(() => list.map((x) => x.id), [list]))
@@ -65,10 +65,9 @@ const TripTrashPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader title={t('fx.trash.title')} onBack={back} backLabel={t('fx.trips.title')} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <PageTitle title={t('fx.trash.title')} to={ROUTES.fxTrips} backLabel={t('fx.trips.title')} />
         {!tripsReady && <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div>}
         {tripsReady && list.length === 0 && <div style={{ textAlign: 'center', padding: '32px 8px', color: 'var(--cs-text-sub)', fontSize: 14, lineHeight: 1.7 }}>{t('fx.trash.empty', { days: TRASH_DAYS })}</div>}
         {list.map((trip) => {

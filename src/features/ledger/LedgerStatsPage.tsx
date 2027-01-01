@@ -9,20 +9,20 @@ import { useI18n } from '../../i18n/I18nProvider'
 import { CATEGORY_COLORS } from '../../config/chartColors'
 import DonutChart from '../../components/DonutChart'
 import MonthPicker from '../../components/MonthPicker'
-import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
 import BudgetRow from './BudgetRow'
 import LedgerIcon from './LedgerIcon'
 import { categoryIconKey } from './iconKeys'
 import { useMonthTransactions, useMonthsOnce, useYearTransactions } from './hooks'
-import { todayStr, monthKeyOf, yearKeyOf, shiftMonthDate, shiftYearDate, dateForMonth, shortDate, periodSettings, periodBounds, periodLastDay, yearBounds, yearLastDay, yearMonths } from './dates'
+import { todayStr, monthKeyOf, yearKeyOf, shiftMonthDate, shiftYearDate, dateForMonth, periodSettings, yearMonths } from './dates'
 import { summarizeEntries, sumByCategory, lastMonths, trendByMonth, groupByMonth } from './summary'
 import { budgetStatus } from './budget'
 import { ROUTES } from '../../routes'
 import { Card } from '@/components/ui/card'
 import { TabButton } from '@/components/ui/tab-button'
-import { IconButton } from '@/components/ui/icon-button'
+import { BackButton, IconButton } from '@/components/ui/icon-button'
 import { SegmentButton } from '@/components/ui/toggle-chip'
+import UserHeader from '../../components/UserHeader'
 
 const TREND_MONTHS = 6
 const title: CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 12 }
@@ -66,26 +66,21 @@ const LedgerStatsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
-        <div className="cs-header-row" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 8 }}>
-          <IconButton onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} className="w-8 p-0 text-[26px] leading-none">‹</IconButton>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <IconButton onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} className="w-auto px-2.5 text-[22px] leading-none">‹</IconButton>
-            {yearly ? (
-              <span style={{ fontSize: 15, fontWeight: 600, padding: '4px 6px' }}>{t('ledger.stats.yearLabel', { year: yearKey })}</span>
-            ) : (
-              <button onClick={() => setPickerOpen(true)} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 15, fontWeight: 600, padding: '4px 6px', cursor: 'pointer' }}>
-                {t('ledger.month.label', { year, month })} ▾
-              </button>
-            )}
-            <IconButton onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, 1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.nextYear' : 'month.next')} className="w-auto px-2.5 text-[22px] leading-none">›</IconButton>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><HomeButton /></div>
+      <UserHeader>
+        {/* 高 51px：整個頁首和帳本頁同高 */}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 51 }}>
+          <BackButton onClick={() => goRoot(ROUTES.ledger)} aria-label={t('ledger.tab.book')} style={{ position: 'absolute', left: -6, width: 32 }}>‹</BackButton>
+          <IconButton onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, -1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, -1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.prevYear' : 'month.prev')} className="w-auto px-2.5 text-[22px] leading-none">‹</IconButton>
+          {yearly ? (
+            <span style={{ fontSize: 15, fontWeight: 600, padding: '4px 6px' }}>{t('ledger.stats.yearLabel', { year: yearKey })}</span>
+          ) : (
+            <button onClick={() => setPickerOpen(true)} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 15, fontWeight: 600, padding: '4px 6px', cursor: 'pointer' }}>
+              {t('ledger.month.label', { year, month })} ▾
+            </button>
+          )}
+          <IconButton onClick={() => setSelectedDate(yearly ? shiftYearDate(selectedDate, 1, todayStr(), monthStartDay, yearStartMonth) : shiftMonthDate(selectedDate, 1, todayStr(), monthStartDay))} aria-label={t(yearly ? 'month.nextYear' : 'month.next')} className="w-auto px-2.5 text-[22px] leading-none">›</IconButton>
         </div>
-        <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{yearly
-          ? (monthStartDay !== 1 || yearStartMonth !== 1) && `${yearBounds(yearKey, monthStartDay, yearStartMonth).start.replace(/-/g, '/')}–${yearLastDay(yearKey, monthStartDay, yearStartMonth).replace(/-/g, '/')} · `
-          : monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}{ledger.name} · {t('ledger.baseCaption', { currency: base })}</div>
-      </div>
+      </UserHeader>
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Card className="block flex-row gap-0 py-0" style={{ padding: 16, display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>

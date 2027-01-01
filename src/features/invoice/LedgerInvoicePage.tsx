@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
-import HomeButton from '../../components/HomeButton'
 import Modal from '../../components/Modal'
 import RowsSkeleton from '../../components/RowsSkeleton'
 import { useLedger } from '../ledger/LedgerContext'
@@ -17,8 +16,9 @@ import { duplicatesOf, invoiceCategory, mergedData, invoiceTitle, invoiceNote, t
 import { ROUTES } from '../../routes'
 import type { Transaction } from '../../types/ledger'
 import { Button } from '@/components/ui/button'
-import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { IconButton } from '@/components/ui/icon-button'
 import { TabButton } from '@/components/ui/tab-button'
+import UserHeader from '../../components/UserHeader'
 
 const shiftMonth = (month: string, delta: number) => {
   const first = `${month}-01`
@@ -161,16 +161,10 @@ const LedgerInvoicePage = () => {
   if (!canUseInvoice()) return <Navigate to={ROUTES.ledger} replace />
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton onClick={() => navigate(ROUTES.ledger)} aria-label={t('invoice.back')} style={{ flexShrink: 0 }}>‹</BackButton>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
-            <span style={{ fontSize: 16, fontWeight: 500 }}>{t('invoice.page')}</span>
-            <span style={{ fontSize: 11, opacity: 0.75 }}>{t('invoice.notice')}</span>
-          </div>
-          <HomeButton />
-        </div>
-      </div>
+      <UserHeader
+        onBack={() => navigate(ROUTES.ledger)} backLabel={t('invoice.back')}
+        title={<>{t('invoice.page')}<span style={{ fontSize: 11, fontWeight: 400, opacity: 0.75, marginLeft: 8 }}>{t('invoice.notice')}</span></>}
+      />
       <Invoices />
     </div>
   )

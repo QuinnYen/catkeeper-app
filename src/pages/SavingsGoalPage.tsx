@@ -10,8 +10,6 @@ import { getCurrency } from '../config/currencies'
 import SavingsEntryModal from '../components/SavingsEntryModal'
 import CollapsibleCard from '../components/CollapsibleCard'
 import UserHeader from '../components/UserHeader'
-import HomeButton from '../components/HomeButton'
-import PageTitle from '../components/PageTitle'
 import GoalsTabBar from '../components/GoalsTabBar'
 import useSavingsEntries from '../hooks/useSavingsEntries'
 import { ProgressBar } from './SavingsListPage'
@@ -21,11 +19,13 @@ import { todayStr } from '../utils/expenseHelpers'
 import { ROUTES } from '../routes'
 import type { SavingsEntry, SavingsEntryInput, SavingsGoal } from '../types/savings'
 import { Card } from '@/components/ui/card'
+import { useBackTo } from '../hooks/useBackTo'
 
 
 const SavingsGoalPage = () => {
   const { user } = useApp()
   const { t, fmt } = useI18n()
+  const back = useBackTo(ROUTES.savings)
   const navigate = useNavigate()
   const { goalId } = useParams() as { goalId: string }
   const [goal, setGoal] = useState<SavingsGoal | null>(null)
@@ -62,10 +62,9 @@ const SavingsGoalPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader title={goal?.title ?? t('savings.title')} onBack={back} backLabel={t('savings.back')} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <PageTitle title={goal?.title ?? t('savings.title')} to={ROUTES.savings} backLabel={t('savings.back')} />
         {(!goal || entries === null) ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (
           <>
             <Card className="block flex-row gap-0 py-0" style={{ padding: 16 }}>

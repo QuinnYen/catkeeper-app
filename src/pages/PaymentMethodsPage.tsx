@@ -19,15 +19,15 @@ import { ROUTES } from '../routes'
 import type { DragEndEvent } from '@dnd-kit/core'
 import type { PaymentMethod } from '../types/payment'
 import SplitTabBar from '../components/SplitTabBar'
-import HomeButton from '../components/HomeButton'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { IconButton } from '@/components/ui/icon-button'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { Switch } from '@/components/ui/switch'
+import UserHeader from '../components/UserHeader'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
@@ -145,13 +145,7 @@ const PaymentMethodsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton onClick={() => goRoot(ROUTES.split)} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('pay.title')}</div>
-          <HomeButton />
-        </div>
-      </div>
+      <UserHeader title={t('pay.title')} onBack={() => goRoot(ROUTES.split)} backLabel={t('pay.back')} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
