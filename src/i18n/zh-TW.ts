@@ -618,6 +618,7 @@ const zhTW = {
   'ledger.link.unlinkConfirm': '關閉「{name}」的同步？會刪除這個群組的同步帳戶與尚未匯入的帳目，在這些帳目上改過的分類與備註也會一併刪除；已匯入的帳目會保留。',
   'ledger.link.synced': '已同步 {n} 筆',
   'ledger.link.unreadable': '無法讀取這個群組（已退出或已刪除），不再同步；可以匯入到帳戶保留，或關閉同步',
+  'ledger.link.imported': '已導入 {n} 筆',
   'ledger.link.noShare': '群組有 {n} 筆帳目，但沒有一筆分攤到你',
   'ledger.link.noEntries': '這個群組還沒有帳目',
   'ledger.link.refresh': '重新整理',

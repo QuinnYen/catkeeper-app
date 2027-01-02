@@ -623,6 +623,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'ledger.link.unlinkConfirm': 'Turn off sync for "{name}"? This deletes its sync account and the entries not yet imported, including any category or note edits you made on them. Imported entries are kept.',
   'ledger.link.synced': '{n} synced',
   'ledger.link.unreadable': 'Cannot read this group (left or deleted). Sync stopped. Import to an account to keep it, or turn sync off.',
+  'ledger.link.imported': '{n} added to accounts',
   'ledger.link.noShare': 'The group has {n} entries, but none has a share for you',
   'ledger.link.noEntries': 'This group has no entries yet',
   'ledger.link.refresh': 'Refresh',

@@ -52,6 +52,7 @@ await page.evaluate(async (t) => {
   const members = [uid, 'p_a', 'p_b']
   await setDoc(doc(db, 'groups', 'g1'), { name: '東京旅行', icon: 'users', iconColor: '#000', createdBy: uid, members: [uid], memberProfiles: { [uid]: { name: 'Quinn', avatar: null } }, totalAmount: 0, totalExpenses: 0, memberExpenseCounts: {}, baseCurrency: 'TWD', createdAt: serverTimestamp() })
   await setDoc(doc(db, 'groups', 'g1', 'expenses', 'e1'), { title: '晚餐', category: 'food', currency: 'TWD', originalAmount: 3000, exchangeRate: 1, amount: 3000, payments: { [members[0]]: 3000 }, splits: { [uid]: 1000, p_a: 1000, p_b: 1000 }, splitType: 'equal', createdBy: uid, createdAt: serverTimestamp() })
+  await setDoc(doc(db, 'groups', 'g1', 'expenses', 'e2'), { title: '車票', category: 'transport', currency: 'TWD', originalAmount: 600, exchangeRate: 1, amount: 600, payments: { [uid]: 600 }, splits: { [uid]: 200, p_a: 200, p_b: 200 }, splitType: 'equal', createdBy: uid, createdAt: serverTimestamp() })
 }, token)
 // createAccount 產生隨機 id：改成固定的 card 方便讀餘額
 await page.evaluate(async () => {
@@ -85,6 +86,13 @@ await page.getByRole('button', { name: '已導入' }).waitFor()
 await until(async () => (await balance()) === -1000, '扣 1000')
 await shot('3-done')
 console.log('ok: 導入後帳戶 -1000')
+await page.goto(APP + 'ledger/accounts?tab=group')
+await page.getByText('已導入 1 筆 · 同步 1 筆').waitFor()
+await shot('7-split-count')
+await page.goto(APP + 'ledger/settings?tab=group')
+await page.getByText('已同步 1 筆 · 已導入 1 筆').waitFor()
+await shot('8-settings-count')
+console.log('ok: 兩個頁面都顯示已導入筆數')
 
 const setShare = (share: number) => page.evaluate(async (s) => {
   const { auth, db } = await import('/src/config/firebase.ts')

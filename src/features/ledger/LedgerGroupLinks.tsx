@@ -7,6 +7,7 @@ import { useLedger } from './LedgerContext'
 import { linkGroup, unlinkGroup } from './groupSync'
 import { snapshotAccountId } from './paths'
 import GroupImportDialog from './GroupImportDialog'
+import { useImportedCounts } from './useImportedCounts'
 import Modal from '../../components/Modal'
 import type { GroupLink } from '../../types/ledger'
 import { confirmDialog } from '../../utils/dialogs'
@@ -24,6 +25,7 @@ const LedgerGroupLinks = () => {
   const [importing, setImporting] = useState(false)
   const [adding, setAdding] = useState(false)
 
+  const imported = useImportedCounts(links.map((l) => l.id))
   const linkedIds = new Set(links.map((l) => l.id))
   const available = groups.filter((g) => !linkedIds.has(g.id))
   const countOf = (groupId: string) => accounts.find((a) => a.id === snapshotAccountId(groupId))?.syncedCount ?? 0
@@ -33,6 +35,9 @@ const LedgerGroupLinks = () => {
   const syncedText = (l: GroupLink) => {
     const n = countOf(l.id)
     const scanned = sync.scanned[l.id]
+    const done = imported[l.id] ?? 0
+    // 全部都導入了：沒有未導入的不代表「沒有分攤到你」
+    if (done > 0) return `${t('ledger.link.synced', { n })} · ${t('ledger.link.imported', { n: done })}`
     if (n === 0 && scanned > 0) return t('ledger.link.noShare', { n: scanned })
     if (n === 0 && scanned === 0) return t('ledger.link.noEntries')
     return t('ledger.link.synced', { n })
