@@ -83,11 +83,11 @@ export const replaceTransaction = async (uid: Uid, ledgerId: string, { oldTx, id
   invalidateMonthCache(uid, ledgerId)
 }
 
-// 訂閱某個月已記進帳本的發票帳目 id（文件 id 是 einv_YYYYMMDD_號碼，帳目日期之後被改過也算得到）
-export const subscribeInvoiceIds = (uid: Uid, ledgerId: string, month: string, onIds: (ids: Set<string>) => void) => {
+// 訂閱某個月已記進帳本的發票帳目（key 是帳目 id）（文件 id 是 einv_YYYYMMDD_號碼，帳目日期之後被改過也算得到）
+export const subscribeInvoiceTxs = (uid: Uid, ledgerId: string, month: string, onTxs: (txs: Map<string, Transaction>) => void) => {
   const [from, to] = monthIdRange(month)
   return onSnapshot(query(collection(db, ...transactionsPath(uid, ledgerId)), where(documentId(), '>=', from), where(documentId(), '<', to)),
-    (snap) => onIds(new Set(snap.docs.map((d) => d.id))),
+    (snap) => onTxs(new Map(snap.docs.map((d) => [d.id, { id: d.id, ...(d.data() as Omit<Transaction, 'id'>) }]))),
     (e) => console.error('Failed to load invoice transactions', e))
 }
 

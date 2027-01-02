@@ -1,5 +1,6 @@
 // /ledger/invoices — 發票：依月份列出發票存摺的發票，分「未歸戶」「已歸戶」。
 // 點未歸戶的發票開記帳面板（金額、日期、店名、品項先帶好）；同一天有手動記的同金額支出時，先問要合併覆蓋還是另外新增。
+// 點已歸戶的發票開那筆帳目的編輯面板（刪掉就回到未歸戶）。
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -7,7 +8,7 @@ import { useI18n } from '../../i18n/I18nProvider'
 import Modal from '../../components/Modal'
 import RowsSkeleton from '../../components/RowsSkeleton'
 import { useLedger } from '../ledger/LedgerContext'
-import { replaceTransaction, subscribeInvoiceIds, fetchCategoryByTitle } from '../ledger/data'
+import { replaceTransaction, subscribeInvoiceTxs, fetchCategoryByTitle } from '../ledger/data'
 import { todayStr, shortDate, addDays } from '../ledger/dates'
 import { useMonthTransactions } from '../ledger/hooks'
 import { listInvoices, canUseInvoice, type InvoiceList } from '../../utils/invoiceApi'
@@ -39,7 +40,7 @@ const Invoices = () => {
   const [error, setError] = useState('')
   const [noKey, setNoKey] = useState(false)
   const navigate = useNavigate()
-  const [recorded, setRecorded] = useState<{ key: string; ids: Set<string> } | null>(null)
+  const [recorded, setRecorded] = useState<{ key: string; byId: Map<string, Transaction> } | null>(null)
   const [asking, setAsking] = useState<{ invoice: Invoice; matches: Transaction[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const txs = useMonthTransactions(uid, ledger.id, month, 1, NO_HIDDEN)
@@ -59,12 +60,12 @@ const Invoices = () => {
   }, [month, t])
 
   const recordedKey = `${ledger.id}/${month}`
-  useEffect(() => subscribeInvoiceIds(uid, ledger.id, month, (ids) => setRecorded({ key: recordedKey, ids })), [uid, ledger.id, month, recordedKey])
+  useEffect(() => subscribeInvoiceTxs(uid, ledger.id, month, (byId) => setRecorded({ key: recordedKey, byId })), [uid, ledger.id, month, recordedKey])
 
   const ready = loaded?.month === month && recorded?.key === recordedKey && txs !== null
   const groups = useMemo(() => {
     const all = ready ? loaded.invoices : []
-    return { open: all.filter((i) => !recorded!.ids.has(i.id)), done: all.filter((i) => recorded!.ids.has(i.id)) }
+    return { open: all.filter((i) => !recorded!.byId.has(i.id)), done: all.filter((i) => recorded!.byId.has(i.id)) }
   }, [ready, loaded, recorded])
 
   // 另外新增：開記帳面板，類別依 invoiceCategory
@@ -125,8 +126,8 @@ const Invoices = () => {
               const maybe = tab === 'open' && duplicatesOf(i, txs).length > 0
               return (
                 <button
-                  key={i.id} type="button" disabled={tab === 'done'} onClick={() => pick(i)}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 6px', background: 'none', border: 'none', borderBottom: '0.5px solid var(--cs-border)', textAlign: 'left', cursor: tab === 'open' ? 'pointer' : 'default' }}
+                  key={i.id} type="button" onClick={() => (tab === 'open' ? pick(i) : openEntry(recorded.byId.get(i.id)))}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 6px', background: 'none', border: 'none', borderBottom: '0.5px solid var(--cs-border)', textAlign: 'left', cursor: 'pointer' }}
                 >
                   <span style={{ fontSize: 12.5, color: 'var(--cs-text-sub)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{shortDate(i.date)}</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
