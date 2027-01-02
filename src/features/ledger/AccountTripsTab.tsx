@@ -1,17 +1,14 @@
-// /ledger/accounts?tab=trips — 旅程分頁：每趟旅程一列，可切換記帳顯示狀態（不顯示／顯示不計入／顯示並計入）、編輯旅程，
+// /ledger/accounts?tab=trips — 旅程分頁：每趟旅程一列，可編輯旅程（記帳顯示狀態在編輯面板裡改），
 // 點整列進旅程明細頁（LedgerTripDetailPage）。每頁 5 趟，頁碼在網址 ?page=（從明細頁返回時回到同一頁）；不足 5 趟的頁留空補滿，按鈕位置不跳動。
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Pencil } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useLedger } from './LedgerContext'
-import { tripMode, TRIP_MODES } from './summary'
 import { liveTrips, tripHome } from '../fx/trips'
-import { setTripMode } from '../fx/data'
 import TripSheet from '../fx/TripSheet'
 import { ROUTES } from '../../routes'
-import type { Trip, TripStatsMode } from '../../types/ledger'
-import { NativeSelect } from '@/components/ui/native-select'
+import type { Trip } from '../../types/ledger'
 import { Card } from '@/components/ui/card'
 import { IconButton } from '@/components/ui/icon-button'
 import Pager, { PAGE_SIZE } from './Pager'
@@ -19,7 +16,7 @@ import Pager, { PAGE_SIZE } from './Pager'
 const ROW_H = 64
 
 const AccountTripsTab = () => {
-  const { uid, ledger, trips, showToast } = useLedger()
+  const { ledger, trips } = useLedger()
   const { t } = useI18n()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -29,15 +26,6 @@ const AccountTripsTab = () => {
   const page = Math.min(Math.max(1, Number(params.get('page')) || 1), pages)
   const goPage = (n: number) => { setParams({ tab: 'trips', ...(n > 1 ? { page: String(n) } : {}) }, { replace: true }); window.scrollTo({ top: 0 }) }
   const shown = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-
-  const changeMode = async (trip: Trip, mode: TripStatsMode) => {
-    try {
-      await setTripMode(uid, ledger.id, trip.id, mode)
-    } catch (e) {
-      console.error('Failed to change trip mode', e)
-      showToast(t('fx.trip.failed'))
-    }
-  }
 
   if (list.length === 0) {
     return <Card className="block flex-row gap-0 py-0" style={{ padding: 16, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.trips.empty')}</Card>
@@ -55,11 +43,6 @@ const AccountTripsTab = () => {
               </span>
               <ChevronRight size={18} style={{ flexShrink: 0, color: 'var(--cs-text-sub)' }} />
             </button>
-            <NativeSelect style={{ maxWidth: 150, padding: '6px 8px', fontSize: 12, height: 'auto' }}
-              value={tripMode(trip)} onChange={(e) => changeMode(trip, e.target.value as TripStatsMode)} aria-label={t('ledger.accounts.trips.mode')}
-            >
-              {TRIP_MODES.slice().reverse().map((m) => <option key={m} value={m}>{t(`trip.mode.${m}`)}</option>)}
-            </NativeSelect>
             <IconButton onClick={() => setSheet(trip)} aria-label={t('ledger.accounts.trips.editTrip')}><Pencil size={16} /></IconButton>
           </Card>
         ))}

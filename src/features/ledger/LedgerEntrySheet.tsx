@@ -105,6 +105,8 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   const { uid, ledger, accounts, trips, selectedDate, setSelectedDate, showToast, categories: ledgerCategories, catName, sync } = useLedger()
   // 從分帳匯入的帳目：金額、幣別、日期、收支種類跟著群組走，這裡只能改帳戶、分類、備註、旅程與實際扣款金額
   const fromGroup = editing?.source?.type === 'group'
+  // 群組綁定了旅程：這筆就屬於那趟旅程（看綁定，不另存 tripId），旅程欄位鎖住，才不會同時出現在兩趟旅程
+  const boundTrip = fromGroup ? trips.find((x) => !x.deletedAt && x.groupId === editing.source!.groupId) : undefined
   const categoriesOf = (kind: string) => (kind === 'income' ? ledgerCategories.income : ledgerCategories.expense).map((c) => c.key)
   const { t, fmt } = useI18n()
   const base = ledger.baseCurrency
@@ -156,7 +158,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
     draft: {
       kind: d.kind, amount: op ? null : amount, date: d.date, note: d.note, accountId: d.accountId, currency, category: d.category,
       baseRate: baseRate.exchangeRate, accountRate: accountRateValue, accountAmount: d.accountAmount,
-      toAccountId: d.toAccountId, toAmount: d.toAmount, transferRate: transferRate.exchangeRate, sourceType: d.sourceType, keepSource: d.keepSource, title: d.title, tripId: d.tripId,
+      toAccountId: d.toAccountId, toAmount: d.toAmount, transferRate: transferRate.exchangeRate, sourceType: d.sourceType, keepSource: d.keepSource, title: d.title, tripId: boundTrip ? undefined : d.tripId,
     },
     accounts: selectable,
     ledgerBaseCurrency: base,
@@ -262,8 +264,8 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   ].filter(Boolean)
   // 旅程欄位：只在支出與收入顯示（轉帳原有的旅程保留不動）；沒有任何旅程、這筆也沒歸旅程時整個不顯示
   const tripChoices = selectableTrips(trips, d.tripId)
-  const showTrip = !transfer && (tripChoices.list.length > 0 || !!d.tripId)
-  const pickedTrip = d.tripId ? trips.find((x) => x.id === d.tripId && !x.deletedAt) : null
+  const showTrip = !transfer && (!!boundTrip || tripChoices.list.length > 0 || !!d.tripId)
+  const pickedTrip = boundTrip ?? (d.tripId ? trips.find((x) => x.id === d.tripId && !x.deletedAt) : null)
   // 還沒手動改過幣別時，歸到旅程就用旅行地貨幣，拿掉旅程就回到帳戶幣別（和匯率頁一致）
   const pickTrip = (id: string) => setD((prev) => {
     const trip = id ? trips.find((x) => x.id === id) : null
@@ -342,12 +344,13 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
           {showTrip && (
             <>
               <div style={halfRow}>
-                <label style={fieldBox}>
+                <label style={{ ...fieldBox, ...(boundTrip && lockedBox) }}>
                   <span style={fieldLabel}>{t('ledger.entry.trip')}</span>
-                  <select style={selectStyle} value={d.tripId ?? ''} onChange={(e) => pickTrip(e.target.value)}>
+                  <select style={{ ...selectStyle, ...(boundTrip && { color: 'inherit', cursor: 'not-allowed' }) }} value={boundTrip?.id ?? d.tripId ?? ''} disabled={!!boundTrip} onChange={(e) => pickTrip(e.target.value)}>
                     <option value="">{t('ledger.entry.tripNone')}</option>
                     {tripChoices.missingCurrent && <option value={d.tripId}>{t('ledger.entry.tripGone')}</option>}
                     {tripChoices.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    {boundTrip && !tripChoices.list.some((x) => x.id === boundTrip.id) && <option value={boundTrip.id}>{boundTrip.name}</option>}
                   </select>
                 </label>
                 <div aria-hidden="true" />

@@ -6,7 +6,7 @@ import { invalidateMonthCache } from '../ledger/monthCache.ts'
 import { fxSettingsPath } from './paths.ts'
 import { purgeTrip as purgeTripCore } from './trashPurge.ts'
 import type { Uid } from '../../types/group.ts'
-import type { Transaction, TripStatsMode } from '../../types/ledger.ts'
+import type { Transaction } from '../../types/ledger.ts'
 import type { CustomRates, CustomShortcut, FxSettings } from '../../types/fx.ts'
 import type { TripData } from './trips.ts'
 
@@ -29,10 +29,6 @@ export const updateTrip = (uid: Uid, ledgerId: string, tripId: string, data: Tri
   for (const key of LEGACY_FIELDS) patch[key] = deleteField()
   return updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), patch)
 }
-
-// 只改記帳顯示狀態（hidden、show、count）；countInStats 一併寫入，舊版程式才讀得懂
-export const setTripMode = (uid: Uid, ledgerId: string, tripId: string, mode: TripStatsMode) =>
-  updateDoc(doc(db, ...tripsPath(uid, ledgerId), tripId), { statsMode: mode, countInStats: mode === 'count' })
 
 // 結束／恢復旅程：結束＝寫入 ended: true，恢復＝移除欄位
 export const setTripEnded = (uid: Uid, ledgerId: string, tripId: string, ended: boolean) =>

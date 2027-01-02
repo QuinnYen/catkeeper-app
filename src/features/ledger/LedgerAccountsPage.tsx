@@ -1,6 +1,6 @@
 // /ledger/accounts — 三個分頁：「帳戶」（淨資產、帳戶清單與餘額、新增帳戶；點帳戶進明細頁 /ledger/accounts/:id，編輯帳戶在明細頁）、
 // 「旅程」（?tab=trips，旅程的顯示狀態與帳目，見 AccountTripsTab）。重新計算餘額在設定頁的「資料」分頁。
-// 「群組同步」（?tab=group，快照帳戶，不計入淨資產，見 AccountGroupTab）。
+// 「分帳同步」（?tab=group，快照帳戶，不計入淨資產，見 AccountGroupTab）。
 import { useSearchParams } from 'react-router-dom'
 import AccountTripsTab from './AccountTripsTab'
 import AccountGroupTab from './AccountGroupTab'
