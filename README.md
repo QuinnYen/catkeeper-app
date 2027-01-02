@@ -107,6 +107,10 @@
 - **不想登入的朋友也能參與。** 用訪客名字加入群組，之後可以認領成自己的帳號。
 - **原始碼公開。** 以 AGPL-3.0 授權。
 
+## 致謝
+
+感謝[發票存摺](https://invos.com.tw/what-is-mcp/)與[發票存摺 Invoice MCP](https://github.com/mdata-group/invoice-mcp) 提供唯讀的發票查詢服務，讓貓掌櫃的「發票」頁得以實現。貓掌櫃是個人專案，與發票存摺沒有合作或隸屬關係。
+
 ## 授權
 
 Copyright (C) 2026 Quinn Yen
