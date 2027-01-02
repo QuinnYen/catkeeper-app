@@ -38,6 +38,8 @@ const fieldBox: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6,
 const fieldLabel: CSSProperties = { fontSize: 11.5, color: 'var(--cs-text-sub)', flexShrink: 0 }
 // 兩欄等寬的一行（類別／帳戶、旅程／預留）：用兩個相同的 minmax(0, 1fr) 欄，長度一定一致，不受選項文字長短影響
 const halfRow: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, flexShrink: 0 }
+// 不能改的欄位（分帳匯入帳目的種類、日期、幣別、金額）：灰底灰字
+const lockedBox: CSSProperties = { background: 'var(--cs-soft)', color: 'var(--cs-text-mute)', cursor: 'not-allowed' }
 const iconInField = { flexShrink: 0, color: 'var(--cs-text-sub)' }
 
 // preset（新增時預填，匯率頁與發票頁用）：{ id?（指定帳目文件 id）, title?, note?, category?, tripId?, currency?, date?, sourceType?, expr?, baseRate?（1 currency = ? 統計幣別）, onSaved?（儲存成功後呼叫）}
@@ -237,7 +239,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   const baseEstimate = !transfer && currency !== base && amount! > 0 && baseRate.exchangeRate ? roundToCurrency(amount! * baseRate.exchangeRate, base) : null
   const accountEstimate = !transfer && account && currency !== account.currency && amount! > 0 && accountRateValue ? roundToCurrency(amount! * accountRateValue, account.currency) : ''
   const toEstimate = transfer && account && toAccount && toAccount.currency !== account.currency && amount! > 0 && transferRate.exchangeRate ? roundToCurrency(amount! * transferRate.exchangeRate, toAccount.currency) : ''
-  const amountColor = d.kind === 'income' ? 'var(--cs-rc-get)' : d.kind === 'expense' ? 'var(--cs-rc-owe)' : 'var(--cs-text)'
+  const amountColor = fromGroup ? 'var(--cs-text-mute)' : d.kind === 'income' ? 'var(--cs-rc-get)' : d.kind === 'expense' ? 'var(--cs-rc-owe)' : 'var(--cs-text)'
   const shownAmount = op ? `= ${fmt.num(amount ?? 0)}` : (d.expr || '0')
   const weekday = d.date ? t(`date.weekday.${weekdayOf(d.date)}`) : ''
   // 換算與扣款明細預設折成一行摘要，避免把上方的日期、類別、備註擠掉：
@@ -276,7 +278,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
     <Modal onClose={onClose} contentRef={sheetRef} label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, ...(fromGroup ? { maxHeight: 'min(94vh, 740px)' } : { height: 'min(94vh, 740px)' }), background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}>
         {/* 種類切換與關閉 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 8px', flexShrink: 0 }}>
-          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
+          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3, ...(fromGroup && { filter: 'grayscale(1)', opacity: 0.5 }) }}>
             {[['expense', t('kind.expense')], ['income', t('kind.income')], ['transfer', t('ledger.kind.transfer')]].map(([k, label]) => (
               <SegmentButton active={d.kind === k} tone={k}
                 key={k} type="button" onClick={() => switchKind(k)} disabled={fromGroup ? k !== d.kind : k === 'transfer' && selectable.length < 2}
@@ -288,10 +290,10 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
         <div style={{ flex: fromGroup ? '0 1 auto' : 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
-          <DateField disabled={fromGroup} label={t('ledger.entry.date')} value={d.date} onChange={(date) => set({ date })} style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0, width: '100%' }}>
+          <DateField disabled={fromGroup} label={t('ledger.entry.date')} value={d.date} onChange={(date) => set({ date })} style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0, width: '100%', ...(fromGroup && lockedBox) }}>
             <span style={fieldLabel}>{t('ledger.entry.date')}</span>
-            <span style={{ flex: 1, minWidth: 0, color: 'var(--cs-text)', fontSize: 18, fontWeight: 600 }}>{d.date.replaceAll('-', '/')}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>
+            <span style={{ flex: 1, minWidth: 0, color: fromGroup ? 'inherit' : 'var(--cs-text)', fontSize: 18, fontWeight: 600 }}>{d.date.replaceAll('-', '/')}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: fromGroup ? 'inherit' : 'var(--cs-rc-stamp)' }}>
               {d.date === todayStr() ? t('ledger.entry.today') : weekday}
             </span>
           </DateField>
@@ -364,7 +366,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 116, flexShrink: 0 }}>
               {transfer || !account || fromGroup ? (
-                <div style={{ ...fieldBox, minHeight: 38, justifyContent: 'center', fontSize: 13, fontWeight: 600, color: 'var(--cs-text)' }}>{currency}</div>
+                <div style={{ ...fieldBox, minHeight: 38, justifyContent: 'center', fontSize: 13, fontWeight: 600, color: 'var(--cs-text)', ...(fromGroup && lockedBox) }}>{currency}</div>
               ) : (
                 <CurrencySelect value={currency} onChange={(c) => set({ currency: c, currencyTouched: true, accountAmount: '' })} compact pinned={[base, account.currency, ...PINNED_CURRENCIES]} ariaLabel={t('ledger.entry.currency')} style={{ padding: '8px 8px 8px 10px', fontWeight: 600 }} />
               )}
