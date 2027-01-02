@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { planGroupSync, toMillis, toDateString, mapCategory } from '../../../../src/features/ledger/syncPlan.ts'
+import { planGroupSync, applyLinkedRow, toMillis, toDateString, mapCategory } from '../../../../src/features/ledger/syncPlan.ts'
 import { loose } from '../../helpers/loose.ts'
 
 // 本機時間 2026-11-d 中午，避免時區造成日期跨日
@@ -233,4 +233,33 @@ test('改過類別的快照帳目不被對照結果覆寫', () => {
   const existing = [{ id: 'g_g1_e_e1', ...row, category: 'c_mine', source: { ...row.source, edited: { category: true } } }]
   const r = plan({ expenses: [expense('e1', { category: 'transport', title: '新標題' })], existing, categories: { expense: ['food', 'other'], income: ['other'] } })
   assert.equal(r.upserts[0].data.category, 'c_mine')
+})
+
+test('已匯入的帳目跟著群組改金額、沒分攤或已刪除時要刪掉；沒變就不動', () => {
+  const first = plan({ expenses: [expense('e1')] }).upserts[0]
+  const imported = loose({ ...first.data, id: first.id, accountId: 'card', source: { ...(first.data as RowData).source, detached: true } })
+  const same = plan({ expenses: [expense('e1')], existing: [imported] })
+  assert.deepEqual([same.linked, same.upserts, same.deletes], [[], [], []])
+
+  const changed = plan({ expenses: [expense('e1', { splits: { u1: 1260, u2: 1260 } })], existing: [imported] })
+  assert.equal(changed.linked.length, 1)
+  assert.equal(changed.linked[0].next!.amount, 6000)
+  assert.equal(changed.upserts.length, 0)
+
+  for (const expenses of [[], [expense('e1', { splits: { u2: 2520 } })]]) {
+    assert.deepEqual(plan({ expenses, existing: [imported] }).linked, [{ id: first.id, next: null }])
+  }
+  // 建立時間還在等伺服器：不能當成已刪除
+  assert.deepEqual(plan({ expenses: [expense('e1', { createdAt: null })], existing: [imported] }).linked, [])
+})
+
+test('applyLinkedRow：保留帳戶、分類、備註；扣款金額依幣別處理', () => {
+  const current = loose({ id: 'x', accountId: 'card', category: 'mine', note: 'n', type: 'expense', currency: 'JPY', amount: 3000, baseAmount: 3000, exchangeRate: 1, date: '2026-11-23', accountAmount: 650, accountRate: 0.2, source: {} })
+  const next = loose({ ...(current as object), accountId: 'snap', category: 'food', note: '', amount: 3000, date: '2026-11-24' })
+  const keep = applyLinkedRow(current as never, next as never, 'TWD')!
+  assert.deepEqual([keep.accountId, keep.category, keep.note, keep.date, keep.accountAmount], ['card', 'mine', 'n', '2026-11-24', 650])
+  assert.equal(applyLinkedRow(current as never, loose({ ...(next as object), amount: 6000 }) as never, 'TWD')!.accountAmount, 1200)
+  assert.equal(applyLinkedRow(current as never, loose({ ...(next as object), currency: 'USD' }) as never, 'TWD'), null)
+  assert.equal(applyLinkedRow(current as never, loose({ ...(next as object), currency: 'USD', amount: 10 }) as never, 'TWD', 30)!.accountAmount, 300)
+  assert.equal(applyLinkedRow(current as never, next as never, 'JPY')!.accountAmount, undefined)
 })

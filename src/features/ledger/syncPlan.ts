@@ -1,6 +1,6 @@
 // 群組 → 個人帳本的同步計畫（純函式，不碰 Firestore）。
 // 把「連結之後、我的分攤」變成快照帳戶裡的帳目；呼叫端依回傳的 upserts／deletes 寫入。
-// 規則見 spec 第 2 節：分攤口徑、固定 id、消費時間（createdAt）在 linkedAt 之後、贊助不帶、已匯入的不再碰。
+// 規則見 spec 第 2 節：分攤口徑、固定 id、消費時間（createdAt）在 linkedAt 之後、贊助不帶、已匯入的（導入某個帳戶的）金額、日期、標題跟著群組更新。
 import { roundToCurrency } from '../../config/currencies.ts'
 import { snapshotAccountId, syncedTxId } from './paths.ts'
 import { isSnapshotTx } from './source.ts'
@@ -35,6 +35,31 @@ export const toDateString = (ms: number) => {
 
 // 群組帳目的類別（標準代碼或自訂文字）：帳本的類別清單裡有同 key 就沿用，對不上一律歸「其他」
 export const mapCategory = (c: string | undefined, keys: string[]) => (keys.includes(c as string) ? c : 'other')
+
+/** 已匯入帳目跟著群組走的欄位（帳戶、分類、備註由使用者決定） */
+export const LINKED_FIELDS = ['amount', 'currency', 'exchangeRate', 'baseAmount', 'title', 'date'] as const
+export interface LinkedChange { id: string; next: SyncRow | null }
+
+/**
+ * 已匯入帳目套用群組的新內容。帳目幣別和帳戶相同時不需要扣款金額；不同時，
+ * 金額與幣別都沒變就沿用原本的扣款金額（使用者可能填了實際金額），只有金額變了沿用扣款匯率，
+ * 幣別換了要用 rate（1 新幣別 = ? 帳戶幣別），沒有就回傳 null（這次不改）。
+ */
+export const applyLinkedRow = (current: Transaction, next: SyncRow, accountCurrency: string, rate?: number): Transaction | null => {
+  const out = { ...current } as Transaction
+  for (const k of LINKED_FIELDS) Object.assign(out, { [k]: next[k] })
+  if (next.currency === accountCurrency) {
+    delete out.accountAmount
+    delete out.accountRate
+    return out
+  }
+  if (next.currency === current.currency && next.amount === current.amount && current.accountAmount) return out
+  const r = next.currency === current.currency ? current.accountRate : rate
+  if (!(r! > 0)) return null
+  out.accountRate = r
+  out.accountAmount = roundToCurrency(next.amount * r!, accountCurrency)
+  return out.accountAmount > 0 ? out : null
+}
 
 const FIELDS: (keyof Transaction)[] = ['type', 'accountId', 'amount', 'currency', 'exchangeRate', 'baseAmount', 'title', 'category', 'note', 'date']
 const sameRow = (a: Partial<Transaction>, b: Partial<Transaction>) => FIELDS.every((k) => a[k] === b[k]) && JSON.stringify(a.source) === JSON.stringify(b.source)
@@ -113,7 +138,8 @@ const buildRow = ({ kind, item, uid, groupId, groupBaseCurrency, ledgerBaseCurre
  * @param existing         帳本內現有的帳目 [{ id, ...fields }]
  * @param categories       帳本的類別 key { expense: [...], income: [...] }（預設是預設清單）；群組帳目類別對不到歸 'other'
  * @param now              新帳目的 createdAt（呼叫端傳 serverTimestamp()）
- * @returns { upserts: [{ id, data }], deletes: [id], snapshot: { count, net }, pending: [id] }
+ * @returns { upserts: [{ id, data }], deletes: [id], snapshot: { count, net }, pending: [id], linked: [{ id, next }] }
+ *   linked 是已匯入帳目要跟著改的內容；next 為 null 表示要刪掉（呼叫端同時調整帳戶餘額）。
  *   pending 是需要匯率才能算的帳目 id；呼叫端取得匯率後重新計畫。pending 的既有帳目不會被刪除。
  */
 export interface PlanGroupSyncInput {
@@ -134,19 +160,30 @@ export interface PlanGroupSyncInput {
 export const planGroupSync = ({ uid, groupId, linkedAt, groupBaseCurrency, ledgerBaseCurrency, groupToLedgerRate, expenses = [], incomes = [], existing = [], categories = { expense: DEFAULT_EXPENSE_KEYS, income: DEFAULT_INCOME_KEYS }, now }: PlanGroupSyncInput) => {
   const linkedMs = toMillis(linkedAt)
   const mine = existing.filter((t) => t.source?.type === 'group' && t.source.groupId === groupId)
-  const detachedIds = new Set(mine.filter((t) => !isSnapshotTx(t)).map((t) => t.id))
+  const importedById = new Map(mine.filter((t) => !isSnapshotTx(t)).map((t) => [t.id, t]))
   const snapshotById = new Map(mine.filter(isSnapshotTx).map((t) => [t.id, t]))
 
   const upserts: { id: string; data: Record<string, unknown> }[] = []
   const keep = new Set<string>()
   const pending: string[] = []
+  const linked: LinkedChange[] = []
   const finalRows: (Transaction | SyncRow)[] = []
 
   const handle = (kind: Kind, item: SyncItem) => {
     const id = syncedTxId(groupId, kind, item.id)
     const createdMs = toMillis(item.createdAt)
-    if (createdMs == null || createdMs < linkedMs!) return
-    if (detachedIds.has(id)) return // 已匯入成一般帳目，不再同步
+    // 建立時間還在等伺服器（本機剛寫入）：這次不動它，也不能當成已刪除
+    if (createdMs == null) { keep.add(id); return }
+    if (createdMs < linkedMs!) return
+    const imported = importedById.get(id)
+    if (imported) {
+      const row = buildRow({ kind, item, uid, groupId, groupBaseCurrency, ledgerBaseCurrency, groupToLedgerRate, categoryKeys: categories, existing: imported })
+      if (!row) return
+      keep.add(id)
+      if ('pending' in row) pending.push(id)
+      else if (!LINKED_FIELDS.every((k) => imported[k] === row[k])) linked.push({ id, next: row })
+      return
+    }
     const old = snapshotById.get(id)
     const row = buildRow({ kind, item, uid, groupId, groupBaseCurrency, ledgerBaseCurrency, groupToLedgerRate, categoryKeys: categories, existing: old })
     if (!row) return
@@ -172,7 +209,10 @@ export const planGroupSync = ({ uid, groupId, linkedAt, groupBaseCurrency, ledge
   // 快照裡有、這次沒產生的：來源已刪除，或消費日期被改到連結之前
   const deletes = [...snapshotById.keys()].filter((id) => !keep.has(id))
 
+  // 已匯入的：來源已刪除，或我已經沒有分攤
+  for (const id of importedById.keys()) if (!keep.has(id)) linked.push({ id, next: null })
+
   let net = 0
   for (const r of finalRows) net = addMoney(net, r.type === 'income' ? r.baseAmount : -r.baseAmount)
-  return { upserts, deletes, snapshot: { count: finalRows.length, net }, pending }
+  return { upserts, deletes, snapshot: { count: finalRows.length, net }, pending, linked }
 }

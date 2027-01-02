@@ -100,7 +100,9 @@ const RateRow = ({ from, to, state }: { from: string; to: string; state: ReturnT
 }
 
 const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction; preset?: EntryPreset; onClose: () => void }) => {
-  const { uid, ledger, accounts, trips, selectedDate, setSelectedDate, showToast, categories: ledgerCategories, catName } = useLedger()
+  const { uid, ledger, accounts, trips, selectedDate, setSelectedDate, showToast, categories: ledgerCategories, catName, sync } = useLedger()
+  // 從分帳匯入的帳目：金額、幣別、日期、收支種類跟著群組走，這裡只能改帳戶、分類、備註、旅程與實際扣款金額
+  const fromGroup = editing?.source?.type === 'group'
   const categoriesOf = (kind: string) => (kind === 'income' ? ledgerCategories.income : ledgerCategories.expense).map((c) => c.key)
   const { t, fmt } = useI18n()
   const base = ledger.baseCurrency
@@ -133,7 +135,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
 
   // 畫面鍵盤與實體鍵盤共用同一個入口；Esc 留給關閉面板，只有 Delete 代表清除。焦點在日期、備註等輸入框時實體鍵盤不攔截
   const sheetRef = useRef<HTMLDivElement>(null)
-  const pressCalc = (k: string) => setD((prev) => ({ ...prev, expr: applyKey(prev.expr, k, getCurrency(currency || base).decimals) }))
+  const pressCalc = (k: string) => !fromGroup && setD((prev) => ({ ...prev, expr: applyKey(prev.expr, k, getCurrency(currency || base).decimals) }))
   useCalcKeyboard(pressCalc, { owner: sheetRef, clearKeys: ['Delete'] })
 
   // 匯率：統計幣別、扣款帳戶幣別（跨幣別帳目）、轉入帳戶幣別（跨幣別轉帳）。編輯舊帳時先沿用當時存的匯率
@@ -221,6 +223,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
     setBusy(true)
     try {
       await deleteTransaction(uid, ledger.id, editing)
+      if (fromGroup) sync.refresh() // 刪掉後回到「未入帳」的分帳帳目
       showToast(t('ledger.entry.deleted'))
       onClose()
     } catch (e) {
@@ -276,7 +279,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
             {[['expense', t('kind.expense')], ['income', t('kind.income')], ['transfer', t('ledger.kind.transfer')]].map(([k, label]) => (
               <SegmentButton active={d.kind === k} tone={k}
-                key={k} type="button" onClick={() => switchKind(k)} disabled={k === 'transfer' && selectable.length < 2}
+                key={k} type="button" onClick={() => switchKind(k)} disabled={fromGroup ? k !== d.kind : k === 'transfer' && selectable.length < 2}
               >{label}</SegmentButton>
             ))}
           </div>
@@ -285,7 +288,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
-          <DateField label={t('ledger.entry.date')} value={d.date} onChange={(date) => set({ date })} style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0, width: '100%' }}>
+          <DateField disabled={fromGroup} label={t('ledger.entry.date')} value={d.date} onChange={(date) => set({ date })} style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0, width: '100%' }}>
             <span style={fieldLabel}>{t('ledger.entry.date')}</span>
             <span style={{ flex: 1, minWidth: 0, color: 'var(--cs-text)', fontSize: 18, fontWeight: 600 }}>{d.date.replaceAll('-', '/')}</span>
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--cs-rc-stamp)' }}>
@@ -360,7 +363,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         <div style={{ background: 'var(--cs-card)', borderTop: '1px solid var(--cs-border)', padding: '8px 14px 6px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 116, flexShrink: 0 }}>
-              {transfer || !account ? (
+              {transfer || !account || fromGroup ? (
                 <div style={{ ...fieldBox, minHeight: 38, justifyContent: 'center', fontSize: 13, fontWeight: 600, color: 'var(--cs-text)' }}>{currency}</div>
               ) : (
                 <CurrencySelect value={currency} onChange={(c) => set({ currency: c, currencyTouched: true, accountAmount: '' })} compact pinned={[base, account.currency, ...PINNED_CURRENCIES]} ariaLabel={t('ledger.entry.currency')} style={{ padding: '8px 8px 8px 10px', fontWeight: 600 }} />
@@ -384,7 +387,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
             )}
             {convExpanded && (
               <>
-                {!transfer && currency !== base && (
+                {!transfer && currency !== base && !fromGroup && (
                   <>
                     <RateRow from={currency} to={base} state={baseRate} />
                     {baseEstimate != null && <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('ledger.entry.baseAmount', { amount: fmt.money(baseEstimate, base) })}</div>}
@@ -417,9 +420,13 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         </div>
 
         {/* 常駐鍵盤：和匯率計算機同一個共用元件（entry 排列沒有 C 與＝，下方主按鈕兼當＝）；上下留白壓小，避免擠短備註 */}
-        <div style={{ padding: '6px 10px 6px', background: 'var(--cs-soft)', borderTop: '1px solid var(--cs-border)', flexShrink: 0 }}>
-          <Keypad layout="entry" onKey={pressCalc} />
-        </div>
+        {fromGroup ? (
+          <div role="note" style={{ padding: '10px 14px', background: 'var(--cs-soft)', borderTop: '1px solid var(--cs-border)', flexShrink: 0, fontSize: 12.5, color: 'var(--cs-text-sub)', lineHeight: 1.6 }}>{t('ledger.entry.fromGroup')}</div>
+        ) : (
+          <div style={{ padding: '6px 10px 6px', background: 'var(--cs-soft)', borderTop: '1px solid var(--cs-border)', flexShrink: 0 }}>
+            <Keypad layout="entry" onKey={pressCalc} />
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: 8, padding: '8px 14px calc(8px + env(safe-area-inset-bottom, 0px))', background: 'var(--cs-card)', flexShrink: 0 }}>
           {editing ? (

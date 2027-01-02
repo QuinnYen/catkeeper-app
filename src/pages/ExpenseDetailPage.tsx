@@ -21,6 +21,8 @@ import { ROUTES } from '../routes'
 import type { EntryDoc, Expense, Group } from '../types/group'
 import { Card } from '@/components/ui/card'
 import { BackButton } from '@/components/ui/icon-button'
+import HomeButton from '../components/HomeButton'
+import ImportToLedgerButton from '../features/ledger/ImportToLedgerButton'
 import PageSkeleton from '../components/PageSkeleton'
 
 const SPLIT_LABEL: Record<string, string> = {
@@ -102,6 +104,12 @@ const ExpenseDetailPage = ({ kind = 'expense' }: { kind?: 'expense' | 'income' }
             onClick={() => navigate(ROUTES.group(id), { state: { restoreList: true } })} tone="onBrand"
           >‹</BackButton>
           <div style={{ flex: 1, color: '#fff', fontSize: 16, fontWeight: 500 }}>{isSponsorship ? t('detail.sponsorshipTitle') : isIncome ? t('detail.incomeTitle') : t('detail.expenseTitle')}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {!isIncome && !user?.guest && (expense.splits?.[user?.uid as string] ?? 0) > 0 && (
+              <ImportToLedgerButton uid={user!.uid} groupId={id} itemId={expenseId} />
+            )}
+            <HomeButton />
+          </div>
         </div>
       </div>
 

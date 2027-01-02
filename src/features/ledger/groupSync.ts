@@ -1,10 +1,11 @@
 // 個人帳本 ⇄ 分帳群組：連結、同步、取消連結、匯入到帳戶的 Firestore 讀寫。
 // 計算都在純函式（syncPlan.ts、importPlan.ts），這裡只負責讀資料、分批寫入與更新快照帳戶的筆數與淨額。
-import { collection, doc, getDoc, getDocs, query, where, writeBatch, increment, serverTimestamp, Timestamp, type QueryDocumentSnapshot, type DocumentReference } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, where, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, type QueryDocumentSnapshot, type DocumentReference } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { fetchExchangeRate } from '../../config/currencies'
 import { accountsPath, transactionsPath, groupLinksPath, snapshotAccountId } from './paths.ts'
-import { planGroupSync } from './syncPlan.ts'
+import { planGroupSync, applyLinkedRow } from './syncPlan.ts'
+import { deltasForChange } from './balance.ts'
 import { planImport } from './importPlan.ts'
 import { isSnapshotTx } from './source.ts'
 import { chunk } from './batch.ts'
@@ -12,7 +13,7 @@ import { invalidateMonthCache } from './monthCache.ts'
 import { SNAPSHOT_ACCOUNT_TYPE } from './constants.ts'
 import type { Uid, Group } from '../../types/group.ts'
 import type { Account, GroupLink, Ledger, Transaction } from '../../types/ledger.ts'
-import type { SyncItem } from './syncPlan.ts'
+import type { SyncItem, LinkedChange } from './syncPlan.ts'
 
 const withId = <T>(d: QueryDocumentSnapshot): { id: string } & T => ({ id: d.id, ...(d.data() as T) })
 const GROUP_NAME_MAX = 50
@@ -65,6 +66,44 @@ export const unlinkGroup = async (uid: Uid, ledgerId: string, groupId: string) =
   batch.delete(doc(db, ...accountsPath(uid, ledgerId), snapshotAccountId(groupId)))
   batch.delete(doc(db, ...groupLinksPath(uid, ledgerId), groupId))
   await batch.commit()
+}
+
+// 一筆已匯入帳目跟著群組改或刪，並調整帳戶餘額。用交易讀目前的帳目再算差額，兩台裝置同時同步也只會調整一次。
+// 回傳 false：幣別換了但抓不到匯率，這次沒改
+const syncLinkedRow = async (uid: Uid, ledgerId: string, { id, next }: LinkedChange) => {
+  const txRef = doc(db, ...transactionsPath(uid, ledgerId), id)
+  const accountRef = (accountId: string) => doc(db, ...accountsPath(uid, ledgerId), accountId)
+  let rate: number | undefined
+  if (next) {
+    const current = (await getDoc(txRef)).data() as Transaction | undefined
+    const account = current && (await getDoc(accountRef(current.accountId))).data() as Account | undefined
+    if (current && account && current.currency !== next.currency && next.currency !== account.currency) {
+      try {
+        rate = await fetchExchangeRate(next.currency as string, account.currency)
+      } catch (e) {
+        console.error('Failed to fetch rate for imported row', e)
+        return false
+      }
+    }
+  }
+  return runTransaction(db, async (tr) => {
+    const snap = await tr.get(txRef)
+    if (!snap.exists()) return true
+    const current = { id, ...(snap.data() as Omit<Transaction, 'id'>) }
+    const account = (await tr.get(accountRef(current.accountId))).data() as Account | undefined
+    let updated: Transaction | null = null
+    if (next) {
+      if (!account) return true
+      updated = applyLinkedRow(current, next, account.currency, rate)
+      if (!updated) return false
+      const { id: _id, ...data } = updated
+      tr.set(txRef, data)
+    } else tr.delete(txRef)
+    if (account) {
+      for (const [accountId, delta] of Object.entries(deltasForChange(current, updated))) tr.update(accountRef(accountId), { balance: increment(delta) })
+    }
+    return true
+  })
 }
 
 /**
@@ -131,8 +170,12 @@ export const syncGroup = async ({ uid, ledger, link, snapshotAccount, categories
     ...plan.upserts.map((u) => ({ ref: doc(db, ...transactionsPath(uid, ledger.id), u.id), set: u.data })),
     ...plan.deletes.map((id) => ({ ref: doc(db, ...transactionsPath(uid, ledger.id), id), del: true })),
   ]
-  const changed = ops.length
-  if (changed === 0 && !accountStale && !linkStale) return { status: 'ok', changed, ratePending: plan.pending.length > 0, scanned: expenses.length + incomes.length }
+  const changed = ops.length + plan.linked.length
+  let ratePending = plan.pending.length > 0
+  if (changed === 0 && !accountStale && !linkStale) return { status: 'ok', changed, ratePending, scanned: expenses.length + incomes.length }
+  for (const change of plan.linked) {
+    if (!await syncLinkedRow(uid, ledger.id, change)) ratePending = true
+  }
 
   for (const part of chunk(ops)) {
     const batch = writeBatch(db)
@@ -146,7 +189,7 @@ export const syncGroup = async ({ uid, ledger, link, snapshotAccount, categories
   else batch.set(accountRef, { ...snapshotAccountData(ledger, name || groupId, counts), createdAt: serverTimestamp() })
   if (linkStale) batch.update(doc(db, ...groupLinksPath(uid, ledger.id), groupId), { groupName: name.slice(0, GROUP_NAME_MAX) })
   await batch.commit()
-  return { status: 'ok', changed, ratePending: plan.pending.length > 0, scanned: expenses.length + incomes.length }
+  return { status: 'ok', changed, ratePending, scanned: expenses.length + incomes.length }
 }
 
 export interface ImportGroupRowsInput {
