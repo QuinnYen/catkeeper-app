@@ -1,4 +1,4 @@
-// 每個群組「已導入帳戶」的帳目筆數。快照帳戶上的 syncedCount 只算還沒匯入的，已匯入的另外向伺服器數（不下載帳目）。
+// 每個群組「已匯入帳戶」的帳目筆數。快照帳戶上的 syncedCount 只算還沒匯入的，已匯入的另外向伺服器數（不下載帳目）。
 // 數到之前（或離線數不到）是 undefined，畫面就不顯示。
 import { useEffect, useState } from 'react'
 import { collection, getCountFromServer, query, where } from 'firebase/firestore'
@@ -9,7 +9,7 @@ import { transactionsPath, snapshotAccountId } from './paths'
 export const useImportedCounts = (groupIds: string[]) => {
   const { uid, ledger, accounts, sync } = useLedger()
   const [counts, setCounts] = useState<Record<string, number>>({})
-  // 導入會改快照帳戶的筆數、同步可能刪掉已導入的帳目：兩者有變就重數
+  // 匯入會改快照帳戶的筆數、同步可能刪掉已匯入的帳目：兩者有變就重數
   const key = groupIds.map((id) => `${id}:${accounts.find((a) => a.id === snapshotAccountId(id))?.syncedCount ?? 0}`).join(',')
 
   useEffect(() => {

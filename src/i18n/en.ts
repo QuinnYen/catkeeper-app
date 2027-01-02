@@ -611,6 +611,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'ledger.link.empty': 'No groups linked yet',
   'ledger.toLedger.btn': 'To ledger',
   'ledger.toLedger.done': 'Added',
+  'ledger.toLedger.linkConfirm': 'Link “{name}” to your ledger?\nYour share of its entries (including past ones) will sync and count in your spending. You can unlink later under Ledger → Settings → Split.',
   'ledger.toLedger.title': 'Add to ledger',
   'ledger.toLedger.share': 'My share',
   'ledger.toLedger.account': 'Pay from',

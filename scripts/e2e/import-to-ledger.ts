@@ -1,5 +1,5 @@
-// 分帳支出「導入記帳」的瀏覽器驗證（Playwright + Auth／Firestore 模擬器 + vite dev，啟動方式同 offline.ts）。
-// 驗證：連結的群組才有按鈕、導入後扣自己的分攤、群組改金額與刪除後帳戶餘額跟著調整。SHOTS=資料夾 會另存手機寬度截圖。
+// 分帳支出「匯入記帳」的瀏覽器驗證（Playwright + Auth／Firestore 模擬器 + vite dev，啟動方式同 offline.ts）。
+// 驗證：未連結的群組會先詢問、匯入後扣自己的分攤、群組改金額與刪除後帳戶餘額跟著調整。SHOTS=資料夾 會另存手機寬度截圖。
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
@@ -58,7 +58,6 @@ await page.evaluate(async (t) => {
 await page.evaluate(async () => {
   const { auth, db } = await import('/src/config/firebase.ts')
   const { collection, getDocs, doc, writeBatch } = await import((window as W).__dep.firestore)
-  const { linkGroup } = await import('/src/features/ledger/groupSync.ts')
   const uid = auth.currentUser!.uid
   const col = collection(db, 'users', uid, 'ledgers', 'default', 'accounts')
   const card = (await getDocs(col)).docs.find((d) => d.data().name === '國泰 CUBE')!
@@ -66,7 +65,6 @@ await page.evaluate(async () => {
   batch.set(doc(col, 'card'), card.data())
   batch.delete(card.ref)
   await batch.commit()
-  await linkGroup(uid, { id: 'default', baseCurrency: 'TWD' }, { id: 'g1', name: '東京旅行' })
   const { setDoc, serverTimestamp } = await import((window as W).__dep.firestore)
   await setDoc(doc(db, 'users', uid, 'ledgers', 'default', 'trips', 't1'), { name: '東京', currency: 'JPY', statsMode: 'count', countInStats: true, groupId: 'g1', createdAt: serverTimestamp() })
 })
@@ -74,25 +72,29 @@ await page.reload()
 await page.waitForTimeout(2500)
 
 await nav('/group/g1/expense/e1')
-const button = page.getByRole('button', { name: '導入記帳' })
+const button = page.getByRole('button', { name: '匯入記帳' })
 await button.waitFor()
 await shot('1-detail')
 await button.click()
+// 群組還沒連結：先詢問
+await page.getByText('要把「東京旅行」連結到記帳嗎').first().waitFor()
+await shot('9-link-confirm')
+await page.getByRole('button', { name: '確定' }).click()
 await page.getByRole('dialog').locator('select').selectOption('card')
-await until(() => page.getByRole('button', { name: '導入', exact: true }).isEnabled(), '導入鈕可按')
+await until(() => page.getByRole('button', { name: '匯入', exact: true }).isEnabled(), '匯入鈕可按')
 await shot('2-dialog')
-await page.getByRole('button', { name: '導入', exact: true }).click()
-await page.getByRole('button', { name: '已導入' }).waitFor()
+await page.getByRole('button', { name: '匯入', exact: true }).click()
+await page.getByRole('button', { name: '已匯入' }).waitFor()
 await until(async () => (await balance()) === -1000, '扣 1000')
 await shot('3-done')
-console.log('ok: 導入後帳戶 -1000')
+console.log('ok: 匯入後帳戶 -1000')
 await page.goto(APP + 'ledger/accounts?tab=group')
-await page.getByText('已導入 1 筆 · 同步 1 筆').waitFor()
+await page.getByText('已匯入 1 筆 · 同步 1 筆').waitFor()
 await shot('7-split-count')
 await page.goto(APP + 'ledger/settings?tab=group')
-await page.getByText('已同步 1 筆 · 已導入 1 筆').waitFor()
+await page.getByText('已同步 1 筆 · 已匯入 1 筆').waitFor()
 await shot('8-settings-count')
-console.log('ok: 兩個頁面都顯示已導入筆數')
+console.log('ok: 兩個頁面都顯示已匯入筆數')
 
 const setShare = (share: number) => page.evaluate(async (s) => {
   const { auth, db } = await import('/src/config/firebase.ts')

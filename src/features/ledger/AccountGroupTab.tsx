@@ -1,4 +1,4 @@
-// /ledger/accounts?tab=group — 分帳同步分頁：每個快照帳戶一列（同步筆數、已導入筆數、淨額），不計入淨資產。
+// /ledger/accounts?tab=group — 分帳同步分頁：每個快照帳戶一列（同步筆數、已匯入筆數、淨額），不計入淨資產。
 // 每頁 PAGE_SIZE 筆，頁碼在網址 ?page=；不足一頁的最後一頁留空補滿，按鈕位置不跳動。
 import { useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'

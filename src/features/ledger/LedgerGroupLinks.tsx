@@ -36,7 +36,7 @@ const LedgerGroupLinks = () => {
     const n = countOf(l.id)
     const scanned = sync.scanned[l.id]
     const done = imported[l.id] ?? 0
-    // 全部都導入了：沒有未導入的不代表「沒有分攤到你」
+    // 全部都匯入了：沒有未匯入的不代表「沒有分攤到你」
     if (done > 0) return `${t('ledger.link.synced', { n })} · ${t('ledger.link.imported', { n: done })}`
     if (n === 0 && scanned > 0) return t('ledger.link.noShare', { n: scanned })
     if (n === 0 && scanned === 0) return t('ledger.link.noEntries')

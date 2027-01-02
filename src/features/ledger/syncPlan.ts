@@ -1,6 +1,6 @@
 // 群組 → 個人帳本的同步計畫（純函式，不碰 Firestore）。
 // 把「連結之後、我的分攤」變成快照帳戶裡的帳目；呼叫端依回傳的 upserts／deletes 寫入。
-// 規則見 spec 第 2 節：分攤口徑、固定 id、消費時間（createdAt）在 linkedAt 之後、贊助不帶、已匯入的（導入某個帳戶的）金額、日期、標題跟著群組更新。
+// 規則見 spec 第 2 節：分攤口徑、固定 id、消費時間（createdAt）在 linkedAt 之後、贊助不帶、已匯入的（匯入某個帳戶的）金額、日期、標題跟著群組更新。
 import { roundToCurrency } from '../../config/currencies.ts'
 import { snapshotAccountId, syncedTxId } from './paths.ts'
 import { isSnapshotTx } from './source.ts'

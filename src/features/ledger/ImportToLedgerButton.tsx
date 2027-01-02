@@ -1,5 +1,5 @@
-// 分帳支出明細頁首的「導入記帳」：把這筆的「我的分攤」記進目前帳本的某個帳戶。
-// 只有群組已連結到帳本時出現。走和同步、匯入帳戶同一條路：先同步這個群組，再匯入那一筆，之後跟著群組更新。
+// 分帳支出明細頁首的「匯入記帳」：把這筆的「我的分攤」記進目前帳本的某個帳戶。
+// 有帳本就出現；群組還沒連結時，按下先詢問要不要連結。走和同步、匯入帳戶同一條路：先同步這個群組，再匯入那一筆，之後跟著群組更新。
 import { useEffect, useState } from 'react'
 import { BookCheck, BookDown, X } from 'lucide-react'
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
@@ -18,14 +18,15 @@ import { ledgersPath, accountsPath, transactionsPath, groupLinksPath, categories
 import { pickActiveLedgerId, readActiveLedgerId, readLastUsed } from './prefs'
 import { resolveCategories, categoryKeys } from './categories'
 import { sortAccounts } from './accountOrder'
-import { syncGroup, importGroupRows } from './groupSync'
+import { syncGroup, linkGroup, importGroupRows } from './groupSync'
+import { confirmDialog } from '../../utils/dialogs'
 import { isSnapshotTx } from './source'
 import type { Account, CategoryDoc, GroupLink, Ledger, Transaction } from '../../types/ledger'
 
-interface Props { uid: string; groupId: string; itemId: string }
-interface State { ledger: Ledger; link: GroupLink; accounts: Account[]; tx: Transaction | null }
+interface Props { uid: string; groupId: string; groupName: string; itemId: string }
+interface State { ledger: Ledger; link: GroupLink | null; accounts: Account[]; tx: Transaction | null }
 
-const load = async ({ uid, groupId, itemId }: Props): Promise<State | null> => {
+const load = async ({ uid, groupId, itemId }: Omit<Props, 'groupName'>): Promise<State | null> => {
   const ledgers = (await getDocs(collection(db, ...ledgersPath(uid)))).docs
     .map((d) => ({ id: d.id, ...d.data() }) as Ledger)
     .sort((a, b) => (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0))
@@ -33,20 +34,19 @@ const load = async ({ uid, groupId, itemId }: Props): Promise<State | null> => {
   const ledger = ledgers.find((l) => l.id === ledgerId)
   if (!ledger) return null
   const link = await getDoc(doc(db, ...groupLinksPath(uid, ledger.id), groupId))
-  if (!link.exists()) return null
   const [accounts, tx] = await Promise.all([
     getDocs(collection(db, ...accountsPath(uid, ledger.id))),
     getDoc(doc(db, ...transactionsPath(uid, ledger.id), syncedTxId(groupId, 'expense', itemId))),
   ])
   return {
     ledger,
-    link: { id: groupId, ...link.data() } as GroupLink,
+    link: link.exists() ? ({ id: groupId, ...link.data() } as GroupLink) : null,
     accounts: sortAccounts(accounts.docs.map((d) => ({ id: d.id, ...d.data() }) as Account)),
     tx: tx.exists() ? ({ id: tx.id, ...tx.data() } as Transaction) : null,
   }
 }
 
-const ImportToLedgerButton = ({ uid, groupId, itemId }: Props) => {
+const ImportToLedgerButton = ({ uid, groupId, groupName, itemId }: Props) => {
   const { t, fmt } = useI18n()
   const online = useOnlineStatus()
   const { toast, showToast } = useToast()
@@ -85,14 +85,28 @@ const ImportToLedgerButton = ({ uid, groupId, itemId }: Props) => {
   if (!state) return null
 
   const start = async () => {
-    const { ledger, link, accounts } = state
+    let current = state
+    if (!current.link) {
+      if (!await confirmDialog(t('ledger.toLedger.linkConfirm', { name: groupName }))) return
+      try {
+        await linkGroup(uid, current.ledger, { id: groupId, name: groupName })
+        current = (await load({ uid, groupId, itemId }))!
+        setState(current)
+      } catch (e) {
+        console.error('Failed to link group before import', e)
+        showToast(t('ledger.sync.failed'))
+        return
+      }
+    }
+    const { ledger, link, accounts } = current
+    const targets = accounts.filter((a) => a.kind !== 'group' && !a.archived)
     const last = readLastUsed(localStorage, uid, ledger.id).accountId
     setTargetId(targets.find((a) => a.id === last)?.id ?? targets[0]?.id ?? '')
     setRow(null)
     setOpen(true)
     try {
       const categories = categoryKeys(resolveCategories((await getDocs(collection(db, ...categoriesPath(uid, ledger.id)))).docs.map((d) => ({ id: d.id, ...d.data() }) as CategoryDoc)))
-      const r = await syncGroup({ uid, ledger, link, snapshotAccount: accounts.find((a) => a.id === snapshotAccountId(groupId)), categories })
+      const r = await syncGroup({ uid, ledger, link: link!, snapshotAccount: accounts.find((a) => a.id === snapshotAccountId(groupId)), categories })
       const snap = await getDoc(doc(db, ...transactionsPath(uid, ledger.id), syncedTxId(groupId, 'expense', itemId)))
       if (r.status !== 'ok' || !snap.exists()) throw new Error('group entry not synced')
       setRow({ id: snap.id, ...snap.data() } as Transaction)
