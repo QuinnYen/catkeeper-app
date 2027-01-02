@@ -124,7 +124,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
         {active.length === 0 && <div style={{ padding: 16, fontSize: 13, color: 'var(--cs-text-mute)', textAlign: 'center' }}>{t('ledger.accounts.empty')}</div>}
         {active.map((a, i) => (
           <div key={a.id} style={i === 0 ? { marginTop: -0.5 } : undefined}>
-            <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} onEdit={() => setSheet({ account: a })} />
+            <AccountRow account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id), { state: { fromList: !inlineAdd } })} onEdit={() => setSheet({ account: a })} />
           </div>
         ))}
       </Card>
@@ -137,7 +137,7 @@ const AccountsPanel = ({ inlineAdd = false }) => {
           </button>
           {showArchived && (
             <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden' }}>
-              {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id))} onEdit={() => setSheet({ account: a })} />)}
+              {archived.map((a) => <AccountRow key={a.id} account={a} base={base} rate={rates[a.currency]} onOpen={() => navigate(ROUTES.ledgerAccount(a.id), { state: { fromList: !inlineAdd } })} onEdit={() => setSheet({ account: a })} />)}
             </Card>
           )}
         </>

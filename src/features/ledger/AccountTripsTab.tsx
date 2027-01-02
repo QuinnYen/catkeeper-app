@@ -36,7 +36,7 @@ const AccountTripsTab = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {shown.map((trip) => (
           <Card className="block flex-row gap-0 py-0" style={{ overflow: 'hidden', height: ROW_H, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px 0 4px' }} key={trip.id}>
-            <button onClick={() => navigate(ROUTES.ledgerTrip(trip.id))} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--cs-text)', padding: '2px 6px' }}>
+            <button onClick={() => navigate(ROUTES.ledgerTrip(trip.id), { state: { fromList: true } })} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--cs-text)', padding: '2px 6px' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
                 <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{trip.currency} → {tripHome(trip, ledger.baseCurrency)}</span>

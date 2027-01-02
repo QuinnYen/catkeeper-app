@@ -38,7 +38,7 @@ const isActive = (tab: Tab, pathname: string) => {
 const LedgerTabBar = ({ onAdd, addLabel = 'ledger.tab.add' }: { onAdd: () => void; addLabel?: string }) => {
   const navigate = useNavigate()
   const goRoot = useGoRoot()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const { t } = useI18n()
 
   return (
@@ -60,13 +60,19 @@ const LedgerTabBar = ({ onAdd, addLabel = 'ledger.tab.add' }: { onAdd: () => voi
             key={tab.id}
             onPointerEnter={() => preloadTab(tab.id)} onTouchStart={() => preloadTab(tab.id)} onFocus={() => preloadTab(tab.id)}
             onClick={() => {
+              // 帳戶明細、旅程明細裡再按「帳戶」：回帳戶頁。從清單點進來的就退一步（瀏覽記錄不重複、旅程分頁停在原頁碼）
+              if (tab.id === 'accounts' && pathname.startsWith(`${tab.to}/`)) {
+                if (state?.fromList) navigate(-1)
+                else navigate(pathname.startsWith(`${tab.to}/trips/`) ? ROUTES.ledgerTrips : tab.to!, { replace: true })
+                return
+              }
               if (active) return
               if (tab.id === 'book') goRoot(tab.to!)
               else navigate(tab.to!, { replace: pathname !== ROUTES.ledger })
             }}
             aria-label={t(tab.label)}
             aria-current={active ? 'page' : undefined}
-            style={{ background: 'none', border: 'none', cursor: active ? 'default' : 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '2px 0', WebkitTapHighlightColor: 'transparent' }}
+            style={{ background: 'none', border: 'none', cursor: active && !(tab.id === 'accounts' && pathname !== tab.to) ? 'default' : 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '2px 0', WebkitTapHighlightColor: 'transparent' }}
           >
             <tab.Icon size={22} color={color} strokeWidth={active ? 2.4 : 1.8} />
             <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: active ? 700 : 500, color }}>{t(tab.label)}</span>

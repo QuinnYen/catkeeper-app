@@ -52,7 +52,9 @@ interface Draft {
 const initialDraft = ({ editing, preset, uid, ledgerId, selectable, selectedDate, expenseKeys }: { editing?: Transaction; preset?: EntryPreset; uid: string; ledgerId: string; selectable: Account[]; selectedDate: string; expenseKeys: string[] }): Draft => {
   if (editing) return { ...draftFromTransaction(editing), currencyTouched: true }
   const last = readLastUsed(localStorage, uid, ledgerId)
-  const { accountId, category } = pickEntryDefaults({ accounts: selectable, last, kind: 'expense', categories: expenseKeys })
+  const defaults = pickEntryDefaults({ accounts: selectable, last, kind: 'expense', categories: expenseKeys })
+  const { category } = defaults
+  const accountId = selectable.some((a) => a.id === preset?.accountId) ? preset!.accountId! : defaults.accountId
   const account = selectable.find((a) => a.id === accountId)
   const draft: Draft = {
     kind: 'expense', expr: '', currency: account?.currency ?? '', accountId, category, note: '', date: selectedDate,

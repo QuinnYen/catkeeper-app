@@ -1,10 +1,11 @@
 // /ledger/accounts/:accountId — 某個帳戶的帳目明細：依月份、依日期分組，點一筆開記帳面板編輯。
 // 顯示這個帳戶的全部帳目（含旅程帳目與轉帳），不套用旅程的「不顯示」設定，這樣明細加總才對得上帳戶餘額；旅程帳目會標旅程名稱。
-import { useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import { useLedger } from './LedgerContext'
+import { LedgerFabContext } from './LedgerFabContext'
 import { useMonthTransactions } from './hooks'
 import { groupByDate } from '../fx/tripSummary'
 import { todayStr, monthKeyOf, shiftMonthDate, dateForMonth, periodSettings, weekdayOf, shortDate } from './dates'
@@ -19,7 +20,7 @@ const NONE = new Set<string>() // 不隱藏任何旅程
 const LedgerAccountDetailPage = () => {
   const { accountId } = useParams()
   const navigate = useNavigate()
-  const { uid, ledger, accounts } = useLedger()
+  const { uid, ledger, accounts, openEntry } = useLedger()
   const { t, fmt } = useI18n()
   const [date, setDate] = useState(() => todayStr())
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -33,6 +34,13 @@ const LedgerAccountDetailPage = () => {
 
   const account = accounts.find((a) => a.id === accountId && a.kind !== 'group')
   const back = () => navigate(ROUTES.ledgerAccounts)
+
+  // 在這頁按中間的「記帳」，帳戶預選目前這個
+  const setFab = useContext(LedgerFabContext)
+  useEffect(() => {
+    setFab({ onAdd: () => openEntry(undefined, { accountId }) })
+    return () => setFab(null)
+  }, [setFab, openEntry, accountId])
 
   if (!account) {
     return (
