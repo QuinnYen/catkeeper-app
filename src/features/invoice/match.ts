@@ -10,7 +10,7 @@ export const invoiceTitle = (i: Pick<Invoice, 'seller'>) => i.seller.slice(0, TI
 export const invoiceNote = (i: Pick<Invoice, 'items'>) => i.items.join(', ').slice(0, NOTE_MAX)
 
 // 發票存摺的店家類別 → 記帳的預設類別 key。unknown 與沒列到的值歸「其他」
-const STORE_CATEGORY: Record<string, string> = { restaurant: 'food', grocery: 'food', transport: 'transport', entertainment: 'entertainment', home: 'daily' }
+const STORE_CATEGORY: Record<string, string> = { restaurant: 'food', grocery: 'shopping', transport: 'transport', entertainment: 'entertainment', home: 'daily' }
 
 // 帶入的支出類別：同一店名上次選的 → 店家類別對照 → 「其他」；帳本裡已刪掉的類別跳過，都沒有回傳 undefined（用記帳面板的預設）
 export const invoiceCategory = (invoice: Pick<Invoice, 'sellerCategory'>, last: string | undefined, keys: string[]) =>

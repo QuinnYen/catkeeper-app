@@ -30,10 +30,10 @@ test('月份的 id 範圍', () => {
 })
 
 test('類別：上次選的 → 店家類別 → 其他', () => {
-  const keys = ['food', 'daily', 'other']
+  const keys = ['shopping', 'daily', 'other']
   assert.equal(invoiceCategory(invoice, 'daily', keys), 'daily')
-  assert.equal(invoiceCategory(invoice, undefined, keys), 'food')
-  assert.equal(invoiceCategory(invoice, 'gone', keys), 'food')
+  assert.equal(invoiceCategory(invoice, undefined, keys), 'shopping')
+  assert.equal(invoiceCategory(invoice, 'gone', keys), 'shopping')
   assert.equal(invoiceCategory({ sellerCategory: 'unknown' }, undefined, keys), 'other')
   assert.equal(invoiceCategory({ sellerCategory: 'transport' }, undefined, keys), 'other')
   assert.equal(invoiceCategory({ sellerCategory: 'unknown' }, undefined, ['food']), undefined)
