@@ -13,7 +13,6 @@ import type { Lang } from '../i18n/core'
 import type { Group } from '../types/group'
 import { useTheme } from '../theme/ThemeProvider'
 import Avatar from '../components/Avatar'
-import HomeButton from '../components/HomeButton'
 import usePlan from '../hooks/usePlan'
 import LoginMethodsCard from '../components/LoginMethodsCard'
 import OfflineMask from '../components/OfflineMask'
@@ -26,8 +25,8 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { BackButton } from '@/components/ui/icon-button'
 import { TabButton } from '@/components/ui/tab-button'
+import UserHeader from '../components/UserHeader'
 
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
 
@@ -113,13 +112,7 @@ const SettingsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', display: 'flex', flexDirection: 'column' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1 }}>{t('group.settings')}</div>
-          <HomeButton />
-        </div>
-      </div>
+      <UserHeader title={t('account.settings')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.home))} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, flex: 1, width: '100%', boxSizing: 'border-box' }}>
         {/* 頭像與名稱 */}

@@ -15,10 +15,11 @@ import { confirmDialog } from '../utils/dialogs'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
-import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { IconButton } from '@/components/ui/icon-button'
 import { TabButton } from '@/components/ui/tab-button'
 import { Button } from '@/components/ui/button'
 import { DateField } from '../components/DateTimeField'
+import UserHeader from '../components/UserHeader'
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 6 }
 const copyText = async (text: string) => {
@@ -58,12 +59,7 @@ const InviteAdminPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} aria-label={t('pay.back')} tone="onBrand">‹</BackButton>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{t('admin.title')}</div>
-        </div>
-      </div>
+      <UserHeader title={t('admin.title')} onBack={() => (window.history.length > 1 ? navigate(-1) : navigate(ROUTES.settings))} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>

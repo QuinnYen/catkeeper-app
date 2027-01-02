@@ -6,12 +6,15 @@ import AccountTripsTab from './AccountTripsTab'
 import AccountGroupTab from './AccountGroupTab'
 import AccountsPanel from './AccountsPanel'
 import { useI18n } from '../../i18n/I18nProvider'
-import HomeButton from '../../components/HomeButton'
 import { SegmentButton } from '@/components/ui/toggle-chip'
+import UserHeader from '../../components/UserHeader'
+import { ROUTES } from '../../routes'
+import { useBackTo } from '../../hooks/useBackTo'
 
 const TABS = ['accounts', 'trips', 'group'] as const
 
 const LedgerAccountsPage = () => {
+  const back = useBackTo(ROUTES.ledger)
   const { t } = useI18n()
   const [params, setParams] = useSearchParams()
   const tab = TABS.find((id) => id === params.get('tab')) ?? 'accounts'
@@ -19,14 +22,7 @@ const LedgerAccountsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ color: 'var(--cs-rc-head-text)', fontSize: 16, fontWeight: 500 }}>{t('ledger.tab.accounts')}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <HomeButton />
-          </div>
-        </div>
-      </div>
+      <UserHeader title={t('ledger.tab.accounts')} onBack={back} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div role="tablist" style={{ display: 'flex', gap: 4, padding: 3, background: 'var(--cs-soft)', borderRadius: 8 }}>

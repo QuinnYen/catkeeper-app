@@ -13,19 +13,10 @@ import { ROUTES } from '../routes'
 import { confirmDialog } from '../utils/dialogs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { BackButton } from '@/components/ui/icon-button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import UserHeader from '../components/UserHeader'
 
 const sectionLabel: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--cs-text-sub)', marginBottom: 8 }
-
-const Header = ({ onBack, title, backLabel }: { onBack: () => void; title: string; backLabel: string }) => (
-  <div className="cs-header" style={{ background: 'var(--cs-rc-head)', }}>
-    <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <BackButton onClick={onBack} aria-label={backLabel} tone="onBrand">‹</BackButton>
-      <div style={{ color: '#fff', fontSize: 16, fontWeight: 500 }}>{title}</div>
-    </div>
-  </div>
-)
 
 const MergePage = () => {
   const { getIdToken, completeMerge } = useApp()
@@ -41,7 +32,7 @@ const MergePage = () => {
   if (!preview) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)' }}>
-        <Header onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
+        <UserHeader onBack={backToSettings} title={t('merge.title')} />
         <div className="cs-body" style={{ padding: 16 }}>
           <Card className="block flex-row gap-0 py-0" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.6 }}>{t('merge.missing')}</div>
@@ -76,7 +67,7 @@ const MergePage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 40 }}>
-      <Header onBack={backToSettings} title={t('merge.title')} backLabel={t('merge.back')} />
+      <UserHeader onBack={backToSettings} title={t('merge.title')} />
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Card className="block flex-row gap-0 py-0" style={{ padding: 14 }}>
           <div style={{ fontSize: 14, color: 'var(--cs-text)', lineHeight: 1.7 }}>{t('merge.intro', { provider: providerName })}</div>

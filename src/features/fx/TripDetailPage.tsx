@@ -16,14 +16,12 @@ import { useTripTransactions, useFxRates } from './hooks'
 import { pairRate } from './fxMath'
 import { tripHome } from './trips'
 import { tripTotals, groupByDate } from './tripSummary'
-import HomeButton from '../../components/HomeButton'
 import TripSheet from './TripSheet'
 import { trashTrip } from './data'
 import { TRASH_DAYS } from './trash'
 import { ROUTES } from '../../routes'
 import { confirmDialog } from '../../utils/dialogs'
 import { Card } from '@/components/ui/card'
-import { BackButton } from '@/components/ui/icon-button'
 
 const TripDetailPage = () => {
   const { tripId } = useParams()
@@ -59,12 +57,7 @@ const TripDetailPage = () => {
   if (!tripsReady || !trip) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-        <UserHeader right={<HomeButton />}>
-          <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
-            <BackButton className="text-[var(--cs-rc-head-text)]" onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36 }}>‹</BackButton>
-            <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--cs-rc-head-text)' }}>{t('fx.trips.title')}</span>
-          </div>
-        </UserHeader>
+        <UserHeader title={t('fx.trips.title')} onBack={() => navigate(ROUTES.fxTrips)} />
         <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--cs-text-sub)', fontSize: 14 }}>{t(tripsReady ? 'fx.trip.notFound' : 'common.loading')}</div>
         <FeatureTabBar start={{ Icon: ArrowLeftRight, label: 'tab.fx', onClick: () => navigate(ROUTES.fx) }} />
       </div>
@@ -101,13 +94,7 @@ const TripDetailPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />}>
-        {/* 旅程名稱放在 header 裡（高度與計算機頁一樣 117px，兩頁互切不跳動）；幣別與筆數在下方內容區 */}
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'baseline', marginTop: 7, lineHeight: 1, padding: '0 36px' }}>
-          <BackButton className="text-[var(--cs-rc-head-text)]" onClick={() => navigate(ROUTES.fxTrips)} aria-label={t('fx.trip.back')} style={{ position: 'absolute', left: -6, top: -10, width: 40, height: 36 }}>‹</BackButton>
-          <span style={{ minWidth: 0, fontSize: 16, fontWeight: 600, color: 'var(--cs-rc-head-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{trip.name}</span>
-        </div>
-      </UserHeader>
+      <UserHeader title={trip.name} onBack={() => navigate(ROUTES.fxTrips)} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)', margin: '0 2px -4px' }}>

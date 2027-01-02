@@ -11,13 +11,13 @@ import useSpendMethods, { type SpendMethod } from '../hooks/useSpendMethods'
 import { SPEND_TYPES, DEFAULT_LIST_TYPE, normalizeSpendType, spendTypeLabel } from '../utils/spendMethods'
 import { ROUTES } from '../routes'
 import SplitTabBar from '../components/SplitTabBar'
-import HomeButton from '../components/HomeButton'
 import { confirmDialog, alertDialog } from '../utils/dialogs'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { IconButton } from '@/components/ui/icon-button'
+import UserHeader from '../components/UserHeader'
 
 const NAME_MAX = 20
 const card: CSSProperties = { background: 'var(--cs-card)', borderRadius: 6, border: '0.5px solid var(--cs-border)', padding: 14 }
@@ -61,13 +61,7 @@ const SpendMethodsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BackButton onClick={() => goRoot(ROUTES.split)} aria-label={t('spend.back')} tone="onBrand">‹</BackButton>
-          <div style={{ color: '#fff', fontSize: 16, fontWeight: 500, flex: 1, minWidth: 0 }}>{t('spend.title')}</div>
-          <HomeButton />
-        </div>
-      </div>
+      <UserHeader title={t('spend.title')} onBack={() => goRoot(ROUTES.split)} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 12, color: 'var(--cs-text-sub)' }}>{t('spend.hint')}</div>

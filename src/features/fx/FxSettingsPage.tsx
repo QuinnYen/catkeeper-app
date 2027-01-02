@@ -5,8 +5,6 @@ import { useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
-import HomeButton from '../../components/HomeButton'
-import PageTitle from '../../components/PageTitle'
 import FxTabBar from './FxTabBar'
 import AccountsPanel from '../ledger/AccountsPanel'
 import UserHeader from '../../components/UserHeader'
@@ -22,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { TabButton } from '@/components/ui/tab-button'
 import { Switch } from '@/components/ui/switch'
+import { useBackTo } from '../../hooks/useBackTo'
 
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '0.5px solid var(--cs-border)' }
 const labelStyle: CSSProperties = { fontSize: 14, color: 'var(--cs-text)' }
@@ -149,6 +148,7 @@ const FxSettingsPage = () => {
   const { user } = useApp()
   const uid = user!.uid
   const { t } = useI18n()
+  const back = useBackTo(ROUTES.fx)
   const nav = useFxMemberNav()
   const { settings, ready } = useFxSettings(uid)
   const [error, setError] = useState('')
@@ -188,10 +188,9 @@ const FxSettingsPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader title={t('fx.settings.title')} onBack={back} />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <PageTitle title={t('fx.settings.title')} to={ROUTES.fx} backLabel={t('tab.fx')} />
         {!ready ? <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--cs-text-sub)' }}>{t('common.loading')}</div> : (
           <>
             <div role="tablist" style={{ display: 'flex', borderBottom: '0.5px solid var(--cs-border)' }}>

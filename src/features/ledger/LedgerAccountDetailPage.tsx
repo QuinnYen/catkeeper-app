@@ -10,8 +10,9 @@ import { groupByDate } from '../fx/tripSummary'
 import { todayStr, monthKeyOf, shiftMonthDate, dateForMonth, periodSettings, weekdayOf, shortDate } from './dates'
 import TxRow from './TxRow'
 import { ROUTES } from '../../routes'
-import { BackButton, IconButton } from '@/components/ui/icon-button'
+import { IconButton } from '@/components/ui/icon-button'
 import { Button } from '@/components/ui/button'
+import UserHeader from '../../components/UserHeader'
 
 const NONE = new Set<string>() // 不隱藏任何旅程
 
@@ -44,16 +45,10 @@ const LedgerAccountDetailPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="cs-header" style={{ background: 'var(--cs-rc-head)', color: 'var(--cs-rc-head-text)' }}>
-        <div className="cs-header-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <BackButton onClick={back} aria-label={t('ledger.account.detail.back')} tone="inherit">‹</BackButton>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</div>
-        </div>
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <div style={{ fontSize: 12, opacity: 0.8 }}>{t('ledger.account.detail.balance')}</div>
-          <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{fmt.money(account.balance ?? 0, account.currency)}</div>
-        </div>
-      </div>
+      <UserHeader
+        title={account.name} onBack={back}
+        subtitle={<>{t('ledger.account.detail.balance')} <b style={{ fontSize: 13 }}>{fmt.money(account.balance ?? 0, account.currency)}</b></>}
+      />
 
       <div className="cs-body" style={{ padding: '8px 0 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 0 8px' }}>

@@ -11,7 +11,6 @@ import { useI18n } from '../i18n/I18nProvider'
 import GoalsTabBar from '../components/GoalsTabBar'
 import SavingsGoalModal from '../components/SavingsGoalModal'
 import UserHeader from '../components/UserHeader'
-import HomeButton from '../components/HomeButton'
 import { getCurrency } from '../config/currencies'
 import useSavingsEntries from '../hooks/useSavingsEntries'
 import { sumSaved, resolveSaved, progressRatio } from '../utils/savings'
@@ -73,7 +72,7 @@ const SavingsListPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader />
 
       <div className="cs-body" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--cs-text)' }}>{t('savings.title')}</div>

@@ -7,7 +7,6 @@ import { canUseInvoice } from '../../utils/invoiceApi'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
 import UserHeader from '../../components/UserHeader'
-import HomeButton from '../../components/HomeButton'
 import { useLedger } from './LedgerContext'
 import { useMonthTransactions } from './hooks'
 import { monthGrid, summarizeEntries, datesWithEntries, entriesOfDate, isPersonalTx } from './summary'
@@ -105,32 +104,35 @@ const LedgerBookPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--cs-bg)' }}>
-      <UserHeader right={(
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+      <UserHeader
+        title={ledger.name}
+        // 帳本名稱下面一行：自訂月份起始日時的期間，接預算百分比（超支顯示金額）；沒設月預算顯示統計幣別
+        subtitle={(
+          <>
+            {monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}
+            {monthBudget ? (
+              <b data-budget-level={monthBudget.level} style={{ color: { ok: 'var(--cs-on-brand)', warn: 'var(--cs-on-brand-warn)', over: 'var(--cs-on-brand-over)' }[monthBudget.level] }}>
+                {monthBudget.level === 'over' ? t('ledger.book.budgetOver', { amount: fmt.money(-monthBudget.remaining, base) }) : t('ledger.book.budgetUsed', { pct: Math.floor(monthBudget.ratio * 100) })}
+              </b>
+            ) : t('ledger.baseCaption', { currency: base })}
+          </>
+        )}
+        leftExtra={(
+        <button onClick={() => navigate(ROUTES.ledgerSearch)} aria-label={t('ledger.search.open')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
+          <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
+          <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>
+        </button>
+        )}
+        extra={(
+        <>
           {invoices && (
             <button onClick={() => navigate(ROUTES.ledgerInvoices)} aria-label={t('invoice.page')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
               <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Receipt size={20} strokeWidth={2} /></span>
               <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('invoice.page')}</span>
             </button>
           )}
-          <button onClick={() => navigate(ROUTES.ledgerSearch)} aria-label={t('ledger.search.open')} style={{ color: 'var(--cs-rc-head-text)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0, WebkitTapHighlightColor: 'transparent' }}>
-            <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, border: '1.5px solid currentColor', borderRadius: 9, boxSizing: 'border-box' }}><Search size={20} strokeWidth={2} /></span>
-            <span style={{ fontSize: 11, lineHeight: '14px', fontWeight: 500 }}>{t('ledger.search.open')}</span>
-          </button>
-          <HomeButton />
-        </div>
+        </>
       )}>
-        <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.75, marginTop: 6 }}>{monthStartDay !== 1 && `${shortDate(periodBounds(monthKey, monthStartDay).start)}–${shortDate(periodLastDay(monthKey, monthStartDay))} · `}{ledger.name} · {t('ledger.baseCaption', { currency: base })}</div>
-        {monthBudget && (
-          <div data-budget-level={monthBudget.level} style={{ marginTop: 10 }}>
-            <div style={{ height: 4, background: 'rgba(255,255,255,0.25)', borderRadius: 2 }}>
-              <div style={{ width: `${Math.min(monthBudget.ratio, 1) * 100}%`, height: '100%', borderRadius: 2, background: { ok: 'var(--cs-on-brand)', warn: 'var(--cs-on-brand-warn)', over: 'var(--cs-on-brand-over)' }[monthBudget.level] }} />
-            </div>
-            <div style={{ textAlign: 'center', fontSize: 11, opacity: 0.85, marginTop: 4 }}>
-              {monthBudget.level === 'over' ? t('ledger.book.budgetOver', { amount: fmt.money(-monthBudget.remaining, base) }) : t('ledger.book.budgetUsed', { pct: Math.floor(monthBudget.ratio * 100) })}
-            </div>
-          </div>
-        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 10, fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
           {stat(t('kind.expense'), totals.expense)}
           {stat(t('kind.income'), totals.income)}

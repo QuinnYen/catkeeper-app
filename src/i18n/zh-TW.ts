@@ -74,6 +74,7 @@ const zhTW = {
   'group.joinFailed': '加入失敗，請稍後再試',
   'group.confirmDeleteExpense': '確定要刪除這筆支出嗎？',
   'group.confirmDeleteSettlement': '確定要刪除這筆轉帳紀錄嗎？',
+  'account.settings': '帳號設定',
   'group.settings': '設定',
   'group.menu.invite': '邀請成員',
   'group.menu.export': '匯出 CSV',

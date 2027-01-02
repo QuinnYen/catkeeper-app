@@ -78,6 +78,7 @@ const en: Record<TranslationKey, string> & Partial<Record<`${TranslationKey}.one
   'group.joinFailed': 'Failed to join. Please try again later',
   'group.confirmDeleteExpense': 'Delete this expense?',
   'group.confirmDeleteSettlement': 'Delete this transfer?',
+  'account.settings': 'Account settings',
   'group.settings': 'Settings',
   'group.menu.invite': 'Invite members',
   'group.menu.export': 'Export CSV',

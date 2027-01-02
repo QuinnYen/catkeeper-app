@@ -9,8 +9,6 @@ import { useApp } from '../../context/AppContext'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useState, type ReactNode } from 'react'
 import CurrencyEditor from './CurrencyEditor'
-import HomeButton from '../../components/HomeButton'
-import PageTitle from '../../components/PageTitle'
 import FxTabBar from './FxTabBar'
 import { useFxMemberNav } from './hooks'
 import UserHeader from '../../components/UserHeader'
@@ -19,14 +17,15 @@ import { saveCustomRates } from './data'
 import { sanitizeRows } from './fxMath'
 import { readLocalCalc, writeLocalCalc } from './fxLocalPrefs'
 import { ROUTES } from '../../routes'
+import { useBackTo } from '../../hooks/useBackTo'
 
 const Shell = ({ title, subtitle, tabBar, children }: { title: string; subtitle?: string; tabBar: ReactNode; children: ReactNode }) => {
   const { t } = useI18n()
+  const back = useBackTo(ROUTES.fx)
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cs-bg)', paddingBottom: 'calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px))' }}>
-      <UserHeader right={<HomeButton />} />
+      <UserHeader title={title} subtitle={subtitle} onBack={back} />
       <div className="cs-body" style={{ padding: 16, maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <PageTitle title={title} subtitle={subtitle} to={ROUTES.fx} backLabel={t('tab.fx')} />
         {children}
       </div>
       {tabBar}
