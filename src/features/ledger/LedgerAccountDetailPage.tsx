@@ -1,6 +1,6 @@
 // /ledger/accounts/:accountId — 某個帳戶的帳目明細：依月份、依日期分組，點一筆開記帳面板編輯。
 // 顯示這個帳戶的全部帳目（含旅程帳目與轉帳），不套用旅程的「不顯示」設定，這樣明細加總才對得上帳戶餘額；旅程帳目會標旅程名稱。
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useI18n } from '../../i18n/I18nProvider'
 import MonthPicker from '../../components/MonthPicker'
@@ -35,9 +35,10 @@ const LedgerAccountDetailPage = () => {
   const account = accounts.find((a) => a.id === accountId && a.kind !== 'group')
   const back = () => navigate(ROUTES.ledgerAccounts)
 
-  // 在這頁按中間的「記帳」，帳戶預選目前這個
+  // 在這頁按中間的「記帳」，帳戶預選目前這個。
+  // 要用 useLayoutEffect：用 useEffect 的話，離開時的清除會晚於帳戶頁的登記，把「新增帳戶」蓋回「記帳」
   const setFab = useContext(LedgerFabContext)
-  useEffect(() => {
+  useLayoutEffect(() => {
     setFab({ onAdd: () => openEntry(undefined, { accountId }) })
     return () => setFab(null)
   }, [setFab, openEntry, accountId])
