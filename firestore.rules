@@ -265,7 +265,7 @@ service cloud.firestore {
     }
 
     function validAccount(d) {
-      return d.keys().hasOnly(['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'syncedCount', 'syncedNet', 'archived', 'icon', 'order', 'createdAt'])
+      return d.keys().hasOnly(['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'syncedCount', 'syncedNet', 'archived', 'icon', 'order', 'note', 'excluded', 'createdAt'])
         && d.keys().hasAll(['name', 'type', 'currency', 'initialBalance', 'balance', 'kind', 'createdAt'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
         && d.type in ['cash', 'bank', 'credit', 'emoney', 'other', 'group']
@@ -277,6 +277,8 @@ service cloud.firestore {
         && (!('syncedCount' in d) || (d.syncedCount is int && d.syncedCount >= 0))
         && (!('syncedNet' in d) || validBalance(d.syncedNet))
         && (!('archived' in d) || d.archived is bool)
+        && (!('note' in d) || (d.note is string && d.note.size() <= 50))
+        && (!('excluded' in d) || d.excluded is bool)
         && (!('icon' in d) || validIcon(d.icon))
         && (!('order' in d) || (d.order is int && d.order >= 0))
         && d.createdAt is timestamp;

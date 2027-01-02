@@ -70,6 +70,9 @@ export interface Account {
   icon?: string
   archived?: boolean
   order?: number
+  note?: string
+  /** 不計入淨資產（帳目照常算收支統計） */
+  excluded?: boolean
   syncedCount?: number
   syncedNet?: number
   createdAt?: Stamp

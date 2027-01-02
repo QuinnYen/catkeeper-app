@@ -26,3 +26,12 @@ test('computeNetWorth：只有統計幣別帳戶時不是估算；負餘額（�
 test('netWorthCurrencies：需要匯率的外幣，去重且不含快照帳戶', () => {
   assert.deepEqual(netWorthCurrencies([...(accounts as never), { id: 'x', kind: 'normal' as never, currency: 'JPY' }, { id: 'snap', kind: 'group' as never, currency: 'USD' }] as never, 'TWD'), ['JPY'])
 })
+
+test('設為不計入的帳戶不算進淨資產，也不需要它的匯率', () => {
+  const accounts = [
+    { id: 'a', name: 'a', type: 'bank', currency: 'TWD', balance: 100 },
+    { id: 'b', name: 'b', type: 'bank', currency: 'JPY', balance: 500, excluded: true },
+  ]
+  assert.deepEqual(computeNetWorth({ accounts, baseCurrency: 'TWD' }), { total: 100, estimated: false, missing: [] })
+  assert.deepEqual(netWorthCurrencies(accounts, 'TWD'), [])
+})

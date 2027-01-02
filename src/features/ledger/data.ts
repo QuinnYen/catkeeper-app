@@ -9,7 +9,7 @@ import { monthIdRange } from '../invoice/match.ts'
 import { planCategoryChange, type CategoryChange } from './categories.ts'
 import { deltasForChange, planBalanceRepair } from './balance.ts'
 import { roundMoney } from './money.ts'
-import { LEDGER_NAME_MAX, ACCOUNT_NAME_MAX } from './constants.ts'
+import { LEDGER_NAME_MAX, ACCOUNT_NAME_MAX, ACCOUNT_NOTE_MAX } from './constants.ts'
 import type { Uid } from '../../types/group.ts'
 import type { Account, CategoryDoc, Ledger, LedgerRecurringRule, Transaction, TxData } from '../../types/ledger.ts'
 
@@ -115,7 +115,7 @@ export const deleteTransaction = async (uid: Uid, ledgerId: string, tx: Transact
 const accountRefOf = (uid: Uid, ledgerId: string, accountId: string) => doc(db, ...accountsPath(uid, ledgerId), accountId)
 
 // 新增帳戶：幣別建立後不可改；餘額從期初餘額開始
-export const createAccount = async (uid: Uid, ledgerId: string, { name, type, currency, initialBalance, icon }: { name: string; type: string; currency: string; initialBalance: number; icon?: string }) => {
+export const createAccount = async (uid: Uid, ledgerId: string, { name, type, currency, initialBalance, icon, note, excluded }: { name: string; type: string; currency: string; initialBalance: number; icon?: string; note?: string; excluded?: boolean }) => {
   const ref = doc(collection(db, ...accountsPath(uid, ledgerId)))
   const batch = writeBatch(db)
   batch.set(ref, {
@@ -126,15 +126,17 @@ export const createAccount = async (uid: Uid, ledgerId: string, { name, type, cu
     balance: initialBalance,
     kind: 'normal',
     ...(icon && { icon }),
+    ...(note && { note: note.trim().slice(0, ACCOUNT_NOTE_MAX) }),
+    ...(excluded && { excluded }),
     createdAt: serverTimestamp(),
   })
   await commitBatch(batch, [{ path: ref.path, op: 'create' }])
   return ref.id
 }
 
-// 編輯名稱、種類、圖示（沒給就不動）、期初餘額（餘額跟著差額調整）。account 是目前的帳戶文件
-export const updateAccount = (uid: Uid, ledgerId: string, account: Account, { name, type, initialBalance, icon }: { name: string; type: string; initialBalance: number; icon?: string }) => {
-  const patch: Patch = { name: name.trim().slice(0, ACCOUNT_NAME_MAX), type, ...(icon && { icon }) }
+// 編輯名稱、種類、備註、是否計入淨資產、圖示（沒給就不動）、期初餘額（餘額跟著差額調整）。account 是目前的帳戶文件
+export const updateAccount = (uid: Uid, ledgerId: string, account: Account, { name, type, initialBalance, icon, note, excluded }: { name: string; type: string; initialBalance: number; icon?: string; note: string; excluded: boolean }) => {
+  const patch: Patch = { name: name.trim().slice(0, ACCOUNT_NAME_MAX), type, note: note.trim().slice(0, ACCOUNT_NOTE_MAX), excluded, ...(icon && { icon }) }
   if (initialBalance !== account.initialBalance) {
     patch.initialBalance = initialBalance
     patch.balance = increment(roundMoney(initialBalance - (account.initialBalance ?? 0)))

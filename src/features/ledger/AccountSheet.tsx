@@ -8,7 +8,8 @@ import CurrencySelect from '../../components/CurrencySelect'
 import { PINNED_CURRENCIES, roundToCurrency } from '../../config/currencies'
 import { useLedger } from './LedgerContext'
 import { createAccount, updateAccount, setAccountArchived, deleteAccount, accountInUse } from './data'
-import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX } from './constants'
+import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX, ACCOUNT_NOTE_MAX } from './constants'
+import { Switch } from '@/components/ui/switch'
 import Modal from '../../components/Modal'
 import IconPicker from './IconPicker'
 import { accountIconKey } from './iconKeys'
@@ -41,6 +42,8 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
   const [icon, setIcon] = useState<string | null>(account?.icon ?? null) // null：沒選過，顯示（並依種類）用預設圖示，存檔時不寫入
   const [currency, setCurrency] = useState(account?.currency ?? ledger.baseCurrency)
   const [initial, setInitial] = useState(account ? String(account.initialBalance ?? 0) : '')
+  const [note, setNote] = useState(account?.note ?? '')
+  const [excluded, setExcluded] = useState(account?.excluded ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // 最後一個可用的帳戶不能封存或刪除，否則無法記帳
@@ -83,8 +86,8 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
     if (balance === null) return setError(t('ledger.account.badBalance'))
     run(
       () => (editing
-        ? updateAccount(uid, ledger.id, account!, { name: trimmed, type, initialBalance: balance, icon: icon ?? undefined })
-        : createAccount(uid, ledger.id, { name: trimmed, type, currency, initialBalance: balance, icon: icon ?? undefined })),
+        ? updateAccount(uid, ledger.id, account!, { name: trimmed, type, initialBalance: balance, icon: icon ?? undefined, note, excluded })
+        : createAccount(uid, ledger.id, { name: trimmed, type, currency, initialBalance: balance, icon: icon ?? undefined, note, excluded })),
       editing ? 'ledger.account.saved' : 'ledger.account.created',
     )
   }
@@ -141,6 +144,19 @@ const AccountSheet = ({ account, activeNormalCount, onClose }: { account?: Accou
           <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 6, lineHeight: 1.5 }}>
             {editing ? t('ledger.account.initialEditHint', { balance: fmt.money(account.balance ?? 0, account.currency) }) : t('ledger.account.initialHint')}
           </span>
+        </label>
+
+        <label style={labelStyle}>
+          {t('ledger.account.note')}
+          <Input style={{ marginTop: 6 }} value={note} onChange={(e) => setNote(e.target.value)} maxLength={ACCOUNT_NOTE_MAX} />
+        </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <span style={{ fontSize: 14, color: 'var(--cs-text)' }}>
+            {t('ledger.account.excluded')}
+            <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 2 }}>{t('ledger.account.excludedHint')}</span>
+          </span>
+          <Switch checked={excluded} onCheckedChange={setExcluded} />
         </label>
 
         {error && <div role="alert" style={{ fontSize: 12, color: 'var(--cs-danger)' }}>{error}</div>}

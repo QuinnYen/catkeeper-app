@@ -45,7 +45,8 @@ const AccountRow = ({ account, base, rate, onOpen, onEdit }: { account: Account;
       <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, background: 'var(--cs-soft)', color: 'var(--cs-text-sub)' }}><LedgerIcon name={accountIconKey(account)} size={18} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.name}</span>
-        <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(`ledger.accountType.${account.type}`)}</span>
+        <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-sub)', marginTop: 2 }}>{t(`ledger.accountType.${account.type}`)}{account.excluded && ` · ${t('ledger.accounts.excludedTag')}`}</span>
+        {account.note && <span style={{ display: 'block', fontSize: 11.5, color: 'var(--cs-text-mute)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{account.note}</span>}
       </span>
       <span style={{ textAlign: 'right' }}>
         <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: (account.balance ?? 0) < 0 ? 'var(--cs-danger)' : 'var(--cs-text)' }}>{fmt.money(account.balance ?? 0, account.currency)}</span>

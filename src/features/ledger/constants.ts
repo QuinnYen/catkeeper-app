@@ -11,6 +11,7 @@ export const CATEGORY_MAX = 30
 
 export const TX_TYPES = ['income', 'expense', 'transfer']
 // 使用者可建立的帳戶種類；快照帳戶（kind: 'group'）由系統建立，種類固定為 'group'
+export const ACCOUNT_NOTE_MAX = 50
 export const ACCOUNT_TYPES = ['cash', 'bank', 'credit', 'emoney', 'other']
 export const SNAPSHOT_ACCOUNT_TYPE = 'group'
 

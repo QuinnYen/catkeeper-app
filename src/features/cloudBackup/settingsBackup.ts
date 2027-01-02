@@ -7,7 +7,7 @@ import type { Account, CategoryDoc, Ledger, LedgerRecurringRule, Trip } from '..
 import type { SavingsEntry, SavingsGoal } from '../../types/savings.ts'
 
 /** 設定檔裡的各項目（時間一律是毫秒）；欄位白名單見下方 *_FIELDS */
-export interface BackupAccount { id: string; name: string; type?: string; currency: string; initialBalance?: number; archived?: boolean; icon?: string; createdAt: number | null }
+export interface BackupAccount { id: string; name: string; type?: string; currency: string; initialBalance?: number; archived?: boolean; icon?: string; note?: string; excluded?: boolean; createdAt: number | null }
 export interface BackupCategory { id: string; kind: 'expense' | 'income'; key: string; name?: string; order?: number; budget?: number; icon?: string }
 export interface BackupTrip { id: string; name: string; currency: string; homeCurrency?: string; budget?: number; countInStats?: boolean; statsMode?: string; groupId?: string; ended?: boolean; createdAt: number | null; deletedAt?: number }
 export interface BackupRule { id: string; kind: string; name?: string; accountId: string; toAccountId?: string; amount: number; category?: string; note?: string; frequency: string; startDate: string; endDate?: string; dayOfMonth?: number; endCount?: number; rate?: number; enabled?: boolean; generatedThrough?: string; createdAt: number | null }
@@ -60,7 +60,7 @@ const isCode = (v: unknown) => typeof v === 'string' && v.length === 3
 
 // 欄位白名單（與 functions/driveBackup.js 一致，有對照測試）。帳戶不含 balance：餘額由帳目決定，不是設定
 const LEDGER_FIELDS = ['name', 'baseCurrency', 'icon', 'color', 'monthStartDay', 'weekStartDay', 'yearStartMonth', 'monthBudget', 'yearBudget', 'holidayAdjust']
-const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived', 'icon', 'order']
+const ACCOUNT_FIELDS = ['name', 'type', 'currency', 'initialBalance', 'archived', 'icon', 'order', 'note', 'excluded']
 const TRIP_FIELDS = ['name', 'currency', 'homeCurrency', 'budget', 'countInStats', 'statsMode', 'groupId', 'ended']
 const CATEGORY_FIELDS = ['kind', 'key', 'name', 'order', 'budget', 'icon']
 const RULE_FIELDS = ['kind', 'name', 'accountId', 'toAccountId', 'amount', 'category', 'note', 'frequency', 'startDate', 'endDate', 'dayOfMonth', 'endCount', 'rate', 'enabled', 'generatedThrough']
