@@ -273,7 +273,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
   })
 
   return (
-    <Modal onClose={onClose} contentRef={sheetRef} label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, height: 'min(94vh, 740px)', background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}>
+    <Modal onClose={onClose} contentRef={sheetRef} label={t(editing ? 'ledger.entry.editTitle' : 'ledger.entry.title')} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, margin: '0 auto', maxWidth: 480, zIndex: 201, ...(fromGroup ? { maxHeight: 'min(94vh, 740px)' } : { height: 'min(94vh, 740px)' }), background: 'var(--cs-bg)', borderRadius: '16px 16px 0 0', display: 'flex', flexDirection: 'column', boxShadow: '0 -6px 24px rgba(0,0,0,0.3)' }}>
         {/* 種類切換與關閉 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px 8px', flexShrink: 0 }}>
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--cs-soft)', borderRadius: 8, padding: 3 }}>
@@ -287,7 +287,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
         </div>
 
         {/* 第一行日期、第二行類別與帳戶、其餘留給備註 */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
+        <div style={{ flex: fromGroup ? '0 1 auto' : 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '0 14px 8px' }}>
           <DateField disabled={fromGroup} label={t('ledger.entry.date')} value={d.date} onChange={(date) => set({ date })} style={{ ...fieldBox, minHeight: 52, gap: 10, flexShrink: 0, width: '100%' }}>
             <span style={fieldLabel}>{t('ledger.entry.date')}</span>
             <span style={{ flex: 1, minWidth: 0, color: 'var(--cs-text)', fontSize: 18, fontWeight: 600 }}>{d.date.replaceAll('-', '/')}</span>
@@ -354,7 +354,7 @@ const LedgerEntrySheet = ({ editing, preset, onClose }: { editing?: Transaction;
             </>
           )}
 
-          <Textarea style={{ flex: 1, minHeight: 56, resize: 'none', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', borderRadius: 10, padding: '10px 12px', fontSize: 14, outline: 'none' }}
+          <Textarea style={{ flex: fromGroup ? '0 0 76px' : 1, minHeight: 56, resize: 'none', border: '0.5px solid var(--cs-border)', background: 'var(--cs-card)', color: 'var(--cs-text)', borderRadius: 10, padding: '10px 12px', fontSize: 14, outline: 'none' }}
             value={d.note} onChange={(e) => set({ note: e.target.value })} maxLength={NOTE_MAX} placeholder={t('ledger.entry.note')} aria-label={t('ledger.entry.note')}
           />
         </div>
